@@ -8,19 +8,24 @@ public sealed class MonolithSqlServerReservationTests
 {
     [SqlServerFact]
     [Trait("Category", "SqlServer")]
-    public async Task OnTheMigratedTables_APeriodIsProposed_ListedAsOverdue_AndWithdrawn()
+    public async Task ChangePeriod_OnTheMigratedTables_CanBeOverdueAndWithdrawn()
     {
+        // Arrange
         await using var database = await SqlServerDatabase.CreateAsync();
         await using var system = new MonolithSystem(Users.All, database.ConnectionString);
         var reception = system.Reservations(Users.ReceptionOfA);
         var roomId = await system.ClientOf(Users.ManagerOfA).RegisteredAsync(Hotels.A, "101");
         var reservationId = await reception.ReservedAsync(Hotels.A, roomId, new(10, 15));
         await (await reception.ConfirmAsync(reservationId)).ShouldBeOkAsync();
+
+        // Act & Assert
         (await reception.OverdueAsync()).Total.Should().Be(0);
 
+        // Act
         await (await reception.ChangePeriodAsync(reservationId, new(20, 25))).ShouldBeOkAsync();
         system.Clock.Advance(TimeSpan.FromMinutes(16));
 
+        // Act & Assert
         (await reception.OverdueAsync()).Items.Should().ContainSingle().Which.Proposal!.Start.Should().Be(new Days(20, 25).Start);
         await (await reception.WithdrawChangeAsync(reservationId)).ShouldBeOkAsync();
         (await reception.OverdueAsync()).Total.Should().Be(0);
@@ -29,8 +34,9 @@ public sealed class MonolithSqlServerReservationTests
 
     [SqlServerFact]
     [Trait("Category", "SqlServer")]
-    public async Task OnTheMigratedTables_TheReadsForTheScreens_FilterSortAndPage()
+    public async Task Find_OnTheMigratedTables_FiltersSortsAndPages()
     {
+        // Arrange
         await using var database = await SqlServerDatabase.CreateAsync();
         await using var system = new MonolithSystem(Users.All, database.ConnectionString);
         var reception = system.Reservations(Users.ReceptionOfA);
@@ -50,6 +56,7 @@ public sealed class MonolithSqlServerReservationTests
             found.Total.Should().Be(total);
         }
 
+        // Act & Assert
         await ShouldFindAsync("Current", "", 3, early, late, other);
         await ShouldFindAsync("Current", "&skip=1&take=1", 3, late);
         await ShouldFindAsync("Current", $"&roomId={roomId}&start=2030-03-21&end=2030-03-22", 1, late);
@@ -59,8 +66,10 @@ public sealed class MonolithSqlServerReservationTests
         var one = await reception.ReservationAsync(late);
         (one.RoomName, one.Proposal!.Start).Should().Be(("101", new Days(20, 25).Start));
 
+        // Act
         system.Clock.Advance(new DateTimeOffset(2030, 3, 14, 12, 0, 0, TimeSpan.Zero) - system.Clock.GetUtcNow());
 
+        // Assert
         await ShouldFindAsync("Current", "", 1, late);
         await ShouldFindAsync("Past", "", 2, other, early);
         await ShouldFindAsync("Past", "&skip=1&take=1", 2, early);
@@ -69,12 +78,14 @@ public sealed class MonolithSqlServerReservationTests
 
     [SqlServerFact]
     [Trait("Category", "SqlServer")]
-    public async Task OfTwoSimultaneousReservations_ExactlyOneIsConfirmed()
+    public async Task Reserve_TwoSimultaneous_ExactlyOneIsConfirmed()
     {
+        // Arrange
         await using var database = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
         var together = new AllSaveTogether();
         await using var system = new MonolithSystem(Users.All, database.ConnectionString, interceptors: together);
 
+        // Act & Assert
         await SimultaneousReservationScenarios.ExactlyOneIsConfirmedAsync(system, together);
     }
 
@@ -83,12 +94,14 @@ public sealed class MonolithSqlServerReservationTests
     [InlineData("withdraw")]
     [InlineData("change")]
     [InlineData("cancel")]
-    public async Task DuringASlowConfirmation_AnotherOperation_IsRefused_AndTheClaimStays(string secondOperation)
+    public async Task Confirm_SlowWithAnotherOperation_RefusesTheOtherAndKeepsTheClaim(string secondOperation)
     {
+        // Arrange
         // Row versions are what a database that EF creates has, so a reader does not wait for a writer.
         await using var database = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
         await using var system = new MonolithSystem(Users.All, database.ConnectionString);
 
+        // Act & Assert
         await OverlappingReservationScenarios.DuringASlowConfirmationAsync(system, secondOperation);
     }
 
@@ -99,15 +112,20 @@ public sealed class MonolithSqlServerReservationTests
     [InlineData("cancel")]
     [InlineData("withdraw")]
     [InlineData("confirm")]
-    public async Task AnOperation_WhoseEventLosesARace_IsRefused_AndSucceedsWhenRepeated(string operation)
+    public async Task Operation_WhoseEventLosesARace_IsRefusedAndSucceedsWhenRepeated(string operation)
     {
+        // Arrange
         await using var database = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
         await using var system = new MonolithSystem(Users.All, database.ConnectionString);
         var race = await EventRaceScenario.PrepareAsync(system, operation);
 
+        // Act
         await (await race.RunAsync()).ShouldBeRefusedAsync("concurrency-conflict");
 
+        // Assert
         await race.ShouldBeUnchangedAsync();
+
+        // Act & Assert
         await (await race.OperateAsync()).ShouldBeOkAsync();
         await race.ShouldBeDoneAsync();
     }

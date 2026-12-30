@@ -31,10 +31,12 @@ public sealed class MonolithClaimTests : IAsyncLifetime
     private async Task<bool> IsFreeAsync(Days days) => (await Planner.FreeRoomsAsync(days)).Contains(_room);
 
     [Fact]
-    public async Task AHold_TakesTheDays_AndCanBeRepeated()
+    public async Task Hold_RepeatedForTakenDays_TakesThemOnce()
     {
+        // Arrange
         var hold = AHold(_room, Stay);
 
+        // Act & Assert
         (await _system.SendAsync(hold)).Should().Be("ok");
         (await _system.SendAsync(hold)).Should().Be("ok");
 
@@ -44,8 +46,9 @@ public sealed class MonolithClaimTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ARoomThatIsUnknown_OrOfAnotherHotel_IsRefusedAsUnknown()
+    public async Task Hold_UnknownRoomOrAnotherHotel_IsRefusedAsUnknown()
     {
+        // Act & Assert
         (await _system.SendAsync(AHold(Guid.NewGuid(), Stay))).Should().Be("room.unknown");
         (await _system.SendAsync(AHold(_room, Stay, hotelId: Hotels.B))).Should().Be("room.unknown");
 
@@ -53,8 +56,9 @@ public sealed class MonolithClaimTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task AHoldWithoutDaysOrDuration_IsAFaultOfTheSender()
+    public async Task Hold_WithoutDaysOrDuration_IsAFaultOfTheSender()
     {
+        // Act & Assert
         (await _system.SendAsync(AHold(_room, new(10, 10)))).Should().StartWith(nameof(ArgumentException));
         (await _system.SendAsync(AHold(_room, Stay) with { Duration = TimeSpan.Zero })).Should().StartWith(nameof(ArgumentException));
 
@@ -62,53 +66,66 @@ public sealed class MonolithClaimTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task AnEndedHold_FreesTheRoom_AndCannotBeConfirmed()
+    public async Task ConfirmClaim_EndedHold_IsRefusedUntilHeldAgain()
     {
+        // Arrange
         var hold = AHold(_room, Stay);
         (await _system.SendAsync(hold)).Should().Be("ok");
 
+        // Act
         _clock.Ahead = hold.Duration;
 
+        // Assert
         (await IsFreeAsync(Stay)).Should().BeTrue();
         (await _system.SendAsync(new ConfirmClaim(hold.HoldId))).Should().Be("hold.expired");
+
+        // Act & Assert
         // The same message again holds the days again, under the same hold id.
         (await _system.SendAsync(hold)).Should().Be("ok");
         (await _system.SendAsync(new ConfirmClaim(hold.HoldId))).Should().Be("ok");
     }
 
     [Fact]
-    public async Task AConfirmedClaim_Stays_AndCanBeConfirmedAgain()
+    public async Task ConfirmClaim_ConfirmedClaim_StaysAndCanBeConfirmedAgain()
     {
+        // Arrange
         var hold = AHold(_room, Stay);
         (await _system.SendAsync(hold)).Should().Be("ok");
 
+        // Act
         (await _system.SendAsync(new ConfirmClaim(hold.HoldId))).Should().Be("ok");
         _clock.Ahead = TimeSpan.FromDays(1);
         (await _system.SendAsync(new ConfirmClaim(hold.HoldId))).Should().Be("ok");
         (await _system.SendAsync(new ReleaseHold(hold.HoldId))).Should().Be("ok");
 
+        // Assert
         (await IsFreeAsync(Stay)).Should().BeFalse();
     }
 
     [Fact]
-    public async Task AReleasedHold_FreesTheRoom_AndReleasingCanBeRepeated()
+    public async Task ReleaseHold_Repeated_FreesTheRoom()
     {
+        // Arrange
         var hold = AHold(_room, Stay);
         (await _system.SendAsync(hold)).Should().Be("ok");
 
+        // Act
         (await _system.SendAsync(new ReleaseHold(hold.HoldId))).Should().Be("ok");
         (await _system.SendAsync(new ReleaseHold(hold.HoldId))).Should().Be("ok");
         (await _system.SendAsync(new ReleaseHold(Guid.NewGuid()))).Should().Be("ok");
 
+        // Assert
         (await IsFreeAsync(Stay)).Should().BeTrue();
         (await _system.SendAsync(new ConfirmClaim(hold.HoldId))).Should().Be("hold.expired");
     }
 
     [Fact]
-    public async Task AHold_BlocksMaintenance_AndMaintenanceBlocksAHold()
+    public async Task Claims_HoldAndMaintenance_BlockEachOther()
     {
+        // Arrange
         (await _system.SendAsync(AHold(_room, Stay))).Should().Be("ok");
 
+        // Act & Assert
         await (await Planner.PlanAsync(Guid.NewGuid(), _room, new(14, 16))).ShouldBeRefusedAsync("room.not-available");
         var maintenanceId = await Planner.PlannedAsync(_room, new(20, 25));
         await (await Planner.ChangeMaintenanceAsync(maintenanceId, new(14, 25))).ShouldBeRefusedAsync("room.not-available");
@@ -116,42 +133,55 @@ public sealed class MonolithClaimTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ADeactivatedRoom_TakesNoNewHold_AndKeepsItsClaims()
+    public async Task Deactivation_RoomWithAHold_TakesNoNewOneAndKeepsIt()
     {
+        // Arrange
         var hold = AHold(_room, Stay);
         (await _system.SendAsync(hold)).Should().Be("ok");
 
+        // Act
         await (await _system.ClientOf(Users.ManagerOfA).DeactivateAsync(_room)).ShouldBeOkAsync();
 
+        // Assert
         (await _system.SendAsync(AHold(_room, new(20, 25)))).Should().Be("room.not-available");
         (await _system.SendAsync(hold)).Should().Be("ok");
         (await _system.SendAsync(new ConfirmClaim(hold.HoldId))).Should().Be("ok");
     }
 
     [Fact]
-    public async Task TheEventsOfRooms_CanBeRepeated()
+    public async Task RoomEvents_Repeated_ChangeNothing()
     {
+        // Arrange
         var hold = AHold(_room, Stay);
         (await _system.SendAsync(hold)).Should().Be("ok");
 
+        // Act
         await PublishAsync(new RoomRegistered(_room, Hotels.A));
+
+        // Assert
         (await _system.SendAsync(AHold(_room, Stay))).Should().Be("room.not-available");
+
+        // Act
         await PublishAsync(new RoomDeactivated(_room, Hotels.A));
         await PublishAsync(new RoomDeactivated(_room, Hotels.A));
         await PublishAsync(new RoomRegistered(_room, Hotels.A));
 
+        // Assert
         (await _system.SendAsync(AHold(_room, new(20, 25)))).Should().Be("room.not-available");
         (await _system.SendAsync(new ConfirmClaim(hold.HoldId))).Should().Be("ok");
     }
 
     [Fact]
-    public async Task ADeactivation_ThatArrivesBeforeTheRegistration_Holds()
+    public async Task RoomEvents_DeactivationBeforeRegistration_Holds()
     {
+        // Arrange
         var roomId = Guid.NewGuid();
 
+        // Act
         await PublishAsync(new RoomDeactivated(roomId, Hotels.A));
         await PublishAsync(new RoomRegistered(roomId, Hotels.A));
 
+        // Assert
         (await _system.SendAsync(AHold(roomId, Stay))).Should().Be("room.not-available");
     }
 

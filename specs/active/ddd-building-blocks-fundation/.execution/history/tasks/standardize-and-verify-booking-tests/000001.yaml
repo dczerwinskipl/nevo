@@ -1,0 +1,124 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: standardize-and-verify-booking-tests
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-30T18:22:25.873Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 6e4a3964-5384-471e-8df2-6f81fba96741
+hostData:
+  kind: agent-attempt
+  attemptId: d0789d10-ad1f-454a-a2ab-afe595a050ff
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: d9f11dbc6e2d31f8c8d705fb4796e6c361d5f9fa1886924af14401ebd29fe224
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: d786da3798de22f0c012b19f8ca6ed3d186fabe0c673e536a5cdd6451b308d1d
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-30T18:59:21.029Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 6e4a3964-5384-471e-8df2-6f81fba96741
+requestDigest: f0a4f0a1ae146a648c036bb1047d9c61fd73a4def92dba6d6b7c5d2af7d6b9b6
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done (all in tests/NEvo.Booking.Tests; no production code changed)
+    - All 231 existing test methods have three-part names and `// Arrange` / `// Act` / `// Assert` (or `// Act & Assert`) markers. Expression-bodied tests got a block body so that the marker shows. Class names are unchanged.
+    - New `TestNamingTests.cs`: a reflection check of every `[Fact]`/`[Theory]` (SQL Server attributes included) for exactly three name parts, plus a theory showing that the pattern refuses other shapes (4 new cases).
+    - Duplicated helpers removed: `ARoomAsync` of Reservation and Availability scenarios and `ShouldBeAsync` of the reservation scenarios now come from `FailureSteps`; `DetailAsync` became `ProblemDetailAsync` in `RoomApi.cs`; `ServiceHostTests` uses `FailureSteps.ARestart`, and two of its tests use `ARoomAsync` to set up their room (it waits for `Contain(roomId)`, before `Equal(roomId)`; setup only).
+
+    ## AC8: removed or merged tests
+    None, so there is no mapping table. Each of the 414 cases listed before the change matches one after it (compared by class, new name and theory arguments, with a script); 418 now, the 4 added are the naming check's.
+
+    ## Verification (after the last change)
+    - `dotnet build`: 0 errors, 5 warnings (EF1001 in `SqliteTestDatabase.cs`, NU1510, CS8767).
+    - `dotnet test tests/NEvo.Booking.Tests --filter "Category!=SqlServer"`: first run 391 passed, **1 failed** (`Outbox_MissingTable_FailsPublishingRequestsAndDeliversLater`). It then passed 6/6 alone and in the full run; a repeat of the whole pass: 392 passed, 0 failed, 0 skipped. Looks like a timing race in the test; recorded as a note, not fixed.
+    - `dotnet test tests/NEvo.Booking.Tests --filter "Category=SqlServer"`: 26 passed, 0 failed, 0 skipped (LocalDB; `NEVO_TEST_SQLSERVER` not set).
+    - `dotnet test`: 27 test projects, 0 failed, 0 skipped; Booking 418.
+    - `examples/BookingSystem/web`: `npm ci`, `npm run typecheck` ok, `npm test` 40 files, 573 passed and 1 expected fail, `npm run build` ok (chunk size warning).
+
+    ## AC10
+    - Docker Compose: `prepare-compose.mjs`, `up --build --wait`, `demo-data.mjs microservices`. On http://localhost:7209 as `rafal`, driven by a script in headless Edge (`playwright-core`, installed in scratch only): made a reservation, confirmed it, held new dates, confirmed them, cancelled. No failing `/api/` call.
+    - Aspire `monolith` and `microservices`: `demo-data.mjs` and the walkthrough's API scenario (reserve, confirm, refused overlapping change, proposal, withdraw, confirm change, cancel) gave the documented statuses and end states. The screens were not exercised on Aspire (the task allows API calls).
+    - Not done: no person looked at the screens, and the walkthrough's failure sections (stopping services) were not run.
+
+    ## Assumptions and notes
+    - Phase comments are used although `testing-strategy.md` says none are needed; `task.md` allows them, and the guide's new rule belongs to the documentation Task.
+    - Specification documents of earlier work still name a few tests by their old names; left as history.
+    - Compose ran as project `booking-verify`, because a `booking-system` SQL volume from another worktree exists and was left alone. Containers, volumes, `.env` and `cert` of these runs were removed; the local `nevo-booking-*` image tags are now built from this worktree.
+  artifacts: []

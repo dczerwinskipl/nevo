@@ -21,10 +21,12 @@ public abstract class RoomScenarios : IAsyncLifetime
     private HttpClient ManagerOfB => _system.RoomManagement(Users.ManagerOfB);
 
     [Fact]
-    public async Task ARegisteredRoom_IsListed_ForTheStaffOfItsHotel()
+    public async Task RoomList_RegisteredRoom_IsShownToTheStaffOfItsHotel()
     {
+        // Arrange
         var roomId = await ManagerOfA.RegisteredAsync(Hotels.A, "101");
 
+        // Act & Assert
         var expected = new RoomView(roomId, Hotels.A, "101", 2, "Active");
         foreach (var user in new[] { Users.ManagerOfA, Users.ReceptionOfA, Users.PlannerOfA })
         {
@@ -33,13 +35,16 @@ public abstract class RoomScenarios : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ARoom_IsChanged_ThenDeactivated_AndThenStaysAsItIs()
+    public async Task Room_ChangedThenDeactivated_StaysAsItIs()
     {
+        // Arrange
         var roomId = await ManagerOfA.RegisteredAsync(Hotels.A, "101");
 
+        // Act
         await (await ManagerOfA.ChangeAsync(roomId, "Suite", 4)).ShouldBeOkAsync();
         await (await ManagerOfA.DeactivateAsync(roomId)).ShouldBeOkAsync();
 
+        // Assert
         await (await ManagerOfA.ChangeAsync(roomId, "Other", 1)).ShouldBeRefusedAsync("room.inactive");
         await (await ManagerOfA.DeactivateAsync(roomId)).ShouldBeRefusedAsync("room.inactive");
         (await ManagerOfA.RoomsAsync()).Items.Should().Equal(new RoomView(roomId, Hotels.A, "Suite", 4, "Inactive"));
@@ -48,38 +53,47 @@ public abstract class RoomScenarios : IAsyncLifetime
     [Theory]
     [InlineData("", 2, "room.invalid-name")]
     [InlineData("101", 0, "room.invalid-capacity")]
-    public async Task ARoomWithoutNameOrCapacity_IsRefused_AndNothingIsStored(string name, int capacity, string code)
+    public async Task RegisterRoom_WithoutNameOrCapacity_IsRefusedAndNothingIsStored(string name, int capacity, string code)
     {
+        // Act
         await (await ManagerOfA.RegisterAsync(Guid.NewGuid(), Hotels.A, name, capacity)).ShouldBeRefusedAsync(code);
 
+        // Assert
         (await ManagerOfA.RoomsAsync()).Total.Should().Be(0);
     }
 
     [Fact]
-    public async Task ARoomId_IsUsedOnce()
+    public async Task RegisterRoom_UsedId_IsRefused()
     {
+        // Arrange
         var roomId = await ManagerOfA.RegisteredAsync(Hotels.A, "101");
 
+        // Act
         await (await ManagerOfA.RegisterAsync(roomId, Hotels.A, "102")).ShouldBeRefusedAsync("room.already-registered");
 
+        // Assert
         (await ManagerOfA.RoomsAsync()).Items.Should().ContainSingle().Which.Name.Should().Be("101");
     }
 
     [Fact]
-    public async Task WithoutAToken_NothingIsAnswered()
+    public async Task RoomApi_WithoutAToken_Is401()
     {
+        // Arrange
         var anonymous = _system.RoomManagement(null);
 
+        // Act & Assert
         (await anonymous.GetAsync("/api/rooms")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await anonymous.RegisterAsync(Guid.NewGuid(), Hotels.A, "101")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
     [Fact]
-    public async Task AUserWithoutTheRole_IsForbidden()
+    public async Task RoomApi_UserWithoutTheRole_IsForbidden()
     {
+        // Arrange
         var roomId = await ManagerOfA.RegisteredAsync(Hotels.A, "101");
         var nobody = _system.RoomManagement(Users.Nobody);
 
+        // Act & Assert
         (await nobody.GetAsync("/api/rooms")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         foreach (var user in new[] { Users.Nobody, Users.ReceptionOfA, Users.PlannerOfA })
         {
@@ -93,10 +107,12 @@ public abstract class RoomScenarios : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ARoleInOneHotel_GivesNothingInAnother()
+    public async Task Room_RoleInOneHotel_GivesNothingInAnother()
     {
+        // Arrange
         var roomId = await ManagerOfA.RegisteredAsync(Hotels.A, "101");
 
+        // Act & Assert
         (await ManagerOfB.RegisterAsync(Guid.NewGuid(), Hotels.A, "102")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
         // A room of another hotel and a room that does not exist give the same answer.
@@ -109,20 +125,22 @@ public abstract class RoomScenarios : IAsyncLifetime
         {
             foreign.StatusCode.Should().Be(HttpStatusCode.NotFound);
             unknown.StatusCode.Should().Be(HttpStatusCode.NotFound);
-            (await DetailAsync(foreign)).Replace(roomId.ToString(), "{id}")
-                .Should().Be((await DetailAsync(unknown)).Replace(absent.ToString(), "{id}"));
+            (await foreign.ProblemDetailAsync()).Replace(roomId.ToString(), "{id}")
+                .Should().Be((await unknown.ProblemDetailAsync()).Replace(absent.ToString(), "{id}"));
         }
 
         (await ManagerOfA.RoomsAsync()).Items.Should().Equal(new RoomView(roomId, Hotels.A, "101", 2, "Active"));
     }
 
     [Fact]
-    public async Task AList_ShowsAndCountsOnlyTheRoomsOfTheCallersHotels()
+    public async Task RoomList_Paged_ShowsAndCountsOnlyTheRoomsOfTheCallersHotels()
     {
+        // Arrange
         foreach (var name in new[] { "103", "101", "102" })
             await ManagerOfA.RegisteredAsync(Hotels.A, name);
         await ManagerOfB.RegisteredAsync(Hotels.B, "201");
 
+        // Act & Assert
         var page = await ManagerOfA.RoomsAsync("?skip=1&take=1");
         page.Total.Should().Be(3);
         page.Items.Should().ContainSingle().Which.Name.Should().Be("102");
@@ -132,14 +150,16 @@ public abstract class RoomScenarios : IAsyncLifetime
     }
 
     [Fact]
-    public async Task EveryChangeOfARoom_IsAudited_WithWhoMadeIt()
+    public async Task Room_EveryChange_IsAuditedWithWhoMadeIt()
     {
+        // Act
         var roomId = await ManagerOfA.RegisteredAsync(Hotels.A, "101");
         await (await ManagerOfA.ChangeAsync(roomId, "Suite")).ShouldBeOkAsync();
         await (await ManagerOfA.DeactivateAsync(roomId)).ShouldBeOkAsync();
         await (await ManagerOfA.ChangeAsync(roomId, "Other")).ShouldBeRefusedAsync("room.inactive");
         (await _system.RoomManagement(Users.ReceptionOfA).DeactivateAsync(roomId)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
+        // Assert
         await Eventually.HoldsAsync(async () =>
         {
             var records = await _system.RoomManagementAuditAsync();
@@ -158,7 +178,4 @@ public abstract class RoomScenarios : IAsyncLifetime
 
     private static IEnumerable<(string Operation, string Action, string? Target, string? Actor)> Of(IEnumerable<AuditRecord> records, AuditOutcome outcome) =>
         records.Where(r => r.Outcome == outcome).Select(r => (r.Operation, r.Action, r.Target, r.ActorId));
-
-    private static async Task<string> DetailAsync(HttpResponseMessage response) =>
-        System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetProperty("detail").GetString()!;
 }

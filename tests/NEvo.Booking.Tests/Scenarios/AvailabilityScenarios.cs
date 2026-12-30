@@ -19,25 +19,16 @@ public abstract class AvailabilityScenarios : IAsyncLifetime
 
     private HttpClient Planner => _system.Availability(Users.PlannerOfA);
 
-    /// <summary>A room that Availability has heard of.</summary>
-    private async Task<Guid> ARoomAsync(Guid? hotelId = null, string name = "101")
-    {
-        var hotel = hotelId ?? Hotels.A;
-        var manager = hotel == Hotels.A ? Users.ManagerOfA : Users.ManagerOfB;
-        var roomId = await _system.RoomManagement(manager).RegisteredAsync(hotel, name);
-        await Eventually.HoldsAsync(async () =>
-            (await _system.Availability(manager).FreeRoomsAsync(Stay)).Should().Contain(roomId));
-        return roomId;
-    }
-
     private async Task ShouldBeFreeAsync(Days days, params Guid[] rooms) =>
         (await Planner.FreeRoomsAsync(days)).Should().BeEquivalentTo(rooms);
 
     [Fact]
-    public async Task ARegisteredRoom_IsFree_ForTheStaffOfItsHotel()
+    public async Task FreeRooms_RegisteredRoom_IsFreeForTheStaffOfItsHotel()
     {
-        var roomId = await ARoomAsync();
+        // Arrange
+        var roomId = await _system.ARoomAsync();
 
+        // Act & Assert
         foreach (var user in new[] { Users.ManagerOfA, Users.ReceptionOfA, Users.PlannerOfA })
         {
             (await _system.Availability(user).FreeRoomsAsync(Stay)).Should().Equal(roomId);
@@ -45,32 +36,45 @@ public abstract class AvailabilityScenarios : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Maintenance_BlocksItsDays_UntilItIsCancelled()
+    public async Task Maintenance_PlannedThenCancelled_BlocksItsDaysInBetween()
     {
-        var roomId = await ARoomAsync();
+        // Arrange
+        var roomId = await _system.ARoomAsync();
 
+        // Act
         var maintenanceId = await Planner.PlannedAsync(roomId, Stay);
 
+        // Assert
         await ShouldBeFreeAsync(new(14, 16));
         await ShouldBeFreeAsync(new(5, 10), roomId);    // periods that only touch
         await ShouldBeFreeAsync(new(15, 20), roomId);
         await (await Planner.PlanAsync(Guid.NewGuid(), roomId, new(14, 16))).ShouldBeRefusedAsync("room.not-available");
 
+        // Act
         await (await Planner.CancelMaintenanceAsync(maintenanceId)).ShouldBeOkAsync();
+
+        // Assert
         await ShouldBeFreeAsync(Stay, roomId);
     }
 
     [Fact]
-    public async Task Maintenance_IsChanged_ThenCompleted_AndThenStaysAsItIs()
+    public async Task Maintenance_ChangedThenCompleted_StaysAsItIs()
     {
-        var roomId = await ARoomAsync();
+        // Arrange
+        var roomId = await _system.ARoomAsync();
         var maintenanceId = await Planner.PlannedAsync(roomId, Stay);
 
+        // Act
         await (await Planner.ChangeMaintenanceAsync(maintenanceId, new(20, 25))).ShouldBeOkAsync();
+
+        // Assert
         await ShouldBeFreeAsync(Stay, roomId);
         await ShouldBeFreeAsync(new(20, 21));
 
+        // Act
         await (await Planner.CompleteMaintenanceAsync(maintenanceId)).ShouldBeOkAsync();
+
+        // Assert
         await ShouldBeFreeAsync(new(20, 21), roomId);
         await (await Planner.ChangeMaintenanceAsync(maintenanceId, Stay)).ShouldBeRefusedAsync("maintenance.not-planned");
         await (await Planner.CompleteMaintenanceAsync(maintenanceId)).ShouldBeRefusedAsync("maintenance.not-planned");
@@ -78,12 +82,14 @@ public abstract class AvailabilityScenarios : IAsyncLifetime
     }
 
     [Fact]
-    public async Task APlan_ThatIsRepeated_ChangesNothing()
+    public async Task PlanMaintenance_RepeatedId_ChangesNothing()
     {
-        var roomId = await ARoomAsync();
-        var other = await ARoomAsync(name: "102");
+        // Arrange
+        var roomId = await _system.ARoomAsync();
+        var other = await _system.ARoomAsync("102");
         var maintenanceId = await Planner.PlannedAsync(roomId, Stay);
 
+        // Act & Assert
         await (await Planner.PlanAsync(maintenanceId, roomId, Stay)).ShouldBeRefusedAsync("maintenance.already-planned");
         await (await Planner.PlanAsync(maintenanceId, other, Stay)).ShouldBeRefusedAsync("maintenance.already-planned");
         await (await Planner.CancelMaintenanceAsync(maintenanceId)).ShouldBeOkAsync();
@@ -93,10 +99,12 @@ public abstract class AvailabilityScenarios : IAsyncLifetime
     }
 
     [Fact]
-    public async Task AnInvalidPeriodOrAMissingId_IsRefused()
+    public async Task Maintenance_InvalidPeriodOrMissingId_IsRefused()
     {
-        var roomId = await ARoomAsync();
+        // Arrange
+        var roomId = await _system.ARoomAsync();
 
+        // Act & Assert
         await (await Planner.PlanAsync(Guid.NewGuid(), roomId, new(10, 10))).ShouldBeRefusedAsync("period.invalid");
         await (await Planner.PlanAsync(Guid.Empty, roomId, Stay)).ShouldBeRefusedAsync("maintenance.missing-id");
         await (await Planner.GetFreeRoomsAsync(new(15, 10))).ShouldBeRefusedAsync("period.invalid");
@@ -105,13 +113,16 @@ public abstract class AvailabilityScenarios : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ADeactivatedRoom_IsNotFree_AndTakesNoMaintenance_ButKeepsItsOwn()
+    public async Task Maintenance_DeactivatedRoom_TakesNoNewOneAndKeepsItsOwn()
     {
-        var roomId = await ARoomAsync();
+        // Arrange
+        var roomId = await _system.ARoomAsync();
         var maintenanceId = await Planner.PlannedAsync(roomId, Stay);
 
+        // Act
         await (await _system.RoomManagement(Users.ManagerOfA).DeactivateAsync(roomId)).ShouldBeOkAsync();
 
+        // Assert
         await Eventually.HoldsAsync(() => ShouldBeFreeAsync(new(20, 25)));
         await (await Planner.PlanAsync(Guid.NewGuid(), roomId, new(20, 25))).ShouldBeRefusedAsync("room.not-available");
         await (await Planner.ChangeMaintenanceAsync(maintenanceId, new(11, 16))).ShouldBeOkAsync();
@@ -119,11 +130,13 @@ public abstract class AvailabilityScenarios : IAsyncLifetime
     }
 
     [Fact]
-    public async Task WithoutAToken_OrWithoutTheRole_NothingIsDone()
+    public async Task Maintenance_WithoutATokenOrTheRole_IsNotDone()
     {
-        var roomId = await ARoomAsync();
+        // Arrange
+        var roomId = await _system.ARoomAsync();
         var maintenanceId = await Planner.PlannedAsync(roomId, Stay);
 
+        // Act & Assert
         var anonymous = _system.Availability(null);
         (await anonymous.GetFreeRoomsAsync(Stay)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await anonymous.PlanAsync(Guid.NewGuid(), roomId, new(20, 25))).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -149,13 +162,15 @@ public abstract class AvailabilityScenarios : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ARoleInOneHotel_GivesNothingInAnother()
+    public async Task Availability_RoleInOneHotel_GivesNothingInAnother()
     {
-        var roomId = await ARoomAsync();
-        var roomOfB = await ARoomAsync(Hotels.B, "201");
+        // Arrange
+        var roomId = await _system.ARoomAsync();
+        var roomOfB = await _system.ARoomAsync("201", Hotels.B);
         var maintenanceId = await Planner.PlannedAsync(roomId, Stay);
         var managerOfB = _system.Availability(Users.ManagerOfB);
 
+        // Act & Assert
         foreach (var response in new[]
                  {
                      await managerOfB.PlanAsync(Guid.NewGuid(), roomId, new(20, 25)),
@@ -173,10 +188,13 @@ public abstract class AvailabilityScenarios : IAsyncLifetime
     }
 
     [Fact]
-    public async Task EveryChangeOfMaintenance_IsAudited_WithWhoMadeIt()
+    public async Task Maintenance_EveryChange_IsAuditedWithWhoMadeIt()
     {
-        var roomId = await ARoomAsync();
+        // Arrange
+        var roomId = await _system.ARoomAsync();
         var first = await Planner.PlannedAsync(roomId, Stay);
+
+        // Act
         await (await Planner.ChangeMaintenanceAsync(first, new(11, 15))).ShouldBeOkAsync();
         await (await Planner.CompleteMaintenanceAsync(first)).ShouldBeOkAsync();
         var second = await Planner.PlannedAsync(roomId, Stay);
@@ -184,6 +202,7 @@ public abstract class AvailabilityScenarios : IAsyncLifetime
         await (await Planner.CancelMaintenanceAsync(second)).ShouldBeRefusedAsync("maintenance.not-planned");
         (await _system.Availability(Users.ReceptionOfA).CancelMaintenanceAsync(second)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
+        // Assert
         await Eventually.HoldsAsync(async () =>
         {
             var records = (await _system.AvailabilityAuditAsync()).Where(r => r.Operation.StartsWith("maintenance.")).ToList();

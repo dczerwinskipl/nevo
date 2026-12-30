@@ -29,12 +29,14 @@ public abstract class ServiceAuthorizationScenarios : AuthorizationScenarios
     }
 
     [Fact]
-    public async Task Dispatch_TakesAnotherService_AndNoUser()
+    public async Task Dispatch_FromServiceOrUser_AcceptsOnlyAServiceAndHandlesItOnce()
     {
+        // Arrange
         var service = await Services.Identity.ServiceTokenAsync("roommanagement", ExampleIdentityHost.RoomManagementSecret);
         var registered = new RoomRegistered(Guid.NewGuid(), Hotels.A);
         var envelope = EnvelopeOf(registered);
 
+        // Act & Assert
         foreach (var (token, expected) in new[]
                  {
                      (null, HttpStatusCode.Unauthorized),
@@ -56,9 +58,11 @@ public abstract class ServiceAuthorizationScenarios : AuthorizationScenarios
     [Fact]
     public async Task MyRights_OfAService_DoNotNameThePermissionToCall()
     {
+        // Arrange
         // 'reservations' holds rooms.call and availability.call.
         var service = await Services.Identity.ServiceTokenAsync("reservations", ExampleIdentityHost.ReservationsSecret);
 
+        // Act & Assert
         await ShouldHaveNoRightsAsync(System.Client(Module.RoomManagement, service), "/api/rooms/my-rights");
         await ShouldHaveNoRightsAsync(System.Client(Module.Availability, service), "/api/availability/my-rights");
     }
@@ -87,13 +91,15 @@ public sealed class LocalRolesAuthorizationTests : ServiceAuthorizationScenarios
     protected override string Mode => BookingRoleSources.LocalRoles;
 
     [Fact]
-    public async Task ARoleClaim_GrantsNothing_AlsoOnAnAssignedUser()
+    public async Task Api_RoleClaimInLocalRoles_GrantsNothingAlsoOnAnAssignedUser()
     {
+        // Arrange
         var (issuer, audience) = System.Trusted(Module.RoomManagement);
         await System.RoomManagement(Users.ManagerOfB).RegisteredAsync(Hotels.B, "201");
         var key = Convert.FromBase64String(Services.RoomsSettings.Values["Authentication:Schemes:Bearer:SigningKeys:0:Value"]!);
         var claim = $"hotel-manager;hotel={Hotels.B}";
 
+        // Act & Assert
         var unassigned = System.Client(Module.RoomManagement, UserJwts.Sign(key, issuer, "mallory", [claim, "hotel-manager"], audience));
         (await unassigned.GetAsync("/api/rooms")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
@@ -102,21 +108,26 @@ public sealed class LocalRolesAuthorizationTests : ServiceAuthorizationScenarios
     }
 
     [Fact]
-    public async Task TheAssignmentsOfTheSettingsFile_AreUsed()
+    public async Task LocalRoles_AssignmentsOfTheSettingsFile_AreUsed()
     {
+        // Arrange
         // 'maria' manages hotel A in appsettings.Development.json.
         var maria = new User("maria", null);
 
+        // Act
         await System.RoomManagement(maria).RegisteredAsync(Hotels.A, "101");
 
+        // Assert
         (await System.RoomManagement(maria).RoomsAsync()).Total.Should().Be(1);
     }
 
     [Fact]
-    public async Task AUserOfTheIdentityHost_IsAccepted_WithTheConfiguredRole()
+    public async Task LocalRoles_UserOfTheIdentityHost_IsAcceptedWithTheConfiguredRole()
     {
+        // Arrange
         var token = await IdentityUserTokenAsync();
 
+        // Act & Assert
         (await System.Client(Module.RoomManagement, token).GetAsync("/api/rooms")).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 }
@@ -126,8 +137,9 @@ public sealed class ClaimsRolesAuthorizationTests : ServiceAuthorizationScenario
     protected override string Mode => BookingRoleSources.ClaimsRoles;
 
     [Fact]
-    public async Task WithoutARoleClaim_AConfiguredUser_HasNoAccess()
+    public async Task ClaimsRoles_ConfiguredUserWithoutARoleClaim_HasNoAccess()
     {
+        // Act & Assert
         // 'maria' and the users of the test are assigned in configuration, which this mode does not read.
         (await System.RoomManagement(new User("maria", null)).GetAsync("/api/rooms")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await System.RoomManagement(new User(Users.ManagerOfA.Name, null)).GetAsync("/api/rooms"))
@@ -138,8 +150,9 @@ public sealed class ClaimsRolesAuthorizationTests : ServiceAuthorizationScenario
     }
 
     [Fact]
-    public async Task ARoleClaimWithoutAHotel_GivesNothing()
+    public async Task ClaimsRoles_RoleClaimWithoutAHotel_GivesNothing()
     {
+        // Act & Assert
         (await System.RoomManagement(new User("carol", "hotel-manager")).GetAsync("/api/rooms"))
             .StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }

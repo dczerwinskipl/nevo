@@ -32,16 +32,19 @@ public sealed class ExampleHostTests
 
     [SqlServerFact]
     [Trait("Category", "SqlServer")]
-    public async Task T26_TheExampleHostSignsInWithTheSecondFactor()
+    public async Task ExampleHost_UserWithSecondFactor_SignsInWithBothSteps()
     {
+        // Arrange
         await using var database = await SqlServerDatabase.CreateAsync();
         await using var app = await StartAsync(database.ConnectionString);
         using var http = new HttpClient(app.GetTestServer().CreateHandler()) { BaseAddress = new Uri("https://localhost") };
 
+        // Act & Assert
         // The management API is mapped and takes bearer tokens only.
         var probe = await http.GetAsync("/iam/accounts");
         probe.StatusCode.Should().Be(HttpStatusCode.Unauthorized, await probe.Content.ReadAsStringAsync());
 
+        // Arrange
         string key;
         await using (var scope = app.Services.CreateAsyncScope())
         {
@@ -59,14 +62,20 @@ public sealed class ExampleHostTests
             key = created.Match(value => value, error => throw error);
         }
 
+        // Act
         var browser = new IdentityBrowser(http);
         var (_, login) = await browser.GetAsync(IamLoginPaths.Login + "?ReturnUrl=%2Fdone");
         var (_, second) = await browser.SubmitAsync(login, ("UserName", "alice"), ("Password", ExampleIdentityHost.Password));
+
+        // Assert
         LoginPage.Read(second).Kind.Should().Be("two-factor");
         LoginPage.Read(second).Error.Should().BeNull();
         browser.Cookies.Should().NotContainKey(ApplicationCookie);
 
+        // Act
         var (redirect, _) = await browser.SubmitAsync(second, ("Code", IdentityBrowser.Totp(key)));
+
+        // Assert
         redirect.StatusCode.Should().Be(HttpStatusCode.Found);
         redirect.Headers.Location!.OriginalString.Should().Be("/done");
         browser.Cookies.Should().ContainKey(ApplicationCookie);

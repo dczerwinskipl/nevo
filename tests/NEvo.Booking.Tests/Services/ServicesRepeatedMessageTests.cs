@@ -22,8 +22,9 @@ namespace NEvo.Booking.Tests.Services;
 public sealed class ServicesRepeatedMessageTests
 {
     [Fact]
-    public async Task EveryMessageOfTheOtherServices_SentAgain_ChangesAvailabilityOnce()
+    public async Task Dispatch_EveryMessageSentAgain_ChangesAvailabilityOnce()
     {
+        // Arrange
         var reservations = new Network();
         var rooms = new Network();
         var commands = new DispatchProbe();
@@ -66,6 +67,8 @@ public sealed class ServicesRepeatedMessageTests
             await system.Identity.ServiceTokenAsync("reservations", ExampleIdentityHost.ReservationsSecret));
         using var roomsClient = system.AvailabilityHost.Client(
             await system.Identity.ServiceTokenAsync("roommanagement", ExampleIdentityHost.RoomManagementSecret));
+
+        // Act
         for (var time = 0; time < 3; time++)
         {
             foreach (var message in messages)
@@ -75,6 +78,7 @@ public sealed class ServicesRepeatedMessageTests
             }
         }
 
+        // Assert
         await ShouldHaveOneInboxRowEachAsync(system, messages.Count);
         (await ClaimsAsync(system)).Should().Be(claims, "a repeated hold would have claimed the room again");
         await system.ShouldBeFreeAsync(roomId, Stay);
@@ -83,8 +87,9 @@ public sealed class ServicesRepeatedMessageTests
 
     /// <summary>The event is handled, its answer is lost, and the outbox of the sender delivers it again.</summary>
     [Fact]
-    public async Task AnEventWhoseAnswerIsLost_IsDeliveredAgain_AndHandledOnce()
+    public async Task Outbox_EventWhoseAnswerIsLost_IsDeliveredAgainAndHandledOnce()
     {
+        // Arrange
         await using var broken = await ServicesFailureSystem.StartAsync();
         var system = broken.System;
         var roomId = await system.ARoomAsync();
@@ -92,7 +97,10 @@ public sealed class ServicesRepeatedMessageTests
         var received = await InboxRowsAsync(system);
         broken.Network.Rule = type => type == nameof(ReservationCancelled) ? Answer.Lost : Answer.Arrives;
 
+        // Act
         await (await broken.Reception.CancelAsync(reservationId)).ShouldBeOkAsync();
+
+        // Assert
         // The outbox has given up the whole delivery, the repetitions of the HTTP client included.
         await Eventually.HoldsAsync(
             async () => (await CancellationRowAsync(system)).Deferrals.Should().BePositive(), ARestart);

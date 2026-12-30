@@ -19,15 +19,18 @@ public sealed class MonolithSqlServerTests
 {
     [SqlServerFact]
     [Trait("Category", "SqlServer")]
-    public async Task TheHost_MigratesEveryContext_AndWorksOnTheResult()
+    public async Task Host_OnSqlServer_MigratesEveryContextAndWorks()
     {
+        // Arrange
         await using var database = await SqlServerDatabase.CreateAsync();
         await using var system = new MonolithSystem(Users.All, database.ConnectionString);
         var manager = system.ClientOf(Users.ManagerOfA);
 
+        // Act
         var roomId = await manager.RegisteredAsync(Hotels.A, "101");
         await (await manager.ChangeAsync(roomId, "Suite")).ShouldBeOkAsync();
 
+        // Assert
         (await manager.RoomsAsync()).Items.Should().ContainSingle().Which.Name.Should().Be("Suite");
         (await system.RoomManagementAuditAsync()).Should().OnlyContain(r => r.Outcome == AuditOutcome.Succeeded).And.HaveCount(2);
         await using var scope = system.Services.CreateAsyncScope();
@@ -48,8 +51,9 @@ public sealed class MonolithSqlServerTests
 
     [SqlServerFact]
     [Trait("Category", "SqlServer")]
-    public async Task AChange_ThatOverlapsADeactivation_IsRefused_AndTheInactiveRoomIsNotEdited()
+    public async Task ChangeRoom_OverlappingADeactivation_IsRefused()
     {
+        // Arrange
         await using var database = await SqlServerDatabase.CreateAsync();
         var overlap = new BeforeFirstChangeOfARoom();
         await using var system = new MonolithSystem(Users.All, database.ConnectionString, interceptors: overlap);
@@ -58,8 +62,11 @@ public sealed class MonolithSqlServerTests
 
         // The change has read the active room and is about to save: now the room is deactivated.
         overlap.Run = async () => await (await system.ClientOf(Users.ManagerOfA).DeactivateAsync(roomId)).ShouldBeOkAsync();
+
+        // Act
         var change = await manager.ChangeAsync(roomId, "Suite");
 
+        // Assert
         await change.ShouldBeRefusedAsync("concurrency-conflict");
         (await manager.RoomsAsync()).Items.Should().Equal(new RoomView(roomId, Hotels.A, "101", 2, "Inactive"));
         (await system.RoomManagementAuditAsync()).Where(r => r.Operation == "rooms.change")

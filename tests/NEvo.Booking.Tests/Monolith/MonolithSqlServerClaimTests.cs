@@ -21,12 +21,14 @@ public sealed class MonolithSqlServerClaimTests
 
     [SqlServerFact]
     [Trait("Category", "SqlServer")]
-    public async Task OfSimultaneousHolds_ForOverlappingDays_ExactlyOneWins_InEveryRound()
+    public async Task Hold_SimultaneousForOverlappingDays_ExactlyOneWins()
     {
+        // Arrange
         await using var database = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
         await using var system = new MonolithSystem(Users.All, database.ConnectionString);
         var manager = system.ClientOf(Users.ManagerOfA);
 
+        // Act & Assert
         for (var round = 0; round < Rounds; round++)
         {
             var room = await manager.RegisteredAsync(Hotels.A, $"{round}");
@@ -42,13 +44,15 @@ public sealed class MonolithSqlServerClaimTests
 
     [SqlServerFact]
     [Trait("Category", "SqlServer")]
-    public async Task HoldsThatReadTheSameState_LoseAsAConflict_AlsoForDaysThatAreStillFree()
+    public async Task Hold_SimultaneousReadsOfTheSameState_LoseAsAConflict()
     {
+        // Arrange
         await using var database = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
         var together = new AllSaveTogether();
         await using var system = new MonolithSystem(Users.All, database.ConnectionString, interceptors: together);
         var manager = system.ClientOf(Users.ManagerOfA);
 
+        // Act & Assert
         for (var round = 0; round < Rounds; round++)
         {
             // Overlapping days in even rounds, different ones in odd rounds.
@@ -74,8 +78,9 @@ public sealed class MonolithSqlServerClaimTests
 
     [SqlServerFact]
     [Trait("Category", "SqlServer")]
-    public async Task AConfirmation_ThatOverlapsAnotherClaim_IsRefused_AndSucceedsWhenRepeated()
+    public async Task ConfirmClaim_OverlappingAnotherClaim_IsRefusedAndSucceedsWhenRepeated()
     {
+        // Arrange
         await using var database = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
         var overlap = new BeforeTheNextSave();
         await using var system = new MonolithSystem(Users.All, database.ConnectionString, interceptors: overlap);
@@ -86,14 +91,16 @@ public sealed class MonolithSqlServerClaimTests
         overlap.Run = async () => (await system.SendAsync(AHold(room, new(20, 25)))).Should().Be("ok");
         var confirm = new ConfirmClaim(hold.HoldId);
 
+        // Act & Assert
         (await system.SendAsync(confirm)).Should().Be("concurrency-conflict");
         (await system.SendAsync(confirm)).Should().Be("ok");
     }
 
     [SqlServerFact]
     [Trait("Category", "SqlServer")]
-    public async Task Maintenance_ThatLosesToAHold_IsRefused_AndNothingIsStored()
+    public async Task PlanMaintenance_LosingToAHold_IsRefusedAndStoresNothing()
     {
+        // Arrange
         await using var database = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
         var overlap = new BeforeTheNextSave();
         await using var system = new MonolithSystem(Users.All, database.ConnectionString, interceptors: overlap);
@@ -101,8 +108,11 @@ public sealed class MonolithSqlServerClaimTests
         var planner = system.ClientOf(Users.PlannerOfA);
 
         overlap.Run = async () => (await system.SendAsync(AHold(room, new(10, 15)))).Should().Be("ok");
+
+        // Act
         var plan = await planner.PlanAsync(Guid.NewGuid(), room, new(10, 15));
 
+        // Assert
         await plan.ShouldBeRefusedAsync("concurrency-conflict");
         (await planner.FreeRoomsAsync(new(10, 15))).Should().BeEmpty("the hold has the days");
         (await system.AvailabilityAuditAsync()).Where(r => r.Operation == "maintenance.plan")

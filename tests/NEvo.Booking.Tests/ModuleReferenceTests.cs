@@ -17,11 +17,16 @@ public sealed class ModuleReferenceTests
         .ToArray();
 
     [Fact]
-    public void TheModules_AreFound() => Modules.Should().Contain(["RoomManagement", "Availability", "Reservations"]);
+    public void Modules_InTheBookingSystem_AreFound()
+    {
+        // Act & Assert
+        Modules.Should().Contain(["RoomManagement", "Availability", "Reservations"]);
+    }
 
     [Fact]
-    public void ADomain_ReferencesOnlyLanguageExt_AndAtMostNEvoDdd()
+    public void DomainProject_OfEveryModule_ReferencesOnlyLanguageExtAndNEvoDdd()
     {
+        // Act & Assert
         foreach (var module in Modules)
         {
             var domain = Project.Of($"NEvo.Booking.{module}.Domain")!;
@@ -33,8 +38,9 @@ public sealed class ModuleReferenceTests
     }
 
     [Fact]
-    public void TheDomainsWithAggregates_ReferenceNEvoDdd()
+    public void DomainProject_WithAggregates_ReferencesNEvoDdd()
     {
+        // Act & Assert
         foreach (var module in (string[])["Availability", "Reservations"])
         {
             var domain = Project.Of($"NEvo.Booking.{module}.Domain")!;
@@ -44,15 +50,19 @@ public sealed class ModuleReferenceTests
     }
 
     [Fact]
-    public void RoomManagement_UsesNoDddPackage() =>
+    public void RoomManagement_WithEverythingItReferences_UsesNoDddPackage()
+    {
+        // Act & Assert
         new[] { "NEvo.Booking.RoomManagement", "NEvo.Booking.RoomManagement.Domain" }
             .SelectMany(name => Project.Of(name)!.WithEverythingItReferences())
             .SelectMany(p => p.Projects.Select(r => r.Name).Concat(p.Packages))
             .Should().NotContain(name => name.Contains("Ddd"));
+    }
 
     [Fact]
-    public void AContractsProject_HasNoDomainEvent()
+    public void ContractsProject_OfEveryModule_HasNoDomainEvent()
     {
+        // Act & Assert
         foreach (var module in Modules)
         {
             var contracts = Assembly.Load($"NEvo.Booking.{module}.Contracts");
@@ -62,8 +72,9 @@ public sealed class ModuleReferenceTests
     }
 
     [Fact]
-    public void AContractsProject_ReferencesNoOtherModule()
+    public void ContractsProject_OfEveryModule_ReferencesNoOtherModule()
     {
+        // Act & Assert
         foreach (var contracts in Modules.Select(m => Project.Of($"NEvo.Booking.{m}.Contracts")).OfType<Project>())
         {
             contracts.Projects.Select(p => p.Name).Should().BeSubsetOf(["NEvo.Messaging", "NEvo.Messaging.Cqrs"], contracts.Name);
@@ -73,8 +84,9 @@ public sealed class ModuleReferenceTests
     }
 
     [Fact]
-    public void AModuleProject_ReferencesItsDomain_Contracts_AndTheFramework()
+    public void ModuleProject_References_AreItsDomainContractsAndTheFramework()
     {
+        // Act & Assert
         foreach (var module in Modules)
         {
             if (Project.Of($"NEvo.Booking.{module}") is not { } project)
@@ -89,8 +101,9 @@ public sealed class ModuleReferenceTests
     }
 
     [Fact]
-    public void AModuleProject_ReachesNoHostAndNoTransport()
+    public void ModuleProject_Reachable_HasNoHostAndNoTransport()
     {
+        // Act & Assert
         foreach (var project in Modules.Select(m => Project.Of($"NEvo.Booking.{m}")).OfType<Project>())
         {
             foreach (var reached in project.WithEverythingItReferences())
@@ -104,23 +117,31 @@ public sealed class ModuleReferenceTests
     }
 
     [Fact]
-    public void TheMonolith_DoesNotReferenceWhatOnlyASplitNeeds() =>
+    public void Monolith_WithEverythingItReferences_HasNothingOnlyASplitNeeds()
+    {
+        // Act & Assert
         Project.Of("NEvo.Booking.Monolith")!.WithEverythingItReferences().Select(p => p.Name)
             .Should().NotContain("NEvo.Booking.ServiceHosting");
+    }
 
     [Fact]
-    public void WhatOnlyASplitNeeds_KnowsNoModule() =>
+    public void ServiceHosting_WithEverythingItReferences_KnowsNoModule()
+    {
+        // Act & Assert
         Project.Of("NEvo.Booking.ServiceHosting")!.WithEverythingItReferences().Select(p => p.Name)
             .Should().OnlyContain(name => name == "NEvo.Booking.ServiceHosting" || !name.StartsWith("NEvo.Booking."));
+    }
 
     [Theory]
     [InlineData("RoomManagement")]
     [InlineData("Availability")]
     [InlineData("Reservations")]
-    public void AService_HostsOneModule_AndSeesOnlyTheContractsOfOthers(string module)
+    public void ServiceProject_OfAModule_SeesOnlyTheContractsOfOthers(string module)
     {
+        // Arrange
         var references = Project.Of($"NEvo.Booking.{module}.Service")!.WithEverythingItReferences().Select(p => p.Name).ToList();
 
+        // Act & Assert
         references.Should().Contain("NEvo.Booking.ServiceHosting");
         foreach (var other in Modules.Where(m => m != module))
         {

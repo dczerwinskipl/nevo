@@ -45,12 +45,14 @@ public sealed class ServiceDispatchTests : IAsyncLifetime
         _system.Identity.ServiceTokenAsync("roommanagement", ExampleIdentityHost.RoomManagementSecret);
 
     [Fact]
-    public async Task Dispatch_OfAvailability_TakesEventsOfAnotherService_AndOfNobodyElse()
+    public async Task Dispatch_OfAvailability_TakesEventsOfAnotherServiceOnly()
     {
+        // Arrange
         var roomId = Guid.NewGuid();
         var registered = new RoomRegistered(roomId, Hotels.A);
         var user = _system.Token(Module.Availability, Users.ManagerOfA);
 
+        // Act & Assert
         (await DispatchAsync(_system.AvailabilityHost.Services, _system.AvailabilityHost.Client(null), registered))
             .StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await DispatchAsync(_system.AvailabilityHost.Services, _system.AvailabilityHost.Client(user), registered))
@@ -63,12 +65,14 @@ public sealed class ServiceDispatchTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Dispatch_OfRoomManagement_AnswersTheNamesOfRooms_ToAnotherServiceOnly()
+    public async Task Dispatch_OfRoomManagement_AnswersRoomNamesToAnotherServiceOnly()
     {
+        // Arrange
         var roomId = await _system.RoomManagement(Users.ManagerOfA).RegisteredAsync(Hotels.A, "101");
         var query = new GetRoomNames([roomId]);
         var user = _system.Token(Module.RoomManagement, Users.ManagerOfA);
 
+        // Act & Assert
         (await DispatchAsync(_system.Rooms.Services, _system.Rooms.Client(null), query)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await DispatchAsync(_system.Rooms.Services, _system.Rooms.Client(user), query)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
@@ -79,13 +83,15 @@ public sealed class ServiceDispatchTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task AService_CannotRunACommandOfAUser()
+    public async Task Dispatch_CommandOfAUserFromAService_IsForbidden()
     {
+        // Arrange
         var roomId = await _system.RoomManagement(Users.ManagerOfA).RegisteredAsync(Hotels.A, "101");
         await Eventually.HoldsAsync(async () =>
             (await _system.Availability(Users.ManagerOfA).FreeRoomsAsync(Stay)).Should().Contain(roomId));
         var service = await ServiceTokenAsync();
 
+        // Act & Assert
         (await DispatchAsync(_system.AvailabilityHost.Services, _system.AvailabilityHost.Client(service),
             new PlanMaintenance(Guid.NewGuid(), roomId, Stay.Start, Stay.End))).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await DispatchAsync(_system.Rooms.Services, _system.Rooms.Client(service),
@@ -96,12 +102,14 @@ public sealed class ServiceDispatchTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task AnEventWithoutAHandler_IsRefused_SoThatTheSenderKeepsIt()
+    public async Task Dispatch_EventWithoutAHandler_IsRefusedSoThatTheSenderKeepsIt()
     {
+        // Act
         // The service token may call Availability; RoomManagement has granted it in this test. It handles no such event.
         var response = await DispatchAsync(_system.Rooms.Services, _system.Rooms.Client(await ServiceTokenAsync()),
             new RoomRegistered(Guid.NewGuid(), Hotels.A));
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
         (await response.Content.ReadAsStringAsync()).Should().Contain("\"nevoOutcome\":\"failed\"");
     }
