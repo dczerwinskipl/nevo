@@ -1,0 +1,136 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: one-failed-test-stays-one
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-30T00:33:34.784Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 52cf8f68-7446-42c7-8e2a-b9e1820fe912
+hostData:
+  kind: agent-attempt
+  attemptId: 036067dc-a86d-4f87-bd6e-d6893cff0fc6
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 5f1abfad89480040aee82539a237d49d5d238ff2a6f1f14957d7981a1248b6cb
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T00:40:55.517Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 52cf8f68-7446-42c7-8e2a-b9e1820fe912
+requestDigest: cbfff5d6cd7397e9cf80c64f638e49e7f6448c3ef3e961012ccc952fbacc4edd
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    **Verdict: approved.** A test whose time is over no longer changes the result of another one. The correction is in the shared helpers, and all 11 files that open the application use it. One minor finding, nothing blocking.
+
+    ## Checked myself
+    - **Diff of commit 140fc11e:** only tests and `test-support/application.ts`. No retry, no skipped test, no removed check. One limit was raised, with its reason beside it.
+    - **Order in Vitest 5.1.2 (read in its code):** `onTestFinished` runs after every `afterEach` and is awaited before the next test, also after a timeout. The explanation in the code is right.
+    - **Many timeouts in one run,** on copies of the code before and after the change, with a short `--testTimeout` for all tests without a limit of their own:
+
+    | Files | Limit | Before the change | After the change |
+    | --- | --- | --- | --- |
+    | `changeDates` + `reservationPanel` (105 tests) | 2500 ms | 60 failed | 8 failed |
+    | `changeDates` (37) | 1200 ms | not run | 12 failed |
+    | `roomActions` (42) | 1000 ms | not run | 12 failed |
+    | `hotelActions` (51) | 1000 ms | not run | 8 failed |
+
+      All 40 failures after the change are "Test timed out"; no other test failed with them. Before the change all 60 were in `reservationPanel`.
+    - **`keeps a failure that was told before` (`app/leftPanels.test.ts`):** with the free rooms answered 200 ms later it fails for both places with the helpers before the change and with those after it. So the weakness was there before and does not come from this Task. Note ea9326dc stays open for it.
+
+    ## Accepted from the implementer
+    - `npm run typecheck` as reported. Three final runs of `npm test`, whose logs I read: two passed, one had the `leftPanels` failure above.
+    - Time of `npm test`: 109 to 116 s before, 109 to 129 s after. Not clearly slower.
+    - The forced single timeouts in `changeDates` and `reservationPanel` (logs read): exactly one failure each.
+    - `testSupport.test.ts` fails 3 of 3 with the waiting switched off (logs read).
+
+    ## Not covered
+    - The ten runs under the load of the note, before and after, which `task.md` asks for. By the implementer's account the owner said to skip them. The short limits stand in: they show that the chain is gone, not how often single tests time out under load.
+    - A test function that never ends inside `act`: its hook fails after 30 s, and later tests of the file may still fail with it. I did not try this; no present test was seen to do it.
+    - No browser check: no screen and no application code changed.
+    - Until note ea9326dc is handled, an ordinary `npm test` can still fail now and then in `leftPanels`.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: examples/BookingSystem/web/test-support/application.ts:231
+        severity: minor
+        text: "The exported `it` is cast to `typeof vitestIt`, but it has only `each` and `fails`, and takes the limit only as the third argument. `it.only`, `it.skip` or `it('…', { timeout }, body)` pass `npm run typecheck` and then break with \"is not a function\" when the file runs. Whoever wants to run one test of these files with `it.only` meets this first. No present test uses them, and the failure is loud, so nothing is hidden. Expected: give the export a type of its own with just what it can do (the call with name, body and limit, `each`, `fails`), or pass `only` on too."
