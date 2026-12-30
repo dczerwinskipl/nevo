@@ -150,4 +150,11 @@ outcome:
 
           Expected: add the sections `6-the-dispatcher`, `7-the-checks-at-start` and `8-validators-around-the-body-of-a-transaction` to B; `3-rules-of-an-aggregate`, `4-changing-a-period` and `5-the-waiting-list` to C; `6-the-dispatcher` and `checklist-for-the-final-review` to A.
 confirmation:
-  state: pending
+  state: confirmed
+  at: 2026-12-30T17:20:39.605Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: ef456a804b5405c5c16edc35159ce862390a4b87628b6a9ea3a4870ba733e019

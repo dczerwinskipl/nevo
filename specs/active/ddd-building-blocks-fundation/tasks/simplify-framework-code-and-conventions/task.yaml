@@ -2,7 +2,7 @@ schemaVersion: 1
 id: simplify-framework-code-and-conventions
 title: Simplify framework code for readability and update coding conventions
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - add-mapping-api-and-custom-check
 origin:

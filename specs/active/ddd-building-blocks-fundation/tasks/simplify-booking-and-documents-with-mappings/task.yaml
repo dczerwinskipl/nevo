@@ -2,7 +2,7 @@ schemaVersion: 1
 id: simplify-booking-and-documents-with-mappings
 title: Simplify Booking and Documents examples and adopt mapping API
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - simplify-framework-code-and-conventions
 origin:

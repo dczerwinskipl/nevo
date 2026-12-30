@@ -2,7 +2,7 @@ schemaVersion: 1
 id: add-mapping-api-and-custom-check
 title: Add integration event mapping API, custom check, and state-mapping validation
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - migrate-event-sourcing-to-ddd
 origin:

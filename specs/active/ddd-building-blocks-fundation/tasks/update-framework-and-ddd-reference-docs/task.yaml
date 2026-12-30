@@ -2,7 +2,7 @@ schemaVersion: 1
 id: update-framework-and-ddd-reference-docs
 title: Update framework architecture, package reference, testing, and known-issues docs
 type: documentation
-status: draft
+status: ready
 dependsOn:
   - simplify-booking-and-documents-with-mappings
 origin:

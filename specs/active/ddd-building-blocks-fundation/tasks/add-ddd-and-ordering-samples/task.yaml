@@ -2,7 +2,7 @@ schemaVersion: 1
 id: add-ddd-and-ordering-samples
 title: Add compiled DDD pattern and Ordering mapping samples to NEvo.Documentation.Samples
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - simplify-booking-and-documents-with-mappings
 origin:

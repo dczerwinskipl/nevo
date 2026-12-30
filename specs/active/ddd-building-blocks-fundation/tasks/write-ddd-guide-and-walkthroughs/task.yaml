@@ -2,7 +2,7 @@ schemaVersion: 1
 id: write-ddd-guide-and-walkthroughs
 title: Write DDD usage guide and update usage guides and walkthroughs
 type: documentation
-status: draft
+status: ready
 dependsOn:
   - standardize-and-verify-booking-tests
   - add-ddd-and-ordering-samples
