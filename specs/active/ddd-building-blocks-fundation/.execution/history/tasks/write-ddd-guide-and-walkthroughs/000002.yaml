@@ -1,0 +1,130 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: write-ddd-guide-and-walkthroughs
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-30T19:12:28.089Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 69b7d0f4-fa3d-4521-8abd-3bd134ae07a5
+hostData:
+  kind: agent-attempt
+  attemptId: 6157841f-fda3-4c7e-918b-a8a24b69af78
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: 66d3c8782b5bdf85110a8f05c2f6642ec1c8f0d0a1aeaa729726f0cd57d11817
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T19:14:37.645Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 69b7d0f4-fa3d-4521-8abd-3bd134ae07a5
+requestDigest: 51ff32eaa504988bd141c4a93406b18a017e654cc5e3833ea4b9b6a6383d682e
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Verdict: approved. Two minor findings about single sentences, nothing blocking.
+
+    ## Reviewed
+    The whole commit f89de040 (documentation only, no `.cs` or `.csproj`) against task.md, R4, R7, R19, R20, R23 to R25, D16 to D38, the runtime and failure rules of the architecture, and AC7, AC10, AC12, AC14, AC18.
+
+    - New guide: every point under "Owns" is there. I compared its statements with the dispatcher, the mappings, the registrations, the start-up validators, the EF Core check and the transaction engine.
+    - Snippets: compared with the code they link to in Booking, the Ordering samples and Documents. They are the same or shortened without a change of meaning.
+    - Pattern table: all 11 patterns have a verdict, a reason and a link to code that shows the pattern.
+    - Checklist of `code-readability.md`, guide part: 5 (step 6: what a mapping with the aggregate sees, event sourcing, order), 6 and 7 (step 9, `transactional-execution.md`), 11 (no limits to count), 12 (each example announces its events or says why not).
+    - Note 30cfd6a9: both limits are in step 9, the setter error also in troubleshooting. Its resolution is right.
+    - `type: product` in place of the template's `guide`: accepted, all other usage guides use it.
+
+    ## Checks
+    - Accepted from the implementer: `nevo-specflow docs check` (OK, 74 documents, index current), `git diff --check`, and the compiled `RoomFiles` snippet.
+    - Run by me: a script over the relative links and heading anchors of `docs/usage/*.md` and the Documents walkthrough: 327 links, none broken. I ran it because AC12 depends on the links.
+    - Not run, not needed for a documentation Task: `dotnet build`, `dotnet test`.
+    - Checked by nobody: the commands of both walkthroughs were not run in this Task, and the EF Core text of the setter error was taken from the earlier probe.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: "docs/usage/troubleshooting.md, Domain events: 'A Generic Host reports it at start; without one, the first dispatch does.'"
+        severity: minor
+        text: 'The sentence covers the whole table, but it is not true for every row. (1) "A context stores aggregates and has no check" and "A context has the check but takes part in no NEvo transaction" come from DomainEventCheckStartupValidator, which only ValidateOnStart runs; no dispatch asks it. Without a Generic Host (a test or a tool with a plain ServiceProvider) nobody reports them, so the reader trusts a warning that never comes and events of the unchecked context can be lost. (2) The same mapping twice, a mapping of an abstract event and a type that is no aggregate are thrown by the registration call itself. (3) A mapping or mapper that returned null, a dispatch without a transaction and a mapping that lacks its aggregate show up only at a dispatch, also in a Generic Host. Expected fix: say that registration mistakes are thrown by the call, start-up rules are reported at start (without a Generic Host by the first dispatch, except the two context rows, which are then not reported), and the rest by the dispatch. A "When" column would do it.'
+      - id: F2
+        change: raised
+        place: docs/usage/domain-driven-design.md, step 8, table row 'Override ToString() with Value.ToString()'
+        severity: minor
+        text: 'The reason is partly wrong: audit targets do not read "HotelId { Value = … }" without the override. ITypedId implements IFormattable, which interpolation (as in MaintenanceAuditTrail, $"maintenance:{id}") and the audit of changes use, so both show the plain value; TypedIdTests.Interpolation_IdWithoutToStringOverride_StillShowsPlainValue proves it, and D26 says the same. Only concatenation and a direct ToString() need the override. The advice stays right. Expected fix: name "hotel " + id and id.ToString() as the reason and drop the audit targets. In the last row of the same table, "throws … on a list, as in WaitingPageAsync" reads as if that method throws; say that it sorts by .Value.'
