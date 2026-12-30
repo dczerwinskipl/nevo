@@ -29,6 +29,8 @@ public sealed class WalletDbContext(DbContextOptions<WalletDbContext> options) :
         {
             wallet.Property(w => w.Id).ValueGeneratedNever();
             wallet.Property(w => w.BranchId);
+            // Without it, two transfers at the same time would overwrite each other's balance.
+            wallet.Property(w => w.Version).IsConcurrencyToken();
             wallet.ComplexProperty(w => w.Balance, money =>
             {
                 money.Property(m => m.Amount);

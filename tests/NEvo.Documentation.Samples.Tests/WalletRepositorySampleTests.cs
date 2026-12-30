@@ -1,3 +1,4 @@
+using System.Text.Json;
 using FluentAssertions;
 using FluentAssertions.LanguageExt;
 using LanguageExt;
@@ -96,7 +97,7 @@ public sealed class WalletRepositorySampleTests : IAsyncLifetime
     {
         // Arrange
         using var anna = AsAnna();
-        var command = new TransferMoney(_payer.Value, _receiver.Value, Euros(20m));
+        var command = new TransferMoney(_payer.Value, _receiver.Value, 20m, "EUR");
 
         // Act
         var result = await DispatchAsync(command);
@@ -112,7 +113,7 @@ public sealed class WalletRepositorySampleTests : IAsyncLifetime
     {
         // Arrange
         using var anna = AsAnna();
-        var command = new TransferMoney(_payer.Value, _receiver.Value, Euros(60m));
+        var command = new TransferMoney(_payer.Value, _receiver.Value, 60m, "EUR");
 
         // Act
         var result = await DispatchAsync(command);
@@ -121,6 +122,59 @@ public sealed class WalletRepositorySampleTests : IAsyncLifetime
         result.Should().BeLeft().Which.Should().BeOfType<MessageRefusedException>();
         (await BalanceOfAsync(_payer)).Should().Be(Euros(50m));
         (await BalanceOfAsync(_receiver)).Should().Be(Euros(5m));
+    }
+
+    [Fact]
+    public async Task TransferMoney_UnknownCurrency_IsRefused()
+    {
+        // Arrange
+        using var anna = AsAnna();
+        var command = new TransferMoney(_payer.Value, _receiver.Value, 20m, "123");
+
+        // Act
+        var result = await DispatchAsync(command);
+
+        // Assert
+        result.Should().BeLeft().Which.Should().BeOfType<MessageRefusedException>()
+            .Which.Code.Should().Be("money.currency-unknown");
+    }
+
+    [Fact]
+    public void TransferMoney_WrittenAsJson_IsReadBack()
+    {
+        // Arrange
+        var command = new TransferMoney(_payer.Value, _receiver.Value, 20m, "EUR");
+
+        // Act
+        var read = JsonSerializer.Deserialize<TransferMoney>(JsonSerializer.Serialize(command));
+
+        // Assert
+        read.Should().Be(command);
+    }
+
+    [Fact]
+    public async Task SaveChanges_WalletPaidFromMeanwhile_IsRefusedAndKeepsTheFirstPayment()
+    {
+        // Arrange
+        await using var firstScope = _app.Services.CreateAsyncScope();
+        await using var secondScope = _app.Services.CreateAsyncScope();
+        var first = firstScope.ServiceProvider.GetRequiredService<WalletDbContext>();
+        var second = secondScope.ServiceProvider.GetRequiredService<WalletDbContext>();
+        var transfer = new MoneyTransfer(new NoTransferFee());
+        var payerOfFirst = await first.Wallets.SingleAsync(w => w.Id == _payer);
+        var payerOfSecond = await second.Wallets.SingleAsync(w => w.Id == _payer);
+        transfer.Transfer(payerOfFirst, await first.Wallets.SingleAsync(w => w.Id == _receiver), Euros(40m)).Should().BeRight();
+        transfer.Transfer(payerOfSecond, await second.Wallets.SingleAsync(w => w.Id == _foreign), Euros(40m)).Should().BeRight();
+        await first.SaveChangesAsync();
+
+        // Act
+        var save = () => second.SaveChangesAsync();
+
+        // Assert
+        await save.Should().ThrowAsync<DbUpdateConcurrencyException>();
+        (await BalanceOfAsync(_payer)).Should().Be(Euros(10m));
+        (await BalanceOfAsync(_receiver)).Should().Be(Euros(45m));
+        (await BalanceOfAsync(_foreign)).Should().Be(Euros(100m));
     }
 
     public async Task DisposeAsync()

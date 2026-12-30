@@ -28,6 +28,7 @@ public sealed class DomainPatternSampleTests
     [Theory]
     [InlineData(-1, "EUR", "money.negative")]
     [InlineData(1, "EURO", "money.currency-unknown")]
+    [InlineData(1, "123", "money.currency-unknown")]
     public void Money_InvalidValues_IsRefused(int amount, string currency, string code)
     {
         // Arrange

@@ -31,6 +31,9 @@ public sealed class Wallet : IAggregateRoot<WalletId>
 
     public Money Balance { get; private set; } = null!;
 
+    // Advances with every change of the balance. A change that was decided on an older version is not saved.
+    public int Version { get; private set; }
+
     // Factory: the only way to a new wallet, so that there is no invalid one. A static method is enough here; a factory
     // class is worth it when making the object needs services or other data.
     public static Either<Refusal, Wallet> Open(WalletId id, Guid branchId, Money openingBalance)
@@ -58,6 +61,7 @@ public sealed class Wallet : IAggregateRoot<WalletId>
         return Balance.Subtract(amount).Map(rest =>
         {
             Balance = rest;
+            Version++;
             return unit;
         });
     }
@@ -66,6 +70,7 @@ public sealed class Wallet : IAggregateRoot<WalletId>
         Balance.Add(amount).Map(total =>
         {
             Balance = total;
+            Version++;
             return unit;
         });
 }

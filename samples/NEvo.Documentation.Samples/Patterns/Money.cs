@@ -24,7 +24,7 @@ public sealed record Money
             return new Refusal("money.negative", "An amount of money cannot be negative.");
         }
 
-        if (currency is not { Length: 3 })
+        if (currency is not { Length: 3 } || !currency.All(char.IsAsciiLetter))
         {
             return new Refusal("money.currency-unknown", "A currency has a code of three letters.");
         }
