@@ -1,0 +1,121 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: fix-changed-order-mapper-cancelled-check
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-30T21:35:05.031Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 36cbe8b3-c5c6-44f1-8a85-356937cb0d85
+hostData:
+  kind: agent-attempt
+  attemptId: a8f1f26f-afef-4965-98f5-97ead5afe45d
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: a11aaf43a2fa6de42c726ff4a811ac87b906019c9a201b8d67f58995af21fac9
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: d786da3798de22f0c012b19f8ca6ed3d186fabe0c673e536a5cdd6451b308d1d
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-30T21:47:56.244Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 36cbe8b3-c5c6-44f1-8a85-356937cb0d85
+requestDigest: d458531dc0c731fdf1f199c39c4abac6a0fdc540d392e9e26d6f82c53c4c5578
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done
+    - `Ordering/ChangeOrder.cs`: `ChangedOrderMapper` announces no `OrderWasChanged` when the order is cancelled. The comment gives the reason of D32: it tells the warehouse what to pack, and nobody packs a cancelled order.
+    - `OrderingExampleTests.cs`: new test `RemoveProduct_OrderCancelledInTheSameDispatch_AnnouncesNoChange` (only `OrderWasCancelled`, then `GoodsReleased` with the remaining line). The existing active-order test is unchanged.
+    - `docs/usage/domain-driven-design.md`: the snippet and the paragraph below it match the mapper.
+
+    ## Checks
+    - `dotnet test tests/NEvo.Examples.Concepts.Tests` with the new test, before the fix: 1 failed (the new one, `OrderWasChanged` was published), 50 passed.
+    - `dotnet build`: exit 0. `dotnet build --no-incremental`: 0 errors, 5 warnings in test projects (NU1510, CS8767, EF1001), the same count and codes the PR description lists.
+    - `dotnet test` (whole solution, after the last change): exit 0, 27 test projects, 0 failed, 0 skipped. `NEvo.Examples.Concepts.Tests` 51 passed, `NEvo.Booking.Tests` 418 passed.
+    - `nevo-specflow docs check`: OK, 74 documents, index current.
+    - Not run: front-end commands (no front-end change). The guide snippet was compared with the source by reading, not compiled from the guide.
+
+    ## Assumption
+    - `task.md` suggests the reason "a cancelled order already announces `OrderWasCancelled` / `GoodsReleased`" for the comment. I used the reason of D32 and note 07d7cefc instead, because D32 says an event is never dropped because another one is in the group.
+
+    ## For the owner: new lines of the PR description
+    The description is in the feedback of `update-docs-for-consolidated-examples-and-pr-summary`. Replace three places:
+    1. Under "Verification", the first line: "No code, example or test file changed after the commit of Task `fix-changed-order-mapper-cancelled-check`, where these ran:"
+    2. "`NEvo.Examples.Concepts.Tests`: 51 passed. `NEvo.EventSourcingExample.Tests`: 12 passed."
+    3. Under "Follow-ups", delete the first bullet (`ChangeOrder.cs`, removal and cancellation in one dispatch). The other two stay.
+  artifacts: []

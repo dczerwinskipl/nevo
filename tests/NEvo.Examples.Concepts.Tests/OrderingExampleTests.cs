@@ -92,6 +92,26 @@ public sealed class OrderingExampleTests : IAsyncDisposable
         changed.Lines.Should().Equal(Line(Cups));
     }
 
+    [Fact]
+    public async Task RemoveProduct_OrderCancelledInTheSameDispatch_AnnouncesNoChange()
+    {
+        // Arrange
+        var order = APlacedOrder();
+        order.TakeEvents();
+        order.RemoveProduct(Tea.Product).Should().BeRight();
+        order.Cancel().Should().BeRight();
+
+        // Act
+        await DispatchAsync(order);
+
+        // Assert
+        _published.Events.Should().HaveCount(2);
+        _published.Events[0].Should().BeOfType<OrderWasCancelled>().Which.OrderId.Should().Be(order.Id);
+        var released = _published.Events[1].Should().BeOfType<GoodsReleased>().Subject;
+        released.OrderId.Should().Be(order.Id);
+        released.Lines.Should().Equal(Line(Cups));
+    }
+
     [Theory]
     [InlineData("00000000-0000-0000-0000-0000000000f3", "order.product-not-ordered")]
     [InlineData("00000000-0000-0000-0000-0000000000f1", "order.without-lines")]

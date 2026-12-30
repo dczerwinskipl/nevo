@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: 211e4f8d-07d5-8cff-8b46-33dcff4d6345
+noteId: 07d7cefc-7169-8a91-a825-29561a8e9505
+previous: null
+at: 2026-12-30T21:47:50.785Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: a8f1f26f-afef-4965-98f5-97ead5afe45d
+  sessionId: 36cbe8b3-c5c6-44f1-8a85-356937cb0d85
+  taskId: fix-changed-order-mapper-cancelled-check
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: The comment and the guide give the warehouse reason of D32, not that the cancellation is announced already. The three new lines of the PR description are in the feedback of this attempt (51 concept tests).
+  refs:
+    - path: examples/Concepts/NEvo.Examples.Concepts/Ordering/ChangeOrder.cs
+    - path: docs/usage/domain-driven-design.md

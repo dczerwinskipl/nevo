@@ -233,7 +233,8 @@ internal sealed class ChangedOrderMapper : IAggregateIntegrationEventMapper<Orde
 {
     public IEnumerable<Event> Map(Order order, IReadOnlyList<IDomainEvent> raised)
     {
-        if (raised.OfType<ProductRemoved>().Any())
+        // OrderWasChanged tells the warehouse what to pack, and nobody packs a cancelled order.
+        if (!order.IsCancelled && raised.OfType<ProductRemoved>().Any())
         {
             yield return new OrderWasChanged(order.Id, [.. order.Lines.Select(line => new OrderLineDto(line.Product, line.Quantity))]);
         }
@@ -244,8 +245,9 @@ internal sealed class ChangedOrderMapper : IAggregateIntegrationEventMapper<Orde
 It is registered with `AddAggregateIntegrationEventMapper<Order, ChangedOrderMapper>()`. It sees the aggregate after the
 handlers, and like a mapping with the aggregate it does not work for event sourcing.
 
-The example does not leave out a cancelled order. Removing a product and cancelling the order in one dispatch announces
-`OrderWasChanged` after `OrderWasCancelled`, because mappers run after mappings, so dispatch the two separately.
+The mapper checks `!order.IsCancelled`: `OrderWasChanged` tells the warehouse what to pack, and nobody packs a cancelled
+order. So removing a product and cancelling the order in one dispatch announces `OrderWasCancelled` and `GoodsReleased`,
+and no `OrderWasChanged`.
 
 #### Registration, inheritance and order
 

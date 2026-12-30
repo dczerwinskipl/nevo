@@ -14,7 +14,8 @@ internal sealed class ChangedOrderMapper : IAggregateIntegrationEventMapper<Orde
 {
     public IEnumerable<Event> Map(Order order, IReadOnlyList<IDomainEvent> raised)
     {
-        if (raised.OfType<ProductRemoved>().Any())
+        // OrderWasChanged tells the warehouse what to pack, and nobody packs a cancelled order.
+        if (!order.IsCancelled && raised.OfType<ProductRemoved>().Any())
         {
             yield return new OrderWasChanged(order.Id, [.. order.Lines.Select(line => new OrderLineDto(line.Product, line.Quantity))]);
         }
