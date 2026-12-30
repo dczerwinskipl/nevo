@@ -1,0 +1,124 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: update-docs-for-consolidated-examples-and-pr-summary
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-30T21:03:33.582Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: a32dcc10-f895-4e20-8485-860101101a6c
+hostData:
+  kind: agent-attempt
+  attemptId: e67002e6-4b6e-42a1-a73f-5bc36f3c56db
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: f6d207e12c03f7d094709c309a94e57f96c40114161f28aabdfed0ad2add71f3
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T21:05:12.754Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: a32dcc10-f895-4e20-8485-860101101a6c
+requestDigest: 2f02ef13ea8173b663045b108046d26a58ee918cee59741a5017da1b1f9ec657
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Verdict: approved. No findings.
+
+    ## Reviewed
+    The whole commit 54e9bb95 (21 files, only `README.md` and `docs/`) against task.md, D32-D41, the API draft and the code, and the PR description in the implementer's feedback.
+
+    - **Links:** no `samples/`, `Documentation.Samples` or `SampleTests` is left in the repository outside `specs/`. README names the three applications first, then the concept examples; `testing-strategy.md` states the single-`examples/` rule.
+    - **D39:** signature, constraints, order (mappers of both kinds together, base class first, then registration), refusal of duplicates and null, and the failure of an events-only dispatch match `IntegrationEventMappings` and the registration code.
+    - **D40:** the documented conditions match both start-up validators: `AddDomainEvents()` with `RequireUndispatchedEventCheck` on for the dispatcher's check, at least one `AddDomainEventCheck` for the check of the EF package. The old caveat is gone from the guide.
+    - **Snippets:** the changed Ordering snippets have the same code as the example files. The registration of the module differs only by a comment.
+    - **Internal access list:** matches the `.csproj` files.
+    - **PR description:** has the headings of the template and all seven breaking changes of the API draft with the silent-receiver warning. Its test figures agree with the run records of the Tasks it names. No code, example or test file changed after 84d1168c, and the branch does not touch `web/`, `NEvo.Iam.AdminUi` or its tests.
+
+    ## Choices of the implementer
+    - The guide states the behaviour of finding F1 (`OrderWasChanged` after `OrderWasCancelled`) and advises two dispatches: accepted. It is true, and this Task may not change code.
+
+    ## Checks
+    - Run by me: `nevo-specflow docs check` (OK, 74 documents, index current); a search for stale names; a script over the relative links and heading anchors of `docs/`, `README.md` and the READMEs of the examples (894 links, none broken). The anchors had not been checked before.
+    - Accepted from earlier Tasks, not run again: build and tests. This Task changes no code.
+    - Checked by nobody: the snippets were compared by reading, not compiled from the guide. The manual checks the PR description lists as not done are still not done.
+
+    ## Open for the owner
+    - Note de9ec95e (F1): the code of `ChangeOrder.cs` is unchanged and no Task is left that would change it.
+    - Note 6b8dae81 can be rejected: its body belongs to the finished note 4e81f6db, and de9ec95e replaces it. A Turn of this Task may not close it (tried, refused as out of scope).
+  artifacts: []
