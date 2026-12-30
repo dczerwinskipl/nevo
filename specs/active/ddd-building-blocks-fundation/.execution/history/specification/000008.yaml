@@ -184,4 +184,11 @@ outcome:
 
           Expected fix: seven, or no number.
 confirmation:
-  state: pending
+  state: confirmed
+  at: 2026-12-30T10:24:42.347Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 5bfee56c6348e16c0eec73b74cbe71934aa61bf54b437d237ddcfacb97c4d559
