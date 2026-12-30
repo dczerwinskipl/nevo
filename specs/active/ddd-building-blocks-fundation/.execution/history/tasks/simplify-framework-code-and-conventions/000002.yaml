@@ -1,0 +1,131 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: simplify-framework-code-and-conventions
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-30T17:53:58.230Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 08e921d4-a6fe-4e36-8ebd-2fd87159a53e
+hostData:
+  kind: agent-attempt
+  attemptId: f6a929c5-bce5-44e9-a60b-34838cf88219
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: 5c6e1c4d1133d1589e8dd7dc47936a61ebb7e2ac0ca7b9cffe2644fe02686561
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T17:55:54.743Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 08e921d4-a6fe-4e36-8ebd-2fd87159a53e
+requestDigest: 8ea2e02e5ef45858435e180738c02506a900d1252cadc9838b420da493813a72
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Verdict: approved. One minor finding about finding the new documentation section; nothing blocking.
+
+    ## Reviewed
+    The whole commit 6614bd85 (12 production and documentation files, 1 test file) against task.md, D30, D31, the list F-1 to F-9, Examples 6 to 8 with their "Must stay" lists, and rules I1 to I8. I compared old and new code path by path.
+
+    - F-1: same results in the same order. The aggregate is tracked through handling and mapping and no longer while publishing (D21). Publisher errors are not unwrapped (D27). Everything is mapped before the first publish. The 32-round limit and the empty group are unchanged. The only path that did not mark the transaction before is the one without a transaction, so marking in one place changes nothing.
+    - F-2, F-4, F-5: message texts and their order are the same, duplicates are still removed, and the scope is still disposed before the throw.
+    - F-3, F-6: naming and extraction only.
+    - F-7: the decider check is still before the command filter. Moved behind it, both new tests would fail: the first method would be skipped, the second would give a plain `InvalidOperationException`.
+    - F-8: the transaction lookup now also runs after a success. It only reads and does not throw, so behaviour is the same.
+    - F-9: `Abandon` still runs before `holder.Detach()`.
+    - `coding-conventions.md`: identical to the approved text (compared with diff).
+
+    ## Choices of the implementer
+    All four are accepted. `!outcome.IsRight` keeps the old condition exactly. Reading the routes after the handlers keeps the old order. `Meets` was asked for by F-3. Mappers get a private array instead of a list, behind the same `IReadOnlyList` type.
+
+    ## Checklist 8 to 11 (F part)
+    8: all nine changes are made. 9: no existing test or helper changed, one test file is new. 10: yes; `DomainEventDispatcher` now reads from top to bottom. 11: yes, principles without limits to count.
+
+    ## Verification
+    - Accepted from the implementer: the runs per project, the whole solution (2597 passed) and `docs check`.
+    - Run by me: a full rebuild of the solution, because 5 warnings were reported and the Task before had 2. It has 0 errors, and all warnings are in test projects this Task did not touch (NU1510, CS8767, EF1001). On that build `NEvo.Ddd.EventSourcing.Tests` 95 passed and `NEvo.Messaging.Ddd.Tests` 102 passed.
+    - Not checked by anyone: `NEvo.Iam.AdminUi.Tests` (not in the solution, no front end changed). I judged the F-7 tests against a moved check by reading, not by running a changed copy.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: docs/development/coding-conventions.md:10 (front matter summary); also docs/development/README.md:50 and contributing.md:25
+        severity: minor
+        text: 'The summary still lists only the Either convention, dependency direction, DI registration and constructor null-checking. The new section "Readable code" is not named there, nor in the two tables that describe the document, nor in docs/index.generated.md. A contributor or agent who chooses documents by these texts does not learn that the readability principles of D30 exist: `nevo-specflow docs find readable code` matches the document only on "code". `docs search` does find the section. Expected fix: name the readability principles in the summary and in both table rows, then run `nevo-specflow docs check --write`. The text of the section itself stays as it is.'
