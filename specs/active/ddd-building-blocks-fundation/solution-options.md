@@ -257,8 +257,8 @@ There is no check at run time that compares modules. NEvo does not know what a m
 ### From domain events to integration events (Q4)
 
 **The group is one dispatch call.** A mapper sees all events of the call and returns none, one or several integration events. An event that nobody maps stays private.
-Since the owner's answers of 2026-12-30 the simple case is one line per event, and an aggregate can have several mappers
-([D32 to D34](decisions.md#approved-decision--basis), examples in [Readable code](code-readability.md#1-announcing-events-the-simple-case)).
+Since the owner's answers of 2026-12-30 the simple case is one line per event, and an aggregate can have any number of mappings and mappers
+([D32 to D36](decisions.md#approved-decision--basis), examples in [Readable code](code-readability.md#1-announcing-events-the-simple-case)).
 
 **Splitting the call changes the result of a mapper that joins events.** With one that makes one `StockLevelChanged` of all `StockMoved`:
 
@@ -268,12 +268,12 @@ Since the owner's answers of 2026-12-30 the simple case is one line per event, a
 | Dispatches after each step | `[StockMoved]`, then `[StockMoved]` | Two `StockLevelChanged` |
 
 Both are valid programs. The guide gets this example and a rule of thumb: dispatch once, unless something must happen in between. The prototype confirmed that two calls give two groups (*run*).
-Single lines are not affected: one event becomes one event, however the call is split.
+Single mappings are not affected: they look at one event, however the call is split.
 
 | Option | Verdict |
 |---|---|
 | **A mapper that sees the group** | Approved: the only one that joins several events. Plain code, tested without a host |
-| One line per event (`AddIntegrationEvent`) | First rejected, because it cannot join events. **Added later on the owner's request**, next to the mapper: most events are one to one, and a class for them is ceremony |
+| One line per event (`AddIntegrationEventMapping`) | First rejected, because it cannot join events. **Added later on the owner's request**, next to the mapper: most events are one to one, and a class for them is ceremony |
 | A domain event handler that publishes | Always possible, needs nothing new. For the rare case that needs a database query |
 | Group per command | Needs the list per handler of model B, and crosses modules in the monolith |
 
