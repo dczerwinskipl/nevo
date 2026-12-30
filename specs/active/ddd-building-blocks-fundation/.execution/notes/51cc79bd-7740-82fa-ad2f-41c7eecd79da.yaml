@@ -1,0 +1,23 @@
+schemaVersion: 2
+id: 51cc79bd-7740-82fa-ad2f-41c7eecd79da
+kind: issue
+title: Final DDD review and example consolidation
+body: |-
+  Address the following findings from the final DDD review before completing the specification:
+
+  - Consolidate "samples" and "examples" under a single "examples" directory. Examples are intended to demonstrate framework usage, recommended application architecture and verify both through automated tests. Documentation should reference these examples rather than maintain a parallel collection of demonstration code.
+  - Prefer demonstrating framework capabilities within existing application examples. Keep independent concept examples only where they cannot be demonstrated naturally in an existing application. Preserve their automated tests.
+  - Consider aggregate-aware batch mappers, consistent with the existing aggregate-aware single-event mapping API.
+  - Resolve or explicitly justify the configuration gap where registering a custom domain event validator allows an unchecked EF Core context to operate without forgotten-event protection.
+  - Ensure examples consistently follow the architectural principles they demonstrate, including separation of domain types from public integration contracts. Review "GoodsReleased" and its dependency on the domain "OrderLine" type.
+  - Update project references, documentation links, solution structure and development guidelines to reflect the consolidated examples.
+  - Complete the PR description with verification results, documentation impact and breaking changes.
+
+  Preserve existing business behavior and test coverage. Avoid unnecessary abstractions, additional projects and scope expansion.
+source:
+  kind: owner
+  actorId: user:dominikczerwinski
+  trust: authenticated
+target: {}
+refs: []
+createdAt: 2026-12-30T19:25:27.841Z
