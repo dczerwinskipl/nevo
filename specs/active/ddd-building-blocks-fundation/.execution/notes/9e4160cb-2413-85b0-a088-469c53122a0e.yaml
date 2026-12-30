@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: 9e4160cb-2413-85b0-a088-469c53122a0e
+kind: issue
+title: Outdated example in the API draft; no new warnings instead of zero
+body: |-
+  From breakdown-review attempt 4:
+
+  1. "Consumer usage examples" in `api-draft.md` still shows `GoodsReleased` with the domain type `OrderLine` and names `samples/`. That is out of date. This Task and D41 are right: contract types of their own, `examples/Concepts/NEvo.Examples.Concepts`.
+  2. "Zero warnings" means **no new warnings**. The solution already has some in test projects outside this Task (NU1510, CS8767, EF1001). Do not change those projects for it; compare with a build before your change.
+  3. Links in `docs/` and `README.md` break with the move. The next Task repairs them; say so in your handoff.
+source:
+  step: breakdown-review
+  stepTitle: Review the breakdown
+  attempt: 4
+  attemptId: c6d78d63-838d-4e87-8f84-05495e2b8e58
+  sessionId: 89eec36d-0f31-4a86-828b-d44550fce5fe
+target:
+  taskId: consolidate-examples-and-fix-review-tests
+refs: []
+createdAt: 2026-12-30T19:59:18.134Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

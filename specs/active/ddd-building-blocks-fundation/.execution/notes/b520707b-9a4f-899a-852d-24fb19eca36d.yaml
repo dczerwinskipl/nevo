@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: b520707b-9a4f-899a-852d-24fb19eca36d
+kind: issue
+title: One existing test changes; keep both EF start checks; cover the state check
+body: |-
+  From breakdown-review attempt 4. Please handle these while you implement:
+
+  1. `CustomCheckStartupTests.Start_CustomCheckNextToAnUncheckedContext_Succeeds` (`tests/NEvo.Ddd.EntityFramework.Tests`) asserts the behaviour that D40 removes. Turn it into the failing case (new name, expects `DomainEventConfigurationException` with the context and its aggregate) and adjust the class summary.
+  2. `DomainEventCheckStartupValidator` keeps **both** of its checks. A host without `NEvo.Messaging.Ddd` has no other validator that finds a context without a check; `StartupValidationTests` runs such hosts and must stay as it is.
+  3. `StateRegistrationCheck` in `NEvo.Ddd.EventSourcing` must see the new mappers. A new registration type needs a change of its constructor and of `Describe`; reusing `IntegrationEventMapperRegistration` may be simpler. Add the aggregate-aware mapper to the cases of the inheritance tests in `tests/NEvo.Ddd.EventSourcing.Tests`: at start and without a host.
+  4. Decide and test what happens when one class implements both mapper interfaces and is registered with both methods for the same aggregate. The duplicate rule suggests: refuse it.
+source:
+  step: breakdown-review
+  stepTitle: Review the breakdown
+  attempt: 4
+  attemptId: c6d78d63-838d-4e87-8f84-05495e2b8e58
+  sessionId: 89eec36d-0f31-4a86-828b-d44550fce5fe
+target:
+  taskId: add-aggregate-batch-mapper-and-close-ef-check-gap
+refs: []
+createdAt: 2026-12-30T19:59:17.198Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

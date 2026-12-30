@@ -1,0 +1,172 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+kind: attempt
+step: breakdown-review
+attempt: 4
+sequence: 27
+startedAt: 2026-12-30T19:56:08.339Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 89eec36d-0f31-4a86-828b-d44550fce5fe
+hostData:
+  kind: agent-attempt
+  attemptId: c6d78d63-838d-4e87-8f84-05495e2b8e58
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T19:59:45.373Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 89eec36d-0f31-4a86-828b-d44550fce5fe
+requestDigest: abfbbdb0f2b9a47d2d67546470626564ef2db20dc685b279e710e9e44761b8c3
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    **Verdict: passed.** The three new Tasks cover every point of the owner's note `51cc79bd` and the three planned notes. Their order is right and nothing blocks the work. There are four minor findings. What the Task agents need from them is also in notes to the three Tasks (`b520707b`, `9e4160cb`, `0b790177`). The outdated places in the Specification documents stay until someone returns to a step that owns them.
+
+    **What the owner approves with this result**
+    - New public API: `IAggregateIntegrationEventMapper<TAggregate>` and `AddAggregateIntegrationEventMapper` (D39).
+    - A changed start: a host with its own check no longer starts when a transactional `DbContext` stores aggregates that collect events and has no `AddDomainEventCheck` (D40). `NEvo.Transactions` opens its internals to two more packages for this.
+    - `samples/` disappears. Its project and tests move to `examples/Concepts/NEvo.Examples.Concepts` and `tests/NEvo.Examples.Concepts.Tests` (D41). The Task may drop examples that only repeat Booking or Documents.
+    - I know the approval of options 1A, 2A and 3A only from the author's handoff.
+
+    **Good to know**
+    - The note `51cc79bd` is planned for the first Task only, but most of its points are in the second and third. Do not take it as finished when the first Task ends.
+    - Between the second and the third Task the links to `samples/` in `docs/` and `README.md` are broken. The pull request should wait for the third.
+
+    **Checks**
+    - Read the three Tasks with their context, D37 to D41 and the changes in the API draft and the architecture. Compared them with the code of the start checks, the mappings, the event sourcing registration, the package references and the existing tests.
+    - Searched the repository for `samples/`: only `docs/`, `README.md`, the solution, and the moved project and its tests name it. CI does not need a change.
+    - F42: the state check runs before the executor is created, so nothing is stored, and a test without a host covers it. F43: the whole solution ran in that Task (2597 passed, from its handoff). F44: those Tasks are completed and the new Tasks name the sections they need.
+    - `specs documents validate`: valid.
+
+    **Not covered**
+    - No build and no tests ran in this step; it changed no code. The internal store list of D40 is judged by reading, not by a prototype.
+    - I did not reproduce the race in the Booking outbox test. The Task has to confirm the cause.
+    - F11 to F16 and F41 were raised by other steps, so I gave no verdict.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F42
+        change: verified
+        text: "Read in AddEventSourcing: a factory runs StateRegistrationCheck before it creates the executor, so nothing is stored, and the public constructor of the executor is unchanged. The test Send_RegistrationForAStateWithoutGenericHost_FailsAndStoresNothing covers a mapping and a mapper."
+      - id: F43
+        change: verified
+        text: The review handoff of simplify-framework-code-and-conventions records a run of the whole solution at the end, 2597 passed. I did not run it again.
+      - id: F44
+        change: verified
+        text: The three Tasks are completed, and the note about the missing examples is done. The new Tasks name the sections they need in their context.
+      - id: F45
+        change: raised
+        place: tasks/add-aggregate-batch-mapper-and-close-ef-check-gap/task.md, 2A and Tests
+        severity: minor
+        text: |-
+          The Task leaves three things open that the code makes important.
+          - An existing test asserts the opposite of D40: `CustomCheckStartupTests.Start_CustomCheckNextToAnUncheckedContext_Succeeds` in `tests/NEvo.Ddd.EntityFramework.Tests`. The Task only says "add tests". Expected: it names this test as one that changes.
+          - For `NEvo.Ddd.EntityFramework` the Task says only "keep the reverse startup check". The other half of `DomainEventCheckStartupValidator`, which finds a context without a check, must stay too. A host without `NEvo.Messaging.Ddd` has no other check, and `StartupValidationTests` runs exactly such hosts.
+          - The state check of event sourcing (`StateRegistrationCheck`) must know the new mappers, but the test list has no test for it. If the new registration is a type of its own, `StateRegistrationCheck` ignores it until its constructor and `Describe` are extended. Expected: a case with an aggregate-aware mapper in the inheritance tests of `tests/NEvo.Ddd.EventSourcing.Tests`, with and without a host.
+      - id: F46
+        change: raised
+        place: api-draft.md ("Consumer usage examples", "Why each type exists", error table), overview.md AC7, decisions.md line 110, architecture.md lines 32, 64 and 270
+        severity: minor
+        text: |-
+          The documents do not follow D39 to D41 everywhere.
+          - `api-draft.md`, "Consumer usage examples": `GoodsReleased` still uses the domain type `OrderLine`, and the text names `samples/NEvo.Documentation.Samples`. This section is required context of the Task that has to remove both, so its agent reads two opposite things.
+          - "Why each type exists (AC11)" has no row for `IAggregateIntegrationEventMapper`. The error row "A mapping asks for the aggregate, but only its events were dispatched" does not name the mapper.
+          - `decisions.md` counts 14 new public types; with the new interface there are 15.
+          - `overview.md`, AC7: the guide still has to name "that a check of the application does not cover EF Core". That stays true, but the start now reports such a context.
+          - `architecture.md` does not show the internal store list in `NEvo.Transactions`, and its documentation table still names `samples/`.
+
+          Expected: these places match D39 to D41. The Task texts are right, so the work does not have to wait for this.
+      - id: F47
+        change: raised
+        place: tasks/consolidate-examples-and-fix-review-tests/task.md, Requirements 1
+        severity: minor
+        text: |-
+          "`NEvo.sln` builds cleanly with zero warnings/errors" cannot be met inside the scope. The last full rebuild on record (review of simplify-framework-code-and-conventions) had 5 warnings in test projects that this Task does not own: NU1510, CS8767, EF1001.
+
+          Expected: no errors and no new warnings.
+      - id: F48
+        change: raised
+        place: tasks/update-docs-for-consolidated-examples-and-pr-summary/task.md, Scope 2 to 4
+        severity: minor
+        text: |-
+          - `docs/development/package-boundaries.md` lists every place where internal access crosses packages for domain events. D40 adds two: `NEvo.Transactions` to `NEvo.EntityFramework` and to `NEvo.Messaging.Ddd`. The Task names this file only for the `samples/` paths, so the list would become wrong.
+          - The PR description does not follow `.github/pull_request_template.md`. Missing are Summary, Related artifacts, Changes and Follow-ups.
+          - The PR description reports test results, but this Task runs no tests. Expected: it says from which Task and commit each result comes.
+confirmation:
+  state: pending
