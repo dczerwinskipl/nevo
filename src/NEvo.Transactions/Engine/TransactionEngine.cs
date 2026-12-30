@@ -1,5 +1,6 @@
 using System.Data;
 using System.Data.Common;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NEvo.Core;
@@ -365,7 +366,7 @@ internal sealed class TransactionEngine
     /// transaction of <paramref name="holder"/> while <paramref name="body"/> runs and enforces strict AbortOnly: a <c>Right</c>
     /// result of a transaction already marked rollback-only becomes <see cref="TransactionAbortedException"/>.
     /// </summary>
-    private static async Task<Either<Exception, T>> OpenAsync<T>(
+    private async Task<Either<Exception, T>> OpenAsync<T>(
         ExecutionScope holder,
         TransactionPolicy policy,
         IServiceProvider services,
@@ -384,13 +385,22 @@ internal sealed class TransactionEngine
         {
             result = await provider.ExecuteInTransactionAsync(
                 new TransactionOptions(policy.IsolationLevel, policy.StoreKey, policy.RetryMode),
-                async (boundary, _) =>
+                async (boundary, token) =>
                 {
                     opened = boundary;
                     holder.AttachOwned(boundary, services);
+                    ITransactionValidator[] validators = [];
                     try
                     {
-                        return Complete(boundary, await body());
+                        validators = services.GetServices<ITransactionValidator>().ToArray();
+                        var outcome = await body();
+                        if (validators.Length > 0 && outcome.IsRight && !boundary.IsRollbackOnly)
+                        {
+                            var validation = await ValidateAsync(boundary, validators, token);
+                            return Complete(boundary, validation.Bind(_ => outcome));
+                        }
+
+                        return Complete(boundary, outcome);
                     }
                     catch (Exception exception)
                     {
@@ -399,6 +409,11 @@ internal sealed class TransactionEngine
                     }
                     finally
                     {
+                        if (boundary.IsRollbackOnly)
+                        {
+                            Abandon(boundary, validators);
+                        }
+
                         holder.Detach();
                     }
                 },
@@ -419,6 +434,38 @@ internal sealed class TransactionEngine
         }
 
         return result;
+    }
+
+    private static async Task<Either<Exception, Unit>> ValidateAsync(
+        ITransactionBoundary boundary, ITransactionValidator[] validators, CancellationToken cancellationToken)
+    {
+        var result = await boundary.CheckpointAsync(cancellationToken);
+        foreach (var validator in validators)
+        {
+            if (result.IsLeft || boundary.IsRollbackOnly)
+            {
+                break;
+            }
+
+            result = await validator.ValidateAsync(boundary, cancellationToken);
+        }
+
+        return result;
+    }
+
+    private void Abandon(ITransactionBoundary boundary, ITransactionValidator[] validators)
+    {
+        foreach (var validator in validators)
+        {
+            try
+            {
+                validator.Abandon(boundary);
+            }
+            catch (Exception exception)
+            {
+                _logger.LogError(exception, "Transaction validator {Validator} failed during rollback cleanup.", validator.GetType().Name);
+            }
+        }
     }
 
     /// <summary>Participates in an already active transaction; a <c>Left</c> result marks it rollback-only.</summary>

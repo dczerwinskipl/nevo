@@ -1,0 +1,100 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: add-transaction-validators
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-30T11:51:36.807Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: 6b607f71-7675-40ed-8ec8-d24bb2cb44d2
+hostData:
+  kind: agent-attempt
+  attemptId: 776ce4c8-14aa-46c9-8727-0ef7edf228b0
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: b9fc51a5a1e635193ab0cfd6a0e5c8c7a5d0423e02ed31a897440c8fbdc1383b
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: d786da3798de22f0c012b19f8ca6ed3d186fabe0c673e536a5cdd6451b308d1d
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Full access
+  reportedModel: gpt-6.3-astra
+endedAt: 2026-12-30T12:04:17.004Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: 6b607f71-7675-40ed-8ec8-d24bb2cb44d2
+requestDigest: 9fad400099e4e45a61b85d9f24bcb76a0a1b0360030db5e54ee84c4fe5f5fa3a
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: Added scoped ITransactionValidator and ordered pre-commit validation in the owning callback. Cleanup runs before rollback and logs individual exceptions. Provider commit failures occur outside cleanup. Assumption consistent with strict AbortOnly semantics is that an already rollback-only boundary skips validation and abandons, including a failed pre-validation checkpoint. No additional checkpoint without validators. Tests use a recording provider. dotnet test tests/NEvo.Transactions.Tests --filter FullyQualifiedName~TransactionValidatorTests initially had an assertion compile error, corrected before engine changes, then passed 2 baseline cases before production edits and 13 cases afterward. dotnet build passed with 5 warnings outside changed files, 0 errors. Separate one-project runs passed with 0 failed and 0 skipped each. dotnet test tests/NEvo.Transactions.Tests passed 123, dotnet test tests/NEvo.Transactions.Independence.Tests passed 3, dotnet test tests/NEvo.EntityFramework.Tests passed 29, dotnet test tests/NEvo.Messaging.Tests passed 221, dotnet test tests/NEvo.Messaging.EntityFramework.Tests passed 267. Root dotnet test passed 2369 across 24 projects, 0 failed and 0 skipped. git diff --check passed. No required checks omitted or known blockers.
+  artifacts: []
