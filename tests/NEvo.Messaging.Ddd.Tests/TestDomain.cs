@@ -19,6 +19,8 @@ public class Room : AggregateRoot<int>
     {
     }
 
+    public string Name { get; set; } = "";
+
     public Room With(params IDomainEvent[] events)
     {
         foreach (var domainEvent in events)

@@ -57,8 +57,8 @@ public class IntegrationEventMapperTests
 
     [Theory]
     [InlineData(false, "Moved")]
-    [InlineData(true, "special")]
-    public async Task Dispatch_DerivedAggregate_UsesItsOwnMapperElseTheOneOfItsBase(bool own, string published)
+    [InlineData(true, "Moved;special")]
+    public async Task Dispatch_DerivedAggregate_UsesTheMapperOfItsBaseAndItsOwn(bool own, string published)
     {
         // Arrange
         await using var host = new TestHost(s =>
@@ -75,7 +75,8 @@ public class IntegrationEventMapperTests
         await host.Dispatch(room);
 
         // Assert
-        host.Script.Calls.Should().Contain($"integration:{published}");
+        host.Script.Calls.Where(call => call.StartsWith("integration:", StringComparison.Ordinal)).Should()
+            .Equal(published.Split(';').Select(text => $"integration:{text}"));
     }
 
     [Fact]

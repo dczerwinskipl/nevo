@@ -72,6 +72,9 @@ public sealed class Setup
 
     public bool DomainEvents { get; set; } = true;
 
+    /// <summary>False: a host without the mapper of Room.</summary>
+    public bool DefaultMapper { get; set; } = true;
+
     public Action<EventProcessingOptions>? Events { get; set; }
 
     public Action<TransactionalMessagingOptions>? Messaging { get; set; }
@@ -100,7 +103,11 @@ public sealed class Setup
             services.AddDomainEventDispatching();
         }
 
-        services.AddIntegrationEventMapper<Room, RoomMapper>();
+        if (DefaultMapper)
+        {
+            services.AddIntegrationEventMapper<Room, RoomMapper>();
+        }
+
         services.Configure<MessageHandlerExtractorConfiguration>(o =>
         {
             o.Handlers.Add(typeof(ActHandler));

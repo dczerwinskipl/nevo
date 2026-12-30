@@ -2,7 +2,9 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using NEvo.Ddd;
 using NEvo.Messaging.Ddd;
+using NEvo.Messaging.Events;
 using NEvo.Messaging.Handling;
+using NEvo.Transactions.Extensibility;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
@@ -23,35 +25,100 @@ public static class DomainEventServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Registers the mapper, scoped, that turns the domain events of one dispatch of <typeparamref name="TAggregate"/>, or
-    /// of a class derived from it, into integration events. One per aggregate.
+    /// Says that a <typeparamref name="TDomainEvent"/> of <typeparamref name="TAggregate"/>, or of a class derived from it,
+    /// becomes a <typeparamref name="TIntegrationEvent"/>. An aggregate can have any number of mappings and mappers; all of
+    /// them apply.
     /// </summary>
     /// <exception cref="DomainEventConfigurationException">
-    /// <typeparamref name="TAggregate"/> is an interface, is no aggregate, or has a mapper already.
+    /// <typeparamref name="TAggregate"/> is an interface or no aggregate, <typeparamref name="TDomainEvent"/> is abstract or
+    /// an interface, or the same mapping is registered for the class, a base class or a derived class already.
+    /// </exception>
+    public static IServiceCollection AddIntegrationEventMapping<TAggregate, TDomainEvent, TIntegrationEvent>(
+        this IServiceCollection services, Func<TDomainEvent, TIntegrationEvent> map)
+        where TAggregate : class
+        where TDomainEvent : IDomainEvent
+        where TIntegrationEvent : Event
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        return services.AddMapping(
+            typeof(TAggregate),
+            typeof(TDomainEvent),
+            typeof(TIntegrationEvent),
+            (_, domainEvent) => map((TDomainEvent)domainEvent));
+    }
+
+    /// <summary>
+    /// The same, when the integration event needs more than the domain event carries. The mapping sees the aggregate as it
+    /// is after the handlers of its domain events. Only an aggregate that collects its events can use it, so event sourcing
+    /// cannot; dispatching only the events of such an aggregate fails.
+    /// </summary>
+    /// <exception cref="DomainEventConfigurationException">
+    /// <typeparamref name="TAggregate"/> is an interface, <typeparamref name="TDomainEvent"/> is abstract or an interface,
+    /// or the same mapping is registered for the class, a base class or a derived class already.
+    /// </exception>
+    public static IServiceCollection AddIntegrationEventMapping<TAggregate, TDomainEvent, TIntegrationEvent>(
+        this IServiceCollection services, Func<TAggregate, TDomainEvent, TIntegrationEvent> map)
+        where TAggregate : class, IDomainEventSource
+        where TDomainEvent : IDomainEvent
+        where TIntegrationEvent : Event
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        return services.AddMapping(
+            typeof(TAggregate),
+            typeof(TDomainEvent),
+            typeof(TIntegrationEvent),
+            (aggregate, domainEvent) => aggregate is TAggregate source
+                ? map(source, (TDomainEvent)domainEvent)
+                : throw new DomainEventConfigurationException(
+                    $"The mapping of '{typeof(TDomainEvent).FullName}' to '{typeof(TIntegrationEvent).FullName}' asks for "
+                    + $"'{typeof(TAggregate).FullName}', but only its events were dispatched. Dispatch the aggregate, or map "
+                    + "the event alone."));
+    }
+
+    /// <summary>
+    /// Registers a mapper, scoped, that turns the domain events of one dispatch of <typeparamref name="TAggregate"/>, or of
+    /// a class derived from it, into integration events. An aggregate can have any number of mappers and mappings; the events of
+    /// mappings are published before those of mappers.
+    /// </summary>
+    /// <exception cref="DomainEventConfigurationException">
+    /// <typeparamref name="TAggregate"/> is an interface or no aggregate, or the same mapper is registered for the class, a
+    /// base class or a derived class already.
     /// </exception>
     public static IServiceCollection AddIntegrationEventMapper<TAggregate, TMapper>(this IServiceCollection services)
         where TAggregate : class
         where TMapper : class, IIntegrationEventMapper<TAggregate>
     {
         var aggregate = typeof(TAggregate);
-        var isAggregate = typeof(IDomainEventSource).IsAssignableFrom(aggregate)
-            || aggregate.GetInterfaces().Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IAggregateRoot<>));
-        if (aggregate.IsInterface || !isAggregate)
+        ThrowIfNoAggregate(aggregate);
+        var registered = services.RegisteredFor<IntegrationEventMapperRegistration>(aggregate)
+            .FirstOrDefault(registration => registration.Mapper == typeof(TMapper));
+        if (registered is not null)
         {
             throw new DomainEventConfigurationException(
-                $"'{aggregate.FullName}' cannot have a mapper: name a class that implements IDomainEventSource or IAggregateRoot<TId>.");
-        }
-
-        if (services.Any(d => d.ServiceType == typeof(IntegrationEventMapperRegistration)
-                && ((IntegrationEventMapperRegistration)d.ImplementationInstance!).Aggregate == aggregate))
-        {
-            throw new DomainEventConfigurationException($"'{aggregate.FullName}' has a mapper already. One aggregate has one.");
+                $"The mapper '{typeof(TMapper).FullName}' is registered for '{registered.Aggregate.FullName}' already, so it "
+                + $"must not be registered for '{aggregate.FullName}': it would publish its events twice.");
         }
 
         services.TryAddScoped<TMapper>();
         services.AddSingleton(new IntegrationEventMapperRegistration(
             aggregate,
+            typeof(TMapper),
             (provider, raised) => provider.GetRequiredService<TMapper>().Map(raised)));
+        return services;
+    }
+
+    /// <summary>
+    /// Registers your own check for undispatched domain events, scoped, for aggregates that are not stored with EF Core.
+    /// It covers only its own store: every <c>DbContext</c> that stores aggregates still needs
+    /// <c>AddDomainEventCheck</c>. Calling it again does nothing.
+    /// </summary>
+    public static IServiceCollection AddCustomDomainEventCheck<TValidator>(this IServiceCollection services)
+        where TValidator : class, ITransactionValidator
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ITransactionValidator, TValidator>());
+        services.TryAddSingleton<IDomainEventCheckMarker, CustomDomainEventCheckMarker>();
         return services;
     }
 
@@ -69,12 +136,64 @@ public static class DomainEventServiceCollectionExtensions
         services.AddSingleton(new DomainEventOptions());
         services.AddEvents();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IMessageHandlerFactory, DomainEventHandlerAdapterFactory>());
+        services.TryAddSingleton<IntegrationEventMappings>();
         services.TryAddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         services.TryAddSingleton<DomainEventStartupValidator>();
         services.AddSingleton<IValidateOptions<DomainEventStartup>>(sp => sp.GetRequiredService<DomainEventStartupValidator>());
         services.AddOptions<DomainEventStartup>().ValidateOnStart();
         return services;
     }
+
+    private static IServiceCollection AddMapping(
+        this IServiceCollection services,
+        Type aggregate,
+        Type domainEvent,
+        Type integrationEvent,
+        Func<IDomainEventSource?, IDomainEvent, Event?> map)
+    {
+        ThrowIfNoAggregate(aggregate);
+        if (domainEvent.IsAbstract || domainEvent.IsInterface)
+        {
+            throw new DomainEventConfigurationException(
+                $"'{domainEvent.FullName}' cannot be mapped: it is abstract or an interface. A mapping is found by the exact "
+                + "type of the event, so it would never run.");
+        }
+
+        var registered = services.RegisteredFor<IntegrationEventMapping>(aggregate)
+            .FirstOrDefault(mapping => mapping.DomainEvent == domainEvent && mapping.IntegrationEvent == integrationEvent);
+        if (registered is not null)
+        {
+            throw new DomainEventConfigurationException(
+                $"The mapping of '{domainEvent.FullName}' to '{integrationEvent.FullName}' is registered for "
+                + $"'{registered.Aggregate.FullName}' already, so it must not be registered for '{aggregate.FullName}': "
+                + "the event would be published twice.");
+        }
+
+        services.AddSingleton(new IntegrationEventMapping(aggregate, domainEvent, integrationEvent, map));
+        return services;
+    }
+
+    private static void ThrowIfNoAggregate(Type aggregate)
+    {
+        if (aggregate.IsInterface || !IsAggregate(aggregate))
+        {
+            throw new DomainEventConfigurationException(
+                $"'{aggregate.FullName}' cannot announce integration events: name a class that implements IDomainEventSource "
+                + "or IAggregateRoot<TId>.");
+        }
+    }
+
+    private static bool IsAggregate(Type type)
+        => typeof(IDomainEventSource).IsAssignableFrom(type)
+            || type.GetInterfaces().Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IAggregateRoot<>));
+
+    /// <summary>The registrations of this class, of its base classes and of its derived classes.</summary>
+    private static IEnumerable<T> RegisteredFor<T>(this IServiceCollection services, Type aggregate)
+        where T : IntegrationEventRegistration
+        => services
+            .Where(d => d.ServiceType == typeof(T))
+            .Select(d => (T)d.ImplementationInstance!)
+            .Where(registration => registration.AppliesTo(aggregate) || aggregate.IsAssignableFrom(registration.Aggregate));
 
     private static DomainEventOptions DomainEventOptions(this IServiceCollection services)
         => (DomainEventOptions)services.First(d => d.ServiceType == typeof(DomainEventOptions)).ImplementationInstance!;

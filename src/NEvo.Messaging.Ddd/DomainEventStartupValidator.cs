@@ -98,7 +98,8 @@ internal sealed class DomainEventStartupValidator : IValidateOptions<DomainEvent
             && !registeredServices.IsService(typeof(IDomainEventCheckMarker)))
         {
             yield return "There is no check for undispatched domain events: call AddDomainEventCheck<TDbContext>() "
-                         + "(NEvo.Ddd.EntityFramework), or set DomainEventOptions.RequireUndispatchedEventCheck = false.";
+                         + "(NEvo.Ddd.EntityFramework) or AddCustomDomainEventCheck<TValidator>(), or set "
+                         + "DomainEventOptions.RequireUndispatchedEventCheck = false.";
         }
     }
 }

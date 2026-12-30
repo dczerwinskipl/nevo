@@ -14,7 +14,7 @@ internal sealed class DomainEventDispatcher(
     IMessageContextAccessor contextAccessor,
     IMessageContextProvider contextProvider,
     IServiceProvider services,
-    IEnumerable<IntegrationEventMapperRegistration> mappers,
+    IntegrationEventMappings mappings,
     DomainEventOptions options,
     DomainEventStartupValidator startupValidator) : IDomainEventDispatcher
 {
@@ -49,7 +49,7 @@ internal sealed class DomainEventDispatcher(
                 return Unit.Default;
             }
 
-            return await RunAsync(aggregate.GetType(), aggregate.TakeDomainEvents, StopTracking, cancellationToken);
+            return await RunAsync(aggregate.GetType(), aggregate, aggregate.TakeDomainEvents, StopTracking, cancellationToken);
         }
         catch (Exception exception)
         {
@@ -90,7 +90,7 @@ internal sealed class DomainEventDispatcher(
                 return taken;
             }
 
-            return await RunAsync(typeof(TAggregate), Take, mapped: null, cancellationToken);
+            return await RunAsync(typeof(TAggregate), aggregate: null, Take, mapped: null, cancellationToken);
         }
         catch (Exception exception)
         {
@@ -98,12 +98,14 @@ internal sealed class DomainEventDispatcher(
         }
     }
 
-    /// <param name="aggregateType">Where the lookup of the mapper starts.</param>
+    /// <param name="aggregateType">Where the lookup of mappings and mappers starts.</param>
+    /// <param name="aggregate">What a mapping may ask for; null when the caller has only its events.</param>
     /// <param name="take">The events of the next round; they are not put back.</param>
     /// <param name="mapped">Called after the mapper, before anything is published.</param>
     /// <param name="cancellationToken">Checked before each event.</param>
     private async Task<Either<Exception, Unit>> RunAsync(
         Type aggregateType,
+        IDomainEventSource? aggregate,
         Func<IReadOnlyList<IDomainEvent>> take,
         Action? mapped,
         CancellationToken cancellationToken)
@@ -137,12 +139,8 @@ internal sealed class DomainEventDispatcher(
             raised.AddRange(round);
         }
 
-        if (raised.Count == 0)
-        {
-            return Unit.Default;
-        }
-
-        var integrationEvents = Map(aggregateType, raised);
+        // All are made before the first is published, so a refused one publishes nothing.
+        var integrationEvents = mappings.Map(services, aggregateType, aggregate, raised);
         mapped?.Invoke();
 
         foreach (var integrationEvent in integrationEvents)
@@ -168,20 +166,6 @@ internal sealed class DomainEventDispatcher(
         return handled.MapLeft(exception => exception is AggregateException { InnerExceptions.Count: 1 } aggregate
             ? aggregate.InnerExceptions[0]
             : exception);
-    }
-
-    // The mapper of the aggregate itself, else of its nearest base class. A lazy result is read here, as part of the mapper.
-    private IReadOnlyList<Event> Map(Type aggregateType, IReadOnlyList<IDomainEvent> raised)
-    {
-        for (var type = aggregateType; type is not null; type = type.BaseType)
-        {
-            if (mappers.FirstOrDefault(mapper => mapper.Aggregate == type) is { } registration)
-            {
-                return registration.Map(services, raised).ToArray();
-            }
-        }
-
-        return [];
     }
 
     // The error may come from the mapper or the publisher, which mark nothing themselves.

@@ -7,6 +7,7 @@ using NEvo.Ddd.EventSourcing.Evolving;
 using NEvo.Ddd.EventSourcing.Executing;
 using NEvo.Ddd.EventSourcing.Handling;
 using NEvo.Messaging.Context;
+using NEvo.Messaging.Ddd;
 using NEvo.Messaging.Handling;
 
 namespace Microsoft.Extensions.DependencyInjection;
@@ -123,7 +124,16 @@ public static class ServiceCollectionExtensions
         services.AddDomainEventDispatching();
         services.TryAddSingleton<IEvolverRegistry, EvolverRegistry>();
         services.TryAddSingleton<IDeciderRegistry, DeciderRegistry>();
-        services.TryAddScoped<IEventSourcedCommandExecutor, EventSourcedCommandExecutor>();
+        // The executor stores events before it dispatches them, and without a Generic Host nothing is checked at start.
+        // So a mapping of a state is refused here, before anything is stored.
+        services.TryAddSingleton<StateRegistrationCheck>();
+        services.TryAddScoped<IEventSourcedCommandExecutor>(provider =>
+        {
+            provider.GetRequiredService<StateRegistrationCheck>().ThrowIfAny();
+            return new EventSourcedCommandExecutor(
+                provider.GetRequiredService<IAggregateRepository>(),
+                provider.GetRequiredService<IDomainEventDispatcher>());
+        });
         services.TryAddTransient(typeof(IAggregateAuthorization<,,>), typeof(AllowAllAggregateAuthorization<,,>));
 
         // aggregate based deciders/evolvers

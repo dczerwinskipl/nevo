@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: 15a9346d-7d77-8255-8ae1-f6781aa15e3a
+noteId: 1f05c002-24e9-837f-8e33-52d87ca21598
+previous: null
+at: 2026-12-30T17:39:25.895Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 4a742015-6b53-43d5-82d5-be998d0d93d7
+  sessionId: 21404b04-6091-4f9f-8a20-04c3cde1b488
+  taskId: add-mapping-api-and-custom-check
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: The state check runs in the factory of IEventSourcedCommandExecutor (not of the decider provider), so without a host it fails before the append; public constructors are unchanged; MappingInheritanceTests asserts the stream stays empty.
+  refs:
+    - path: src/NEvo.Ddd.EventSourcing/ServiceCollectionExtensions.cs
+    - path: tests/NEvo.Ddd.EventSourcing.Tests/MappingInheritanceTests.cs
