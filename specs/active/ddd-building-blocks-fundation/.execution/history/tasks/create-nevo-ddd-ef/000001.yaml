@@ -1,0 +1,122 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: create-nevo-ddd-ef
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-30T12:40:07.132Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: e64752cb-a875-4376-82e9-277dc3de106b
+hostData:
+  kind: agent-attempt
+  attemptId: 0ec18512-b1cc-4328-b967-76a6fe385821
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: d3915a8dd5b8c43718d504b57443181238ac3f16f4baa4382a87b667975dac35
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: d786da3798de22f0c012b19f8ca6ed3d186fabe0c673e536a5cdd6451b308d1d
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-30T12:56:39.887Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: e64752cb-a875-4376-82e9-277dc3de106b
+requestDigest: b8db4c494ae5f6e8af8965104dfd70cf5f265559d32d04440b86e632ed6ac7a5
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done
+    - `NEvo.EntityFramework`: `InternalsVisibleTo` for `NEvo.Ddd.EntityFramework` and an internal `EfStoreRegistry.ContextTypes` (every registered context type). The contexts of a transaction were already internal (`EfTransaction.Participants`, `EfCommitOwnershipInterceptor.CoordinatorOf`). No behaviour changed.
+    - New `src/NEvo.Ddd.EntityFramework` (references only `NEvo.Ddd` and `NEvo.EntityFramework`): `UndispatchedDomainEventsException`, `ConvertTypedIds`, `AddDomainEventCheck<TDbContext>`; internal save interceptor, per-transaction notes (held by the transaction object, so they end with it), `ITransactionValidator` with `Abandon`, startup validator, check marker.
+    - New `tests/NEvo.Ddd.EntityFramework.Tests` (59 tests). Both projects are in `NEvo.sln`.
+
+    ## Verification (after the last change)
+    - `dotnet build`: 0 errors. The 5 warnings are in existing test projects (Authorization, Booking, event sourcing).
+    - `dotnet test` of the whole solution (includes the three commands of task.md): exit 0, 27 test projects, 2529 passed, 0 failed, 0 skipped. Among them `NEvo.Ddd.EntityFramework.Tests` 59, `NEvo.EntityFramework.Tests` 29, `NEvo.Messaging.EntityFramework.Tests` 267.
+    - `Category=SqlServer` tests ran on LocalDB (`NEVO_TEST_SQLSERVER` not set), none skipped.
+    - Mutation check, sources restored before the run above: without noting at save, 10 tests fail (the deleted and same-scope cases); without draining in `Abandon`, 8 fail (same-scope and retry cases).
+    - Not run: `nevo-specflow docs check` (no docs change), front-end checks (no front-end change). Docs are planned in `update-framework-architecture-docs`.
+
+    ## Assumptions
+    1. A context "takes part in NEvo transactions" when it is in the EF store registry: `AddTransactionalDbContext`, and also `AddEntityFrameworkTransactions<TDbContext>`. The error text recommends the former.
+    2. The startup check resolves every unchecked transactional context to read its model. A context that cannot be resolved at start stops the host with its own exception, not `DomainEventConfigurationException`.
+    3. The `DbContext` rows are checked only at start of a Generic Host, as in the API draft.
+    4. An aggregate added and removed again before any save is not seen: EF stops tracking it and nothing is stored.
+
+    ## Limits of the tests
+    - A failing commit is covered on SQLite only (deferred foreign key); SQL Server has no deferred constraints.
+    - The `RequiresNew` cases put the inner work on a second store (`ledger`), because SQLite cannot hold two writers on one database. On SQL Server that store uses the same database over its own connection.
+    - The retry case uses an injected `TimeoutException`, not a real deadlock.
+  artifacts: []
