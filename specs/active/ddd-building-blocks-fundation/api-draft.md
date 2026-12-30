@@ -459,7 +459,7 @@ Two calls, each independent of the other: they can stand in two slices. The seco
 
 ```csharp
 /// <summary>Public contract DTO for an order line (separate from the domain OrderLine type).</summary>
-public sealed record OrderLineDto(Guid ProductId, int Quantity);
+public sealed record OrderLineDto(Guid Product, int Quantity);
 
 /// <summary>For everyone: the order is off.</summary>
 public sealed record OrderWasCancelled(Guid OrderId) : Event;
