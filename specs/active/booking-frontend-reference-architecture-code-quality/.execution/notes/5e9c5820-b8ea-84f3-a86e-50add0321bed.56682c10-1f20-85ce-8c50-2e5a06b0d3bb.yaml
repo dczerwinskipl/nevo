@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: 56682c10-1f20-85ce-8c50-2e5a06b0d3bb
+noteId: 5e9c5820-b8ea-84f3-a86e-50add0321bed
+previous: null
+at: 2026-12-31T17:08:29.280Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 3
+  attemptId: 83c7506a-f77b-44e9-99ff-3c350b7fc484
+  sessionId: 9f80b33d-4190-415d-8f51-744978560942
+actor:
+  archetype: task-planner
+  provider: codex
+  model: gpt-6.3-astra
+change:
+  kind: retarget
+  targetTaskId: guides
+  reason: Include ready-to-use F1 breaking-change title and footer in the final documentation handoff for the owner to apply to the pull request and merge or squash commit. Verify against the package upgrade guide. Do not rewrite history or publish.

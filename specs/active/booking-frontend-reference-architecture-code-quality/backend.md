@@ -216,6 +216,12 @@ user** has a record with this identity, and asks for the present permission in t
 - The handler loads the entity, compares the version, and only then asks the domain. A different one is the refusal `concurrency-conflict`, also for a command that would change nothing.
 - A write that loses the race on **this** entity is turned into the same refusal by the save of the module. A lost race elsewhere, such as on the room in Availability, stays an error of another kind and is answered with `operation.try-again` ([D-6](decisions.md#d-6-two-meanings-of-a-lost-race)).
 
+### Hold identity
+
+For Reserve, Change period and Reserve again, use one internal function in Reservations to derive `HoldId` from the complete `(UserId, OperationId)` key accepted by the runner. Take the caller kind and id from the authenticated identity used for the record. Encode the fields in a fixed order with explicit boundaries, for example length-prefixed UTF-8 for each text field followed by the UUID in a fixed byte order. Map those bytes deterministically to the existing hold identifier type, consistently across hosts, restarts and retries. Do not use a process-local hash or the client UUID alone.
+
+Pass the derived id when asking for the hold and retain it with the claim for subsequent confirmation, release and failure cleanup. Use the id already associated with a hold even when a different user confirms it. Keep the public `OperationId`, the operation table and Availability contracts unchanged. No new public abstraction or framework component is needed.
+
 ### Reserve again
 
 A domain method of the former reservation decides whether it is possible, and makes the new one:
@@ -223,7 +229,7 @@ A domain method of the former reservation decides whether it is possible, and ma
 1. Compare the version. The former one must wait for its confirmation and have no proposed dates, else `reservation.not-waiting`; its first day must still be in the future, else the existing code.
 2. The id of the new one must be free, else `reservation.already-made`.
 3. Save both reservations with one `SaveChanges`.
-4. Ask Availability to hold the room for the new one. The id of the hold is the identity of the operation.
+4. Ask Availability to hold the room for the new one. Use the [derived hold id](#hold-identity) of this Reserve again operation.
 5. Dispatch the domain event of the cancelled one. It comes after the hold in both hosts, so the same thing happens in the same order.
 6. A failure from step 4 on releases the hold, as the other handlers do today.
 
@@ -341,7 +347,7 @@ minutes unless configured otherwise.
   not matter.
 - **Consistent at once** is only Reservations. Availability follows, by the hold before and by the event after. The documentation says this and does not call
   the two atomic, except for the shared transaction of the monolith.
-- Trying again takes over a hold that was left, because the hold has the id of the operation ([D-5](decisions.md#d-5-the-hold-has-the-id-of-the-operation)). Only
+- Trying again takes over a hold that was left, because the full operation key gives the same hold id ([D-5](decisions.md#d-5-derive-the-hold-id-from-the-full-operation-key)). Only
   a **new** operation can find the room taken by it. The same holds for reserving and for changing the dates.
 - V2 is decided by this table: each row has a test or a proof before the message is removed.
 
@@ -350,6 +356,8 @@ minutes unless configured otherwise.
 | What | How |
 |---|---|
 | Versions, replays, order of checks | API tests for every command, in the monolith and the services, also without the right and with a broken rule |
+| Hold identity (D-5, T11, I5) | In reservation-writes test Reserve and Change period first, then extend the same tests to Reserve again in reserve-again. Reproduce the raw UUID collision before the fix. In both deployments assert two actual holds for different reservations on disjoint days in the same room when two authorized users supply the same UUID. Check both periods are blocked. |
+| Independent retries and cleanup | In services leave valid holds after rollback and retry each operation on another host. Each recovers only its own hold with no duplicate. In separate cases confirm one and release the other, reverse the users and check the confirmed days remain taken and only released days become free. Include failed-attempt cleanup. Test stable encoding across hosts and distinguish caller kinds and ambiguous field boundaries. |
 | Record of operations | Every outcome of N2, a host that stops at each point, age and cleaning with a clock that is set, the replay of a deletion with recorded scope |
 | Two operations at the same moment, the same one twice included | Tests on SQL Server, because SQLite allows one writer at a time |
 | A host that stops | A test ends the database connection of a running operation from outside and sends the operation again |

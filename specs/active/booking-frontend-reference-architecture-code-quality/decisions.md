@@ -11,7 +11,7 @@ The non-obvious choices of the design, with what was given up. "Owner" marks wha
 | D-2 | Version and identity are fields of the command | Q2 | – |
 | D-3 | The version is a random value in the entity, not a counter | Q2 | Owner: migration |
 | D-4 | The identity is a UUID version 7, so its age is known without a record | Q1 | – |
-| D-5 | The id of the hold is the identity of the operation | Q9 | – |
+| D-5 | Reservations derives the hold id from the full operation key | Q9 | – |
 | D-6 | A lost race in Availability is "try again", not a conflict of the reservation | Q1 | Owner: changes an answer |
 | D-7 | No read endpoint for the result, and no list of allowed actions | Q1, Q3 | – |
 | D-8 | One store above the pages for what belongs to the open step | Q4 | – |
@@ -73,10 +73,15 @@ The backend must tell an old identity whose record is gone from a new one. Alter
 - The time comes from the caller and is not trusted for anything else. A caller who writes a wrong one harms only themselves: the identity is refused, or the version refuses the work.
 - A record is removed when both the identity and the acceptance are older than 7 days, plus one hour. So an identity is always refused before its record goes, as N2 asks.
 
-## D-5: The hold has the id of the operation
+## D-5: Derive the hold id from the full operation key
 
-Today each try makes a new id for its hold. A hold that a failed try has left then makes the room look taken for its own repetition. With the identity of the operation as id, `Room.Hold` recognises its own hold, which it already does for a valid
-one; one that has run out is replaced. The clean-up of a first try that arrives late could release the hold of the second one. The reservation then exists without a hold, the confirmation is refused as `hold.expired`, and the
+Availability identifies a hold globally by `HoldId`. Two users may send the same public `OperationId` (T11). Using that UUID directly would let the second request claim success on the first user's hold even for different days. Confirmation or release could then affect the wrong reservation.
+
+For Reserve, Change period and Reserve again, Reservations derives a stable internal `HoldId` from the same key as the operation record, including caller kind, caller id and `OperationId`. Use a simple internal function with an unambiguous deterministic encoding as described in [the backend design](backend.md#hold-identity). The public UUID, operation table and Availability messages stay unchanged.
+
+A fresh id on every attempt would make a valid hold left by a failed attempt block its own retry. With a stable id, `Room.Hold` recognises that operation's valid hold and replaces an expired one. A different user gets a separate id even with the same UUID.
+
+The clean-up of a first try that arrives late could release the hold of the second one. The reservation then exists without a hold, the confirmation is refused as `hold.expired`, and the
 user reserves again. This needs a clean-up that overtakes its own repetition by seconds, and it ends in a state that exists today anyway.
 
 ## D-6: Two meanings of a lost race

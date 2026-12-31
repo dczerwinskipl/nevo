@@ -362,6 +362,7 @@ Each is tested in the monolith and with the services, unless it says otherwise. 
 | T9 | As T8 | a new operation with the same old version | conflict | AC5 |
 | T10 | An operation that was done, one that was refused for good, one that failed for now | the same identity with other contents, another version, another entity or another kind of operation | refused with its own code; nothing is done; the recorded outcome stays | AC29 |
 | T11 | A completed operation of user A | user B sends the same identity | it is judged as B's own operation and tells nothing about A | AC29 |
+| T11a | A holds a room for Monday | B uses the same operation UUID for a different reservation in that room for Tuesday | Both periods are held independently. Each retry recovers its own hold. Confirming or releasing one leaves the other intact. | AC29, I5 |
 | T12 | A lost answer | the page is reloaded | nothing is sent; the present state is shown, and that the result is not known | AC30 |
 | T13 | As T12, once with the operation done and once not, and each time with a change by a colleague that makes the present state look like the opposite | "Try again" | the answer is the right one in both cases, and nothing is done twice | AC30 |
 | T14 | A deleted hotel | the same deletion again; a new deletion; the same again after the hotel was added anew | done; not found; done, and the new hotel stays | AC5 |

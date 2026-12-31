@@ -214,4 +214,4 @@ for in R19, and AC23 to AC34 what the owner decided while this Specification was
 | Q6 | Which stricter React rules? | All of the plugin ([D-10](decisions.md#d-10-lint-from-the-first-day)) |
 | Q7 | How does the UI reach the monolith? | From a folder next to the host ([D-11](decisions.md#d-11-files-next-to-the-host)) |
 | Q8 | Are the scenarios of AC22 run by a tool? | By hand, written down; no new package and no CI step ([D-12](decisions.md#d-12-scenarios-by-hand)) |
-| Q9 | Can a repetition take over its own hold? | Yes, the hold has the id of the operation ([D-5](decisions.md#d-5-the-hold-has-the-id-of-the-operation)) |
+| Q9 | Can a repetition take over its own hold? | Yes, Reservations derives the same hold id on each retry from the caller kind, caller id and operation UUID ([D-5](decisions.md#d-5-derive-the-hold-id-from-the-full-operation-key)) |
