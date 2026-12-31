@@ -1,6 +1,7 @@
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
+import { operationId } from '../../../shared/api/operation';
 import { useNotify } from '../../../shared/notify';
 import { deactivateRoom } from '../api';
 import type { Room } from '../read-model';
@@ -11,13 +12,15 @@ export function useDeactivateRoom(room: Room, change: RoomChange, onDeactivated?
   const { t } = useTranslation();
   const navigate = useNavigate();
   const notify = useNotify();
-  const { roomId, hotelId, name } = room;
+  const { roomId, hotelId, name, version } = room;
 
   /** Only while the panel in which the button was pressed was not left. */
   const closePanel = () => void navigate({ to: '/rooms', search: true, resetScroll: false });
 
   async function remove() {
-    let answer = await change.send('take', room, () => deactivateRoom(roomId));
+    let answer = await change.send('take', room, () =>
+      deactivateRoom({ operationId: operationId(), version, roomId }),
+    );
     if (answer === undefined) {
       return;
     }

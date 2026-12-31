@@ -27,11 +27,14 @@ public sealed class ManageHotels : IPermissionDefinition
         Permission.Define("hotels.manage", "Add, rename and delete hotels").InGroup("hotels").ScopedBy(HotelScope.Hotel);
 }
 
+internal sealed record RoomManagementScope(Guid HotelId);
+
 internal sealed class RoomManagementBindings : IScopeBindingProvider
 {
     public void Configure(ScopeBindingBuilder bindings)
     {
         bindings.For<Room>().Dimension(HotelScope.Hotel, room => room.HotelId);
+        bindings.For<RoomManagementScope>().Dimension(HotelScope.Hotel, scope => scope.HotelId);
         bindings.For<RegisterRoom>().Dimension(HotelScope.Hotel, command => command.HotelId);
         bindings.For<Hotel>().Dimension(HotelScope.Hotel, hotel => hotel.Id);
         bindings.For<AddHotel>().Dimension(HotelScope.Hotel, command => command.HotelId);

@@ -2,6 +2,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { operationId } from '../../../shared/api/operation';
 import { useNotify } from '../../../shared/notify';
 import { addHotel } from '../api';
 import type { HotelChange } from './useHotelChange';
@@ -36,7 +37,7 @@ export function useAddHotel(draft: NameDraft, change: HotelChange) {
     if (name === undefined) {
       return;
     }
-    let answer = await change.send('add', name, () => addHotel({ hotelId, name }));
+    let answer = await change.send('add', name, () => addHotel({ operationId: operationId(), hotelId, name }));
     if (answer === 'named' && (await change.readAgain())) {
       const existing = change.hotelNamed(hotelId);
       if (existing === name) {

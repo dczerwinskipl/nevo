@@ -7,6 +7,8 @@ export interface Choice {
   hotelId: string;
   /** Missing when nobody gave the hotel a name, or the names cannot be read. */
   name?: string;
+  /** Missing when nobody gave the hotel a name, or the names cannot be read. */
+  version?: string;
 }
 
 const rightsOf = (rights: Rights) => Object.values(rights).flatMap((module) => module.rights);
@@ -32,7 +34,10 @@ export function hotelsToChoose(rights: Rights, listed: readonly Hotel[]): Choice
 
   return [...ids]
     .filter((hotelId) => opensSomething(rights, hotelId))
-    .map((hotelId) => ({ hotelId, name: listed.find((hotel) => hotel.hotelId === hotelId)?.name }))
+    .map((hotelId) => {
+      const found = listed.find((hotel) => hotel.hotelId === hotelId);
+      return { hotelId, name: found?.name, version: found?.version };
+    })
     .sort((one, other) =>
       one.name && other.name
         ? one.name.localeCompare(other.name, 'pl', { numeric: true })

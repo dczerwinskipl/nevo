@@ -1,4 +1,6 @@
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using NEvo.Authorization;
+using NEvo.Booking.Operations;
 using NEvo.Booking.RoomManagement;
 using NEvo.Messaging.Handling;
 
@@ -10,8 +12,11 @@ public static class RoomManagementServiceCollectionExtensions
     /// Registers the handlers of RoomManagement. The host registers <see cref="RoomManagementDbContext"/>, messaging, authorization
     /// and audit.
     /// </summary>
-    public static IServiceCollection AddRoomManagement(this IServiceCollection services) =>
-        services.Configure<MessageHandlerExtractorConfiguration>(options =>
+    public static IServiceCollection AddRoomManagement(this IServiceCollection services)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddUserOperations<RoomManagementDbContext>();
+        return services.Configure<MessageHandlerExtractorConfiguration>(options =>
         {
             options.Handlers.Add(typeof(RegisterRoomHandler));
             options.Handlers.Add(typeof(ChangeRoomHandler));
@@ -24,6 +29,7 @@ public static class RoomManagementServiceCollectionExtensions
             options.Handlers.Add(typeof(DeleteHotelHandler));
             options.Handlers.Add(typeof(GetHotelsHandler));
         });
+    }
 
     /// <summary>The permissions of the module. The host composes its roles from them.</summary>
     public static NevoAuthorizationBuilder AddRoomManagementPermissions(this NevoAuthorizationBuilder builder) =>

@@ -130,12 +130,12 @@ reserve() { reservation "" ",\"hotelId\":\"$HOTEL\",\"roomId\":\"$ROOM\",\"start
 change() { reservation /change-period ",\"start\":\"$1\",\"end\":\"$2\""; }
 ```
 
-Each answer ends with its status. Reservation writes return `replayed` and the opaque `version` they made. Each call above starts a new operation with a UUIDv7. For a lost answer or `503 operation.try-again`, repeat the exact JSON including the same UUID and version. A replay returns the original result, so read the reservation again. Changing the request requires a new UUID (`409 operation.reused`). An expired UUID gives `409 operation.expired`. The default retention is seven days (`UserOperations:Duration`, longer than 24 hours).
+Each answer ends with its status. Reservation, room and hotel writes return `replayed` and the opaque `version` they made (`null` after deleting a hotel). Each call above starts a new operation with a UUIDv7. For a lost answer or `503 operation.try-again`, repeat the exact JSON including the same UUID and version. A replay returns the original result, so read the entity again. Changing the request requires a new UUID (`409 operation.reused`). An expired UUID gives `409 operation.expired`. The default retention is seven days (`UserOperations:Duration`, longer than 24 hours).
 
 ### Register, reserve, confirm
 
 ```bash
-post "$ROOMS/api/room-management/rooms" "$MARIA" "{\"roomId\":\"$ROOM\",\"hotelId\":\"$HOTEL\",\"name\":\"A 103\",\"capacity\":2}"
+post "$ROOMS/api/room-management/rooms" "$MARIA" "{\"operationId\":\"$(operation)\",\"roomId\":\"$ROOM\",\"hotelId\":\"$HOTEL\",\"name\":\"A 103\",\"capacity\":2}"
 sleep 3
 free 2030-03-01 2030-03-05        # the new room is in the list
 reserve 2030-03-01 2030-03-05
@@ -403,7 +403,7 @@ other gets `409 concurrency-conflict`, looks again and repeats. When Availabilit
 Cancelling a reservation, withdrawing or confirming a changed period and deactivating a room also free or close something
 in Availability, with an event. Another guest can take the same room at that moment:
 
-- **Monolith** handles the event inside your operation. A reservation write gets `503 operation.try-again` and a room deactivation gets `409 concurrency-conflict`. Neither change is stored.
+- **Monolith** handles the event inside your operation. A reservation write or a room deactivation gets `503 operation.try-again`. Neither change is stored.
 - **Services:** your operation succeeds. Availability handles the event later, and the event is sent again until it
   succeeds or runs out of attempts ([outbox delivery](inbox-outbox.md#deliver-events-to-other-hosts)).
 

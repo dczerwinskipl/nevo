@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using NEvo.Booking.Operations;
 using NEvo.Booking.RoomManagement.Domain;
 
 namespace NEvo.Booking.RoomManagement;
@@ -14,7 +15,7 @@ public sealed class RoomManagementDbContext(DbContextOptions<RoomManagementDbCon
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.HasDefaultSchema(Schema);
+        modelBuilder.HasDefaultSchema(Schema).ApplyUserOperations();
         modelBuilder.Entity<Room>(room =>
         {
             room.ToTable("Rooms");

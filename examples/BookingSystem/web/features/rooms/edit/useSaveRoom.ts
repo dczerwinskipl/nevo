@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
+import { operationId } from '../../../shared/api/operation';
 import { useNotify } from '../../../shared/notify';
 import { changeRoom } from '../api';
 import type { Room } from '../read-model';
@@ -17,8 +18,10 @@ export function useSaveRoom(room: Room, draft: RoomDraft, change: RoomChange) {
     if (!values || (values.name === room.name && values.capacity === room.capacity)) {
       return;
     }
-    const { roomId, hotelId } = room;
-    let answer = await change.send('save', room, () => changeRoom({ roomId, ...values }));
+    const { roomId, hotelId, version } = room;
+    let answer = await change.send('save', room, () =>
+      changeRoom({ operationId: operationId(), version, roomId, ...values }),
+    );
     if (answer === undefined) {
       return;
     }

@@ -1,6 +1,7 @@
 import { http } from '../../shared/api/http';
 
 export interface NewRoom {
+  operationId: string;
   roomId: string;
   hotelId: string;
   name: string;
@@ -8,9 +9,17 @@ export interface NewRoom {
 }
 
 export interface RoomUpdate {
+  operationId: string;
+  version: string;
   roomId: string;
   name: string;
   capacity: number;
+}
+
+export interface RoomDeactivation {
+  operationId: string;
+  version: string;
+  roomId: string;
 }
 
 /** Registers a room with an id chosen by the screen. */
@@ -24,6 +33,6 @@ export const changeRoom = async (room: RoomUpdate): Promise<void> => {
 };
 
 /** Takes a room out of use permanently. */
-export const deactivateRoom = async (roomId: string): Promise<void> => {
-  await http.post('/room-management/rooms/deactivate', { roomId });
+export const deactivateRoom = async (room: RoomDeactivation): Promise<void> => {
+  await http.post('/room-management/rooms/deactivate', room);
 };

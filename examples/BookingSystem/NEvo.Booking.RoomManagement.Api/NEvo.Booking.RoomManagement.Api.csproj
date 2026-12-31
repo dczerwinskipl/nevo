@@ -5,6 +5,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\NEvo.Booking.Operations.Api\NEvo.Booking.Operations.Api.csproj" />
     <ProjectReference Include="..\..\..\src\NEvo.Messaging.Web\NEvo.Messaging.Web.csproj" />
     <ProjectReference Include="..\NEvo.Booking.RoomManagement\NEvo.Booking.RoomManagement.csproj" />
   </ItemGroup>

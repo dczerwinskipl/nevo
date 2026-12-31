@@ -40,6 +40,7 @@ const room = (roomId: string, hotelId: string, name: string) => ({
   name,
   capacity: 2,
   status: 'Active',
+  version: '00000000000000000000000000000001',
 });
 
 function answer(url: URL): unknown {
@@ -53,8 +54,8 @@ function answer(url: URL): unknown {
   const items =
     path === '/room-management/hotels'
       ? [
-          { hotelId: A, name: 'Hotel A' },
-          { hotelId: B, name: 'Hotel B' },
+          { hotelId: A, name: 'Hotel A', version: '0000000000000000000000000000000a' },
+          { hotelId: B, name: 'Hotel B', version: '0000000000000000000000000000000b' },
         ]
       : [room(ROOM_1, A, 'A 101'), room(ROOM_2, A, 'A 102'), room(ROOM_OF_B, B, 'B 201')].filter(
           (one) => one.hotelId === url.searchParams.get('hotelId'),

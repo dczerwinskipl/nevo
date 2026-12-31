@@ -5,7 +5,7 @@ using NEvo.Audit;
 namespace NEvo.Booking.Tests.Scenarios;
 
 /// <summary>The scenarios of the hotels of RoomManagement. Each setup of the system derives a class and starts the system.</summary>
-public abstract class HotelScenarios : IAsyncLifetime
+public abstract partial class HotelScenarios : IAsyncLifetime
 {
     private static readonly User ManagerOfAAndB = new("manager-a-b", "hotel-manager", Hotels.A, Hotels.B);
 
@@ -31,10 +31,12 @@ public abstract class HotelScenarios : IAsyncLifetime
         (await ManagerOfA.HotelsAsync()).Total.Should().Be(0);
 
         await (await ManagerOfA.AddHotelAsync(Hotels.A, "Hotel A")).ShouldBeOkAsync();
-        (await ManagerOfA.HotelsAsync()).Items.Should().Equal(new HotelView(Hotels.A, "Hotel A"));
+        (await ManagerOfA.HotelsAsync()).Items.Should().ContainSingle()
+            .Which.Should().BeEquivalentTo(new HotelView(Hotels.A, "Hotel A"), o => o.Excluding(h => h.Version));
 
         await (await ManagerOfA.RenameHotelAsync(Hotels.A, " Hotel Baltic ")).ShouldBeOkAsync();
-        (await ManagerOfA.HotelsAsync()).Items.Should().Equal(new HotelView(Hotels.A, " Hotel Baltic "));
+        (await ManagerOfA.HotelsAsync()).Items.Should().ContainSingle()
+            .Which.Should().BeEquivalentTo(new HotelView(Hotels.A, " Hotel Baltic "), o => o.Excluding(h => h.Version));
 
         await (await ManagerOfA.DeleteHotelAsync(Hotels.A)).ShouldBeOkAsync();
         (await ManagerOfA.HotelsAsync()).Total.Should().Be(0);
@@ -42,7 +44,8 @@ public abstract class HotelScenarios : IAsyncLifetime
         (await ManagerOfA.DeleteHotelAsync(Hotels.A)).StatusCode.Should().Be(HttpStatusCode.NotFound);
 
         await (await ManagerOfA.AddHotelAsync(Hotels.A, "Hotel A")).ShouldBeOkAsync();
-        (await ManagerOfA.HotelsAsync()).Items.Should().Equal(new HotelView(Hotels.A, "Hotel A"));
+        (await ManagerOfA.HotelsAsync()).Items.Should().ContainSingle()
+            .Which.Should().BeEquivalentTo(new HotelView(Hotels.A, "Hotel A"), o => o.Excluding(h => h.Version));
     }
 
     [Fact]
@@ -63,7 +66,8 @@ public abstract class HotelScenarios : IAsyncLifetime
         await (await ManagerOfA.RenameHotelAsync(Hotels.A, longest + "a")).ShouldBeRefusedAsync("hotel.name-too-long");
         await (await _system.RoomManagement(ManagerOfNoId).AddHotelAsync(Guid.Empty, "Nowhere")).ShouldBeRefusedAsync("hotel.missing-id");
 
-        (await ManagerOfA.HotelsAsync()).Items.Should().Equal(new HotelView(Hotels.A, longest));
+        (await ManagerOfA.HotelsAsync()).Items.Should().ContainSingle()
+            .Which.Should().BeEquivalentTo(new HotelView(Hotels.A, longest), o => o.Excluding(h => h.Version));
     }
 
     [Fact]
@@ -79,7 +83,8 @@ public abstract class HotelScenarios : IAsyncLifetime
         await (await ManagerOfA.DeleteHotelAsync(Hotels.A)).ShouldBeRefusedAsync("hotel.has-rooms");
 
         // Assert
-        (await ManagerOfA.HotelsAsync()).Items.Should().Equal(new HotelView(Hotels.A, "Hotel A"));
+        (await ManagerOfA.HotelsAsync()).Items.Should().ContainSingle()
+            .Which.Should().BeEquivalentTo(new HotelView(Hotels.A, "Hotel A"), o => o.Excluding(h => h.Version));
     }
 
     [Fact]
@@ -104,7 +109,8 @@ public abstract class HotelScenarios : IAsyncLifetime
         foreach (var user in new[] { Users.ReceptionOfA, Users.PlannerOfA })
         {
             var client = _system.RoomManagement(user);
-            (await client.HotelsAsync()).Items.Should().Equal(expected);
+            (await client.HotelsAsync()).Items.Should().ContainSingle()
+                .Which.Should().BeEquivalentTo(expected, o => o.Excluding(h => h.Version));
             (await client.AddHotelAsync(Hotels.A, "Other")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
             (await client.RenameHotelAsync(Hotels.A, "Other")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
             (await client.DeleteHotelAsync(Hotels.A)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
@@ -114,7 +120,8 @@ public abstract class HotelScenarios : IAsyncLifetime
         var anonymous = _system.RoomManagement(null);
         (await anonymous.GetAsync("/api/room-management/hotels")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await anonymous.AddHotelAsync(Hotels.A, "Other")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        (await ManagerOfA.HotelsAsync()).Items.Should().Equal(expected);
+        (await ManagerOfA.HotelsAsync()).Items.Should().ContainSingle()
+            .Which.Should().BeEquivalentTo(expected, o => o.Excluding(h => h.Version));
     }
 
     [Fact]
@@ -141,7 +148,8 @@ public abstract class HotelScenarios : IAsyncLifetime
                 .Should().Be((await unknown.ProblemDetailAsync()).Replace(absent.ToString(), "{id}"));
         }
 
-        (await ManagerOfA.HotelsAsync()).Items.Should().Equal(new HotelView(Hotels.A, "Hotel A"));
+        (await ManagerOfA.HotelsAsync()).Items.Should().ContainSingle()
+            .Which.Should().BeEquivalentTo(new HotelView(Hotels.A, "Hotel A"), o => o.Excluding(h => h.Version));
     }
 
     [Fact]
@@ -153,14 +161,18 @@ public abstract class HotelScenarios : IAsyncLifetime
         await (await both.AddHotelAsync(Hotels.B, "Baltic")).ShouldBeOkAsync();
 
         // Act & Assert
-        (await both.HotelsAsync()).Items.Should().Equal(new HotelView(Hotels.B, "Baltic"), new HotelView(Hotels.A, "Zenith"));
+        (await both.HotelsAsync()).Items.Should().BeEquivalentTo(
+            [new HotelView(Hotels.B, "Baltic"), new HotelView(Hotels.A, "Zenith")],
+            o => o.Excluding(h => h.Version).WithStrictOrdering());
         var page = await both.HotelsAsync("?skip=1&take=1");
         page.Total.Should().Be(2);
-        page.Items.Should().Equal(new HotelView(Hotels.A, "Zenith"));
+        page.Items.Should().ContainSingle()
+            .Which.Should().BeEquivalentTo(new HotelView(Hotels.A, "Zenith"), o => o.Excluding(h => h.Version));
 
         var ofA = await ManagerOfA.HotelsAsync();
         ofA.Total.Should().Be(1);
-        ofA.Items.Should().Equal(new HotelView(Hotels.A, "Zenith"));
+        ofA.Items.Should().ContainSingle()
+            .Which.Should().BeEquivalentTo(new HotelView(Hotels.A, "Zenith"), o => o.Excluding(h => h.Version));
     }
 
     [Fact]

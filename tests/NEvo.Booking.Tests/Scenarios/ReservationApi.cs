@@ -21,7 +21,7 @@ public static class ReservationApi
         return client;
     }
 
-    private static Guid NewOperation(HttpClient client) =>
+    internal static Guid NewOperation(HttpClient client) =>
         Guid.CreateVersion7(Clocks.TryGetValue(client, out var clock) ? clock.GetUtcNow() : DateTimeOffset.UtcNow);
 
     public static Task<HttpResponseMessage> ReserveAsync(this HttpClient client, Guid reservationId, Guid hotelId, Guid roomId, Days days) =>

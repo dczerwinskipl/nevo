@@ -10,7 +10,7 @@ namespace NEvo.Booking.RoomManagement;
 [RequirePermission<ReadRooms>]
 public sealed record GetHotels(int Skip = 0, int Take = 20) : Query<HotelPage>;
 
-public sealed record HotelDto(Guid HotelId, string Name);
+public sealed record HotelDto(Guid HotelId, string Name, string Version);
 
 public sealed record HotelPage(IReadOnlyList<HotelDto> Items, int Total);
 
@@ -27,9 +27,11 @@ public sealed class GetHotelsHandler(IAuthorizer authorizer, RoomManagementDbCon
             .ThenBy(hotel => hotel.Id)
             .Skip(Math.Max(query.Skip, 0))
             .Take(Math.Clamp(query.Take, 0, MaxTake))
-            .Select(hotel => new HotelDto(hotel.Id, hotel.Name))
+            .Select(hotel => new { hotel.Id, hotel.Name, hotel.Version })
             .ToListAsync(cancellationToken)
             .BindAsync(hotels => visible.CountAsync(cancellationToken)
-                .MapAsync(total => new HotelPage(hotels, total)));
+                .MapAsync(total => new HotelPage(
+                    hotels.Select(hotel => new HotelDto(hotel.Id, hotel.Name, hotel.Version.ToString("N"))).ToList(),
+                    total)));
     }
 }

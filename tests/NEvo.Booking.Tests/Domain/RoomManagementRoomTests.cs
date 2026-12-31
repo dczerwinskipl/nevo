@@ -93,19 +93,22 @@ public class RoomManagementRoomTests
     }
 
     [Fact]
-    public void Version_EveryChange_IsRaised()
+    public void Version_EveryChange_IsReplaced()
     {
         // Arrange
         var room = ARoom();
         var version = room.Version;
+        version.Should().NotBe(Guid.Empty);
 
         // Act & Assert
         room.Change("Suite", 2).ShouldSucceed();
-        room.Version.Should().Be(++version);
+        room.Version.Should().NotBe(version).And.NotBe(Guid.Empty);
+        version = room.Version;
         room.Change("Suite", 3).ShouldSucceed();
-        room.Version.Should().Be(++version);
+        room.Version.Should().NotBe(version).And.NotBe(Guid.Empty);
+        version = room.Version;
         room.Deactivate().ShouldSucceed();
-        room.Version.Should().Be(++version);
+        room.Version.Should().NotBe(version).And.NotBe(Guid.Empty);
     }
 
     [Fact]

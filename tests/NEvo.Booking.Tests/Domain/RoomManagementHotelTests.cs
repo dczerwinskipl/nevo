@@ -29,12 +29,13 @@ public class RoomManagementHotelTests
     {
         // Arrange
         var hotel = Hotel.Add(Id, "Hotel A").ShouldSucceed();
+        var version = hotel.Version;
 
         // Act & Assert
         Hotel.Add(Id, name!).ShouldBeRefused().Should().Be(Refusals.HotelInvalidName);
         hotel.Rename(name!).ShouldBeRefused().Should().Be(Refusals.HotelInvalidName);
         hotel.Name.Should().Be("Hotel A");
-        hotel.Version.Should().Be(0);
+        hotel.Version.Should().Be(version);
     }
 
     [Fact]
@@ -51,17 +52,19 @@ public class RoomManagementHotelTests
     }
 
     [Fact]
-    public void Rename_OnlyARealChange_RaisesTheVersion()
+    public void Rename_OnlyARealChange_ReplacesTheVersion()
     {
         // Arrange
         var hotel = Hotel.Add(Id, "Hotel A").ShouldSucceed();
+        var version = hotel.Version;
+        version.Should().NotBe(Guid.Empty);
 
         // Act & Assert
         hotel.Rename("Hotel A").ShouldSucceed();
-        hotel.Version.Should().Be(0);
+        hotel.Version.Should().Be(version);
         hotel.Rename("Hotel Baltic").ShouldSucceed();
 
         hotel.Name.Should().Be("Hotel Baltic");
-        hotel.Version.Should().Be(1);
+        hotel.Version.Should().NotBe(version).And.NotBe(Guid.Empty);
     }
 }

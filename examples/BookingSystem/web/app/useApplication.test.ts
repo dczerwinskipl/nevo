@@ -108,8 +108,8 @@ it('does not move the user to another hotel when the names come later', async ()
 
   // By name the other hotel comes first.
   vi.mocked(readHotels).mockResolvedValue([
-    { hotelId: HOTEL, name: 'Z' },
-    { hotelId: OTHER, name: 'A' },
+    { hotelId: HOTEL, name: 'Z', version: 'v1' },
+    { hotelId: OTHER, name: 'A', version: 'v2' },
   ]);
   vi.mocked(readRights).mockImplementation((module) =>
     Promise.resolve(both(module === 'rooms' ? 'rooms.read' : `${module}.read`)),
@@ -128,15 +128,15 @@ it.each(['gone', HOTEL.replace(/.$/, 'f')])(
     });
     vi.mocked(readRights).mockImplementation((module) => Promise.resolve(both(module)));
     vi.mocked(readHotels).mockResolvedValue([
-      { hotelId: HOTEL, name: 'K' },
-      { hotelId: OTHER, name: 'Z' },
+      { hotelId: HOTEL, name: 'K', version: 'v1' },
+      { hotelId: OTHER, name: 'Z', version: 'v2' },
     ]);
     const { result } = application();
     await waitFor(() => expect(result.current.state).toMatchObject({ hotel: { hotelId: HOTEL, name: 'K' } }));
 
     vi.mocked(readHotels).mockResolvedValue([
-      { hotelId: HOTEL, name: 'K' },
-      { hotelId: OTHER, name: 'C' },
+      { hotelId: HOTEL, name: 'K', version: 'v1' },
+      { hotelId: OTHER, name: 'C', version: 'v3' },
     ]);
     result.current.retry();
 

@@ -68,7 +68,7 @@ internal sealed class MonolithSystem : WebApplicationFactory<Monolith::Program>,
     /// <summary>The tables of the IAM database.</summary>
     public List<string> IamTables() => _iam.Tables();
 
-    public HttpClient RoomManagement(User? user) => ClientOf(user);
+    public HttpClient RoomManagement(User? user) => ClientOf(user).WithClock(Clock);
 
     public async Task<IReadOnlyList<AuditRecord>> RoomManagementAuditAsync()
     {
@@ -118,7 +118,7 @@ internal sealed class MonolithSystem : WebApplicationFactory<Monolith::Program>,
 
         builder.ConfigureTestServices(services =>
         {
-            TestBookingDatabase.Use(services, _sqlServer is null ? _sqlite : null, _interceptors);
+            TestBookingDatabase.Use(services, _sqlServer is null ? _sqlite : null, sharedSqlite: true, _interceptors);
             services.AddSingleton<TimeProvider>(Clock);
             // A test process starts many hosts, each with its own EF service provider.
             var iam = (Monolith::NEvo.Booking.Monolith.Iam.IamDatabase)services

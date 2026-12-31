@@ -95,7 +95,7 @@ public sealed class ServiceDispatchTests : IAsyncLifetime
         (await DispatchAsync(_system.AvailabilityHost.Services, _system.AvailabilityHost.Client(service),
             new PlanMaintenance(Guid.NewGuid(), roomId, Stay.Start, Stay.End))).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await DispatchAsync(_system.Rooms.Services, _system.Rooms.Client(service),
-            new RegisterRoom(Guid.NewGuid(), Hotels.A, "102", 2))).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+            new RegisterRoom(Guid.NewGuid(), Hotels.A, "102", 2, Guid.CreateVersion7()))).StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
         (await _system.Availability(Users.ManagerOfA).FreeRoomsAsync(Stay)).Should().Equal(roomId);
         (await _system.RoomManagement(Users.ManagerOfA).RoomsAsync()).Total.Should().Be(1);

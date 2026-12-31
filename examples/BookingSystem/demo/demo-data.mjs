@@ -198,6 +198,11 @@ function succeeded(answer, what) {
 
 const day = (fromToday) => new Date(Date.now() + fromToday * 86_400_000).toISOString().slice(0, 10);
 
+function operationId() {
+  const time = Date.now().toString(16).padStart(12, '0');
+  return `${time.slice(0, 8)}-${time.slice(8)}-7${randomUUID().slice(15)}`;
+}
+
 /**
  * One reservation of hotel A of each kind that the screens show, made by reception. Only a kind that is missing in the coming
  * weeks is made. A waiting one counts while it has time left; a proposal counts also when its time ran out.
@@ -210,10 +215,6 @@ async function reserve() {
 
     return succeeded(await api(`${reservations}/find?${query}`, token), `Find the ${view} reservations`).items;
   };
-  function operationId() {
-    const time = Date.now().toString(16).padStart(12, '0');
-    return `${time.slice(0, 8)}-${time.slice(8)}-7${randomUUID().slice(15)}`;
-  }
 
   async function change(path, body) {
     const current = succeeded(await api(`${reservations}/${body.reservationId}`, token), 'Read the reservation');
@@ -330,7 +331,10 @@ for (const { name, roles } of users) {
 // The token of `ROOMS_TOKEN` is for RoomManagement only, and the script then does no more than register the rooms with it.
 if (!process.env.ROOMS_TOKEN) {
   for (const { manager, ...hotel } of hotels) {
-    const answer = await api(`${ROOMS}/api/room-management/hotels`, await signedIn(manager, PASSWORD), hotel);
+    const answer = await api(`${ROOMS}/api/room-management/hotels`, await signedIn(manager, PASSWORD), {
+      operationId: operationId(),
+      ...hotel,
+    });
     // The name is given once. One that somebody changed stays.
     if (answer.status === 409 && answer.text.includes('hotel.already-added')) {
       console.log(`${hotel.name}: has a name already`);
@@ -343,7 +347,7 @@ if (!process.env.ROOMS_TOKEN) {
 
 for (const { manager, ...room } of rooms) {
   const token = process.env.ROOMS_TOKEN || (await signedIn(manager, PASSWORD));
-  const answer = await api(`${ROOMS}/api/room-management/rooms`, token, room);
+  const answer = await api(`${ROOMS}/api/room-management/rooms`, token, { operationId: operationId(), ...room });
   if (answer.status === 409 && answer.text.includes('room.already-registered')) {
     console.log(`Room ${room.name}: exists already`);
   } else {

@@ -1,21 +1,35 @@
 import { http } from '../../shared/api/http';
 
-export interface NamedHotel {
+export interface NewHotel {
+  operationId: string;
   hotelId: string;
   name: string;
 }
 
+export interface HotelRename {
+  operationId: string;
+  version: string;
+  hotelId: string;
+  name: string;
+}
+
+export interface HotelDelete {
+  operationId: string;
+  version: string;
+  hotelId: string;
+}
+
 /** A1: a hotel that is not in the list gets into it, with its name. */
-export const addHotel = async (hotel: NamedHotel): Promise<void> => {
+export const addHotel = async (hotel: NewHotel): Promise<void> => {
   await http.post('/room-management/hotels', hotel);
 };
 
 /** A2 */
-export const renameHotel = async (hotel: NamedHotel): Promise<void> => {
+export const renameHotel = async (hotel: HotelRename): Promise<void> => {
   await http.post('/room-management/hotels/rename', hotel);
 };
 
 /** A3 */
-export const deleteHotel = async (hotelId: string): Promise<void> => {
-  await http.post('/room-management/hotels/delete', { hotelId });
+export const deleteHotel = async (hotel: HotelDelete): Promise<void> => {
+  await http.post('/room-management/hotels/delete', hotel);
 };

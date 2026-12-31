@@ -7,6 +7,8 @@ export interface HotelName {
   hotelId: string;
   /** Missing when nobody gave the hotel a name, or the names cannot be read. */
   name?: string;
+  /** Missing when nobody gave the hotel a name, or the names cannot be read. */
+  version?: string;
 }
 
 /** A hotel the user may name and delete. */

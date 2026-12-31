@@ -211,7 +211,8 @@ public abstract class AuthorizationScenarios : IAsyncLifetime
         (await user.DeactivateAsync(ofA)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await user.RegisterAsync(Guid.NewGuid(), Hotels.A, "102")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
-        (await user.RoomsAsync($"?hotelId={Hotels.A}")).Items.Should().Equal(new RoomView(ofA, Hotels.A, "101", 2, "Active"));
+        (await user.RoomsAsync($"?hotelId={Hotels.A}")).Items.Should().ContainSingle()
+            .Which.Should().BeEquivalentTo(new RoomView(ofA, Hotels.A, "101", 2, "Active"), o => o.Excluding(r => r.Version));
     }
 
     /// <summary>A condition of one permission: a deactivated room is not among the rooms read for the free ones.</summary>

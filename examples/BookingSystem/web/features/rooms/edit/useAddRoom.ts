@@ -3,6 +3,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { operationId } from '../../../shared/api/operation';
 import { useNotify } from '../../../shared/notify';
 import { changeRoom, registerRoom } from '../api';
 import { roomsKey, type Room } from '../read-model';
@@ -40,7 +41,9 @@ export function useAddRoom(hotelId: string | undefined, draft: RoomDraft, change
     }
     const targetHotelId = hotelId;
     const about = { hotelId: targetHotelId, name: values.name };
-    let answer = await change.send('save', about, () => registerRoom({ roomId, hotelId: targetHotelId, ...values }));
+    let answer = await change.send('save', about, () =>
+      registerRoom({ operationId: operationId(), roomId, hotelId: targetHotelId, ...values }),
+    );
     if (answer === undefined) {
       return;
     }
@@ -59,7 +62,7 @@ export function useAddRoom(hotelId: string | undefined, draft: RoomDraft, change
         alreadyRead = true;
       } else {
         try {
-          await changeRoom({ roomId, ...values });
+          await changeRoom({ operationId: operationId(), version: existing.version, roomId, ...values });
           answer = 'done';
         } catch (error) {
           answer = refusalOf(error);

@@ -5,7 +5,7 @@ using FluentAssertions;
 
 namespace NEvo.Booking.Tests.Scenarios;
 
-public sealed record RoomView(Guid RoomId, Guid HotelId, string Name, int Capacity, string Status);
+public sealed record RoomView(Guid RoomId, Guid HotelId, string Name, int Capacity, string Status, string Version = "");
 
 public sealed record RoomList(IReadOnlyList<RoomView> Items, int Total);
 
@@ -13,7 +13,7 @@ public sealed record RoomList(IReadOnlyList<RoomView> Items, int Total);
 public static class RoomApi
 {
     public static Task<HttpResponseMessage> RegisterAsync(this HttpClient client, Guid roomId, Guid hotelId, string name, int capacity = 2) =>
-        client.PostAsJsonAsync("/api/room-management/rooms", new { roomId, hotelId, name, capacity });
+        client.PostAsJsonAsync("/api/room-management/rooms", new { operationId = ReservationApi.NewOperation(client), roomId, hotelId, name, capacity });
 
     public static async Task<Guid> RegisteredAsync(this HttpClient client, Guid hotelId, string name)
     {
@@ -22,11 +22,22 @@ public static class RoomApi
         return roomId;
     }
 
-    public static Task<HttpResponseMessage> ChangeAsync(this HttpClient client, Guid roomId, string name, int capacity = 2) =>
-        client.PostAsJsonAsync("/api/room-management/rooms/change", new { roomId, name, capacity });
+    public static async Task<HttpResponseMessage> ChangeAsync(this HttpClient client, Guid roomId, string name, int capacity = 2) =>
+        await client.PostAsJsonAsync("/api/room-management/rooms/change",
+            new { operationId = ReservationApi.NewOperation(client), version = await RoomVersionAsync(client, roomId), roomId, name, capacity });
 
-    public static Task<HttpResponseMessage> DeactivateAsync(this HttpClient client, Guid roomId) =>
-        client.PostAsJsonAsync("/api/room-management/rooms/deactivate", new { roomId });
+    public static async Task<HttpResponseMessage> DeactivateAsync(this HttpClient client, Guid roomId) =>
+        await client.PostAsJsonAsync("/api/room-management/rooms/deactivate",
+            new { operationId = ReservationApi.NewOperation(client), version = await RoomVersionAsync(client, roomId), roomId });
+
+    private static async Task<string> RoomVersionAsync(HttpClient client, Guid roomId)
+    {
+        var response = await client.GetAsync("/api/room-management/rooms?take=100");
+        if (!response.IsSuccessStatusCode)
+            return Guid.Empty.ToString("N");
+        var page = (await response.Content.ReadFromJsonAsync<RoomList>())!;
+        return page.Items.SingleOrDefault(r => r.RoomId == roomId)?.Version ?? Guid.Empty.ToString("N");
+    }
 
     public static async Task<RoomList> RoomsAsync(this HttpClient client, string query = "")
     {

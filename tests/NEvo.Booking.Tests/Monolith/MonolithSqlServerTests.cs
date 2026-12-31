@@ -45,7 +45,12 @@ public sealed class MonolithSqlServerTests
             context.Database.HasPendingModelChanges().Should().BeFalse($"{context.GetType().Name} has a migration for its model");
             (await context.Database.GetPendingMigrationsAsync()).Should().BeEmpty();
             (await context.Database.GetAppliedMigrationsAsync()).Should()
-                .HaveCount(context is RoomManagementDbContext or ReservationsDbContext ? 2 : 1, "each context has a history of its own");
+                .HaveCount(context switch
+                {
+                    RoomManagementDbContext => 3,
+                    ReservationsDbContext => 2,
+                    _ => 1
+                }, "each context has a history of its own");
         }
     }
 
@@ -68,7 +73,8 @@ public sealed class MonolithSqlServerTests
 
         // Assert
         await change.ShouldBeRefusedAsync("concurrency-conflict");
-        (await manager.RoomsAsync()).Items.Should().Equal(new RoomView(roomId, Hotels.A, "101", 2, "Inactive"));
+        (await manager.RoomsAsync()).Items.Should().ContainSingle()
+            .Which.Should().BeEquivalentTo(new RoomView(roomId, Hotels.A, "101", 2, "Inactive"), o => o.Excluding(r => r.Version));
         (await system.RoomManagementAuditAsync()).Where(r => r.Operation == "rooms.change")
             .Should().ContainSingle().Which.Outcome.Should().Be(AuditOutcome.Failed);
     }

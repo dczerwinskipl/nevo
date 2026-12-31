@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
+import { operationId } from '../../../shared/api/operation';
 import { useHotelLabel, type ManagedHotel } from '../../../shared/hotel';
 import { useNotify } from '../../../shared/notify';
 import { addHotel, renameHotel } from '../api';
@@ -18,8 +19,11 @@ export function useSaveName(hotel: ManagedHotel, draft: NameDraft, change: Hotel
     if (name === undefined || name === hotel.name) {
       return;
     }
-    const write = hotel.name ? renameHotel : addHotel;
-    let answer = await change.send('save', label(hotelId, hotel.name), () => write({ hotelId, name }));
+    const write = () =>
+      hotel.name
+        ? renameHotel({ operationId: operationId(), version: hotel.version ?? '', hotelId, name })
+        : addHotel({ operationId: operationId(), hotelId, name });
+    let answer = await change.send('save', label(hotelId, hotel.name), write);
     // Somebody has given it this very name: that is what was wanted.
     if (answer === 'named' && (await change.hasName(hotelId, name))) {
       answer = 'done';
@@ -48,7 +52,10 @@ export function useSaveName(hotel: ManagedHotel, draft: NameDraft, change: Hotel
       change.answered({ action: 'save', kind: answer });
       return;
     }
-    change.show((hotels) => [...hotels.filter((one) => one.hotelId !== hotelId), { hotelId, name }]);
+    change.show((hotels) => [
+      ...hotels.filter((one) => one.hotelId !== hotelId),
+      { hotelId, name, version: hotel.version ?? '' },
+    ]);
     draft.clear();
     onSaved();
     change.answered();

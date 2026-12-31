@@ -6,7 +6,7 @@ using NEvo.Audit.EntityFramework;
 namespace NEvo.Booking.Tests.Scenarios;
 
 /// <summary>The scenarios of RoomManagement. Each setup of the system derives a class and starts the system.</summary>
-public abstract class RoomScenarios : IAsyncLifetime
+public abstract partial class RoomScenarios : IAsyncLifetime
 {
     private IBookingSystem _system = default!;
 
@@ -30,7 +30,9 @@ public abstract class RoomScenarios : IAsyncLifetime
         var expected = new RoomView(roomId, Hotels.A, "101", 2, "Active");
         foreach (var user in new[] { Users.ManagerOfA, Users.ReceptionOfA, Users.PlannerOfA })
         {
-            (await _system.RoomManagement(user).RoomsAsync()).Items.Should().Equal(expected);
+            var room = (await _system.RoomManagement(user).RoomsAsync()).Items.Should().ContainSingle().Subject;
+            room.Should().BeEquivalentTo(expected, o => o.Excluding(r => r.Version));
+            Guid.TryParseExact(room.Version, "N", out _).Should().BeTrue();
         }
     }
 
@@ -47,7 +49,8 @@ public abstract class RoomScenarios : IAsyncLifetime
         // Assert
         await (await ManagerOfA.ChangeAsync(roomId, "Other", 1)).ShouldBeRefusedAsync("room.inactive");
         await (await ManagerOfA.DeactivateAsync(roomId)).ShouldBeRefusedAsync("room.inactive");
-        (await ManagerOfA.RoomsAsync()).Items.Should().Equal(new RoomView(roomId, Hotels.A, "Suite", 4, "Inactive"));
+        (await ManagerOfA.RoomsAsync()).Items.Should().ContainSingle()
+            .Which.Should().BeEquivalentTo(new RoomView(roomId, Hotels.A, "Suite", 4, "Inactive"), o => o.Excluding(r => r.Version));
     }
 
     [Theory]
@@ -129,7 +132,8 @@ public abstract class RoomScenarios : IAsyncLifetime
                 .Should().Be((await unknown.ProblemDetailAsync()).Replace(absent.ToString(), "{id}"));
         }
 
-        (await ManagerOfA.RoomsAsync()).Items.Should().Equal(new RoomView(roomId, Hotels.A, "101", 2, "Active"));
+        (await ManagerOfA.RoomsAsync()).Items.Should().ContainSingle()
+            .Which.Should().BeEquivalentTo(new RoomView(roomId, Hotels.A, "101", 2, "Active"), o => o.Excluding(r => r.Version));
     }
 
     [Fact]

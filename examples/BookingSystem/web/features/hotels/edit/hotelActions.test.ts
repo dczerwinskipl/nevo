@@ -68,7 +68,9 @@ function server() {
     }
     if (path === '/room-management/hotels') {
       const respond = () =>
-        (listFails ? refusal(500) : items([...names].map(([hotelId, name]) => ({ hotelId, name })))) as {
+        (listFails
+          ? refusal(500)
+          : items([...names].map(([hotelId, name]) => ({ hotelId, name, version: `v-${hotelId}` })))) as {
           status?: number;
           body: unknown;
         };
@@ -140,7 +142,9 @@ describe('saving a name', () => {
     type('  Under the Limes ');
     await press('Save name');
 
-    expect(writes).toEqual([{ path: '/room-management/hotels', body: { hotelId: C, name: 'Under the Limes' } }]);
+    expect(writes).toEqual([
+      { path: '/room-management/hotels', body: { operationId: expect.any(String), hotelId: C, name: 'Under the Limes' } },
+    ]);
     expect(screen.getByRole('button', { name: 'Under the Limes' })).toBeTruthy();
     expect(field().value).toBe('Under the Limes');
     expect(shows('Name saved: Under the Limes')).toBe(true);
@@ -388,7 +392,15 @@ describe('adding a hotel', () => {
     // Renaming to a third name and returning via browser Back must not restore the stale draftName.
     type('Oaks');
     await press('Save name');
-    expect(writes[2]).toEqual({ path: '/room-management/hotels/rename', body: { hotelId: writes[0]!.body.hotelId, name: 'Oaks' } });
+    expect(writes[2]).toEqual({
+      path: '/room-management/hotels/rename',
+      body: {
+        operationId: expect.any(String),
+        version: `v-${writes[0]!.body.hotelId}`,
+        hotelId: writes[0]!.body.hotelId,
+        name: 'Oaks',
+      },
+    });
 
     fireEvent.click(screen.getByRole('button', { name: 'Hotel A' }), { detail: 1, clientY: (height += 100) });
     await settle();

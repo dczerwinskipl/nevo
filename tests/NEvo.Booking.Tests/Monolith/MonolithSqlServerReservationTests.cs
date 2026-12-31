@@ -121,13 +121,8 @@ public sealed class MonolithSqlServerReservationTests
 
         // Act
         var response = await race.RunAsync();
-        if (operation == "deactivate") // RoomManagement switches in its own task.
-            await response.ShouldBeRefusedAsync("concurrency-conflict");
-        else
-        {
-            response.StatusCode.Should().Be(System.Net.HttpStatusCode.ServiceUnavailable);
-            (await response.Content.ReadAsStringAsync()).Should().Contain("operation.try-again");
-        }
+        response.StatusCode.Should().Be(System.Net.HttpStatusCode.ServiceUnavailable);
+        (await response.Content.ReadAsStringAsync()).Should().Contain("operation.try-again");
 
         // Assert
         await race.ShouldBeUnchangedAsync();

@@ -8,8 +8,8 @@ import { placesFor } from './places';
 const A = 'hotel-a';
 const B = 'hotel-b';
 const hotels = [
-  { hotelId: A, name: 'Hotel A' },
-  { hotelId: B, name: 'Hotel B' },
+  { hotelId: A, name: 'Hotel A', version: 'v1' },
+  { hotelId: B, name: 'Hotel B', version: 'v2' },
 ];
 
 /** `[permission, ...hotels]`, or `[permission]` for all hotels. */

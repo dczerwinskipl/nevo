@@ -13,7 +13,7 @@ namespace NEvo.Booking.RoomManagement;
 [RequirePermission<ReadRooms>] // no grant at all -> 403; otherwise the rows are filtered
 public sealed record GetRooms(Guid? HotelId = null, int Skip = 0, int Take = 20) : Query<RoomPage>;
 
-public sealed record RoomDto(Guid RoomId, Guid HotelId, string Name, int Capacity, string Status);
+public sealed record RoomDto(Guid RoomId, Guid HotelId, string Name, int Capacity, string Status, string Version);
 
 public sealed record RoomPage(IReadOnlyList<RoomDto> Items, int Total);
 
@@ -34,11 +34,15 @@ public sealed class GetRoomsHandler(IAuthorizer authorizer, RoomManagementDbCont
             .ThenBy(room => room.Id)
             .Skip(Math.Max(query.Skip, 0))
             .Take(Math.Clamp(query.Take, 0, MaxTake))
-            .Select(room => new RoomDto(
-                room.Id, room.HotelId, room.Name, room.Capacity, room.Status == RoomStatus.Active ? "Active" : "Inactive"))
+            .Select(room => new { room.Id, room.HotelId, room.Name, room.Capacity, room.Status, room.Version })
             .ToListAsync(cancellationToken)
             .BindAsync(rooms => visible.CountAsync(cancellationToken) // the total counts the same permitted rows
-                .MapAsync(total => new RoomPage(rooms, total)));
+                .MapAsync(total => new RoomPage(
+                    rooms.Select(room => new RoomDto(
+                        room.Id, room.HotelId, room.Name, room.Capacity,
+                        room.Status == RoomStatus.Active ? "Active" : "Inactive",
+                        room.Version.ToString("N"))).ToList(),
+                    total)));
     }
 }
 

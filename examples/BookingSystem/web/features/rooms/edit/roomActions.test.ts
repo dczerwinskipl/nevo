@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, vi } from 'vitest';
 
 import { createBookingRouter } from '../../../app/router';
+import { signIn } from '../../../shared/session';
 import { A, it, open, replyWith, resizableWindow, settle, toldFailures, wideWindow, type Reply } from '../../../test-support/application';
 import type { Room } from '../read-model';
 
@@ -77,7 +78,7 @@ function server() {
       };
     }
     if (path === '/room-management/hotels') {
-      return { body: { items: [{ hotelId: A, name: 'Hotel A' }], total: 1 } };
+      return { body: { items: [{ hotelId: A, name: 'Hotel A', version: 'v-hotel-a' }], total: 1 } };
     }
     if (method === 'POST') {
       const sent = body as Record<string, unknown>;
@@ -95,16 +96,19 @@ function server() {
             name: sent.name as string,
             capacity: sent.capacity as number,
             status: 'Active',
+            version: 'v-new',
           },
         ];
       } else if (path === '/room-management/rooms/change') {
         roomsList = roomsList.map((room) =>
           room.roomId === sent.roomId
-            ? { ...room, name: sent.name as string, capacity: sent.capacity as number }
+            ? { ...room, name: sent.name as string, capacity: sent.capacity as number, version: 'v-changed' }
             : room,
         );
       } else if (path === '/room-management/rooms/deactivate') {
-        roomsList = roomsList.map((room) => (room.roomId === sent.roomId ? { ...room, status: 'Inactive' } : room));
+        roomsList = roomsList.map((room) =>
+          room.roomId === sent.roomId ? { ...room, status: 'Inactive', version: 'v-inactive' } : room,
+        );
       }
       return { body: {} };
     }
@@ -137,9 +141,9 @@ beforeEach(() => {
   localStorage.clear();
   wideWindow();
   roomsList = [
-    { roomId: R1, hotelId: A, name: 'A 101', capacity: 2, status: 'Active' },
-    { roomId: R2, hotelId: A, name: 'A 1000', capacity: 4, status: 'Active' },
-    { roomId: R3, hotelId: A, name: 'A 001', capacity: 2, status: 'Inactive' },
+    { roomId: R1, hotelId: A, name: 'A 101', capacity: 2, status: 'Active', version: 'v-r1' },
+    { roomId: R2, hotelId: A, name: 'A 1000', capacity: 4, status: 'Active', version: 'v-r2' },
+    { roomId: R3, hotelId: A, name: 'A 001', capacity: 2, status: 'Inactive', version: 'v-r3' },
   ];
   staysByRoom = {
     [R1]: [stayRow('s1', R1, 'Confirmed'), stayRow('s2', R1, 'Pending')],
@@ -235,6 +239,7 @@ describe('adding a room', () => {
             name: sent.name as string,
             capacity: sent.capacity as number,
             status: 'Active',
+            version: 'v-404',
           },
         ];
         return refusal(409, 'room.already-registered');
@@ -265,7 +270,7 @@ describe('adding a room', () => {
         // First request succeeded on the server with B 1 / 2, but the answer was lost.
         roomsList = [
           ...roomsList,
-          { roomId: firstId, hotelId: A, name: 'B 1', capacity: 2, status: 'Active' },
+          { roomId: firstId, hotelId: A, name: 'B 1', capacity: 2, status: 'Active', version: 'v-b1' },
         ];
         throw new TypeError('Failed to fetch');
       },
@@ -285,11 +290,51 @@ describe('adding a room', () => {
     await settle();
 
     expect(writes).toHaveLength(3);
-    expect(writes[1]!).toEqual({ path: '/room-management/rooms', body: { roomId: firstId, hotelId: A, name: 'B 2', capacity: 3 } });
-    expect(writes[2]!).toEqual({ path: '/room-management/rooms/change', body: { roomId: firstId, name: 'B 2', capacity: 3 } });
+    expect(writes[1]!).toEqual({
+      path: '/room-management/rooms',
+      body: { operationId: expect.any(String), roomId: firstId, hotelId: A, name: 'B 2', capacity: 3 },
+    });
+    expect(writes[2]!).toEqual({
+      path: '/room-management/rooms/change',
+      body: { operationId: expect.any(String), version: 'v-b1', roomId: firstId, name: 'B 2', capacity: 3 },
+    });
     expect(router.latestLocation.pathname).toBe(`/rooms/${firstId}`);
     expect(screen.getByText('Room added: B 2. It can be reserved in a moment.')).toBeTruthy();
     expect(roomsList.find((r) => r.roomId === firstId)).toMatchObject({ name: 'B 2', capacity: 3 });
+  });
+
+  it('characterizes 401 on the follow-up /rooms/change after room.already-registered as a failed save without signIn', async () => {
+    let firstId = '';
+    answers = [
+      (sent) => {
+        firstId = sent.roomId as string;
+        roomsList = [
+          ...roomsList,
+          { roomId: firstId, hotelId: A, name: 'B 1', capacity: 2, status: 'Active', version: 'v-b1' },
+        ];
+        throw new TypeError('Failed to fetch');
+      },
+      () => refusal(409, 'room.already-registered'),
+      () => refusal(401),
+    ];
+    const { router } = await open('/rooms/new', createBookingRouter);
+
+    const nameInput = within(panel()).getByLabelText<HTMLInputElement>('Room name');
+    fireEvent.change(nameInput, { target: { value: 'B 1' } });
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Add room' }));
+    await settle();
+
+    fireEvent.change(nameInput, { target: { value: 'B 2' } });
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Add room' }));
+    await settle();
+
+    expect(writes).toHaveLength(3);
+    expect(writes[1]!.path).toBe('/room-management/rooms');
+    expect(writes[2]!.path).toBe('/room-management/rooms/change');
+    expect(writes[2]!.body).toMatchObject({ version: 'v-b1', roomId: firstId, name: 'B 2', capacity: 2 });
+    expect(signIn).not.toHaveBeenCalled();
+    expect(within(panel()).getByText('Could not save the room')).toBeTruthy();
+    expect(router.latestLocation.pathname).toBe('/rooms/new');
   });
 
   it('says done but unread when the list read fails after adding, and Try again only reads', async () => {
@@ -303,6 +348,7 @@ describe('adding a room', () => {
             name: sent.name as string,
             capacity: sent.capacity as number,
             status: 'Active',
+            version: 'v-505',
           },
         ];
         roomsReadFails = 500;
@@ -340,7 +386,12 @@ describe('changing a room', () => {
     fireEvent.click(save);
     await settle();
 
-    expect(writes).toEqual([{ path: '/room-management/rooms/change', body: { roomId: R1, name: 'A 101 bis', capacity: 2 } }]);
+    expect(writes).toEqual([
+      {
+        path: '/room-management/rooms/change',
+        body: { operationId: expect.any(String), version: 'v-r1', roomId: R1, name: 'A 101 bis', capacity: 2 },
+      },
+    ]);
     expect(screen.getByText('Changes saved: A 101 bis')).toBeTruthy();
     expect(save.disabled).toBe(true);
   });
@@ -398,7 +449,12 @@ describe('changing a room', () => {
     expect(save.disabled).toBe(false);
     fireEvent.click(save);
     await settle();
-    expect(writes).toEqual([{ path: '/room-management/rooms/change', body: { roomId: R1, name: 'A 101', capacity: 5 } }]);
+    expect(writes).toEqual([
+      {
+        path: '/room-management/rooms/change',
+        body: { operationId: expect.any(String), version: 'v-r1', roomId: R1, name: 'A 101', capacity: 5 },
+      },
+    ]);
   });
 
   it('submits changes on Enter in the name field', async () => {
@@ -409,7 +465,12 @@ describe('changing a room', () => {
     fireEvent.submit(nameInput.closest('form')!);
     await settle();
 
-    expect(writes).toEqual([{ path: '/room-management/rooms/change', body: { roomId: R1, name: 'A 101 enter', capacity: 2 } }]);
+    expect(writes).toEqual([
+      {
+        path: '/room-management/rooms/change',
+        body: { operationId: expect.any(String), version: 'v-r1', roomId: R1, name: 'A 101 enter', capacity: 2 },
+      },
+    ]);
   });
 
   it('shows that the room was just taken out of use on room.inactive and refreshes the list', async () => {
@@ -612,7 +673,9 @@ describe('taking a room out of use', () => {
     fireEvent.click(within(panel()).getByRole('button', { name: 'Take room out of use' }));
     await settle();
 
-    expect(writes).toEqual([{ path: '/room-management/rooms/deactivate', body: { roomId: R1 } }]);
+    expect(writes).toEqual([
+      { path: '/room-management/rooms/deactivate', body: { operationId: expect.any(String), version: 'v-r1', roomId: R1 } },
+    ]);
     expect(router.latestLocation.pathname).toBe('/rooms');
     expect(screen.getByText('Room taken out of use: A 101')).toBeTruthy();
   });

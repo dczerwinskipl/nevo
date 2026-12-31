@@ -9,6 +9,7 @@ const room = (roomId: string, name: string, status: 'Active' | 'Inactive' = 'Act
   name,
   capacity: 2,
   status,
+  version: `v-${roomId}`,
 });
 
 describe('roomRows', () => {

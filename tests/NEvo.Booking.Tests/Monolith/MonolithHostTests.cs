@@ -100,7 +100,9 @@ public sealed class MonolithHostTests
         JsonDocument.Parse(swagger).RootElement.GetProperty("paths").EnumerateObject().Select(p => p.Name)
             .Should().NotContain(p => p.Contains("hold", StringComparison.OrdinalIgnoreCase) || p.Contains("claim", StringComparison.OrdinalIgnoreCase)
                                       || p.Contains("dispatch", StringComparison.OrdinalIgnoreCase));
-        system.SqliteTables().Should().BeEquivalentTo("Rooms", "KnownRooms", "Claims", "Maintenances", "Reservations", "UserOperations", "Hotels", "audit_records");
+        system.SqliteTables().Should().BeEquivalentTo(
+            "Rooms", "KnownRooms", "Claims", "Maintenances", "Reservations",
+            "rooms_UserOperations", "reservations_UserOperations", "Hotels", "audit_records");
     }
 
     [Fact]
@@ -111,8 +113,9 @@ public sealed class MonolithHostTests
         var reception = system.Reservations(Users.ReceptionOfA);
         var operationId = Guid.CreateVersion7();
         var reservationId = Guid.NewGuid();
+        var stay = new Days(10, 15);
         Task<HttpResponseMessage> Send() => reception.PostAsJsonAsync("/api/reservations",
-            new { roomId, reservationId, hotelId = Hotels.A, operationId, Start = new DateOnly(2027, 2, 10), End = new DateOnly(2027, 2, 15) });
+            new { roomId, reservationId, hotelId = Hotels.A, operationId, stay.Start, stay.End });
 
         await (await Send()).ShouldBeOkAsync();
 
@@ -129,6 +132,71 @@ public sealed class MonolithHostTests
         var replay = await Send();
         replay.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await replay.Content.ReadAsStringAsync()).Should().NotContain("replayed").And.NotContain("version");
+    }
+
+    [Fact]
+    public async Task RoomManagement_SameUserLosingRightAfterChangeOrDeletion_RefusesWithoutLeakingReplay()
+    {
+        var managerOfBoth = new User("manager-both", "hotel-manager", Hotels.A, Hotels.B);
+        await using var system = new MonolithSystem([.. Users.All, managerOfBoth]);
+        var client = system.RoomManagement(managerOfBoth);
+
+        // Complete a room change and a hotel deletion in Hotel A.
+        var roomId = await client.RegisteredAsync(Hotels.A, "101");
+        var roomVersion = (await client.RoomsAsync()).Items.Single(r => r.RoomId == roomId).Version;
+        var changeOpId = Guid.CreateVersion7();
+        Task<HttpResponseMessage> ChangeRoom() => client.PostAsJsonAsync("/api/room-management/rooms/change",
+            new { roomId, name = "Suite", capacity = 3, operationId = changeOpId, version = roomVersion });
+        await (await ChangeRoom()).ShouldBeOkAsync();
+
+        await (await client.AddHotelAsync(Hotels.A, "Hotel A")).ShouldBeOkAsync();
+        // Use a second hotel with no rooms for deletion replay testing.
+        var emptyHotel = Guid.NewGuid();
+        await AssignHotelManagerAsync(system, managerOfBoth.Name, emptyHotel);
+
+        await (await client.AddHotelAsync(emptyHotel, "Temporary")).ShouldBeOkAsync();
+        var hotelVersion = (await client.HotelsAsync()).Items.Single(h => h.HotelId == emptyHotel).Version;
+        var deleteOpId = Guid.CreateVersion7();
+        Task<HttpResponseMessage> DeleteHotel() => client.PostAsJsonAsync("/api/room-management/hotels/delete",
+            new { hotelId = emptyHotel, operationId = deleteOpId, version = hotelVersion });
+        await (await DeleteHotel()).ShouldBeOkAsync();
+
+        // Revoke all assignments for Hotel A and emptyHotel, leaving only Hotel B so the user still has ManageHotels/ManageRooms in B.
+        await RevokeAllRolesAsync(system, managerOfBoth.Name);
+        await AssignHotelManagerAsync(system, managerOfBoth.Name, Hotels.B);
+
+        // Replaying either completed operation in lost scope returns 404 (same as unknown) without leaking replay or version.
+        var changeReplay = await ChangeRoom();
+        changeReplay.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await changeReplay.Content.ReadAsStringAsync()).Should().NotContain("replayed").And.NotContain("version");
+
+        var deleteReplay = await DeleteHotel();
+        deleteReplay.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await deleteReplay.Content.ReadAsStringAsync()).Should().NotContain("replayed").And.NotContain("version");
+    }
+
+    private static async Task AssignHotelManagerAsync(MonolithSystem system, string userName, Guid hotelId)
+    {
+        var admin = ExecutionIdentity.For(new Principal(PrincipalKind.User, "admin"), new ClaimsPrincipal(new ClaimsIdentity("test")));
+        await using var scope = system.Services.CreateAsyncScope();
+        using var frame = scope.ServiceProvider.GetRequiredService<IExecutionIdentityScope>().Begin(admin);
+        var commands = scope.ServiceProvider.GetRequiredService<ICommandDispatcher>();
+        var scopeDto = new ScopeDto(new Dictionary<string, ScopeValueDto> { ["hotel"] = ScopeValueDto.Of([hotelId.ToString()]) });
+        (await commands.DispatchAsync(new AssignRole(new SubjectRef("user", userName), "hotel-manager", scopeDto, null), CancellationToken.None))
+            .IfLeft(error => throw error);
+    }
+
+    private static async Task RevokeAllRolesAsync(MonolithSystem system, string userName)
+    {
+        var admin = ExecutionIdentity.For(new Principal(PrincipalKind.User, "admin"), new ClaimsPrincipal(new ClaimsIdentity("test")));
+        await using var scope = system.Services.CreateAsyncScope();
+        using var frame = scope.ServiceProvider.GetRequiredService<IExecutionIdentityScope>().Begin(admin);
+        var queries = scope.ServiceProvider.GetRequiredService<IQueryDispatcher>();
+        var commands = scope.ServiceProvider.GetRequiredService<ICommandDispatcher>();
+        var access = (await queries.DispatchAsync(new GetSubjectAccess(new SubjectRef("user", userName)), CancellationToken.None))
+            .Match(value => value, error => throw error);
+        foreach (var assignment in access.Assignments)
+            (await commands.DispatchAsync(new RevokeAssignment(assignment.AssignmentId), CancellationToken.None)).IfLeft(error => throw error);
     }
 
     private static MonolithSystem Start(Subscriber subscriber) => new(Users.All, services: services =>

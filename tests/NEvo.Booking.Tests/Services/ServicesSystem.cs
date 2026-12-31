@@ -44,7 +44,7 @@ internal sealed class ServicesSystem : IBookingSystem
         ReservationsSettings.Values["ServiceCalls:Addresses:availability"] = AvailabilitySettings.Address.ToString();
         ReservationsSettings.Values["ServiceCalls:Addresses:rooms"] = RoomsSettings.Address.ToString();
         ReservationsSettings.Values["ServiceCalls:ClientSecret"] = ExampleIdentityHost.ReservationsSecret;
-        AvailabilitySettings.Clock = ReservationsSettings.Clock = Clock;
+        RoomsSettings.Clock = AvailabilitySettings.Clock = ReservationsSettings.Clock = Clock;
         AvailabilitySettings.Interceptors = ReservationsSettings.Interceptors = [Saves];
         RoomsSettings.Values["ServiceCalls:Addresses:availability"] = AvailabilitySettings.Address.ToString();
         RoomsSettings.Values["ServiceCalls:ClientSecret"] = ExampleIdentityHost.RoomManagementSecret;
@@ -98,6 +98,14 @@ internal sealed class ServicesSystem : IBookingSystem
         return new(settings);
     }
 
+    internal ServiceHost<RoomManagementService::Program> AnotherRoomsHost()
+    {
+        var settings = new ServiceSettings(Identity) { Mode = Mode, Clock = Clock, Sqlite = RoomsSettings.Sqlite };
+        foreach (var pair in RoomsSettings.Values)
+            settings.Values.Add(pair.Key, pair.Value);
+        return new(settings);
+    }
+
     public void StartAvailability() => _availability = new(AvailabilitySettings);
 
     public async Task StopAvailabilityAsync()
@@ -118,7 +126,7 @@ internal sealed class ServicesSystem : IBookingSystem
 
     public List<string> AvailabilityTables() => _availabilityDatabase.Tables();
 
-    public HttpClient RoomManagement(User? user) => Of(Module.RoomManagement, user);
+    public HttpClient RoomManagement(User? user) => Of(Module.RoomManagement, user).WithClock(Clock);
 
     public HttpClient Availability(User? user) => Of(Module.Availability, user);
 

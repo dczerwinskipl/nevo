@@ -18,13 +18,19 @@ public static class RoomRoutes
         app.MapGet("/api/room-management/my-rights", async (IQueryDispatcher queries, CancellationToken cancellationToken) =>
             TypedResults.Ok((await queries.DispatchAsync(new GetMyRoomRights(), cancellationToken))
                 .Match(value => value, error => throw error))).RequireAuthorization();
-        app.MapCommandEndpoint<RegisterRoom>("/api/room-management/rooms").RequireAuthorization();
-        app.MapCommandEndpoint<ChangeRoom>("/api/room-management/rooms/change").RequireAuthorization();
-        app.MapCommandEndpoint<DeactivateRoom>("/api/room-management/rooms/deactivate").RequireAuthorization();
+        app.MapUserOperation<RegisterRoom, RoomManagementDbContext>("/api/room-management/rooms",
+            (access, command, ct) => access.RegisterRoomAsync(command, ct));
+        app.MapUserOperation<ChangeRoom, RoomManagementDbContext>("/api/room-management/rooms/change",
+            (access, command, ct) => access.RoomAsync(command.RoomId, "rooms.change", ct));
+        app.MapUserOperation<DeactivateRoom, RoomManagementDbContext>("/api/room-management/rooms/deactivate",
+            (access, command, ct) => access.RoomAsync(command.RoomId, "rooms.deactivate", ct));
         app.MapQueryEndpoint<GetHotels, HotelPage>("/api/room-management/hotels").RequireAuthorization();
-        app.MapCommandEndpoint<AddHotel>("/api/room-management/hotels").RequireAuthorization();
-        app.MapCommandEndpoint<RenameHotel>("/api/room-management/hotels/rename").RequireAuthorization();
-        app.MapCommandEndpoint<DeleteHotel>("/api/room-management/hotels/delete").RequireAuthorization();
+        app.MapUserOperation<AddHotel, RoomManagementDbContext>("/api/room-management/hotels",
+            (access, command, ct) => access.AddHotelAsync(command, ct));
+        app.MapUserOperation<RenameHotel, RoomManagementDbContext>("/api/room-management/hotels/rename",
+            (access, command, ct) => access.HotelAsync(command.HotelId, "hotels.rename", ct));
+        app.MapUserOperation<DeleteHotel, RoomManagementDbContext>("/api/room-management/hotels/delete",
+            (access, command, ct) => access.HotelAsync(command.HotelId, "hotels.delete", ct));
         return app;
     }
 }

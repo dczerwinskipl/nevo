@@ -2,6 +2,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { operationId } from '../../../shared/api/operation';
 import { useHotel, useHotelLabel, type ManagedHotel } from '../../../shared/hotel';
 import { useNotify } from '../../../shared/notify';
 import { deleteHotel } from '../api';
@@ -22,7 +23,9 @@ export function useDeleteHotel(hotel: ManagedHotel, change: HotelChange, onDelet
 
   async function remove() {
     const former = label(hotelId, hotel.name);
-    let answer = await change.send('delete', former, () => deleteHotel(hotelId));
+    let answer = await change.send('delete', former, () =>
+      deleteHotel({ operationId: operationId(), version: hotel.version ?? '', hotelId }),
+    );
     // Deleted meanwhile is what was wanted.
     if (answer === 'gone') {
       answer = 'done';

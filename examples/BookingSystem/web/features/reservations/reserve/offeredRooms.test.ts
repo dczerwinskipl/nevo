@@ -9,6 +9,7 @@ const room = (roomId: string, name: string, capacity: number, status: Room['stat
   name,
   capacity,
   status,
+  version: `v-${roomId}`,
 });
 
 const free = (...ids: string[]) => ids.map((roomId) => ({ roomId, hotelId: 'hotel' }));

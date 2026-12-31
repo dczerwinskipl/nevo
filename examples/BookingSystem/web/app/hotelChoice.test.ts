@@ -9,8 +9,8 @@ const rights = {
 };
 // "c" has no name, "d" opens no place.
 const hotels = hotelsToChoose(rights, [
-  { hotelId: 'a', name: 'Zielona' },
-  { hotelId: 'b', name: 'Bałtyk' },
+  { hotelId: 'a', name: 'Zielona', version: 'v1' },
+  { hotelId: 'b', name: 'Bałtyk', version: 'v2' },
 ]);
 
 it('has the hotels that open a place, by name, those without one last', () => {
@@ -27,11 +27,13 @@ it.each([null, 'd', 'gone'])('takes the first by name when the remembered one is
 
 describe('the hotels of Hotels', () => {
   const right = (permission: string, ids: string[], allHotels = false) => ({ permission, allHotels, hotels: ids });
-  const managed = (rights: Parameters<typeof managedHotels>[0], listed: { hotelId: string; name: string }[]) =>
-    managedHotels(rights, hotelsToChoose(rights, listed));
+  const managed = (
+    rights: Parameters<typeof managedHotels>[0],
+    listed: { hotelId: string; name: string; version: string }[],
+  ) => managedHotels(rights, hotelsToChoose(rights, listed));
   const listed = [
-    { hotelId: 'a', name: 'Zielona' },
-    { hotelId: 'b', name: 'Bałtyk' },
+    { hotelId: 'a', name: 'Zielona', version: 'v1' },
+    { hotelId: 'b', name: 'Bałtyk', version: 'v2' },
   ];
 
   it('are those the user may manage, named or not, and say whether their rooms can be read', () => {
@@ -42,8 +44,8 @@ describe('the hotels of Hotels', () => {
     };
 
     expect(managed(rights, listed)).toEqual([
-      { hotelId: 'a', name: 'Zielona', readsRooms: true },
-      { hotelId: 'c', name: undefined, readsRooms: false },
+      { hotelId: 'a', name: 'Zielona', version: 'v1', readsRooms: true },
+      { hotelId: 'c', name: undefined, version: undefined, readsRooms: false },
     ]);
   });
 

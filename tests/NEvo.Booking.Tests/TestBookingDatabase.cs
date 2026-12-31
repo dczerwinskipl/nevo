@@ -15,9 +15,12 @@ namespace NEvo.Booking.Tests;
 internal static class TestBookingDatabase
 {
     public static void Use(IServiceCollection services, SqliteTestDatabase? sqlite, params IInterceptor[] interceptors) =>
+        Use(services, sqlite, sharedSqlite: false, interceptors);
+
+    public static void Use(IServiceCollection services, SqliteTestDatabase? sqlite, bool sharedSqlite, params IInterceptor[] interceptors) =>
         services.Replace(ServiceDescriptor.Singleton<BookingDatabase>(sp => sqlite is null
             ? new SqlServer(sp.GetRequiredService<IConfiguration>(), interceptors)
-            : new Sqlite(sp.GetRequiredService<IConfiguration>(), sqlite.ConnectionString, interceptors)));
+            : new Sqlite(sp.GetRequiredService<IConfiguration>(), sqlite.ConnectionString, sharedSqlite, interceptors)));
 
     // A test process starts many hosts, each with its own EF service provider.
     private static void Prepare(DbContextOptionsBuilder options, IInterceptor[] interceptors)
@@ -36,7 +39,7 @@ internal static class TestBookingDatabase
     }
 
     /// <summary>The migrations are written for SQL Server; on SQLite the tables are made from the models.</summary>
-    private sealed class Sqlite(IConfiguration configuration, string connectionString, IInterceptor[] interceptors)
+    private sealed class Sqlite(IConfiguration configuration, string connectionString, bool sharedSqlite, IInterceptor[] interceptors)
         : BookingDatabase(configuration)
     {
         public override DbConnection CreateConnection() => new SqliteConnection(connectionString);
@@ -44,6 +47,8 @@ internal static class TestBookingDatabase
         public override void Configure(DbContextOptionsBuilder options, DbConnection connection, string schema)
         {
             options.UseSqlite(connection);
+            if (sharedSqlite)
+                options.ReplaceService<IModelCustomizer, SharedSqliteModelCustomizer>();
             Prepare(options, interceptors);
         }
 
@@ -57,6 +62,21 @@ internal static class TestBookingDatabase
                 .SingleAsync(cancellationToken);
             if (exists == 0)
                 await creator.CreateTablesAsync(cancellationToken);
+        }
+    }
+
+    // SQLite ignores schemas, so contexts sharing one file prefix UserOperations with their schema to stay isolated.
+    private sealed class SharedSqliteModelCustomizer(ModelCustomizerDependencies dependencies)
+        : RelationalModelCustomizer(dependencies)
+    {
+        public override void Customize(ModelBuilder modelBuilder, DbContext context)
+        {
+            base.Customize(modelBuilder, context);
+            foreach (var entity in modelBuilder.Model.GetEntityTypes())
+            {
+                if (entity.GetTableName() == "UserOperations" && entity.GetSchema() is { } schema)
+                    entity.SetTableName($"{schema}_UserOperations");
+            }
         }
     }
 }

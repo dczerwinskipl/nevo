@@ -17,8 +17,8 @@ public sealed class Hotel
 
     public string Name { get; private set; }
 
-    /// <summary>Raised by every change, so that of two simultaneous writers one can be made to fail.</summary>
-    public int Version { get; private set; }
+    /// <summary>Replaced by every change, so that of two simultaneous writers one can be made to fail.</summary>
+    public Guid Version { get; private set; } = Guid.NewGuid();
 
     public static Either<Refusal, Hotel> Add(Guid id, string name) =>
         id == Guid.Empty
@@ -31,7 +31,7 @@ public sealed class Hotel
             if (name != Name)
             {
                 Name = name;
-                Version++;
+                Version = Guid.NewGuid();
             }
 
             return unit;
