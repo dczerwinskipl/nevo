@@ -1,7 +1,7 @@
 # Design & contracts
 
-What the contracts must guarantee, all addresses, and the changes of the framework. **How** a version is sent and how a replay is
-recognised is left to the solution design (Q1 and Q2 in the [overview](overview.md#open-questions)).
+What the contracts must guarantee, all addresses, the changes of the framework, and how the backend is built. Why it is built this way is in
+[Decisions](decisions.md), the public API in the [draft](api-draft.md), the browser in [Front-end architecture](architecture.md).
 
 ## Package ownership & contracts
 
@@ -114,7 +114,7 @@ Everything else below `/api` stays 404, Swagger of the services included: it is 
 
 ### Framework changes
 
-**Status: F1 and F2 approved by the owner on 2026-12-31.** The exact names of what they add to the public API are shown to the owner with the design.
+**Status: F1 and F2 approved by the owner on 2026-12-31.** What they add to the public API is in the [draft](api-draft.md).
 
 | Id | Package | Change | Compatibility |
 |---|---|---|---|
@@ -126,8 +126,7 @@ Everything else below `/api` stays 404, Swagger of the services included: it is 
 `https://host/api/messages/`, so both sides agree only through the documentation. From now on:
 
 - There is one public definition of the default path. The receiver uses it when no prefix is given.
-- A sender that names only the host can use the same default without writing the path. This needs a small addition to the public API, and its form belongs to
-  the design.
+- A sender that names only the host can use the same default without writing the path, with `MessagesEndpoint.AddressAt`.
 - `BaseAddress` keeps its meaning: an address that somebody has configured is used exactly as it is. It is never completed or replaced silently.
 - An explicit prefix of the receiver keeps working.
 - The endpoint still requires no authorization by itself, as today. The documentation says at the same place that it must be protected and not be published,
@@ -160,19 +159,113 @@ that maps it, so it is no longer written with a fixed `/iam`.
 
 ### Contracts of the modules
 
-At the level of requirements; names and form are decided in the design.
-
 | Contract | Change |
 |---|---|
-| Every read with a reservation, room or hotel | Gives its version. It is opaque: documented as text without meaning. |
-| Confirm, cancel, change period, withdraw change; change and deactivate a room; rename and delete a hotel | Require the version. |
-| Every command of a user on a reservation, a room or a hotel, creations included | Requires an identity by which a replay is recognised ([N2](behaviour.md#n2-the-identity-of-an-operation)). Its age can be told without the record. |
-| Reserve again | Takes the former reservation, its version and the id for the new one. The backend takes hotel, room and dates from the former one. Needs the right to manage reservations in that hotel, like today's two commands. |
+| Every read with a reservation, room or hotel | Gives `version`. It is opaque: documented as text without meaning. |
+| Confirm, cancel, change period, withdraw change; change and deactivate a room; rename and delete a hotel | Require `Version`. |
+| Every command of a user on a reservation, a room or a hotel, creations included | Requires `OperationId`, by which a replay is recognised ([N2](behaviour.md#n2-the-identity-of-an-operation)): a UUID version 7, whose age can be told without the record. The answer says whether it was a replay, and the version the operation made. |
+| Reserve again | `ReserveAgain(ReservationId, NewReservationId, Version, OperationId)`. The backend takes hotel, room and dates from the former one. Needs the right to manage reservations in that hotel, like today's two commands. |
 | Commands and queries between modules (`HoldRoom`, `ConfirmClaim`, `GetRoomNames`, …) | No version of a user. They stay as they are, except where "Reserve again" needs it. |
 
 Which module owns what does not change. Reservations owns "Reserve again". Availability alone decides whether a hold is valid.
 
+## How it is built
+
+### One operation of a user
+
+```mermaid
+sequenceDiagram
+  participant UI
+  participant R as Runner at the endpoint
+  participant O as Record of operations
+  participant H as Handler of the module
+  UI->>R: command with OperationId, Version
+  R->>R: readable? else 400
+  R->>R: permission, and the hotel of the entity as the caller sees it, else 403 or 404
+  R->>O: own transaction: accept (user, id, fingerprint)
+  Note over R,O: other fingerprint: 409 operation.reused. Too old: 409 operation.expired. Done or refused: the recorded answer
+  rect rgba(128,128,128,0.15)
+    Note over R,H: one transaction
+    R->>O: lock the row; an identical request waits here
+    R->>H: dispatch the command
+    H->>H: compare the version, rules, save, ask Availability
+    R->>O: done, with the version that was made
+  end
+  alt refused for good
+    R->>O: own transaction after the rollback: refused, with the code
+  end
+  R->>UI: the answer, always as the record has it
+```
+
+- **Lock.** The first statement of the transaction updates the row of the operation where it is still open. An identical request waits for this lock and then reads the final state. When a host stops, the database ends its transaction: the row
+  is open again and nothing was done. No time limit and no lease is involved.
+- **Refused for good** is only a `MessageRefusedException` of the module. Everything else leaves the row open, and the same operation can be tried again.
+- Between services a lost race in Availability arrives as a refusal with the code `concurrency-conflict`. The module turns it into "try again" where it asks Availability, so both hosts answer the same.
+- **A refusal is written where the row is still open.** When an identical request was done in between, its answer counts, because the answer is read from the row.
+- Writing the refusal has a time limit of its own, 5 seconds, so that a caller who has gone does not prevent it. When it fails, the row stays open and the next try is judged anew. That is safe, because nothing was done.
+- **Transactions.** The runner uses `ITransactionalExecutor` with closures. The command joins, so the audit records and events of the handlers are part of the same transaction, as today. A command dispatched without the runner works too, but is not remembered.
+
+### Permission before anything is recorded
+
+Each endpoint says how the hotel of its command is found: from the command for a creation, otherwise with the authorized query of the module, `authorizer.For<ManageReservations>().Query(db.Reservations)`. A hidden entity is not found by it. When nothing is found, the runner looks whether **this
+user** has a record with this identity, and asks for the present permission in the recorded hotel. Only then it answers from the record; in every other case it is 404. This is what makes the replay of a deletion possible (N1, N5).
+
+### Version
+
+- `Reservation`, `Room` and `Hotel` get `Guid Version`, new at each real change, instead of the counter. It stays the concurrency token of EF. Reads give it as text without hyphens. `Room` of Availability keeps its counter: no user sees it.
+- The handler loads the entity, compares the version, and only then asks the domain. A different one is the refusal `concurrency-conflict`, also for a command that would change nothing.
+- A write that loses the race on **this** entity is turned into the same refusal by the save of the module. A lost race elsewhere, such as on the room in Availability, stays an error of another kind and is answered with `operation.try-again` ([D-6](decisions.md#d-6-two-meanings-of-a-lost-race)).
+
+### Reserve again
+
+A domain method of the former reservation decides whether it is possible, and makes the new one:
+
+1. Compare the version. The former one must wait for its confirmation and have no proposed dates, else `reservation.not-waiting`; its first day must still be in the future, else the existing code.
+2. The id of the new one must be free, else `reservation.already-made`.
+3. Save both reservations with one `SaveChanges`.
+4. Ask Availability to hold the room for the new one. The id of the hold is the identity of the operation.
+5. Dispatch the domain event of the cancelled one. It comes after the hold in both hosts, so the same thing happens in the same order.
+6. A failure from step 4 on releases the hold, as the other handlers do today.
+
+When the former hold is still valid, Availability refuses with `room.not-available`. Nobody can use the command to make a hold longer.
+
+### Where the code is
+
+| Project | New or changed |
+|---|---|
+| `NEvo.Booking.Operations` (**new**) | `IUserOperation`, `IVersionedOperation`, `CurrentOperation`, the record and its mapping, the runner, the cleaning |
+| `NEvo.Booking.Operations.Api` (**new**) | `MapUserOperation`: reading the request, the order of N1, the answers as problem documents |
+| `NEvo.Booking.Reservations`, `NEvo.Booking.RoomManagement` | commands with the new fields, handlers, finding the hotel, the table in the own schema, one migration each |
+| the `.Domain` projects | the version; `ReserveAgain` |
+| the `.Api` projects | the new paths; `MapUserOperation` instead of `MapCommandEndpoint` for the commands of [B1](behaviour.md#b1-what-carries-a-version) |
+
+Both new projects are part of the example, not packages. A module references `NEvo.Booking.Operations`, which has no web reference; `ModuleReferenceTests` gets this one name as an exception. Availability does not use them.
+
+### The UI in the monolith
+
+- The monolith serves a folder: `Ui:Path`, default `ui` next to the host, and `../web/dist` in the settings for Development. Publishing copies `web/dist` into `ui` when it exists.
+- Requests are answered in this order: endpoints, files of the folder, 404 for everything else under `/api`, `/internal`, `/iam`, `/health` and `/alive`, and for the rest the page.
+- `/config.json` gives the authority of the host's own sign-in scheme and the client `booking`. The page is sent with `no-cache`, and everything with `Content-Security-Policy: frame-ancestors 'self'`, as nginx does.
+- Without the folder the host starts, logs once how to build the UI, and answers `/` with the same sentence.
+- The identity host accepts `http://localhost:7210` for `booking`: `/callback` and `/signed-out`.
+- In CI nothing is added. The job `web` builds the UI already, and the host tests use a folder with made-up files.
+
 ## Data and persistence
+
+**The record of operations**, table `UserOperations` in the schema of the module:
+
+| Column | Contents |
+|---|---|
+| `UserId`, `OperationId` | the key: kind and id of the caller, and the identity |
+| `Fingerprint` | SHA-256 of the kind of command and all its fields, version included, but without the technical id and time of the message |
+| `HotelId` | the scope that was authorized |
+| `State`, `Code`, `Version` | `Open`, `Done` or `Refused`; the code of the refusal; the version that was made |
+| `AcceptedAt`, `ExpiresAt` | `ExpiresAt` is 7 days after the later of the two times, the one of the identity and the acceptance; it has an index |
+
+**Cleaning.** A hosted service of each module removes rows whose `ExpiresAt` is more than an hour ago: every hour, 500 at a time, each portion in its own transaction. Several instances can do it at once. An operation that is still running is never that old, because it was refused as too old before.
+
+What must hold:
+
 
 - The version belongs to the row of the entity and is checked in the same statement that writes it. An operation that would write nothing still has to be
   refused when its version is outdated.
@@ -214,15 +307,16 @@ In the order of [N1](behaviour.md#n1-the-order-in-which-a-request-is-judged).
 |---|---|---|
 | Not signed in | 401 | – |
 | No right | 403 | as today |
-| Version or identity missing or unreadable | 400 | one code for all modules |
+| Version or identity missing, or not in its form | 400 | `operation.malformed`; a body that cannot be read at all has no code |
 | Entity unknown or hidden | 404 | `not-found` |
 | Version outdated | 409 | `concurrency-conflict` |
-| Two different operations at the same moment | 409 for the later one | `concurrency-conflict` |
+| Two different operations on the same entity at the same moment | 409 for the later one | `concurrency-conflict` |
+| Lost race on something else, such as the room in Availability | 503 | `operation.try-again`; today `concurrency-conflict` |
 | Id of a creation is already used, and it is not a replay | as today | `reservation.already-made`, `room.already-registered`, `hotel.already-added` |
-| Same identity with other contents | 409, never "done" | a code of its own, not `concurrency-conflict` |
-| Identity too old | 409, never "done" | a code of its own |
-| The same operation is still running | the result of the first, or an answer to try again | a code that says "for now" |
-| Failed for now, certainly without effect | as today for the failure | told apart from a refusal by its code or by its absence |
+| Same identity with other contents | 409, never "done" | `operation.reused` |
+| Identity too old | 409, never "done" | `operation.expired` |
+| The same operation is still running | waits and gives the result of the first; after the time limit of the database 503 | `operation.try-again` |
+| Failed for now, certainly without effect | as today for the failure | no code, which tells it from a refusal |
 | Business rule | as today | the existing codes stay |
 | Replay of an operation that was done or refused for good | as the first answer | the first code |
 
@@ -237,7 +331,7 @@ minutes unless configured otherwise.
 | Room taken, out of use or unknown | nothing | nothing new | the same | chooses another room or date |
 | Availability cannot be reached | nothing | nothing new | cannot occur | tries again |
 | Availability holds the room, its answer is lost | nothing | The hold is given up at once by the existing clean-up. If that fails too, it ends by itself | cannot occur | tries again |
-| Failure after the hold, before the commit | nothing | the hold stays and ends by itself | everything is rolled back | tries again; until the hold ends, the room can look taken |
+| Failure after the hold, before the commit | nothing | the hold stays and ends by itself | everything is rolled back | tries again, which takes the hold over |
 | The process stops after the hold | nothing | the hold stays and ends by itself | everything is rolled back | the same |
 | The result of the commit is not known | both or nothing | with the reservation: its hold; without: ends by itself | the same as Reservations | tries again; the replay tells which |
 | Done, the answer to the user is lost | both | the hold of the new one | the same | tries again; answered as done |
@@ -247,7 +341,8 @@ minutes unless configured otherwise.
   not matter.
 - **Consistent at once** is only Reservations. Availability follows, by the hold before and by the event after. The documentation says this and does not call
   the two atomic, except for the shared transaction of the monolith.
-- Whether trying again can take over a hold that was left, instead of waiting for its end, is an open question for the design (Q9).
+- Trying again takes over a hold that was left, because the hold has the id of the operation ([D-5](decisions.md#d-5-the-hold-has-the-id-of-the-operation)). Only
+  a **new** operation can find the room taken by it. The same holds for reserving and for changing the dates.
 - V2 is decided by this table: each row has a test or a proof before the message is removed.
 
 ## Verification
@@ -257,6 +352,9 @@ minutes unless configured otherwise.
 | Versions, replays, order of checks | API tests for every command, in the monolith and the services, also without the right and with a broken rule |
 | Record of operations | Every outcome of N2, a host that stops at each point, age and cleaning with a clock that is set, the replay of a deletion with recorded scope |
 | Two operations at the same moment, the same one twice included | Tests on SQL Server, because SQLite allows one writer at a time |
+| A host that stops | A test ends the database connection of a running operation from outside and sends the operation again |
+| Audit | A replay writes no record; a first request writes the same ones as today |
+| The UI in the monolith | A folder with made-up files: page, file, address of a panel, unknown addresses, `config.json`, headers; and without the folder |
 | Each row of the failure table | Tests that stop or silence Availability, lose its answer, and fail before the commit |
 | The mapping | A test that compares the paths of each host with a list, in Development and in Production. In Production there is no Swagger. The monolith has no `/internal` |
 | The gateway | `/internal/…`, `/api/iam`, `/api/swagger` and unknown paths under `/api` give 404 at the web host of the services |
@@ -266,3 +364,34 @@ minutes unless configured otherwise.
 | F2 | Tests of the package and of the console: default, a path of its own, and a `config.json` without the property. Both consoles use the same built files |
 | Swagger | Signing in from `/api/swagger` works in each host in Development |
 | Callers | A search finds no old path in the UI, the tests, the demo scripts, the proxies and the documentation |
+
+## Documentation impact
+
+| Document | Change |
+|---|---|
+| `development.react-code` | Stores of a step, one reader of an answer, drafts with only what was entered, rendering from the address. Nothing is removed or softened |
+| `development.booking-frontend` | Folders, directions, how an operation is written, the panel adapter, the store; the parts about reading before sending and receivers go |
+| `development.iam-frontend`, `development.nevo-ui`, `development.local-setup`, `development.testing-strategy` | Lint, the base path, the link to the proposal, both ways to start the UI, tests of an operation |
+| `docs/usage` | A new guide with the convention for addresses; `example-app-walkthrough`, `cross-service-messaging` with the way to switch dispatch on in a hybrid host |
+| `docs/development/inbox-outbox.md` | The new path; that the inbox does not remember operations of users |
+| `docs/reference/packages` | `NEvo.Messaging.Web` with the breaking change and the upgrade, `NEvo.Iam.AdminUi` with the option |
+| READMEs of `examples/BookingSystem` and `examples/IamConsole` | Addresses, versions and identities for callers, the UI in the monolith, the scenarios of AC22 |
+
+## Order of the work
+
+A proposal for the next step. The example works after each row.
+
+| # | Part | Needs |
+|---|---|---|
+| 1 | Lint in both front ends, with the list of known violations | – |
+| 2 | F1 and F2 with their tests and pages | – |
+| 3 | New addresses, Swagger, proxies, IAM prefix; UI, demo and documents follow in the same change | 2 |
+| 4 | The two projects for operations; Reservations with versions and the record; the UI sends both, still with its present structure | 3 |
+| 5 | The same for rooms and hotels | 4 |
+| 6 | "Reserve again" in the backend, and the UI uses it | 4 |
+| 7 | The UI in the monolith | 3 |
+| 8 | Front end, the base: typed addresses, `answer`, step store, panel adapter, rules of the architecture test | 4, 5 |
+| 9 | Screens for the new messages, drafts and conflicts, shown to the owner with their texts | – |
+| 10 | Operations of a reservation; change dates; reserve | 6, 8, 9 |
+| 11 | Operations of rooms; operations of hotels | 8, 9 |
+| 12 | Documents, scenarios in both deployments, comparison of the screens, empty list of lint | all |

@@ -39,3 +39,27 @@ documents:
     path: research.md
     type: research
     baselineRevision: 4217cc766205b2879a9154f6c012f9d2c92346c2923f3e556b68a12e17fb1102
+  - authoring:
+      state: draft
+      generation: 87e3956c3fd2faf903d4c8522df360b5e121d70eed9dc555dc4ef6e359a89eff
+    id: architecture
+    path: architecture.md
+    type: architecture
+  - authoring:
+      state: draft
+      generation: c2f332d0aa069434e480e801e00867845e9bf55ab5ca33e22b3ac05f0e988ce8
+    id: decisions
+    path: decisions.md
+    type: decisions
+  - authoring:
+      state: draft
+      generation: f4cf7bad71d5280900835d2aa47bf881154512d177989a37f28e3634c29e990b
+    id: api-draft
+    path: api-draft.md
+    type: api-draft
+  - authoring:
+      state: draft
+      generation: d92994261982caba93affeffc36762ad69f7552150a365dd2005ef0f40cd318f
+    id: note
+    path: nevo-ui-proposal.md
+    type: note

@@ -36,7 +36,9 @@ built front end runs in the monolith and in front of the services.
 The owner confirmed all requirements and acceptance criteria on 2026-12-31. R1 to R9 come from the goal given with this Specification, R10 to R17 from
 the owner's answers. R18 to R23 were proposed from the code; the owner confirmed them with amendments to R5, R14, R15, R19, R20 and R23, which are worked
 in here. R24 to R30 are the owner's decisions made while this Specification was written, and so are the later additions to R11, R13 and R14. Details are in
-[Behaviour](behaviour.md) and [Design & contracts](backend.md). The rules N1 to N9 there are approved.
+[Behaviour](behaviour.md) and [Design & contracts](backend.md). The rules N1 to N9 there are approved. The solution is in
+[Design & contracts](backend.md#how-it-is-built), [Front-end architecture](architecture.md), [Public API draft](api-draft.md), [Decisions](decisions.md) and the
+[proposal for Nevo UI](nevo-ui-proposal.md).
 
 | Id | Requirement |
 |---|---|
@@ -106,9 +108,9 @@ All are approved by the owner. Nothing else that a user notices may change witho
 ## Constraints
 
 - **Approvals.** A change of a public API in `src/`, of Nevo UI, or a further npm or NuGet package needs the owner's decision. The three packages of R17
-  and the CI step for lint are approved. Any other change of CI, for example for the UI in the monolith, is asked with the design. The HTTP API of the example
-  may change (R8). The two [changes of the framework](backend.md#framework-changes), F1 and F2, are approved. The form of what they add to the public API is
-  shown to the owner with the design.
+  and the CI step for lint are approved. The design needs no other change of CI. The HTTP API of the example
+  may change (R8). The two [changes of the framework](backend.md#framework-changes), F1 and F2, are approved. The form of what they add is in the
+  [draft of the public API](api-draft.md).
 - **Both hosts.** In the monolith a failure rolls everything back; between services a hold can be left and ends by itself (D7). R15 must
   hold in both. The contracts and the business behaviour are the same; this difference in a failure is a decision and stays documented.
 - **One reservation, one module.** The former and the new reservation of "Reserve again" are in the same database. The hold is in Availability and is
@@ -118,7 +120,8 @@ All are approved by the owner. Nothing else that a user notices may change witho
 - **Accepted behaviour that is easy to break:** a late answer after the panel was left, the double click, the focus after an action, the countdown, the
   change of layout during a request.
 - **Building .NET needs no Node**, as today: `dotnet build` and `dotnet test` work without a built front end, and the monolith then starts without the UI and
-  says so (*assumption*). How the artifact reaches the monolith is designed later.
+  says so (*assumption*). How the artifact reaches the monolith is in
+  [Design & contracts](backend.md#the-ui-in-the-monolith).
 - **An unknown address under `/api` stays 404** in the monolith too. It must not answer with the page of the application, and neither must `/internal`, `/iam`,
   `/health` or `/alive`.
 - The example keeps working after every Task.
@@ -128,6 +131,7 @@ All are approved by the owner. Nothing else that a user notices may change witho
 | Area | Impact |
 |---|---|
 | `examples/BookingSystem/web` | All features, `app`, `shared`, the architecture tests, lint |
+| `NEvo.Booking.Operations`, `NEvo.Booking.Operations.Api` (new) | The record of operations and its endpoint, shared by both modules |
 | `NEvo.Booking.Reservations`, `.Domain`, `.Api` | Version in reads and commands, the new command for "Reserve again", the record of operations with its cleaning and migration |
 | `NEvo.Booking.RoomManagement`, `.Domain`, `.Api` | Version in reads and commands of rooms and hotels, the record of operations with its cleaning and migration |
 | `tests/NEvo.Booking.Tests` | Conflicts, repetition and "Reserve again", in the monolith and the services |
@@ -141,7 +145,7 @@ All are approved by the owner. Nothing else that a user notices may change witho
 | `src/NEvo.Iam.AdminUi` and its tests | The option for the base path (F2) |
 | `web/iam` | Lint configuration, and the base path of the API in the configuration and the HTTP client |
 | `examples/IamConsole` | The base path in the configuration of the standalone console |
-| `.github/workflows/dotnet.yml` | Lint in the job `web`. Possibly a check of the UI in the monolith (Q7), which is not approved yet |
+| `.github/workflows/dotnet.yml` | Lint in the job `web`, nothing else |
 | `docs/development` | `react-code`, `booking-frontend`, `iam-frontend`, `nevo-ui`, `local-setup`; the README of the example |
 | `docs/usage`, `docs/reference/packages` | The convention for addresses; `cross-service-messaging`, `inbox-outbox` and the page of `NEvo.Messaging.Web` name the path of dispatch; the note about the breaking change and the upgrade |
 
@@ -198,16 +202,16 @@ for in R19, and AC23 to AC34 what the owner decided while this Specification was
 
 **Blocking:** none.
 
-**Non-blocking**, for the solution design:
+**Non-blocking:** none. The questions Q1 to Q9 for the solution design are answered there:
 
-| Id | Question |
-|---|---|
-| Q1 | How is the record of operations built (N2)? It has to hold when the business transaction is rolled back and when a host stops in the middle, and the age of an identity must be known without the record. Is the inbox of NEvo usable for it, is it part of the example, or would NEvo need something new, which is an owner decision? Is sending the operation again enough to learn its result, or is a read needed? A read would add an endpoint to the approved mapping, which the owner decides. |
-| Q2 | How is the version sent: in the body, or as `ETag` and `If-Match`? Does NEvo need something for it, or is the example enough? A public API in `src/` would be an owner decision. |
-| Q3 | Which rules that the front end computes today should the backend answer, for example whether dates can be changed? The countdown needs some of them in the browser. |
-| Q4 | What replaces the shared behaviour of `useHotelChange`, `useRoomChange` and `useReservationActions` without becoming a framework of its own (R9)? |
-| Q5 | Can a stay be opened from a room without reloading the document with the installed Nevo UI? If not, this goes into the proposal (R16). |
-| Q6 | Which of the stricter React rules are switched on? Booking has 35 violations of them today. |
-| Q7 | How does the artifact reach the monolith, for `dotnet run`, for publishing and in CI, without Node in the .NET build? |
-| Q8 | Are the scenarios of AC22 run by hand, or by a tool? A tool would be a new package and a CI step, which the owner decides. |
-| Q9 | When a hold was left after a failure, can the same operation take it over when it is tried again? Otherwise its own hold makes the room look taken, and the repetition becomes a definitive refusal. This concerns every operation that asks for a hold. |
+| Id | Question | Answer |
+|---|---|---|
+| Q1 | How is the record of operations built? | A table of each module, accepted before the work and finished with it; part of the example ([D-1](decisions.md#d-1-record-of-operations)). Sending the operation again is enough to learn its result |
+| Q2 | How is the version sent? | As a field of the command, like the identity ([D-2](decisions.md#d-2-fields-instead-of-headers), [D-3](decisions.md#d-3-random-value-instead-of-a-counter)) |
+| Q3 | Which rules does the backend answer? | When "Reserve again" is possible, and what became of an earlier command. The [rest](architecture.md#which-rules-stay-in-the-browser) is presentation |
+| Q4 | What replaces the three large hooks? | `useOperation`, a store for the open step, and one folder for each operation ([Front-end architecture](architecture.md#operations)) |
+| Q5 | Can a stay be opened from a room without a reload? | Yes in the tests at three widths. The Task that builds the adapter checks it in a real browser ([D-9](decisions.md#d-9-one-owner-of-the-panel)) |
+| Q6 | Which stricter React rules? | All of the plugin ([D-10](decisions.md#d-10-lint-from-the-first-day)) |
+| Q7 | How does the UI reach the monolith? | From a folder next to the host ([D-11](decisions.md#d-11-files-next-to-the-host)) |
+| Q8 | Are the scenarios of AC22 run by a tool? | By hand, written down; no new package and no CI step ([D-12](decisions.md#d-12-scenarios-by-hand)) |
+| Q9 | Can a repetition take over its own hold? | Yes, the hold has the id of the operation ([D-5](decisions.md#d-5-the-hold-has-the-id-of-the-operation)) |

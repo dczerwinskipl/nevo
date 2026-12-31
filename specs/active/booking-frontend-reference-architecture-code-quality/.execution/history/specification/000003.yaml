@@ -1,0 +1,140 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+kind: attempt
+step: solution
+attempt: 1
+sequence: 3
+startedAt: 2026-12-31T09:31:19.343Z
+actor:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f8187b32-cd18-44e8-8114-e19e57684bbd
+hostData:
+  kind: agent-attempt
+  attemptId: d0fe7497-9718-4c34-9b5b-dbf6b749e4d2
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: solution-designer
+      title: Solution designer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-solution-designer/SKILL.md
+      sha256: 7fda86fe793da64d75baa5078c9943b0248b395c5cb8c80d061863c06fc25e1b
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-31T09:47:41.362Z
+finishedBy:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f8187b32-cd18-44e8-8114-e19e57684bbd
+requestDigest: d359d232248b05fdcb128cca22774ee4c4d03c7ee11e4a6c19f19175fbad44f5
+outcome:
+  kind: transition
+  transition: designed
+  feedback: |-
+    The solution is designed and written down. Q1-Q9 are answered, no blocking question is left, and project code did not change. The most uncertain part, the record of operations, was tried in a throwaway copy of the example on SQL Server and SQLite.
+
+    **Documents**
+    - `backend.md`, "How it is built": operation, permission, version, "Reserve again", UI in the monolith, table and cleaning, documentation impact, order of the work.
+    - `architecture.md` (new): the front end. `decisions.md` (new): D-1 to D-12 with the rejected ways. `api-draft.md` (new): public API of F1 and F2. `nevo-ui-proposal.md` (new): R16, AC13.
+    - `overview.md`: answers to Q1-Q9. `behaviour.md`: K11-K13.
+
+    **The owner approves with this result**
+    1. Two new example projects, not packages: `NEvo.Booking.Operations` and `NEvo.Booking.Operations.Api` (D-1). A module must not reach ASP.NET Core, so one is not enough.
+    2. Persistence and transactions: a table `UserOperations` in each module. An operation is accepted in its own transaction, done together with the change, and a refusal is written after the rollback (D-1).
+    3. The version becomes a random value instead of a counter, with one migration in each module (D-3).
+    4. Public API: `MessagesEndpoint.DefaultPrefix` and `MessagesEndpoint.AddressAt` (F1), `AdminUiOptions.ApiBasePath` (F2).
+    5. A changed answer (D-6, K12): when somebody else reserves the same room at the same moment, the answer is 503 `operation.try-again`, not "somebody changed the reservation". SQL Server tests of these two races change their expectation.
+    6. Two small visible points: "Change dates" opened by its address stays open and says why it is not possible (K11, read from N6 and V3); after a reload the message about a held reservation that cannot be read no longer names the room (K13).
+    7. The proposal for Nevo UI (AC13), before it is given to that repository.
+
+    No new package beyond the three of R17, no end-to-end tool, no read endpoint, no change of CI except lint.
+
+    **What was tried**
+    - Six identical requests at once: one change. Eight at two hosts with one database: one change. With and without READ_COMMITTED_SNAPSHOT.
+    - The database connection of a running operation was cut while the same operation waited at a second host: done exactly once.
+    - After a rollback the identity still refuses other contents, and the same operation is done once. A refusal is repeated with its code.
+    - `[Audited]` commands write the same records inside the outer transaction; a replay writes none.
+    - Front end, with the installed versions: wrong parameters of an address; removing the data of a query answered with 403; opening a stay from a room without a reload at 1440, 1024 and 375 px in jsdom.
+    - `specs documents validate`: valid. Links and anchors in all eight documents: none broken.
+
+    **Not checked**
+    - The record of operations with the services deployment, and the cleaning.
+    - Opening a stay without a reload in a real browser, where a phone has an animation. If it fails there, the reload stays in the adapter.
+    - Not run: the test suites of the repository and the running application. No project code changed.
+
+    **For the breakdown**
+    - `backend.md` proposes an order of 12 parts; the example works after each. Lint, F1/F2 and the addresses come first; the contract change before the new front-end structure, so parts 4 and 5 connect the present UI only as far as needed.
+    - The new messages, the present values next to a draft and "Change dates" need screens with their texts shown to the owner before they are built (part 9).
+    - V2 is removed only with a test or proof for each row of the failure table.
+    - The front-end store replaces three mechanisms that carry accepted behaviour (late answers, layout change, focus). `architecture.md` lists how each is kept; this is the most likely place for regressions.
+
+    **Assumptions**
+    - An identity more than a day in the future is refused as malformed. The UI corrects a wrong clock of the device with the time in the access token.
+    - `ui` next to the host is the folder of the monolith's UI; publishing takes `web/dist` along when it exists.
+  artifacts: []
+confirmation:
+  state: pending

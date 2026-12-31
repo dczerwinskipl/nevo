@@ -305,6 +305,11 @@ They survive a reload and a sign-in that ended. Today both lose them without a w
 | K8 | New dates are repeated with other days after a lost answer | A new operation with the old version: a conflict if the first one was done. The proposal that exists is shown and the other days stay as a draft (N6). Today the UI says that the other days are held, a defect (E6). |
 | K9 | "Reserve again" while the confirmation of the former one was lost and the room is firmly taken for it | Refused, because the room is not free. Nothing changes. The user tries to confirm again, as today. |
 | K10 | An old tab of the front end still sends requests without a version, or to an old address | N7 |
+| K11 | "Change dates" is opened by its address while new dates are not possible | The step says why, like S5. Today it leads back to the reservation. |
+| K12 | Somebody else reserves the same room at the same moment, so that Availability cannot save, but nobody changed the own reservation | "Try again", with the same operation. Today the user is told that somebody changed the reservation. |
+| K13 | The page is reloaded on a reservation that was just held and cannot be read | It says that the reservation is held, without the name of the room, which is not kept in the tab. |
+
+K11 to K13 came with the solution design.
 
 ### Create and retry flows
 
