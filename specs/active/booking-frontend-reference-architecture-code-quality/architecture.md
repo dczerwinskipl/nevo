@@ -79,7 +79,7 @@ and the status of an answer. Each rule is shown with a wrong example (AC11, AC12
 
 ```ts
 export type Answer =
-  | { kind: 'done'; replayed: boolean; version: string | null }
+  | { kind: 'done'; version: string | null } // null after a deletion
   | { kind: 'conflict' }                    // concurrency-conflict
   | { kind: 'refused'; code: string }       // 409 with any other code of a business rule
   | { kind: 'gone' } | { kind: 'forbidden' }// 404, 403
@@ -99,7 +99,7 @@ const cancel = useOperation('reservation.cancel', cancelReservation);
 
 cancel.running;                                  // one operation of a step at a time
 cancel.unfinished;                               // sent, and the result is not known
-await cancel.run({ reservationId, version });    // Settled | undefined when one is running
+await cancel.run({ hotelId, reservationId, version });    // Settled | undefined when one is running
 await cancel.tryAgain();                         // exactly the same once more
 cancel.dismiss();
 ```
@@ -155,7 +155,7 @@ export function useConfirm(reservation: Reservation) {
 
 What every operation does with an answer is [B4](behaviour.md#b4-what-the-ui-does-with-an-answer). Two more rules:
 
-- **Done, changed since (N4):** only after a replay, and only by comparing the version of the answer with the one that was read. No other comparison of contents exists any more:
+- **Done, changed since (N4):** only after "Try again", which the step knows by itself, and only by comparing the version of the answer with the one that was read. No other comparison of contents exists any more:
   `contentOf`, `matchesUnanswered`, `matchesOwnProposal` and `hasName` go.
 - **Done, but not read:** stays as today. "Try again" there only reads.
 

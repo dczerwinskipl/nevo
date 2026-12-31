@@ -153,35 +153,37 @@ When the user changes the draft after a lost answer, the next press is a **new**
 
 ## Agreed rules
 
-Approved by the owner on 2026-12-31, N1, N2 and N8 with amendments that are worked in here. N9 is the owner's decision about drafts.
+Approved by the owner on 2026-12-31, N1, N2 and N8 with amendments that are worked in here. N1, N2, N5, N7 and N10 have the owner's changes of 2027-01-01 (R50 to R53). N9 is the owner's decision about drafts.
 N10 puts together what was approved about the audit in several places, and names what is not decided.
 
 ### N1 The order in which a request is judged
 
-1. **Authorization**: signed in, the permission, and whether the user may see this entity. Refused as today: 401, 403, or 404 for a hidden or unknown entity.
-   The answer says nothing about a version, a state, or an earlier operation and its result.
-2. **Identity**: a known operation is answered from what is recorded about it (N2).
-3. **Version**: an outdated one is a conflict, before any business rule. So everybody who acts on an old state hears the same.
-4. **Business rules**, with their own codes.
-5. **The write** checks the version once more, atomically. Whoever loses there gets the same conflict.
+1. **Authorization**: signed in, and the permission for the hotel that the command names. Refused with 401 or 403. The answer for a hotel without the right is the same whether it exists or not,
+   and says nothing about a version, a state, or an earlier operation and its result.
+2. **Identity**: one that is too old is refused; a known operation is answered from what is recorded about it (N2).
+3. **Entity**: unknown, or not in this hotel: 404. The hotel of a command is what the caller says; that the entity is in it is checked here.
+4. **Version**: an outdated one is a conflict, before any business rule. So everybody who acts on an old state hears the same.
+5. **Business rules**, with their own codes.
+6. **The write** checks the version once more, atomically. Whoever loses there gets the same conflict.
 
 A request that cannot be read, or lacks its version or identity, may be refused as a bad request at any point before step 2.
 
-**When the entity does not exist any more**, as after a deletion, step 1 cannot look at it. The record of the operation therefore keeps the scope that was
-authorized, for example the hotel. The **present** permissions of the caller are checked against that scope. A caller who does not have them, or who did not
-send the operation, gets the same answer as for an entity that never existed.
+**When the entity does not exist any more**, as after a deletion, step 1 needs nothing of it: the command names the hotel, and the **present** permissions of the caller are judged against it. The hotel is
+a part of what the identity stands for, so nobody reaches an earlier result by naming another hotel.
 
 ### N2 The identity of an operation
 
 **What it stands for**
 
 - The UI makes a new identity each time the user starts an operation.
-- It belongs to the user, and stands for the kind of operation, the entity, the contents and the version. From the moment the backend has accepted it, this
-  does not change for as long as it is remembered, whatever the outcome was.
-- Any of these different needs a **new identity**, also after a definitive refusal. An identity that arrives with anything different is refused with a code of
-  its own. Nothing is done, and the recorded outcome stays.
+- It belongs to the user, and stands for the kind of operation, the hotel, the entity, the contents and the version. Once the operation was done or refused for good, this does not change for as long as
+  it is remembered.
+- Any of these different then needs a **new identity**, also after a definitive refusal. An identity that arrives with anything different is refused with a code of its own. Nothing is done, and the
+  recorded outcome stays.
+- After a **failure for now** nothing is remembered. The same identity with other contents is then a new operation and carried out as such, at most once. Nothing of the failed try can harm it, also not a
+  message between the modules that arrives late.
 - The identities of two users have nothing to do with each other. Nobody learns that somebody else has used one.
-- Accepted means: the request can be read and is authorized. Nothing is recorded about a malformed or unauthorized request.
+- Nothing is recorded about a malformed or unauthorized request.
 
 **The outcomes**
 
@@ -202,7 +204,7 @@ send the operation, gets the same answer as for an entity that never existed.
 
 | Where | Kept | Then |
 |---|---|---|
-| Backend, the record | 7 days after it was accepted; can be configured | Removed regularly, in small portions, never while it is still running |
+| Backend, the record | 7 days after it was done or refused; can be configured | Removed regularly, in small portions |
 | UI, the unfinished operation | 24 hours, and at most as long as the browser tab | "Try again" is not offered any more. The UI says that the result can no longer be found out, and shows the present state |
 
 - The time of the backend is always longer than the one of the UI.
@@ -234,7 +236,7 @@ After a replay that is answered as done, the UI reads and shows the present stat
   right for that hotel (N1).
 - A **new** deletion or renaming of a deleted hotel is "not found".
 - When a hotel was added again with the same id, the replay is still answered as done and does not touch the new hotel.
-- When the record of the deletion was removed after its time, nobody knows the authorized scope any more. The answer is then "not found", by step 1 of N1, and not "too old".
+- After its time the deletion is refused as too old, like every other operation, also when its record is gone. Who has no right for the hotel hears only that (R52).
 
 ### N6 Chosen dates and changes by others
 
@@ -249,7 +251,7 @@ After a replay that is answered as done, the UI reads and shows the present stat
 ### N7 Old callers
 
 - The old addresses are removed at once.
-- A change without a version is a bad request from the first day. There is no time in which it is only warned about.
+- A change without a version, a hotel or an identity is a bad request from the first day. There is no time in which it is only warned about.
 - A tab that was opened before the update shows its usual failure message until it is reloaded. The example gets no detection of an old front end.
 
 ### N8 A draft that cannot be saved
@@ -302,14 +304,15 @@ names the user in every row.
 |---|---|---|
 | Done | One, succeeded, in the transaction of the change | as before the write path |
 | Refused by a rule or a conflict, or failed | One, failed | the same |
-| No permission for the operation at all | One, denied | the same |
-| The entity is unknown, or hidden from the user (404) | One, failed | the same. The present code writes none for rooms and hotels: finding [A24](audit.md#execution-of-an-operation) |
+| No permission for the hotel of the command | One, denied | the same. For a hotel without the right it was "failed" before, with a 404 |
+| The entity is unknown, or not in the hotel of the command (404) | One, failed | the same. The present code writes none for rooms and hotels: finding [A24](audit.md#execution-of-an-operation) |
 | Replay that is answered from what is remembered, done or refused | None. The first request has its record | approved |
-| Replay by a user who has lost the right | Like a first request without the right, by the two rows above | follows from N1: it is judged like any other request |
+| Replay by a user who has lost the right | One, denied: like a first request without the right | follows from N1 |
 | Request that cannot be read, or lacks its version or identity | None | approved |
-| Identity that is too old, or was used for something else | Not decided | for the design (Q18) |
+| Identity that is too old, or was used for something else | One, failed | [D-17](decisions.md#d-17-a-refused-identity-in-the-audit), with the design |
 
-- The audit tells nothing to the caller, so a record "failed" for a hidden entity is no hint in the sense of N1.
+- The audit tells nothing to the caller, so a record "failed" for an unknown entity is no hint in the sense of N1.
+- When the host stops before the commit, or never learns its result, the record says "outcome unknown", as today. The repetition has its own.
 - "Nothing is recorded" in N2 is about the memory of operations. It does not forbid the record of the audit that an operation was denied.
 - Simultaneous copies of one operation have together one record of success.
 
@@ -328,14 +331,14 @@ names the user in every row.
 | K9 | "Reserve again" while the confirmation of the former one was lost and the room is firmly taken for it | Refused, because the room is not free. Nothing changes. The user tries to confirm again, as today. |
 | K10 | An old tab of the front end still sends requests without a version, or to an old address | N7 |
 | K11 | "Change dates" is opened by its address while new dates are not possible | The step says why, like S5. Today it leads back to the reservation. |
-| K12 | Somebody else reserves the same room at the same moment, so that Availability cannot save, but nobody changed the own reservation | "Try again", with the same operation. Today the user is told that somebody changed the reservation. |
+| K12 | Somebody else reserves the same room at the same moment, so that Availability cannot save, but nobody changed the own reservation | The host tries again by itself. The user hears that the room is not available, or that it is done. "Try again" only when every try of the host loses. |
 | K13 | The page is reloaded on a reservation that was just held and cannot be read | It says that the reservation is held, without the name of the room, which is not kept in the tab. |
 
 K11 to K13 came with the solution design.
 
 ### Answers of the API that change with the audit
 
-The requirement is R38. No screen changes, because the UI does not depend on the present answers.
+The requirements are R38 and R50 to R53. No screen changes: the UI sends the hotel, which it knows everywhere, and does not depend on the other answers.
 
 | Endpoint | Case | Today | From now on |
 |---|---|---|---|
@@ -343,8 +346,14 @@ The requirement is R38. No screen changes, because the UI does not depend on the
 | `GET /api/iam/me` | The same | 500 | 403 |
 | The same endpoints | An unexpected failure, for example the source of the grants cannot be read | 500 | 500 |
 | `GET /api/documents/{documentId}` in the EventSourcing example | The document does not exist | 500 | 404 |
+| Every command on a reservation, room or hotel | The user has no right for its hotel | 404 for a change, 403 for a creation | 403 |
+| The same | `hotelId` is missing | accepted for a change | 400 |
+| The same | `version` or `operationId` is missing | 400 with `operation.malformed` | 400 without a code |
+| The same | Done | `replayed` and `version`, which is `null` after a deletion | `version`; `{}` after a deletion. A replay gets the same |
+| Deletion of a hotel | Repeated after its record was removed | 404 | 409 `operation.expired` |
+| Commands that need a room which somebody else changes at the same moment | The race is lost | 503 `operation.try-again`, for maintenance 409 `concurrency-conflict` | the answer of the next try, such as `room.not-available` |
 
-Everything else answers as in [Answers](backend.md#answers). When the audit finds another refusal that is answered with 500, it is added here.
+The text of a version has hyphens from now on; it stays opaque. Everything else answers as in [Answers](backend.md#answers). When the audit finds another refusal that is answered with 500, it is added here.
 
 ### Create and retry flows
 
@@ -390,12 +399,12 @@ Each is tested in the monolith and with the services, unless it says otherwise. 
 | T2 | An entity | a command without a version, or with one that cannot be read | bad request, nothing changes | AC2 |
 | T3 | A hotel deleted and added again with the same id | a rename with the version from before | conflict | AC3 |
 | T4 | A cancelled reservation and an old version | confirm | conflict, not "cancelled" | AC28 |
-| T5 | An outdated version, and a user without the permission, or who may not see the entity | any command | 403 or 404, never a conflict | AC28 |
-| T6 | A completed operation, once a change and once a deletion of a hotel; the user has lost the right since | the same operation again | 403 or 404, the same as for a hotel that never existed; nothing about the earlier operation | AC28 |
+| T5 | An outdated version, and a user without the permission for the hotel | any command | 403, never a conflict | AC28 |
+| T6 | A completed operation, once a change and once a deletion of a hotel; the user has lost the right since | the same operation again | 403, the same as for a hotel that never existed; nothing about the earlier operation | AC28 |
 | T7 | A room changed by somebody else, a typed draft | save | draft and present values are shown; no further request until the user presses | AC4 |
 | T8 | A completed command whose answer was lost, and a change by somebody else since | the same operation again | answered as done, done once; the present state is shown, with the message of N4 | AC5 |
 | T9 | As T8 | a new operation with the same old version | conflict | AC5 |
-| T10 | An operation that was done, one that was refused for good, one that failed for now | the same identity with other contents, another version, another entity or another kind of operation | refused with its own code; nothing is done; the recorded outcome stays | AC29 |
+| T10 | An operation that was done, and one that was refused for good | the same identity with other contents, another version, another entity, another hotel or another kind of operation | refused with its own code; nothing is done; the recorded outcome stays | AC29 |
 | T11 | A completed operation of user A | user B sends the same identity | it is judged as B's own operation and tells nothing about A | AC29 |
 | T11a | A holds a room for Monday | B uses the same operation UUID for a different reservation in that room for Tuesday | Both periods are held independently. Each retry recovers its own hold. Confirming or releasing one leaves the other intact. | AC29, I5 |
 | T12 | A lost answer | the page is reloaded | nothing is sent; the present state is shown, and that the result is not known | AC30 |
@@ -416,8 +425,8 @@ Each is tested in the monolith and with the services, unless it says otherwise. 
 | T27 | Availability cannot be reached, later it can | the same operation again | done once | AC29 |
 | T28 | An operation | it arrives twice at the same moment, also at two instances of the host; or the host stops in the middle and it arrives again | done once; never a second reservation. A hold the stopped host left is in the failure table | AC29 |
 | T29 | A malformed request, an unauthorized one | it is sent | nothing is recorded; the identity can still be used | AC29 |
-| T30 | An operation done, and one not done, both older than the backend keeps them, the records removed | the same again | refused as too old, or "not found" for a deletion whose record is gone (N5); nothing is done | AC32 |
-| T31 | Records of every age and outcome, one still running | the cleaning | only what is already refused as too old is removed | AC32 |
+| T30 | An operation done, and one not done, both older than the backend keeps them, the records removed; a deletion among them | the same again | refused as too old; nothing is done. Without the right: 403 | AC32, AC54 |
+| T31 | Records of every age and outcome | the cleaning | only what is already refused as too old is removed | AC32 |
 | T32 | Input in each form | the page is reloaded; the sign-in ends, also because of a read in the background | the input is there, nothing was sent, and the form cannot be sent before state and permissions were read | AC33 |
 | T33 | A draft; the entity was changed while the user was away | the draft is restored | the present state is shown next to it; no request carries the new version before the user confirms | AC33 |
 | T34 | A draft or an unfinished operation | signing out; another user signs in; the operation is done; the form is left; 24 hours pass | it is gone from the tab, and nothing of it was shown to the other user | AC33 |
@@ -426,9 +435,15 @@ Each is tested in the monolith and with the services, unless it says otherwise. 
 | T37 | A user whose access is refused | each `my-rights` and the own profile are read | 403. Fails before the repair | AC42 |
 | T38 | The source of the grants fails unexpectedly | the same | 500, never 403 or 404 | AC42 |
 | T39 | EventSourcing, no document with this id | the document is read | 404. Fails before the repair | AC42 |
-| T40 | An unknown room, and one of a hotel the user has no right for; the same for hotels | it is changed, renamed, taken out of use or deleted | the same 404 for both, nothing changes, and one failed audit record each. Fails before the repair | AC48 |
+| T40 | An unknown room, and one of another hotel, named with a hotel the user has the right for; the same for reservations | it is changed, taken out of use, confirmed or cancelled | the same 404 for both, nothing changes, and for a room one failed audit record each. Fails before the repair | AC48, AC52 |
 | T41 | An audited operation: done, refused by a rule, refused as a conflict, denied | it is sent once, and then the same again | the first request leaves the record of N10. The replay of a done or refused one leaves none | AC48 |
 | T42 | A done operation; the user has lost the right since | the same again | T6, and the audit has the record of N10 for a request without the right | AC48 |
 | T43 | A user's command with an outdated version, in a host that repeats lost races by itself | it is sent | refused as a conflict after one try; it is not repeated by the host | AC1, AC48 |
-| T44 | Maintenance, which has no version of the user | two changes at the same moment | one is done, the other gets the conflict it gets today | AC48 |
+| T44 | Maintenance, which has no version of the user | two changes at the same moment | one is done, the other gets the answer of its next try | AC48, AC55 |
 | T45 | The new use case of AC50 | a first request, a replay, a conflict, a refusal by its rule, a request without the right | the answers of [Answers](backend.md#answers), without code of its own for the order, the memory, the audit or the errors | AC50 |
+| T46 | A first try left a hold and nothing in Reservations | the same identity again, with the same days and with others | done; exactly the days that are stored are held, and they can be confirmed | AC53 |
+| T47 | As T46, the second try is done | `HoldRoom` and `ReleaseHold` of the first try arrive once more, in each order | the stored days stay held and can be confirmed. Fails before the repair | AC53 |
+| T48 | Two requests with one identity and different days, at two hosts | they arrive at the same moment; the first one is done, or fails after its hold | after success the second is refused as used for something else, after a failure it is done with its own days; never both | AC53 |
+| T49 | Two users, one room, the same days | they reserve at the same moment | one is done, the other is refused as not available | AC55 |
+| T50 | A user with the right for one hotel | each command names another hotel, one that exists and one that does not | 403, the same bytes | AC52 |
+| T51 | A reservation that waits, and one with proposed dates | exactly the days it holds are proposed again | refused as today, `room.not-available` | R46 |

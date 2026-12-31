@@ -114,13 +114,24 @@ Everything else below `/api` stays 404, Swagger of the services included: it is 
 
 ### Framework changes
 
-**Status: F1 and F2 approved by the owner on 2026-12-31.** What they add to the public API is in the [draft](api-draft.md).
+**Status: F1 and F2 were approved by the owner on 2026-12-31 and are built. F4 to F10 are proposed with this design** ([D-13](decisions.md#d-13-changes-of-nevo)). What each adds to the public
+API, with code of a consumer and its compatibility, is in the [draft](api-draft.md).
 
 | Id | Package | Change | Compatibility |
 |---|---|---|---|
 | F1 | `NEvo.Messaging.Web` | The default path of dispatch becomes `/internal/messages/dispatch`, for the receiver **and** the sender. Today the receiver has the default prefix `/api/messages`. | **Breaking** for an application whose receiver uses the default. An explicit path stays possible and unchanged on both sides. |
 | F2 | `NEvo.Iam.AdminUi` | `AdminUiOptions` gets one optional property for the base path of the management API, with the default `/iam`. `config.json` of the console contains it. | Compatible. Without the property, and with a `config.json` that lacks it, the console uses `/iam`. |
 | F3 | `NEvo.Iam.Web`, `NEvo.Iam.Identity` | None. `MapNevoIam` and `MapNevoIamIdentity` already take a prefix. The default `/iam` stays. | – |
+| F4 | `NEvo.Messaging.Cqrs`, `NEvo.Messaging.Web` | Commands with a result: `Command<TResult>`, its handler, dispatcher and endpoint | **Breaking** for whoever implements `ICommandDispatcher` |
+| F5 | `NEvo.Messaging`, `.EntityFramework`, `.Authorization`, `.Audit`, `.Web` | Operations that can be repeated: `IRepeatableMessage`, `AddOperations()`, a store in the database, two steps in the pipeline at 350 | Addition |
+| F6 | `NEvo.EntityFramework`, `NEvo.Transactions` | The version a user has seen: `HasVersion`, `RequireVersion`, `OutdatedVersionException` | Addition |
+| F7 | `NEvo.Messaging.Web` | `ToHttpResult` becomes public | Addition |
+| F8 | `NEvo.Messaging.Web` | `MapQueryEndpoint` takes a query without parameters | Such a query answered 400 before |
+| F9 | `NEvo.Web` | `AddClientCredentials` | Addition |
+| F10 | `NEvo.Iam.Identity` | `MapNevoIamIdentity` also maps `GET {prefix}/me` | **Breaking** for a host that maps this address itself |
+
+No new package, and no new reference between packages: `NEvo.Messaging.Authorization`, `.Audit`, `.EntityFramework` and `.Web` already know `NEvo.Messaging`. A host that calls none of the new
+methods runs as before.
 
 **F1, sender and receiver.** Today only the receiver has a default. A sender writes the whole address by hand into `BaseAddress`, for example
 `https://host/api/messages/`, so both sides agree only through the documentation. From now on:
@@ -162,156 +173,188 @@ that maps it, so it is no longer written with a fixed `/iam`.
 | Contract | Change |
 |---|---|
 | Every read with a reservation, room or hotel | Gives `version`. It is opaque: documented as text without meaning. |
+| **Every command of a user** on a reservation, a room or a hotel | Requires `HotelId`: the scope in which the permission is judged. A room or reservation that is not in this hotel is 404. |
 | Confirm, cancel, change period, withdraw change; change and deactivate a room; rename and delete a hotel | Require `Version`. |
-| Every command of a user on a reservation, a room or a hotel, creations included | Requires `OperationId`, by which a replay is recognised ([N2](behaviour.md#n2-the-identity-of-an-operation)): a UUID version 7, whose age can be told without the record. The answer says whether it was a replay, and the version the operation made. |
-| Reserve again | `ReserveAgain(ReservationId, NewReservationId, Version, OperationId)`. The backend takes hotel, room and dates from the former one. Needs the right to manage reservations in that hotel, like today's two commands. |
-| Commands and queries between modules (`HoldRoom`, `ConfirmClaim`, `GetRoomNames`, …) | No version of a user. They stay as they are, except where "Reserve again" needs it. |
+| Every command of a user, creations included | Requires `OperationId`, by which a replay is recognised ([N2](behaviour.md#n2-the-identity-of-an-operation)): a UUID version 7, whose age can be told without the record. |
+| Every answer of such a command | `{ "version": "…" }`, the version the operation made. A replay gets exactly the first answer, without a hint that it was one. Deleting a hotel answers 200 without a version. |
+| Reserve again | `ReserveAgain(HotelId, ReservationId, NewReservationId, Version, OperationId)`. The backend takes room and dates from the former one. Needs the right to manage reservations in that hotel, like today's two commands. |
+| Commands and queries between modules (`HoldRoom`, `ConfirmClaim`, `GetRoomNames`, …) | They stay as they are: no version of a user, no operation. `HoldRoom` gets a new `HoldId` for [each try](#a-hold-for-each-try). |
 
 Which module owns what does not change. Reservations owns "Reserve again". Availability alone decides whether a hold is valid.
 
-## The execution of an operation is designed again
+## How an operation is carried out
 
-R36 and R47 reopen how an operation is carried out. What it does for a user and a caller stays. This section says what the design has to deliver, and
-[How it is built](#how-it-is-built) says which part of the earlier design still counts.
+The pipeline of NEvo carries out an operation of a user from the first check to the last. A module writes a command, a handler and its rules. Nothing stands in front of the pipeline
+any more. The [comparison](execution-comparison.md) with three other ways has the code of a consumer, all paths and what was tried. The new API of NEvo is in the
+[draft](api-draft.md), the reasons in [Decisions](decisions.md).
 
-### What the comparison has to show
+### The life of an operation
 
-At least two real alternatives, one of them with only what NEvo has today. Each one contains:
+```mermaid
+sequenceDiagram
+  participant UI
+  participant P as Pipeline of NEvo
+  participant D as Database of the host
+  participant H as Handler of the module
+  UI->>P: command with HotelId, Version, OperationId
+  P->>P: readable, and an id of version 7? else 400
+  rect rgba(128,128,128,0.15)
+    Note over P,H: one transaction
+    P->>P: permission for the hotel of the command, else 403
+    P->>P: too old? then 409 operation.expired
+    P->>D: insert the id of the operation. An identical request waits here
+    Note over P,D: known: its result or refusal, or 409 operation.reused
+    P->>H: the command
+    H->>D: the entity in this hotel, else 404. Its version, else 409. The rules. Save
+    H->>H: ask another module last
+    P->>D: the result of the operation, the record of the audit
+  end
+  alt refused for good
+    P->>D: after the rollback, each in a transaction of its own: the audit "failed", and the refusal
+  end
+  P->>UI: the answer
+```
 
-1. **The code of a consumer**, complete, for one change with a version, one creation and one deletion: registration, endpoint, command, handler, persistence, and one test. Every
-   type exists or is defined in the proposal, with its signature and return type (R49).
-2. **The paths**, step by step, each step with who does it, in which transaction and scope, what the caller can learn from it, and what the audit writes:
+| Step | Who, and where in the pipeline | Transaction | What a caller can learn |
+|---|---|---|---|
+| Body readable, required fields there | ASP.NET, before the pipeline | none | that the request is wrong |
+| Form of the id | operations, message stage 350 | none | the same |
+| Start of the transaction, and the repetition after a lost race | engine, 400 and 500 | begins | – |
+| Record of the audit is opened | audit, handler stage 150 | the open one | – |
+| **Permission** for the hotel the command names | authorization, handler stage 200 | the open one | that they have no right there; not whether the hotel exists |
+| Age, known or new, other contents | operations, handler stage 350 | the open one | only about their own operations |
+| Entity in this hotel, version, rules, save | handler | the open one | the state, because they have the right for its hotel |
+| Other module | handler, as its last step | in one host the same, between services one of its own | – |
+| Result remembered, audit written | operations and audit | the open one, committed here | – |
+| Refusal remembered | operations, stage 350, on the way back | one of its own, at most 5 seconds | – |
 
-   | Path | In particular |
-   |---|---|
-   | First request, done | where authorization, memory, work and audit are committed |
-   | First request, refused by a rule, by a conflict, or without the right | what is remembered and what is not |
-   | Replay, done and refused | who authorizes it, and before what |
-   | Replay after a deletion, and after the right was taken away | where the authorized scope comes from |
-   | Two copies at the same moment at two hosts | who waits, and on what |
-   | Host stops before, during and after the commit | how the next try learns the truth |
-   | Work that asks another module, in the process and over the network | what remains after a failure |
+**The permission is judged once**, by the pipeline, on the hotel the command names. A handler asks again only where its use case needs another permission. Two things keep this safe:
 
-3. **The nine [points of attention](overview.md#points-of-attention)**, one answer for each.
-4. **What changes in NEvo**, if anything: the present users of it, compatibility, and why the existing parts are not enough.
-5. **What becomes simpler, and what does not**, compared with the code of today.
+- **The hotel of a command is a claim, not a proof.** Every handler reads the entity by its id **and** this hotel. So a user with the right for hotel A who names a room of hotel B gets
+  404. A test tries this for every command.
+- **A command without its binding does not work at all.** The step at 350 answers from memory without a handler. It therefore refuses, with an error that names the command, when the
+  permission was not judged on the command itself. A forgotten binding is found by the first test.
 
-An alternative that does not hold an [invariant](#invariants) or a [guarantee](#guarantees-and-their-tests) is not viable. The parts that are hard to foresee are
-tried with throwaway code before one is recommended, as was done for [D-1](decisions.md#d-1-record-of-operations): simultaneous copies, a stopped host and an uncertain commit on SQL Server.
+**What is not disclosed.** 403 for a hotel is the same whether it exists or not, because no data was read. An id that somebody else has used is unknown, because the caller is a part of the
+key. An id the caller has used themselves for another hotel is `operation.reused`, without a word about what it did.
+
+### What is remembered
+
+- A final refusal is a refusal of the module or an outdated version. "Not found", no permission, an error, a lost race and an answer that never came are judged anew the next time.
+- **Only what is committed is remembered.** After a failure for now nothing remains, so the same id may come again, also with other contents. It is then a new operation
+  ([N2](behaviour.md#n2-the-identity-of-an-operation)). That this is safe between services is shown in [A hold for each try](#a-hold-for-each-try).
+- Between the rollback of a refusal and its record another copy can come first. When it has the same contents, its outcome is the answer for both. When it has others, each gets its own.
+- When the record of a refusal cannot be written, the refusal is still answered, and the next try is judged anew.
+- When the answer of the commit is lost, the user gets 500. The next try finds the truth.
 
 ### Two kinds of concurrency
 
 | | A race that was lost at the store | A version the client has seen |
 |---|---|---|
 | Question | Did somebody write this row while I was working? | Is this still what the user looked at? |
-| Who knows it | The store, at the write | The user, before the request |
-| Trying again by the host | can be right | never: the user has to look (R13) |
-| Judged | at the write | before the business rules, and once more at the write (N1) |
-| Answer in Booking | on another entity `operation.try-again`; on the own one it means the same as an outdated version | `concurrency-conflict` |
-| In NEvo today | supported | not supported |
+| In code | nothing: `SaveChangesAsync` fails, and the store turns it into `ConcurrencyConflictException` | `db.RequireVersion(room, command.Version)` |
+| Type | `ConcurrencyConflictException` | `OutdatedVersionException`, derived from it |
+| Repeated by the host | yes, up to 3 tries, for commands and for messages between the modules | never |
+| On the entity of the operation itself | the next try reads the new version, so it becomes the column on the right | 409 `concurrency-conflict`, remembered |
+| On another entity, such as the room in Availability | the next try judges anew: done, or the real refusal, such as `room.not-available` | – |
+| When every try loses | 503 `operation.try-again` for an operation of a user; 409 `concurrency-conflict` for other commands, as today | – |
 
-The design says how each is expressed in type and code, so that nobody has to tell them apart by the class of an exception (A8).
-
-### The representative use case
-
-The design proposes it (Q17). It is representative when it:
-
-- changes something that exists, with a version the user has seen, and has a rule that can refuse;
-- needs a permission that depends on the data, such as the hotel;
-- must not be done twice, and is audited;
-- stores its data and tells another module about it;
-- answers a done, a repeated, a refused, a conflicting and a forbidden request as in [Answers](#answers).
-
-It is judged as a whole: configuration, authorization, command, persistence, errors, idempotency and tests. For each the review names what the consumer had to write, what they had to know,
-and whether NEvo or its documentation could have made it unnecessary. A second, simple command without idempotency shows that nobody pays for what they do not use.
-
-## How it is built
-
-This is the design approved before the audit. It describes the code of `reservation-writes` and `management-writes` as it is.
-
-| Part | Status |
-|---|---|
-| [One operation of a user](#one-operation-of-a-user), [Permission before anything is recorded](#permission-before-anything-is-recorded), [Where the code is](#where-the-code-is) | **Open again.** Not to be built further. What they achieve stays: the order of N1, the outcomes of N2 |
-| [Version](#version) | The random value in the entity stays (D-3). How a handler compares and reports it is open |
-| [Hold identity](#hold-identity) | The rule stays: the same operation of the same caller gives the same hold. Where it is computed is open |
-| [Reserve again](#reserve-again) | The business steps and their order stay. Their form follows the new design |
-| [The UI in the monolith](#the-ui-in-the-monolith) | Stays; it is built |
-
-### One operation of a user
-
-```mermaid
-sequenceDiagram
-  participant UI
-  participant R as Runner at the endpoint
-  participant O as Record of operations
-  participant H as Handler of the module
-  UI->>R: command with OperationId, Version
-  R->>R: readable? else 400
-  R->>R: permission, and the hotel of the entity as the caller sees it, else 403 or 404
-  R->>O: own transaction: accept (user, id, fingerprint)
-  Note over R,O: other fingerprint: 409 operation.reused. Too old: 409 operation.expired. Done or refused: the recorded answer
-  rect rgba(128,128,128,0.15)
-    Note over R,H: one transaction
-    R->>O: lock the row; an identical request waits here
-    R->>H: dispatch the command
-    H->>H: compare the version, rules, save, ask Availability
-    R->>O: done, with the version that was made
-  end
-  alt refused for good
-    R->>O: own transaction after the rollback: refused, with the code
-  end
-  R->>UI: the answer, always as the record has it
-```
-
-- **Lock.** The first statement of the transaction updates the row of the operation where it is still open. An identical request waits for this lock and then reads the final state. When a host stops, the database ends its transaction: the row
-  is open again and nothing was done. No time limit and no lease is involved.
-- **Refused for good** is only a `MessageRefusedException` of the module. Everything else leaves the row open, and the same operation can be tried again.
-- Between services a lost race in Availability arrives as a refusal with the code `concurrency-conflict`. The module turns it into "try again" where it asks Availability, so both hosts answer the same.
-- **A refusal is written where the row is still open.** When an identical request was done in between, its answer counts, because the answer is read from the row.
-- Writing the refusal has a time limit of its own, 5 seconds, so that a caller who has gone does not prevent it. When it fails, the row stays open and the next try is judged anew. That is safe, because nothing was done.
-- **Transactions.** The runner uses `ITransactionalExecutor` with closures. The command joins, so the audit records and events of the handlers are part of the same transaction, as today. A command dispatched without the runner works too, but is not remembered.
-
-### Permission before anything is recorded
-
-Each endpoint says how the hotel of its command is found: from the command for a creation, otherwise with the authorized query of the module, `authorizer.For<ManageReservations>().Query(db.Reservations)`. A hidden entity is not found by it. When nothing is found, the runner looks whether **this
-user** has a record with this identity, and asks for the present permission in the recorded hotel. Only then it answers from the record; in every other case it is 404. This is what makes the replay of a deletion possible (N1, N5).
+The host switches the repetition on with what NEvo has (`DefaultRetryMode` and `Retry.RetryOnConcurrencyConflict`). A connection that broke is repaired in the same way. An unreachable
+Availability is not repeated by the engine, so nobody waits longer than today; that was measured.
 
 ### Version
 
-- `Reservation`, `Room` and `Hotel` get `Guid Version`, new at each real change, instead of the counter. It stays the concurrency token of EF. Reads give it as text without hyphens. `Room` of Availability keeps its counter: no user sees it.
-- The handler loads the entity, compares the version, and only then asks the domain. A different one is the refusal `concurrency-conflict`, also for a command that would change nothing.
-- A write that loses the race on **this** entity is turned into the same refusal by the save of the module. A lost race elsewhere, such as on the room in Availability, stays an error of another kind and is answered with `operation.try-again` ([D-6](decisions.md#d-6-two-meanings-of-a-lost-race)).
+- `Room`, `Hotel` and `Reservation` lose their property `Version` and every line that maintains it. The module says `HasVersion()` in the mapping of the entity ([F6](api-draft.md#f6-the-version-a-user-has-seen-nevoentityframework-and-nevotransactions)).
+- The column stays, so no data changes. Reads give the version as before; the text has hyphens now. It is opaque ([R12](overview.md#requirements)).
+- A command that changes nothing still compares the version, writes nothing, and answers with the present one.
+- The `Room` of Availability keeps its counter: no user sees it, and every change of a claim has to raise it.
 
-### Hold identity
+### A hold for each try
 
-For Reserve, Change period and Reserve again, use one internal function in Reservations to derive `HoldId` from the complete `(UserId, OperationId)` key accepted by the runner. Take the caller kind and id from the authenticated identity used for the record. Encode the fields in a fixed order with explicit boundaries, for example length-prefixed UTF-8 for each text field followed by the UUID in a fixed byte order. Map those bytes deterministically to the existing hold identifier type, consistently across hosts, restarts and retries. Do not use a process-local hash or the client UUID alone.
+A first try can leave a hold in Availability although Reservations rolled back. Until now the next try took it over, because the id of the hold was derived from the operation
+([D-5](decisions.md#d-5-a-hold-for-each-try)). **That was not safe.** Two tests fail with it:
 
-Pass the derived id when asking for the hold and retain it with the claim for subsequent confirmation, release and failure cleanup. Use the id already associated with a hold even when a different user confirms it. Keep the public `OperationId`, the operation table and Availability contracts unchanged. No new public abstraction or framework component is needed.
+- A hold with a known id counts as held, whatever its days are. The same operation with other days was answered as done, and those days were free.
+- A `ReleaseHold` of the first try that arrives late removes the hold of the second one. The reservation is stored and its days are free.
+
+From now on:
+
+1. Each try makes a new `HoldId`. The handler needs neither the caller nor the id of the operation for it.
+2. Availability gets one more rule: **open holds of the same reservation for exactly the same days do not exclude each other.** So the next try is not blocked by what the first one left. The
+   room has one guest either way. A firm claim, other days, another reservation and maintenance exclude as before.
+3. Reservations refuses by itself what Availability refused until now: a proposal for exactly the days the reservation holds. The code stays `room.not-available`.
+
+| Message of the first try that arrives late | Effect |
+|---|---|
+| `HoldRoom` | A hold that no reservation knows. It blocks nobody of the same reservation and days, and ends by itself (I6) |
+| `ReleaseHold` | Removes that hold and no other |
+| `ConfirmClaim` | Names the hold the reservation knows, as today |
+
+A hold that was left still blocks **other** days that share a day with it, for at most the time to confirm. The user is then told that the room is not available. That is the present behaviour
+of a new operation.
 
 ### Reserve again
 
-A domain method of the former reservation decides whether it is possible, and makes the new one:
+`ReserveAgain(HotelId, ReservationId, NewReservationId, Version, OperationId) : Command<SavedReservation>, IRepeatableMessage`. Its binding is the hotel. A domain method of the former
+reservation decides whether it is possible, and makes the new one:
 
-1. Compare the version. The former one must wait for its confirmation and have no proposed dates, else `reservation.not-waiting`; its first day must still be in the future, else the existing code.
+1. Read the former one in this hotel and compare its version. It must wait for its confirmation and have no proposed dates, else `reservation.not-waiting`; its first day must still be in
+   the future, else the existing code.
 2. The id of the new one must be free, else `reservation.already-made`.
 3. Save both reservations with one `SaveChanges`.
-4. Ask Availability to hold the room for the new one. Use the [derived hold id](#hold-identity) of this Reserve again operation.
+4. Ask Availability to hold the room for the new one, with a hold of [its own](#a-hold-for-each-try).
 5. Dispatch the domain event of the cancelled one. It comes after the hold in both hosts, so the same thing happens in the same order.
 6. A failure from step 4 on releases the hold, as the other handlers do today.
 
-When the former hold is still valid, Availability refuses with `room.not-available`. Nobody can use the command to make a hold longer.
+The answer has the version of the **new** reservation. When the former hold is still valid, Availability refuses with `room.not-available`, because it belongs to another reservation. Nobody can use
+the command to make a hold longer.
 
 ### Where the code is
 
 | Project | New or changed |
 |---|---|
-| `NEvo.Booking.Operations` (**new**) | `IUserOperation`, `IVersionedOperation`, `CurrentOperation`, the record and its mapping, the runner, the cleaning |
-| `NEvo.Booking.Operations.Api` (**new**) | `MapUserOperation`: reading the request, the order of N1, the answers as problem documents |
-| `NEvo.Booking.Reservations`, `NEvo.Booking.RoomManagement` | commands with the new fields, handlers, finding the hotel, the table in the own schema, one migration each |
-| the `.Domain` projects | the version; `ReserveAgain` |
-| the `.Api` projects | the new paths; `MapUserOperation` instead of `MapCommandEndpoint` for the commands of [B1](behaviour.md#b1-what-carries-a-version) |
+| `NEvo.Booking.Operations`, `NEvo.Booking.Operations.Api` | **Removed** |
+| `NEvo.Booking.Hosting` | `OperationsDbContext` and its registration for both kinds of host, next to the audit log; the repetition of lost races |
+| `NEvo.Booking.Reservations`, `NEvo.Booking.RoomManagement` | commands with hotel and result, bindings, handlers; one migration each that removes the old table |
+| the `.Domain` projects | the version goes; `ReserveAgain`; the rule for a proposal of the same days; the rule for holds in Availability |
+| the `.Api` projects | one `MapCommandEndpoint` or `MapQueryEndpoint` for each address |
 
-Both new projects are part of the example, not packages. A module references `NEvo.Booking.Operations`, which has no web reference; `ModuleReferenceTests` gets this one name as an exception. Availability does not use them.
+**By use case** (R40, A18). Each module has one file for each operation, named after it, with the message, its result, the validation and the handler: `ReserveRoom.cs`, `ConfirmReservation.cs`,
+`FindReservations.cs`, `ChangeRoom.cs`, `PlanMaintenance.cs`. A folder comes only when an operation has several files. Beside them stay the files that belong to all operations:
+
+| File | Contents |
+|---|---|
+| `ReservationsModule.cs` | what the host calls: handlers, permissions, bindings |
+| `ReservationsDbContext.cs` | the mapping |
+| `ReservationPermissions.cs` | permissions, scope and bindings |
+| `RoomHolds.cs` | asking Availability for a hold, and giving it up after a failure: used by three operations |
+
+### The representative use case
+
+**`ApproveRefund` in `examples/Concepts`** (Q17, AC50), next to the shop that is there. Booking has nothing like it, and Concepts is where the documentation of NEvo links to. It stays there as
+the example of a write operation from the registration to the test. It meets each of the conditions:
+
+| Condition | In the use case |
+|---|---|
+| Changes something that exists, with a version the user has seen | An order with a requested refund. `ApproveRefund(Guid ShopId, Guid OrderId, decimal Amount, Guid Version, Guid OperationId) : Command<ApprovedRefund>, IRepeatableMessage` |
+| A rule that can refuse | More than was paid: `refund.more-than-paid`. Approved already: `refund.already-approved` |
+| Permission that depends on the data | `ApproveRefunds`, bound to the shop of the command |
+| Not done twice, and audited | `[Audited("refunds.approve")]` |
+| Stores data and tells another module | Publishes `RefundApproved`, whose handler in the module of the accounts writes an entry |
+| Answers done, repeated, refused, conflicting, forbidden | one test each, and none of them has code for it in the module |
+
+```
+examples/Concepts/NEvo.Examples.Concepts/Refunds/
+  RefundsModule.cs       AddRefunds(), MapRefunds()
+  ApproveRefund.cs       message, result, handler
+  RenameShop.cs          the second, simple command: ICommandHandler<RenameShop>, no version, no id, no result
+  RefundsDbContext.cs    orders, shops, HasVersion(); IOperationDbContext, because this host has one context only
+  RefundOrder.cs         the entity and its two rules
+tests/NEvo.Examples.Concepts.Tests/RefundTests.cs
+```
+
+It is written from the documentation alone, by an agent that has not read Booking. What that agent had to know, guess or look up in `src/` goes into its result, and each point is repaired in NEvo or
+its documentation, or decided by the owner. `RenameShop` shows that a command without these needs looks as it did before.
 
 ### The UI in the monolith
 
@@ -324,34 +367,37 @@ Both new projects are part of the example, not packages. A module references `NE
 
 ## Data and persistence
 
-**The record of operations**, table `UserOperations` in the schema of the module. The table is the present form and open again; the list "What must hold" below is not.
+**The operations** are in one table for each host, `operations.Operations`, in the database the modules of that host use. It belongs to the host, like the log of the audit: no module reads
+or writes it. The tables `UserOperations` of the two modules go.
 
 | Column | Contents |
 |---|---|
-| `UserId`, `OperationId` | the key: kind and id of the caller, and the identity |
-| `Fingerprint` | SHA-256 of the kind of command and all its fields, version included, but without the technical id and time of the message |
-| `HotelId` | the scope that was authorized |
-| `State`, `Code`, `Version` | `Open`, `Done` or `Refused`; the code of the refusal; the version that was made |
-| `AcceptedAt`, `ExpiresAt` | `ExpiresAt` is 7 days after the later of the two times, the one of the identity and the acceptance; it has an index |
+| `Caller`, `OperationId` | the key: kind and id of the caller, such as `user:42`, and the id |
+| `Fingerprint` | SHA-256 of the type of the command and all its fields, hotel and version included, without the technical id and time of the message |
+| `Code`, `Detail` | of a final refusal; empty when it was done |
+| `Result` | what the handler returned, as JSON; empty for a deletion |
+| `ExpiresAt` | 7 days after the later of two times, the one in the id and the one of the request; it has an index |
 
-**Cleaning.** A hosted service of each module removes rows whose `ExpiresAt` is more than an hour ago: every hour, 500 at a time, each portion in its own transaction. Several instances can do it at once. An operation that is still running is never that old, because it was refused as too old before.
+**Cleaning.** NEvo brings a hosted service. Once an hour it removes rows whose end is more than an hour ago, 500 at a time, each portion in its own transaction. Several hosts can do it at once. When it
+does not run, only the table grows: an old id is refused by its age, not by its row.
+
+**Changing over.** Rows of the old tables are not taken along. A request whose answer was lost just before the update and is repeated just after it is judged by its version or by the id of the new
+entity. So it is a conflict or "already made", and never done twice.
 
 What must hold:
 
 - The version belongs to the row of the entity and is checked in the same statement that writes it. An operation that would write nothing still has to be
   refused when its version is outdated.
 - A hotel added again with an id used before gets versions that never equal the old ones. A counter that starts anew does not satisfy that.
-- **The record of operations** holds the user, the identity, what is needed to tell the operation from another one (kind, entity, contents, version), the scope
-  that was authorized, the outcome and the time it was accepted. It holds no more of the contents than the comparison and the answer need.
-- That an identity was accepted, and what it stands for, stays recorded when the business transaction is rolled back. The outcome "done" is written in the
-  transaction of the change: neither exists without the other.
+- **The record of an operation** holds the caller, the id, what is needed to tell the operation from another one, the outcome, and the time after which it goes. It holds no more of the
+  contents than the comparison and the answer need.
+- An outcome is recorded with its effect: "done" in the transaction of the change, so neither exists without the other. A final refusal is recorded after the rollback.
 - Two requests with the same identity are kept apart by the database, not by the memory of one host.
-- An operation that a stopped host left as "still running" can be taken up again. Before that it is certain that the first try had no effect and is not
-  running any more.
+- A host that stopped leaves nothing that has to be repaired: its transaction ends with it.
 - Nothing is recorded for a request that cannot be read or is not authorized.
 - Records are kept for 7 days, configurable, and always longer than the 24 hours of the UI. The cleaning removes them in small portions, does not disturb running
   commands, and may run in several instances at the same time. When the cleaning does not run, the behaviour stays correct.
-- Each module keeps its data to itself. No module reads the record of another one.
+- Each module keeps its data to itself.
 - A migration of the database works with existing rows: they have a usable version afterwards.
 
 ## Invariants
@@ -365,8 +411,9 @@ What must hold:
 | I5 | A reservation that is stored had its hold accepted by Availability first. |
 | I6 | A hold that no reservation knows ends by itself, at the latest after the time to confirm. |
 | I7 | An answer about a version, a state or an earlier operation is given only to a user who may see the entity. |
-| I8 | What an accepted identity stands for never changes while it is remembered, and an identity that is too old is never carried out. |
+| I8 | What an identity stands for never changes once its operation was done or refused for good, for as long as that is remembered. An identity that is too old is never carried out. |
 | I9 | Both deployments have the same addresses, codes and business results. |
+| I10 | A message of an earlier try, however late, never changes what a later try has stored or holds. |
 
 ## Errors and recovery
 
@@ -377,15 +424,17 @@ In the order of [N1](behaviour.md#n1-the-order-in-which-a-request-is-judged).
 | Case | Status | Code |
 |---|---|---|
 | Not signed in | 401 | – |
-| No right | 403 | as today |
-| Version or identity missing, or not in its form | 400 | `operation.malformed`; a body that cannot be read at all has no code |
-| Entity unknown or hidden | 404 | `not-found` |
+| No right for this hotel, also a hotel that does not exist | 403 | as today |
+| Hotel, version or identity missing, or a body that cannot be read | 400 | – |
+| Identity that is no UUID version 7, or more than a day in the future | 400 | `operation.malformed` |
+| Room or reservation unknown, or not in this hotel; a hotel the user has the right for and that is not there | 404 | `not-found` |
 | Version outdated | 409 | `concurrency-conflict` |
 | Two different operations on the same entity at the same moment | 409 for the later one | `concurrency-conflict` |
-| Lost race on something else, such as the room in Availability | 503 | `operation.try-again`; today `concurrency-conflict` |
+| Lost race on something else, such as the room in Availability | the host tries again; the answer is the one of that try | – |
+| Every try of the host lost its race | 503 | `operation.try-again` |
 | Id of a creation is already used, and it is not a replay | as today | `reservation.already-made`, `room.already-registered`, `hotel.already-added` |
 | Same identity with other contents | 409, never "done" | `operation.reused` |
-| Identity too old | 409, never "done" | `operation.expired` |
+| Identity too old, a deletion included | 409, never "done" | `operation.expired` |
 | The same operation is still running | waits and gives the result of the first; after the time limit of the database 503 | `operation.try-again` |
 | Failed for now, certainly without effect | as today for the failure | no code, which tells it from a refusal |
 | Business rule | as today | the existing codes stay |
@@ -402,7 +451,7 @@ minutes unless configured otherwise.
 | Room taken, out of use or unknown | nothing | nothing new | the same | chooses another room or date |
 | Availability cannot be reached | nothing | nothing new | cannot occur | tries again |
 | Availability holds the room, its answer is lost | nothing | The hold is given up at once by the existing clean-up. If that fails too, it ends by itself | cannot occur | tries again |
-| Failure after the hold, before the commit | nothing | the hold stays and ends by itself | everything is rolled back | tries again, which takes the hold over |
+| Failure after the hold, before the commit | nothing | the hold stays and ends by itself | everything is rolled back | tries again, which gets a hold of its own |
 | The process stops after the hold | nothing | the hold stays and ends by itself | everything is rolled back | the same |
 | The result of the commit is not known | both or nothing | with the reservation: its hold; without: ends by itself | the same as Reservations | tries again; the replay tells which |
 | Done, the answer to the user is lost | both | the hold of the new one | the same | tries again; answered as done |
@@ -412,8 +461,8 @@ minutes unless configured otherwise.
   not matter.
 - **Consistent at once** is only Reservations. Availability follows, by the hold before and by the event after. The documentation says this and does not call
   the two atomic, except for the shared transaction of the monolith.
-- Trying again takes over a hold that was left, because the full operation key gives the same hold id ([D-5](decisions.md#d-5-derive-the-hold-id-from-the-full-operation-key)). Only
-  a **new** operation can find the room taken by it. The same holds for reserving and for changing the dates.
+- Trying again is not blocked by a hold that was left for the same reservation and days ([D-5](decisions.md#d-5-a-hold-for-each-try)), and gets one of its own. Other days that touch it can
+  find the room taken until it ends. The same holds for reserving and for changing the dates.
 - V2 is decided by this table: each row has a test or a proof before the message is removed.
 
 ## Verification
@@ -421,11 +470,11 @@ minutes unless configured otherwise.
 | What | How |
 |---|---|
 | Versions, replays, order of checks | API tests for every command, in the monolith and the services, also without the right and with a broken rule |
-| Hold identity (D-5, T11, I5) | In reservation-writes test Reserve and Change period first, then extend the same tests to Reserve again in reserve-again. Reproduce the raw UUID collision before the fix. In both deployments assert two actual holds for different reservations on disjoint days in the same room when two authorized users supply the same UUID. Check both periods are blocked. |
-| Independent retries and cleanup | In services leave valid holds after rollback and retry each operation on another host. Each recovers only its own hold with no duplicate. In separate cases confirm one and release the other, reverse the users and check the confirmed days remain taken and only released days become free. Include failed-attempt cleanup. Test stable encoding across hosts and distinguish caller kinds and ambiguous field boundaries. |
-| Record of operations | Every outcome of N2, a host that stops at each point, age and cleaning with a clock that is set, the replay of a deletion with recorded scope |
+| A hold for each try (D-5, T11, T46 to T48, I5, I10) | Services: a first try leaves a hold; the same id comes with the same and with other days; then the messages of the first try arrive once more, in each order. For reserving, changing dates and reserving again. The days that are stored are held, and can be confirmed. Monolith: the same without late messages. SQL Server: two requests with one id and different days at two hosts at the same moment, the first one done and failing. All of it was written and passed in the trial |
+| Operations | In the package: every outcome of N2, order of the steps, missing binding, missing store, nested commands, age and cleaning with a clock that is set. In Booking: one scenario of each kind |
+| Scope of a command | For every command: the right for hotel A and an entity of hotel B gives 404; no right gives the same 403 for a hotel that exists and one that does not; the same id with another hotel is `operation.reused` |
 | Two operations at the same moment, the same one twice included | Tests on SQL Server, because SQLite allows one writer at a time |
-| A host that stops | A test ends the database connection of a running operation from outside and sends the operation again |
+| A host that stops | A test ends the database connection of a running operation from outside; another one loses the answer of the commit, before and after it |
 | Audit | Each row of [N10](behaviour.md#n10-what-the-audit-records), a hidden and an unknown entity included |
 | Refusals and unexpected failures | API tests for each endpoint of the [changed answers](behaviour.md#answers-of-the-api-that-change-with-the-audit), once with a refusal and once with a failure |
 | Two kinds of concurrency | A test for each column of the [table](#two-kinds-of-concurrency), also with the repetition of lost races switched on |
@@ -442,23 +491,25 @@ minutes unless configured otherwise.
 
 ### Guarantees and their tests
 
-The start of the list of AC48. The right column names tests of today by their method; they are in `tests/NEvo.Booking.Tests`. "Three times" means once for reservations, rooms and
-hotels. The design completes the list, and the last Task adds the test that holds the guarantee then.
+The list of AC48. The tests of today are named by their method; they are in `tests/NEvo.Booking.Tests`. "Three times" means once for reservations, rooms and
+hotels. The last Task replaces the right column by the names of the tests.
 
-| Guarantee | Scenarios | Held today by |
-|---|---|---|
-| Order of judging | T4, T5 | `ChangeRoom_NoOpAndStaleVersionWithBrokenRule_JudgesVersionBeforeBusinessRules`, `HotelChanges_NoOpAndStaleVersionWithBrokenRule_JudgesVersionBeforeBusinessRules`; for reservations a part of `Write_AfterAnEdit_ReplaysOnlyTheOriginalOperation` |
-| A replay has no effect and is judged by the present right; nothing is remembered without a right | T6, T8, T29 | `Write_AfterAnEdit_ReplaysOnlyTheOriginalOperation`, three times |
-| One effect at two hosts and after a stopped transaction | T28 | `Operations_OnTwoHosts_SurviveDuplicateRequestsAndKilledTransactions`, `RoomOperations_OnTwoHosts_SurviveDuplicateRequestsAndKilledTransactions` |
-| Two different operations on one entity | T1 | `SimultaneousWrites_DifferentOperationsOnSameRoomAndHotel_ExactlyOneWins` |
-| An identity never changes its meaning | T10 | `Operations_SameIdentityForDifferentKindOfOperation_RefusesAsReused`, `RoomOperations_SameIdentityForDifferentKindOfOperation_RefusesAsReused` |
-| Users are independent | T11, T11a | `RoomOperations_OtherUserWithSameOperationId_IsIndependent`, `HotelOperations_OtherUserWithSameOperationId_IsIndependent`, `Hold_SameUuidForTwoUsers_KeepsIndependentPeriods` |
-| A refusal is final for its identity | T26 | `Reserve_AfterTheRoomIsFree_ReplaysTheRefusal` |
-| Too old is never carried out | T30, T31 | `Operations_AfterExpiry_AreNeverAppliedEvenAfterCleanup`, `RoomOperations_AfterExpiry_AreNeverAppliedEvenAfterCleanup`, `HotelOperations_AfterExpiry_AreNeverAppliedEvenAfterCleanup` |
-| A deletion that is repeated | T3, T14 | `DeleteHotel_RecreatedWithSameId_OldTokensFailAndEarlierDeletionReplayLeavesNewHotelIntact` |
-| A create never updates | T19 | `RegisterRoom_ChangedCreateWithSameRoomId_RefusesAndNeverUpdates`, `AddHotel_ChangedCreateWithSameHotelId_RefusesAndNeverUpdates` |
-| Audit of a first request | T40, T41 | `Room_EveryChange_IsAuditedWithWhoMadeIt` for done, refused and denied. **No test** for an unknown or hidden entity, which is why A24 was not noticed |
-| Audit of a replay | T41, T42 | A part of `Write_AfterAnEdit_ReplaysOnlyTheOriginalOperation`. **No test** for a replay without the right |
+| Guarantee | Scenarios | Held today by | Held then by |
+|---|---|---|---|
+| Order of judging | T4, T5 | `ChangeRoom_NoOpAndStaleVersionWithBrokenRule_JudgesVersionBeforeBusinessRules`, `HotelChanges_NoOpAndStaleVersionWithBrokenRule_JudgesVersionBeforeBusinessRules`; for reservations a part of `Write_AfterAnEdit_ReplaysOnlyTheOriginalOperation` | the same for each module, one test for each command |
+| A replay has no effect and is judged by the present right; nothing is remembered without a right | T6, T8, T29 | `Write_AfterAnEdit_ReplaysOnlyTheOriginalOperation`, three times; `RoomManagement_SameUserLosingRightAfterChangeOrDeletion_RefusesWithoutLeakingReplay` | separate tests: replay, lost right, nothing remembered |
+| One effect at two hosts and after a stopped transaction | T28 | `Operations_OnTwoHosts_SurviveDuplicateRequestsAndKilledTransactions`. **`RoomOperations_OnTwoHosts_…` fails**: it deletes a hotel in which it registered rooms ([A25](audit.md#execution-of-an-operation)). So for rooms and hotels nothing holds this today | both, the second one repaired; passed in the trial |
+| Two different operations on one entity | T1 | `SimultaneousWrites_DifferentOperationsOnSameRoomAndHotel_ExactlyOneWins` | the same, and one for reservations |
+| An identity never changes its meaning after an outcome | T10 | `Operations_SameIdentityForDifferentKindOfOperation_RefusesAsReused`, `RoomOperations_SameIdentityForDifferentKindOfOperation_RefusesAsReused` | the same |
+| A failed try leaves nothing that harms the next one | T46 to T48 | `Hold_AfterRollbackOnAnotherHost_RecoversOnlyTheCallersOwnDays`, without other contents and without late messages | that one with the changed rule, and the new tests of the trial |
+| Users are independent | T11, T11a | `RoomOperations_OtherUserWithSameOperationId_IsIndependent`, `HotelOperations_OtherUserWithSameOperationId_IsIndependent`, `Hold_SameUuidForTwoUsers_KeepsIndependentPeriods` | the same |
+| A refusal is final for its identity | T26 | `Reserve_AfterTheRoomIsFree_ReplaysTheRefusal` | the same |
+| Too old is never carried out | T30, T31 | `Operations_AfterExpiry_AreNeverAppliedEvenAfterCleanup`, `RoomOperations_AfterExpiry_AreNeverAppliedEvenAfterCleanup`, `HotelOperations_AfterExpiry_AreNeverAppliedEvenAfterCleanup` | the same, with `operation.expired` for the deletion too |
+| A deletion that is repeated | T3, T14 | `DeleteHotel_RecreatedWithSameId_OldTokensFailAndEarlierDeletionReplayLeavesNewHotelIntact` | the same |
+| A create never updates | T19 | `RegisterRoom_ChangedCreateWithSameRoomId_RefusesAndNeverUpdates`, `AddHotel_ChangedCreateWithSameHotelId_RefusesAndNeverUpdates` | the same |
+| A lost race has no effect, and ends in the real answer | T44, T49 | `Operation_WhoseEventLosesARace_…`, `Reserve_TwoSimultaneous_…`, `PlanMaintenance_LosingToAHold_…`, which expect "try again" | the same tests, which expect the outcome of the next try |
+| Audit of a first request | T40, T41 | `Room_EveryChange_IsAuditedWithWhoMadeIt` for done, refused and denied. **No test** for an unknown entity, which is why A24 was not noticed | one test with every row of N10; written for the trial |
+| Audit of a replay | T41, T42 | A part of `Write_AfterAnEdit_ReplaysOnlyTheOriginalOperation`. **No test** for a replay without the right | the same test |
 
 ## Documentation impact
 
@@ -468,29 +519,34 @@ hotels. The design completes the list, and the last Task adds the test that hold
 | `development.booking-frontend` | Folders, directions, how an operation is written, the panel adapter, the store; the parts about reading before sending and receivers go |
 | `development.iam-frontend`, `development.nevo-ui`, `development.local-setup`, `development.testing-strategy` | Lint, the base path, the link to the proposal, both ways to start the UI, tests of an operation |
 | `docs/usage` | A new guide with the convention for addresses; `example-app-walkthrough`, `cross-service-messaging` with the way to switch dispatch on in a hybrid host |
-| `docs/development/inbox-outbox.md` | The new path; that the inbox does not remember operations of users |
-| `development.coding-conventions`, `development.testing-strategy`, the instructions of the agents | The rules of R44, R45 and R49, as questions with a yes or no |
+| `docs/usage` | A new guide, "Operations a user can repeat": registration, command, handler, version, answers, what is stored; it shows the [life of an operation](#the-life-of-an-operation) (AC41). `commands` with results, `audit` with replays, `authorization` with the binding of a command, `choosing-packages` |
+| `docs/development/messaging-pipeline.md`, `processing-model.md`, `failure-semantics.md`, `extension-points.md`, `transaction-model.md` | The two steps at 350, `OutdatedVersionException`, what is repeated and what is not |
+| `docs/development/inbox-outbox.md` | The new path; that the inbox does not remember operations of users, with the difference in one table |
+| `development.coding-conventions`, `development.testing-strategy`, the instructions of the agents | The rules of R44, R45 and R49, as [questions with a yes or no](audit.md#guidance-that-can-be-checked) |
 | `docs/usage/event-sourcing.md`, the walkthrough of EventSourcing | A document that does not exist is 404 |
 | `docs/project/known-issues.md` | Entries that are solved go |
-| `docs/reference/packages` | `NEvo.Messaging.Web` with the breaking change and the upgrade, `NEvo.Iam.AdminUi` with the option |
+| `docs/reference/packages` | `NEvo.Messaging.Web` with the breaking change and the upgrade, `NEvo.Iam.AdminUi` with the option; every package of F4 to F10, with the notes for the upgrade of F4 and F10 |
 | READMEs of `examples/BookingSystem` and `examples/IamConsole` | Addresses, versions and identities for callers, the UI in the monolith, the scenarios of AC22 |
 
 ## Order of the work
 
-The order approved before the audit. Rows 1 to 4, 7 and 9 are built, and row 5 is built and on hold. The breakdown after the revised design replaces the rows 5, 6, 8 and 10 to 12 (Q15).
-Nothing of the write path is changed before the owner has approved that design (AC36). The example works after each row.
+The order approved before the audit had twelve rows. Rows 1 to 4, 7 and 9 are built; row 5 is built and on hold. This order replaces the rest (Q15). The example works after each row, and rows without a
+common need can be done at the same time.
 
-| # | Part | Needs |
-|---|---|---|
-| 1 | Lint in both front ends, with the list of known violations | – |
-| 2 | F1 and F2 with their tests and pages | – |
-| 3 | New addresses, Swagger, proxies, IAM prefix; UI, demo and documents follow in the same change | 2 |
-| 4 | The two projects for operations; Reservations with versions and the record; the UI sends both, still with its present structure | 3 |
-| 5 | The same for rooms and hotels | 4 |
-| 6 | "Reserve again" in the backend, and the UI uses it | 4 |
-| 7 | The UI in the monolith | 3 |
-| 8 | Front end, the base: typed addresses, `answer`, step store, panel adapter, rules of the architecture test | 4, 5 |
-| 9 | Screens for the new messages, drafts and conflicts, shown to the owner with their texts | – |
-| 10 | Operations of a reservation; change dates; reserve | 6, 8, 9 |
-| 11 | Operations of rooms; operations of hotels | 8, 9 |
-| 12 | Documents, scenarios in both deployments, comparison of the screens, empty list of lint | all |
+| # | Part | Repairs | Needs |
+|---|---|---|---|
+| 1 | Guidance: the [questions](audit.md#guidance-that-can-be-checked) for designer, implementer and reviewer, tried on the old draft and the present write path | A20, R45, R49 | – |
+| 2 | NEvo: results of commands, `ToHttpResult`, queries without parameters (F4, F7, F8); `my-rights` uses them | A7, A9, A10 | – |
+| 3 | NEvo: the version of an entity (F6) | A8 | – |
+| 4 | NEvo: repeatable operations (F5), with cleaning, guide and tests of the package | A1 to A6, A24 | 2, 3 |
+| 5 | Booking: a hold for each try, in Availability and Reservations | D-5 | – |
+| 6 | Booking, Reservations: the new way, by use case; the table of the host; repetition of lost races; `hotelId` in UI, demo and documents | A1 to A8, A18, A21 | 4, 5 |
+| 7 | Booking, rooms and hotels: the same; the two old projects go. This is what becomes of `management-writes` | A1 to A9, A18, A21, A24, A25 | 6 |
+| 8 | "Reserve again" (`reserve-again`, with the new form) | R15 | 6 |
+| 9 | **The front end goes on**: `web-core`, `management-ui`, `reservation-ui`, as planned | | 7, 8 |
+| 10 | The representative use case, written from the documentation alone | R48 | 4 |
+| 11 | NEvo: client credentials and `me` (F9, F10); Booking and the host of the console use them | A11, A14, A16, A26 | 2 |
+| 12 | The other examples: EventSourcing, Concepts, the setups, Availability by use case, the overdue list | A12, A13, A16, A18, A19, A22, A23, S1 to S3, S6, S7 | 2, 11 |
+| 13 | Documents, scenarios in both deployments, comparison of the screens, the lists of AC37 and AC48 | | all |
+
+The front end waits for the rows 2 to 8 only. Its Tasks change in one thing: every command sends `hotelId`, and an answer has no `replayed`.

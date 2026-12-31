@@ -1,60 +1,52 @@
 # Decisions
 
 The non-obvious choices of the design, with what was given up. "Owner" marks what the owner approves by confirming this step. The designs are in
-[Design & contracts](backend.md), [Front-end architecture](architecture.md) and [Public API draft](api-draft.md).
+[Design & contracts](backend.md), [Front-end architecture](architecture.md) and [Public API draft](api-draft.md). D-1, D-5 and D-6 were revised after the [audit](audit.md); D-13 to D-19 are new.
 
 ## Summary
 
 | Id | Decision | Answers | Approval |
 |---|---|---|---|
-| D-1 | The record of operations is a table of each module, written by a small runner at the endpoint; it belongs to the example | Q1 | Owner: two new example projects, persistence. **Open again** since the [audit](audit.md) |
-| D-2 | Version and identity are fields of the command | Q2 | – |
-| D-3 | The version is a random value in the entity, not a counter | Q2 | Owner: migration |
+| D-1 | The pipeline of NEvo remembers operations, in one table of the host and in the transaction of the change | Q1, Q10, Q11 | Owner: pipeline, persistence |
+| D-2 | Version, identity and hotel are fields of the command | Q2 | Hotel: approved on 2027-01-01 |
+| D-3 | The version is a random value, not a counter, and is kept outside the domain | Q2, Q13 | Owner: F6 |
 | D-4 | The identity is a UUID version 7, so its age is known without a record | Q1 | – |
-| D-5 | Reservations derives the hold id from the full operation key | Q9 | – |
-| D-6 | A lost race in Availability is "try again", not a conflict of the reservation | Q1 | Owner: changes an answer |
+| D-5 | Each try gets a hold of its own | Q9 | The condition of the owner for D-14 |
+| D-6 | The host repeats a lost race by itself | Q1, Q13 | Approved on 2027-01-01 |
 | D-7 | No read endpoint for the result, and no list of allowed actions | Q1, Q3 | – |
 | D-8 | One store above the pages for what belongs to the open step | Q4 | – |
 | D-9 | One owner of the panel above the pages | Q5 | – |
 | D-10 | All React Hooks rules, strict from the first day, with a list that shrinks | Q6 | – |
 | D-11 | The monolith serves files from a folder; publishing takes `web/dist` along when it is there | Q7 | – |
 | D-12 | The scenarios for both deployments are written down and run by hand | Q8 | – |
+| D-13 | Seven changes of NEvo, F4 to F10 | Q10 to Q13, Q16 | **Owner, with this design** |
+| D-14 | An identity is remembered only with an outcome | Q10 | Approved on 2027-01-01, on condition |
+| D-15 | The scope is in the command; the pipeline judges it alone | Q10 | Approved on 2027-01-01 |
+| D-16 | An answer has the result of the command and nothing about a replay | Q16 | Approved on 2027-01-01 |
+| D-17 | An identity that is refused leaves one failed record of the audit | Q18 | **Owner, with this design** |
+| D-18 | The backend has one file for each operation | – | – |
+| D-19 | What the modules share about own rights stays in the modules | Q14 | – |
 
 ## D-1: Record of operations
 
-**Open again** (R36, R47). The owner rejected the runner at the endpoint after they had seen its code. The needs it answers and the results of the trial below stay valid. The reasons in the
-table of rejected ways are examined anew, the inbox and the pipeline first. The revised design replaces this section.
+**Chosen.** Two steps of the pipeline, both at 350. The outer one checks the form of the id and, after a rollback, remembers a final refusal. The inner one stands behind the permission of the
+handler and inside its transaction: it inserts the id, or answers with what is remembered. The table is in the host. The complete [comparison](execution-comparison.md) has the alternatives, their paths and the trials.
 
-**Chosen.** Before the work, the operation is accepted: a row with user, identity and fingerprint is committed on its own. The work runs in one transaction that first
-locks this row, then dispatches the command, then marks the row as done. A refusal is written after the rollback.
+**Why not the runner in front of the pipeline**, which the owner rejected: there nobody has authorized, audited or translated an error yet, so all of it was done a second time by hand.
 
-**Tried** with a throwaway copy of the example, on SQL Server with and without `READ_COMMITTED_SNAPSHOT`, and on SQLite:
+**What the first version of this decision got wrong**
 
-| Tried | Result |
+| It said | What is right |
 |---|---|
-| Six identical requests at the same moment | one change; all six answered "done", five of them as replays |
-| Six identical requests that a rule refuses | all six get the same refusal; nothing changed |
-| A failure after the work began, then the same identity with other contents | refused, although the work was rolled back |
-| The same operation again after that failure | done once |
-| The database connection of a running operation is cut, as when its host stops; the same operation already waits at a second host | the first try left nothing; the second host did the work once; a further repetition was a replay |
-| Eight identical requests at two hosts with one database | one change |
-| An `[Audited]` command that joins the outer transaction | the same audit records as today, for success and refusal; a replay writes none |
+| "The retry and the transaction are in between" speaks against middlewares | It speaks for them: a refusal must be written outside the transaction, the claim inside it, and the pipeline has both places |
+| A record before the work is needed | Only to refuse other contents after a failure for now. The owner gave that up (D-14). With it go one transaction for each operation, the state "open", and its repair |
+| It "would be a framework feature by its nature", and one example is not enough for that | The first half was right. The owner has since decided that a gap of NEvo is closed in NEvo (R34), and a [second consumer](backend.md#the-representative-use-case) proves the form |
+| One table for all modules lets a module write the data of another one | No module writes it. It belongs to the host, as the log of the audit does |
 
-**Not tried:** the services deployment, where a stopped host can leave a hold in Availability, and the removal of old records. Both are in the [verification](backend.md#verification).
+**One table for each host, not for each module.** The pipeline runs before it is known which module answers. The inbox has the same rule: one for each host. In the monolith all modules share one transaction
+already, so the row commits with the change. A module whose data were in another database could not use it, and gets an error that says so.
 
-| Rejected | Why |
-|---|---|
-| Inbox of NEvo | Knows only the id of a message: no contents, no user, no refusal. It is written with the work, so nothing remains after a rollback. The monolith has none |
-| One row, written only together with the work | After a rollback nobody knows any more what the identity stood for (N2) |
-| A lease with an end time instead of the lock | Needs a time that is right for every operation, and a second host could begin while the first still works |
-| Two middlewares in the message pipeline | The retry and the transaction are in between, the refusal must be written after both; it would be a framework feature by its nature |
-| A package of NEvo | One example is not enough to know its form. The runner is small and separate, so it can become one later. That would be another Specification |
-| One table for all modules | A module would write data of another one |
-
-**Cost.** Each change of a user has one short transaction more, a refused one two. The table has one row for each change of the last seven days.
-
-**Two new projects**, because a module must not reach ASP.NET Core (`ModuleReferenceTests`): `NEvo.Booking.Operations` and `NEvo.Booking.Operations.Api`. Copying the code into both modules was the alternative. About 200
-lines with the most difficult rules of this change would then exist twice.
+**Given up.** An operation is remembered for the host it was sent to. When a module moves to a host of its own, the operations of its last seven days stay behind, and are judged by version and id again.
 
 ## D-2: Fields instead of headers
 
@@ -64,7 +56,10 @@ lists, where a header cannot say them; and "Reserve again" names two reservation
 ## D-3: Random value instead of a counter
 
 Today `int Version` starts at 0 for a hotel that is added again, which breaks AC3. `rowversion` of SQL Server would change by itself, but SQLite, which most tests use, does not have it, and the value is known only after the write. A
-new `Guid` at each real change is known before the commit, so the record can say which version the operation made. EF checks it in the same statement as before.
+new `Guid` at each real change is known before the commit, so the answer can say which version the operation made. EF checks it in the same statement as before.
+
+**Outside the domain since the audit** (R41). No rule of a room, a hotel or a reservation asks for its version, but every method that changes one had to maintain it. Now it is a shadow property that the mapping
+declares. Its cost: a projection reads it by its name. The counter of the room in Availability stays, for another reason: a claim is a row of its own, and changing it must raise something on the room.
 
 The migration replaces the column. Existing rows get a value of their own. Going back is possible, with every version at 0. The databases of the example are made anew by the demo.
 
@@ -76,26 +71,35 @@ The backend must tell an old identity whose record is gone from a new one. Alter
 - The time comes from the caller and is not trusted for anything else. A caller who writes a wrong one harms only themselves: the identity is refused, or the version refuses the work.
 - A record is removed when both the identity and the acceptance are older than 7 days, plus one hour. So an identity is always refused before its record goes, as N2 asks.
 
-## D-5: Derive the hold id from the full operation key
+## D-5: A hold for each try
 
-Availability identifies a hold globally by `HoldId`. Two users may send the same public `OperationId` (T11). Using that UUID directly would let the second request claim success on the first user's hold even for different days. Confirmation or release could then affect the wrong reservation.
+**Before.** The id of a hold was derived from caller and operation, so that a repetition takes over what a failed try left. The document accepted that a late clean-up of the first try could release the
+hold of the second one.
 
-For Reserve, Change period and Reserve again, Reservations derives a stable internal `HoldId` from the same key as the operation record, including caller kind, caller id and `OperationId`. Use a simple internal function with an unambiguous deterministic encoding as described in [the backend design](backend.md#hold-identity). The public UUID, operation table and Availability messages stay unchanged.
+**Why it changes.** The owner allowed D-14 only if a failed try can do no harm. With the derived id it can, and two tests in the copy showed it: the same operation with other days was answered as
+done while other days were held, and a late `ReleaseHold` freed the days of a stored reservation. The second one can happen in the code of today.
 
-A fresh id on every attempt would make a valid hold left by a failed attempt block its own retry. With a stable id, `Room.Hold` recognises that operation's valid hold and replaces an expired one. A different user gets a separate id even with the same UUID.
+**Chosen.** Each try makes a new id. Availability accepts a hold next to an open one **of the same reservation and the same days**.
 
-The clean-up of a first try that arrives late could release the hold of the second one. The reservation then exists without a hold, the confirmation is refused as `hold.expired`, and the
-user reserves again. This needs a clean-up that overtakes its own repetition by seconds, and it ends in a state that exists today anyway.
+| Rejected | Why |
+|---|---|
+| Put room and days into the derived id | Repairs the first case only |
+| The hold knows when it ends, and a release names that time | Two hosts have two clocks |
+| The hold keeps a list of tries | Needs a further table and a field in the messages between the modules |
+| Availability knows the id of the operation | The domain would hold an identity that exists only for repetition (R41) |
+
+**What it needs.** One condition in the rule for overlapping claims, and one new rule in Reservations: a proposal for exactly the days it holds is refused there with the code of today, because Availability
+would accept it now. The hash, the caller and the id of the operation leave the handlers. A side effect is right too: the hold now ends when the reservation says so, and not when the first try would have.
 
 ## D-6: Two meanings of a lost race
 
-`concurrency-conflict` is returned today in two cases: somebody changed **this reservation**, or somebody else reserved **the same room** at the same moment, so that Availability could not save. In the second case the user has the present version and nothing about their
-reservation has changed. Refusing it for good would make them look for a change that does not exist.
+A write can lose because somebody changed **this reservation**, or because somebody else reserved **the same room** at the same moment. Only in the first case is there something for the user to look at.
 
-- Only the entity of the operation itself gives `concurrency-conflict`.
-- A lost race anywhere else certainly had no effect. It is "failed for now": 503 with `operation.try-again`, and the same operation can be sent again.
+**Chosen.** The host tries again, up to three times, with the repetition that NEvo has. The next try reads what is stored now. If the own entity has another version, that is an outdated version and final. If not,
+it is judged anew: done, or the real refusal. The two cases need no code any more that tells them apart.
 
-The SQL Server tests of these two races (`Operation_WhoseEventLosesARace…`, `ExactlyOneIsConfirmedAsync`) expect the old answer and change, with N2 as the reason. For the user the message is the present one for an action that did not succeed, instead of "somebody changed it".
+`operation.try-again` stays for the case that every try loses. The tests of these races on SQL Server expected "try again"; they now expect the real answer. It holds for the commands of maintenance and
+for the messages between the modules too. An unreachable host is not repeated by the engine, because its error is not of the store; measured in the trial.
 
 ## D-7: No additional endpoints or lists
 
@@ -135,14 +139,67 @@ Repairing 35 violations before the code is divided would be work twice. Switchin
 A browser tool would be a new package, a new CI step and several minutes for each change, for one example. The rules that can break are tested below it: host tests for the files, addresses and answers, UI tests for the screens. What remains is whether both fit together, and that is run
 when a deployment changes. The scenarios are written down so that a person or an agent does the same each time.
 
+## D-13: Changes of NEvo
+
+[F4 to F10](api-draft.md). For each the question was first whether the examples use NEvo wrongly.
+
+| Change | Its need, without Booking | What would be the workaround |
+|---|---|---|
+| F4 Result of a command | Any handler that makes something the caller needs | An ambient object (A7), or reading again after each write |
+| F5 Repeatable operations | Any API whose callers repeat a request after a lost answer | 130 lines of middleware in each application, and a wrong audit |
+| F6 Version | Any form that two people can edit | The comparison by hand in each handler, and a rule about what must not be repeated |
+| F7 Public translation of errors | Any endpoint that is neither command nor query | A second translation (A9) |
+| F8 Query without parameters | A known issue; NEvo.Iam works around it as well | A route by hand |
+| F9 Client credentials | A known issue; every service that calls another one | A nested class with a lock (A14) |
+| F10 `me` | The console of NEvo itself asks for it | Every host writes it (A26) |
+
+**Looked at and not proposed:** more type parameters for the executors (A13: a class of one's own is enough), a shared API for own rights (D-19), a new permission API (the bindings do it), registration
+of handlers by scanning (S7), and commands with a result between hosts (nobody needs it).
+
+## D-14: An identity is remembered only with an outcome
+
+Approved by the owner on 2027-01-01, provided it is safe between services, whatever the front end sends. That is shown by tests in the copy, for both deployments ([list](execution-comparison.md#what-was-tried)),
+and it needed the change of D-5. The Tasks take these tests over, and nothing of the old way is removed before they pass in the real code.
+
+What is lost: other contents after a failure for now are no longer refused as `operation.reused`. They are carried out as what they are, a new request, at most once.
+
+## D-15: The scope is in the command
+
+Approved by the owner on 2027-01-01. The permission is judged before anything is read, so no module has to find the hotel first, and the replay of a deletion needs no recorded scope. The hotel is a claim: every
+handler reads the entity by its id and this hotel. 403 instead of 404 for a hotel without the right says nothing about whether it exists.
+
+## D-16: Nothing about a replay in the answer
+
+Approved by the owner on 2027-01-01. The first answer and the one of a replay are the same bytes. Who wants to see replays finds them in the trace: the step adds the tag `nevo.operation.replayed`.
+
+**200 and not 204 for a deletion.** The owner left this to the conventions of NEvo: every command without a result is answered with 200 today, by its endpoint, by dispatch and by IAM.
+
+## D-17: A refused identity in the audit
+
+An audited operation whose identity is too old, or was used for something else, leaves **one failed record** (Q18). It is a request that was authorized and refused, like any other refusal, and somebody who
+reads the audit should see it. A replay of a remembered refusal leaves none. Nothing extra is needed: this is what the audit does by itself.
+
+## D-18: One file for each operation
+
+The modules have 10 to 14 operations. A folder for each would mostly hold one file. So an operation is a file with its name, and a folder comes with the second file. What several operations share stays beside
+them under the name of what it is (`RoomHolds.cs`), not of its kind (`Helpers.cs`). In the domain, classes stay as they are: one aggregate is one unit.
+
+## D-19: Own rights stay in the modules
+
+The three queries `my-rights` share about ten lines, which turn grants into "all hotels or these". It looks general, but it is right only for a permission with **one** dimension: with two, the values of
+each one say nothing alone. A helper in NEvo would invite that mistake. A shared project of Booking would couple modules that are independent on purpose. `OwnProfile` returns the grants unchanged and is another
+contract. After F8 each module keeps one query with a public contract of its own, and one line for the endpoint.
+
 ## Consequences
 
-- Every caller of a changed endpoint sends an identity and, for an existing entity, the version. The demo script gets a small helper.
+- Every caller of a changed endpoint sends the hotel, an identity and, for an existing entity, the version. The demo script gets a small helper.
 - `operation.*` are new codes. They are documented once, for both modules.
-- Two migrations, one for each module.
+- One migration for each module that removes its table, and a first one for the table of the host.
+- F4 is breaking for a decorator of `ICommandDispatcher`, F10 for a host with its own `me`.
 - F1 changes a default that is compiled into callers: an application gets it with its next build.
 
 ## Follow-up ideas, not part of this Specification
 
-- The record of operations as a package of NEvo, when a second application needs it.
+- `NEvo.Iam` could use the version of F6 instead of its own revision.
+- The account of the first administrator: each host writes that setup itself today (`IdentitySetup`), because the bootstrap of IAM creates no account by design.
 - The controlled secondary stack in [Nevo UI](nevo-ui-proposal.md).

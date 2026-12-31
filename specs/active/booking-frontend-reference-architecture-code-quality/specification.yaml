@@ -75,3 +75,9 @@ documents:
     id: note-hsvzw5
     path: audit.md
     type: note
+  - authoring:
+      state: draft
+      generation: eeccf1394b2e895974d2828e6d4da55eeaaeac2e5bb2e02cb5d74015d0577e56
+    id: note-75lhhx
+    path: execution-comparison.md
+    type: note

@@ -1,9 +1,7 @@
 # Audit of the examples
 
-First pass, made on 2026-12-31 at commit `bf612d23` for the [brief of the owner](audit-brief.md), accepted by the owner in principle and
-corrected after their [clarifications](audit-brief.md#clarifications-to-the-first-audit). It gives the facts behind the requirements R31 to R49. It is
-**not** the complete report of section 15 of the brief: solutions, before-and-after code and the plan belong to the design, and the parts named in
-[Coverage](#coverage) are still to be read. Paths without a root are in `examples/BookingSystem`.
+The report that section 15 of the [brief](audit-brief.md) asks for. The first pass was made on 2026-12-31 at commit `bf612d23` and accepted by the owner in principle. The second one, with the
+design, completed the coverage, tried the causes in NEvo and added the solutions. Paths without a root are in `examples/BookingSystem`.
 
 ## Assessment
 
@@ -14,6 +12,9 @@ corrected after their [clarifications](audit-brief.md#clarifications-to-the-firs
   criticises are its visible part.
 - **The other examples** have fewer findings, some of them older than this Specification.
 - **The rules were there.** `development.coding-conventions` already forbids most of what the write path does (A20).
+- **NEvo had real gaps.** A command could not return anything, a version of a client was unknown, a repeated request of a user was nobody's matter, and the translation of errors was hidden. The write path
+  filled them by hand, once for each module.
+- **Two guarantees did not hold.** No test showed that rooms and hotels survive a stopped host, because the test for it fails (A25). A late clean-up can free the days of a stored reservation (A28).
 
 ## Why ReservationAccess exists
 
@@ -49,9 +50,9 @@ only the id of a message.
 ## Findings
 
 **Class** is from section 15 of the brief: *defect*, *architecture*, *usage* (NEvo is used wrongly), *framework* (NEvo or how its modules fit together),
-*complexity*, *readability*, *inconsistent*, *guidance*. **Where** says where the cause is seen today. What the code does is confirmed for every finding.
-The cause in NEvo and the solution are **not** decided: the design validates them first. "Open" marks the findings that need more than that, see
-[What the design has to establish](#what-the-design-has-to-establish). The length of a method or the number of its dependencies is a hint, never a finding.
+*complexity*, *readability*, *inconsistent*, *guidance*. **Where** says where the cause is seen today. What the code does is confirmed for every finding,
+and the solution of each is in [Solutions](#solutions). "Open" in the last column is the state of the first pass; the answers are in
+[What the design has established](#what-the-design-has-established). The length of a method or the number of its dependencies is a hint, never a finding.
 
 ### Execution of an operation
 
@@ -66,6 +67,9 @@ The cause in NEvo and the solution are **not** decided: the design validates the
 | A7 | The version an operation made travels through a scoped object that changes (`CurrentOperation.Made`). The contract is implicit: a handler that forgets to report answers `version: null`, and nothing notices it. Handlers also derive the hold from caller and operation and compare versions as text | `ReservationCommands.cs:40-150`, `RoomCommands.cs:29-81`, `HotelCommands.cs:25-62` | architecture, high | open: a command in NEvo returns `Unit`, so today no explicit result is possible |
 | A8 | "Load with the seen version, save, turn a lost race into a refusal" exists three times, and a fourth time by hand in `DeleteHotelHandler`. One code, `"concurrency-conflict"`, stands for two situations that the example tells apart by the type of an exception. It is a literal next to the constant `ConcurrencyConflictException.Code`. Two comments still say that NEvo answers the conflict, above code that no longer lets it | `ReservationPersistence.cs:14-45`, `RoomCommands.cs:83-116`, `HotelCommands.cs:64-119` | architecture, medium | open: NEvo supports a lost race, but not a version sent by a client |
 | A24 | An attempt to change an unknown or hidden room or hotel leaves no audit record any more. Before the write path the request reached the `[Audited]` handler, which returned "not found", and NEvo wrote a failed record. Now it is refused in front of the pipeline, and the helper writes a record only for a missing permission. The approved rule was that a first request writes the same records as before. Found by reading, without a run | `RoomManagementAccess.cs:23-60`, `OperationRunner.cs:28-30`; before: the handlers at the commit before `412cfb0f` | defect, medium | the flow, with A1 and A3 |
+| A25 | The test that is meant to show one effect for rooms and hotels at two hosts and after ended connections **fails**, in both deployments. It registers rooms in hotel A and then expects that hotel A can be deleted: `409 hotel.has-rooms`. It came with `412cfb0f` in this state. Found by running it on the unchanged code | `tests/NEvo.Booking.Tests/RoomManagementOperationSqlTests.cs:147` | defect of a test, medium: a guarantee without proof | tests |
+| A27 | The version of an entity exists only for the store and the client, but the classes of the domain carry it, and each method that changes something has to maintain it | `Room.cs`, `Hotel.cs`, `Reservation.cs` in the `.Domain` projects | architecture, low | no support in NEvo |
+| A28 | A `ReleaseHold` of a failed try that arrives late removes the hold of the repetition, because both have the same id. The reservation is stored and its days are free. And a hold with a known id counts as held without a look at its days. [D-5](decisions.md#d-5-a-hold-for-each-try) had accepted the first half. Shown by tests in the copy | `ReservationCommands.cs:160-174`, `NEvo.Booking.Availability.Domain/Room.cs`, `Hold` | defect, medium: needs a failed try and a delayed message between services | application |
 
 ### Errors and HTTP
 
@@ -85,6 +89,7 @@ The cause in NEvo and the solution are **not** decided: the design validates the
 | A15 | "What may I do" exists three times with about 40 lines, and in a fourth form in `OwnProfile`. The step from the own grants to "all hotels or these hotels" is the same in all three. The permissions, the names and the public contract are of the module | `MyReservationRights.cs`, `MyRoomRights.cs`, `MyAvailabilityRights.cs`, `OwnProfile.cs` | complexity, medium | open: whether the common step deserves a shared place |
 | A16 | Examples lean on each other. The host of the IAM console compiles four files out of Booking by link, and the EventSourcing example references `NEvo.Booking.ServiceDefaults` | `NEvo.IamConsole.Host.csproj:19-24`, `NEvo.EventSourcingExample.Documents.Api.csproj:25` | architecture, medium | application |
 | A17 | `IamDatabase.Additionally` is a property of production code that only a test uses: it turns off the warning of EF Core about many service providers, because one test process starts many hosts. It is no means to inspect a configuration | `NEvo.Booking.Monolith/Iam/IamDatabase.cs:15-24`, `tests/NEvo.Booking.Tests/Monolith/MonolithSystem.cs:126` | complexity, low | application and tests. NEvo.Iam refuses later changes of its options on purpose, and that protection stays |
+| A26 | The console that NEvo publishes asks for `{prefix}/me`, and NEvo has no such endpoint. The page of the package tells each host to write it. The only one is in Booking, and `examples/IamConsole` takes its source file | `web/iam/admin/shared/profile.ts:16`, `docs/reference/packages/NEvo.Iam.AdminUi.md:48`, `NEvo.Booking.Identity.Api/OwnProfile.cs` | framework, medium | NEvo |
 
 ### Structure, documents and remains
 
@@ -112,23 +117,9 @@ The cause in NEvo and the solution are **not** decided: the design validates the
 So a durable record, one effect and a remembered refusal follow from approved guarantees. Whether that takes three transactions and a lock of its own is open.
 The coupling to the authorization, the handler and HTTP does not follow from them.
 
-### What the design has to establish
-
-Nothing in this table is decided. For each row the design compares at least two real alternatives, "change nothing in NEvo" among them where it is possible.
-
-| Finding | What is known | What has to be established |
-|---|---|---|
-| A1, A3, A4, A24 | The pipeline opens its transaction before it enforces the permission of the handler. The runner needs a permission before the record, and a record before the transaction | One [coherent model](overview.md#requirements) (R36, R47), from the existing execution as a whole. A new middleware, stage, API for authorization or framework for idempotency is **not** assumed |
-| A7 | `ICommandHandler` and `ICommandDispatcher` return `Either<Exception, Unit>`. Only queries carry a result, and the inbox leaves out messages with a result | Whether an operation can return an explicit, typed result, and what that means for the dispatcher, the inbox, remote dispatch and present users. Another ambient context is no solution |
-| A8 | **Lost race at the store:** supported. `DbUpdateConcurrencyException` becomes `ConcurrencyConflictException`, the audit knows it, HTTP answers 409, and a retry can be switched on (off by default). Event sourcing has the same for a stream. **Version sent by a client:** not supported. Such a refusal must never be retried, and it is judged before the business rules (R11). IAM has a revision too and deliberately does not expose it | Which support each of the two needs from NEvo, if any, how they stay distinct in type and code, and what IAM and event sourcing would use |
-| A13 | `ITransactionalExecutor` documents `IServiceProvider` as one possible service, and a class of one's own is resolved in the same way | Only a trial: both setups with such a class. More generic parameters are not proposed |
-| A15 | The common part is a pure mapping of grants to scopes; the rest is the contract of a module | Whether a reader gains more from one shared step or from three independent modules. `OwnProfile` and NEvo.Iam are compared |
-| A17 | The need is one warning in tests; other tests turn it off in their own registration | Whether the test can do it without the property |
-| Inbox | It knows the id of a message and, at the second level, its handler. It answers a repetition with success, registers in the transaction of the work, and leaves out messages that stay in the process | How far it can serve operations of a user, which need the caller, the contents, a remembered refusal, a result, an expiry and a permission asked again |
-
 ### To be examined
 
-These are observations. They become findings only when the reason is known.
+What the first pass had seen and not judged. The decisions are in [The observations](#the-observations).
 
 | Id | Observation |
 |---|---|
@@ -154,21 +145,168 @@ The write path carries guarantees that were expensive to get. No simplification 
 
 Which test holds which guarantee today is in [Design & contracts](backend.md#guarantees-and-their-tests).
 
+## Solutions
+
+What becomes of each finding. "Row" is the row of the [order of the work](backend.md#order-of-the-work). The guarantees to preserve are the same for all of A1 to A8, A24, A25 and A28:
+[Guarantees and their tests](backend.md#guarantees-and-their-tests).
+
+| Id | Solution | Where the change belongs | Test that shows it | Row |
+|---|---|---|---|---|
+| A1, A2 | Both helpers go without a successor. The hotel is in the command, and the pipeline judges it. The routes become one line. [Before and after](#before-and-after) | NEvo F5, Booking | the right for hotel A with an entity of hotel B, for every command; architecture test for `IServiceProvider` | 4, 6, 7 |
+| A3, A24 | The refusal happens inside the pipeline, so `[Audited]` writes it. The name of an operation is written once | by A1 | one test with every row of N10 | 6, 7 |
+| A4, A5 | The runner goes. Its parts are two steps of NEvo and a store; the permission, the version and HTTP are not among them. The form of the id is checked in one place | NEvo F5 | tests of the package for each outcome of N2 | 4 |
+| A6 | One key for the caller, `Principal.ToKey()`, which NEvo has already. The derived id of a hold goes (D-5) | NEvo F5, Booking | T11, T11a | 4, 5 |
+| A7 | The handler returns its result | NEvo F4 | the compiler; a replay gives the same bytes | 2, 6, 7 |
+| A8 | `RequireVersion` for the version of the client, the store and the repetition of the host for a lost race. No `try` and no code as text in a handler | NEvo F6 | T1, T43, T49 | 3, 6, 7 |
+| A9 | `ToHttpResult` is public; the translation of Booking goes | NEvo F7 | tests of the package for each kind of error | 2 |
+| A10 | `MapQueryEndpoint` makes a query without parameters itself | NEvo F8 | T37, T38 | 2 |
+| A11, A26 | `me` moves into NEvo, as a query with `Either` to the end | NEvo F10 | T37 for the profile; the console of the package against a host without code of its own | 11 |
+| A12 | `DocumentNotFoundException` derives from `ResourceNotFoundException`; both documents say 404 | EventSourcing, documents | T39 | 12 |
+| A13 | One class for each setup, with its services in the constructor, given to `ExecuteAsync<TService, T>` | the setups | the tests of an empty identity database | 12 |
+| A14 | `AddClientCredentials`; the nested class goes | NEvo F9 | a host with the obvious registration sends its first message, which hangs today | 11 |
+| A15 | Stays in the modules ([D-19](decisions.md#d-19-own-rights-stay-in-the-modules)) | – | – | – |
+| A16 | `me` comes from NEvo. The host of the console gets a setup and a mail sender of its own, as small as it needs them. EventSourcing maps its own health check and drops the reference | the examples | a test on references: no example names another one | 11, 12 |
+| A17 | **Dropped.** The tests need it: without it more than 100 of them fail in one process. One logger for all hosts was tried and does not help, and NEvo.Iam refuses later options on purpose. It is one line that says why it is there | – | – | – |
+| A18 | One file for each operation ([D-18](decisions.md#d-18-one-file-for-each-operation)) | Booking, guidance | the review looks for one operation of each module (AC44) | 6, 7, 12 |
+| A19 | The placeholders do real work or go; a loop instead of the fold; the audit of NEvo instead of an `IAuditLog` of its own; no numbers of old Specifications, in the README too | Concepts | the tests of Concepts | 12 |
+| A20 | [Questions with a yes or no](#guidance-that-can-be-checked) for design, implementation and review | guidance | the trial of AC47 and AC51 | 1 |
+| A21 | One behaviour for each test, with three parts. One scenario for each guarantee, and a table of commands instead of three copies | tests | the list of AC48 | 6, 7 |
+| A22 | Renamed by the rule; the exemption in the testing strategy goes for `examples` | tests, guidance | `TestNamingTests` covers this project too | 12 |
+| A23 | The remains go | Booking | – | 12 |
+| A25 | The test deletes a hotel without rooms; then it shows what it says | tests | itself; it passes in the trial | 7 |
+| A27 | The version leaves the domain (D-3) | Booking, NEvo F6 | T1, T3 | 6, 7 |
+| A28 | A hold for each try (D-5) | Booking | T46 to T48 | 5 |
+
+### Before and after
+
+The write path is shown completely in the [comparison](execution-comparison.md). One route of it, today and then:
+
+```csharp
+// today, with ReservationAccess (34 lines) and OperationRunner (126 lines) behind it
+app.MapUserOperation<CancelReservation, ReservationsDbContext>("/api/reservations/cancel",
+    (access, command, ct) => access.ReservationAsync(command.ReservationId, ct));
+// then
+app.MapCommandEndpoint<CancelReservation, SavedReservation>("/api/reservations/cancel").RequireAuthorization();
+```
+
+The setup of a host (A13):
+
+```csharp
+// before: the container travels through three methods
+await audited.ExecuteAsync<IServiceProvider, Unit>("example.identity-setup", policy, async (inner, token) => { await work(inner, token); return Unit.Default; }, ct);
+// after: a class that says what it needs, registered as scoped and resolved in the scope that the executor opened
+internal sealed class FirstAdministrator(UserManager<IamUser> users, IAuditLog audit, IOptions<IdentitySetupOptions> options)
+{
+    public Task<Either<Exception, Unit>> CreateAsync(CancellationToken cancellationToken);
+}
+await audited.ExecuteAsync<FirstAdministrator, Unit>("example.identity-setup", policy, (first, token) => first.CreateAsync(token), ct);
+```
+
+A missing document (A12):
+
+```csharp
+public sealed class DocumentNotFoundException(Guid documentId) : ResourceNotFoundException($"Document '{documentId}' was not found.");
+```
+
+## What the design has established
+
+The open points of the first pass, with their answers.
+
+| Finding | Answer |
+|---|---|
+| A1, A3, A4, A24 | The order "record, then permission, then transaction" came from the runner, not from the guarantees. With the hotel in the command and the record in the transaction of the change, the order of the pipeline is right as it is. Two steps are new, because no existing one can remember an outcome for a caller |
+| A7 | A command can return a result. The dispatcher, the audit and the transaction treat it as any command; the inbox leaves it out; it does not travel between hosts |
+| A8 | A lost race needs nothing new. The version of a client is a check of three lines, and an error that no host repeats. IAM and event sourcing stay as they are |
+| A13 | A class of one's own is enough |
+| A15 | No shared place |
+| A17 | The test cannot do without it |
+| Inbox | It cannot serve operations of a user without becoming something else: it has no caller, contents, refusal, result or expiry, and it leaves out messages that stay in the process, which are all of them in the monolith |
+
+## The observations
+
+| Id | Decision |
+|---|---|
+| S1 | **Finding, low, guidance.** The walkthrough shows that creating needs no sign-in, but not that this is on purpose. It gets one sentence, and so does `Routes.cs` (row 12) |
+| S2 | **Dropped.** It is the documented convention of `NEvo.Ddd.EventSourcing`: the command is what the aggregate decides on. The page about styles says why Booking does it differently |
+| S3 | **Finding, low, guidance.** The README of Booking says that RoomManagement is a module without DDD on purpose, and which module shows what (row 12) |
+| S4 | **Dropped.** The database runs in a container on the computer of the developer and has nobody's data. A generated password would not protect anything and would break the volume between two starts |
+| S5 | **Dropped.** One line for each handler, `Math.Clamp`. A shared type would couple independent modules |
+| S6 | **Finding, low, usage.** `GetOverdueReservations` loads every open reservation to give one page, and a reader copies that. The rule "overdue" becomes one expression in the domain, used by the method and by the query, with the times mapped so that both databases can compare them (row 12) |
+| S7 | **Finding, low, defect that can happen.** NEvo gets no scanning. A test of each module compares the handlers in its assembly with the registered ones (rows 6, 7, 12) |
+| S8 | **Dropped.** Modules that share a scope type cannot be moved alone. The one of a module is three lines |
+
+That Reservations has no audit is a decision of the example and not a finding. Its README says so, because the other two modules have one.
+
+## One recommended way for each topic
+
+Section 12 of the brief (AC46). The guides name these ways, and each difference has its reason.
+
+| Topic | Recommended | Difference that stays, and why |
+|---|---|---|
+| Authorization | `[RequirePermission]` on the message and a binding of its scope; queries through `authorizer.For<T>().Query(…)` | Maintenance asks `IAuthorizer` in the handler, because its command names a room and not a hotel, and no operation of a user is remembered there |
+| Commands and queries | One endpoint method of NEvo for each; a command returns what its caller needs | EventSourcing uses methods of the aggregate instead of handlers: that is what it shows |
+| Errors | `Either` to the border, with the exceptions of NEvo for "refused", "not found", "outdated" | The start of a host throws: nobody could handle the refusal |
+| Dependencies | Constructor. `IServiceProvider` only where a host is composed or a scope is opened | – |
+| Persistence | `DbContext` in the handler, `AddTransactionalDbContext`, no repository | Event sourcing has a store of its own |
+| Concurrency | `HasVersion` for what a user sees; a counter on the aggregate where a child must raise it | Event sourcing: the expected version of the stream |
+| Domain | An aggregate where rules deserve it (Availability, Reservations); a plain entity where not (RoomManagement) | On purpose, one of each |
+| Events | Domain events inside, integration events by a mapping | – |
+| Validation | The form by ASP.NET, the rule by the domain | – |
+| Configuration | Options bound at the start | – |
+| Tests | What, When, Expected; three parts; through the API of the host | Rules of a domain are tested on the class |
+
+## Guidance that can be checked
+
+Questions with a yes or no (R45, R49). A "no" without a written reason stops the approval. They go into `development.coding-conventions` as rules with an example, and into the instructions of the
+three roles as this list.
+
+| # | Question | Design | Implementation | Review |
+|---|---|---|---|---|
+| 1 | Is every type, parameter and return value in the draft shown with its real type? | x | | x |
+| 2 | Can a reader see from the code of the consumer everything that a consumer has to write? | x | | x |
+| 3 | Is there a table that says how the pipeline of NEvo and its packages solve this today, and why that is not enough? | x | | x |
+| 4 | Are there two real alternatives, one of them without anything new? | x | | x |
+| 5 | Does each new type or helper have a purpose that can be said in one sentence without naming its caller? | x | x | x |
+| 6 | Does the code in front of the pipeline only read the request? No permission, audit, transaction or translation of errors there | x | x | x |
+| 7 | Is every dependency in a constructor or a parameter, and `IServiceProvider` only where a host is composed or a scope opened? | | x | x |
+| 8 | Does every expected failure stay an `Either` until the endpoint? No `throw`, no `null`, no empty id for it | | x | x |
+| 9 | Does a handler return what it made, instead of telling it through another object? | x | x | x |
+| 10 | Are two situations that need different answers two types, and is no code compared as text? | | x | x |
+| 11 | Is the domain free of ids and versions that exist only for repetition or storage? | x | x | x |
+| 12 | Is an operation in one place that has its name? | | x | x |
+| 13 | Does each test check one behaviour, and did somebody see it fail? | | x | x |
+
+**Automated** (by types and references, in `ModuleReferenceTests` and next to it): 7 for constructors and methods of modules and endpoints; handlers that are not registered (S7); references between examples (A16).
+**Not automated**, because a tool would have to understand the intention: all others. Counting lines or parameters is deliberately not among them.
+
+**Tried on paper** with the old [draft](decisions.md#d-1-record-of-operations) `(access, command, ct) => access.ReservationAsync(command.ReservationId, ct)` and the present write path:
+
+| Question | What it finds |
+|---|---|
+| 1 | `access` has no type in the draft; the return value is not shown. In the code it is a tuple with a delegate (A1, A2) |
+| 2 | The body of `ReservationAsync` is missing, and with it the second permission check (A1) |
+| 3, 4 | The pipeline is rejected in one line, without a table (A20) |
+| 5 | "Finds the hotel as the caller may see it, and says how to ask for the permission again": not one purpose (A1, A4) |
+| 6 | Permission, audit and errors are in front of the pipeline (A1, A3, A9) |
+| 7, 8 | `IServiceProvider` as a parameter; `null` and `Guid.Empty` as signs; `throw` (A1, A4) |
+| 9, 10 | `CurrentOperation.Made`; two meanings of `"concurrency-conflict"` (A7, A8) |
+
+A5 and A6, the same formula and the same key written twice, are found by none of the questions but by reading. That is stated here rather than covered by a vague question. The Task of row 1
+repeats the trial with an agent that does not know the result.
+
 ## Coverage
 
-The rest is read in the design step, **before** a solution is proposed to the owner:
+| Area | Result |
+|---|---|
+| Booking: all projects, with `.Api`, `.Domain`, `.Contracts`, hosts, AppHost, ServiceDefaults | complete |
+| Paths between services: outbox, inbox, retry, compensation, recovery | followed from the request to the last effect in both deployments. Every handler of `Availability` can be repeated without harm; the clean-up after a hold is A28; the second try of a confirmation uses the same message on purpose |
+| Configuration and scripts of all examples: settings, launch profiles, Docker, Compose, AppHost, `demo` | read; they fit together. Only S4 was found |
+| Booking: `web` | by the front-end audit in [Research](research.md) |
+| Concepts, EventSourcing, host of the IAM console | complete, with their walkthroughs. The one of EventSourcing teaches the 500 of A12. The files that all these documents name exist |
+| Tests of the examples | all read by the questions of section 11 of the brief: A21, A22, A25 |
+| `src/`: execution of a message, with retry, recovery, events and work outside a message | complete, and tried with the copy |
+| `src/`: other consumers of each API that changes | `ICommandDispatcher`: one class for tests. `ToHttpResult`: `NEvo.Iam.Web`. `ConcurrencyConflictException`: `NEvo.Iam`, event sourcing, the audit; none looks at the exact type in a way that the derived one changes. `MapNevoIamIdentity`: the two identity hosts and the monolith |
+| Guidance: conventions, architecture, known issues, `docs/usage`, reference of the packages, instructions of all roles | complete |
 
-| Area | Read in this pass | Still to do in the design |
-|---|---|---|
-| Booking: Operations, Reservations, RoomManagement, Availability with `.Api`, `.Domain`, `.Contracts` | complete | - |
-| Paths between services | - | Outbox, inbox, retry, compensation and recovery, followed from the request to the last effect in both deployments |
-| Booking: Hosting, ServiceHosting, Monolith, Identity, AppHost, ServiceDefaults, the `.Service` hosts | complete | - |
-| Configuration and scripts | - | Settings files, Docker, Compose, `demo`, launch profiles, of all examples |
-| Booking: `web` | by the front-end audit in [Research](research.md) | nothing new |
-| Concepts, EventSourcing, host of the IAM console | complete | Their walkthroughs against the code |
-| Tests of the examples | the write path, the names, a part of EventSourcing | All others, by the questions of section 11 of the brief |
-| `src/`: execution of a message | order of the stages, authorization, audit, inbox, HTTP, the executors | Read as a whole with retry, recovery and the translation of errors, also for events and for work outside a message |
-| `src/`: other consumers | `ToHttpResult` is used by `NEvo.Iam.Web`, and `ConcurrencyConflictException` by `NEvo.Iam` and event sourcing | For each API that may change: every user in `src`, `examples`, `tests` and the guides |
-| Guidance | conventions, architecture overview, known issues, instructions of the reviewer and the designer | `docs/usage`, the reference of the packages, the instructions of the other agents |
-
-Not run in this pass: builds and tests. No finding depends on a run. That a missing document is answered with 500 is stated in the example's own walkthrough.
+**Run in the second pass:** the tests of Booking on the unchanged code where a finding depends on them (A25, times of the failure tests), and the trials in a copy of the repository
+([list](execution-comparison.md#what-was-tried)). The front end was not run; nothing of it changed.
