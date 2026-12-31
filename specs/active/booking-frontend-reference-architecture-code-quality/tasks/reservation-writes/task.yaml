@@ -2,11 +2,10 @@ schemaVersion: 1
 id: reservation-writes
 title: Make reservation writes versioned and safe to replay
 type: implementation
-status: on-hold
+status: ready
 statusChange:
-  source: escalation
-  at: 2026-12-31T16:31:42.936Z
-  reason: Blocked on decision 7f717d85-a4cc-88bc-9978-284d889ca511. D-5 requires the raw operation UUID as HoldId, while N2/T11 require independent users. Static inspection with git grep and Get-Content confirmed global HoldId uniqueness and success on any valid matching ID, so a second user can save a reservation without a matching hold (I5). Implementing a derived hold key requires approval to amend D-5. No product changes or assumptions made. No build, tests, npm or docs checks run. Resume with characterization and the full task after the decision.
+  source: decision
+  at: 2026-12-31T17:06:10.300Z
 holds: 1
 dependsOn:
   - routes
