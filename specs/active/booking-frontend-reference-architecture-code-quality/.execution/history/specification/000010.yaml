@@ -112,4 +112,11 @@ outcome:
     - Not run: dotnet build/test and npm checks (planning/specification-only update; runtime verification belongs to reservation-writes and reserve-again).
   artifacts: []
 confirmation:
-  state: pending
+  state: confirmed
+  at: 2026-12-31T17:45:59.770Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 8fe8eb749a0c9919f7db475bd37459395209040482e83a0a8983f9f29ddfc519
