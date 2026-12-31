@@ -3,11 +3,12 @@ id: command-results
 title: Return command results and map HTTP outcomes consistently
 type: implementation
 status: draft
-dependsOn: []
+dependsOn:
+  - review-rules
 origin:
   kind: produced
   step: breakdown
-  attempt: 4
+  attempt: 5
 documents:
   - id: task
     path: task.md

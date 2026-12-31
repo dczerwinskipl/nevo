@@ -3,11 +3,12 @@ id: entity-versions
 title: Distinguish stale client versions from lost database races
 type: implementation
 status: draft
-dependsOn: []
+dependsOn:
+  - review-rules
 origin:
   kind: produced
   step: breakdown
-  attempt: 4
+  attempt: 5
 documents:
   - id: task
     path: task.md

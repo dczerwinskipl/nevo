@@ -1,8 +1,8 @@
 # Distinguish stale client versions from lost database races
 
 Row 3, F6, A8/A27. Add HasVersion, VersionOf and RequireVersion in NEvo.EntityFramework with a random shadow concurrency token maintained by AddTransactionalDbContext. Add OutdatedVersionException in NEvo.Transactions per draft. Document both APIs, read projections, compatibility and retry semantics in package references and transaction-model.
- 
-Package tests cover insert, tracked update, unchanged save, recreation, no opt-in, stale no-op and concurrent write after the check. Show ordinary races can retry and derived outdated conflicts never retry. Both map to 409 outside F5. Check on SQLite and SQL Server including dotnet test tests/NEvo.Ddd.EntityFramework.Tests --filter Category=SqlServer.
+
+Package tests cover insert, tracked update, unchanged save, recreation, no opt-in, stale no-op and concurrent write after the check. Show ordinary races can retry and derived outdated conflicts never retry. Both map to 409 outside F5. Check SQLite and run both SQL Server suites. Run `dotnet test tests/NEvo.EntityFramework.Tests --filter Category=SqlServer` for the new package tests and `dotnet test tests/NEvo.Ddd.EntityFramework.Tests --filter Category=SqlServer` for consumer regressions. Confirm both execute SQL Server tests.
 
 ## Verification and handoff
 

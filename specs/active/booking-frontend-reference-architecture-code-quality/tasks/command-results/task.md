@@ -1,8 +1,8 @@
 # Return command results and map HTTP outcomes consistently
 
-Row 2, F4/F7/F8, A7/9/10, D-19. In NEvo.Messaging.Cqrs and Messaging.Web implement the draft result command, handler, dispatcher overload and route with existing registration. Update implementers including test doubles. Expose ToHttpResult, remove IAM friend access and use one conversion at borders. Preserve operation-specific mappings until their callers migrate. Bind parameterless queries without inherited fields. Map all Booking my-rights endpoints through the query pipeline, keeping rights in each module.
- 
-Fail first for T37/38. Test every F4 registration and dispatch rule, Unit and typed results, cancellation, unchanged parameter binding, 400/403/404/409/500 and successful JSON including 200 {}. Verify authenticated and refused rights requests in both deployments. Update commands guide, affected package pages and F4 implementer/decorator upgrade with breaking title and footer.
+Row 2, F4/F7/F8, A7/9/10, D-19. In NEvo.Messaging.Cqrs and Messaging.Web implement the draft result command, handler, dispatcher overload and route with existing registration. Update implementers including test doubles. Expose ToHttpResult and remove the NEvo.Iam.Web friend access used for this conversion. Use the public method in existing Messaging.Web consumers. Keep NEvo.Iam.Identity on its existing HTTP conversion. Preserve operation-specific mappings until their callers migrate. Bind parameterless queries without inherited fields. Map all Booking my-rights endpoints through the query pipeline, keeping rights in each module.
+
+Fail first for T37/38. Test every F4 registration and dispatch rule, Unit and typed results, cancellation, unchanged parameter binding, 400/403/404/409/500 and successful JSON including 200 {}. Verify authenticated and refused rights requests in both deployments. After the parameterless query regression passes, remove the solved `MapQueryEndpoint` entry from docs/project/known-issues.md. Update the commands guide, affected package pages and F4 implementer/decorator upgrade with breaking title and footer.
 
 ## Verification and handoff
 

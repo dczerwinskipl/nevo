@@ -7,7 +7,7 @@ dependsOn: []
 origin:
   kind: produced
   step: breakdown
-  attempt: 4
+  attempt: 5
 documents:
   - id: task
     path: task.md
@@ -27,4 +27,7 @@ context:
     required: true
   - kind: project-document
     id: development.testing
+    required: true
+  - kind: specification-document
+    id: api-draft
     required: true
