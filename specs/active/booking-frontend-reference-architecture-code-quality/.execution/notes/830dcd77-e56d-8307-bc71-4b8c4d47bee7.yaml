@@ -1,0 +1,325 @@
+schemaVersion: 2
+id: 830dcd77-e56d-8307-bc71-4b8c4d47bee7
+kind: issue
+title: Comprehensive audit of code quality, architecture and framework usage in examples
+body: |-
+  Objective
+
+  Perform a comprehensive audit of all projects under "examples", with particular attention to the Booking application.
+
+  The objective is not merely to verify functional correctness, passing tests, compilation, or compliance with existing specifications. We need to assess the actual quality of the code, architectural consistency, readability, maintainability, the justification for existing abstractions, and the effectiveness of NEvo's public APIs.
+
+  Examples are reference implementations of the framework. They should demonstrate how to build applications using NEvo in a clean, practical, idiomatic and maintainable way.
+
+  They must not promote patterns that we would reject during a code review of a well-designed production application.
+
+  1. Example of an identified problem
+
+  The following implementation was found in the Booking example:
+
+  using Microsoft.EntityFrameworkCore;
+  using Microsoft.Extensions.DependencyInjection;
+  using NEvo.Authorization;
+  using NEvo.Booking.Reservations.Domain;
+  using Access = (System.Guid? Hotel, System.Func<System.Guid, System.Threading.CancellationToken, System.Threading.Tasks.Task<bool>> Allowed);
+
+  namespace NEvo.Booking.Reservations;
+
+  internal static class ReservationAccess
+  {
+      internal static async Task<Access> CreationAsync(this IServiceProvider services, ReserveRoom command, CancellationToken ct)
+      {
+          if (!await AllowedAsync(services, command.HotelId, ct))
+              throw new UnauthorizedAccessException();
+          return (command.HotelId, (hotel, token) => AllowedAsync(services, hotel, token));
+      }
+
+      private static async Task<bool> AllowedAsync(IServiceProvider services, Guid hotelId, CancellationToken ct) =>
+          (await services.GetRequiredService<IAuthorizer>().For<ManageReservations>()
+              .IsAllowedAsync(new ReservationScope(hotelId), ct))
+              .Match(value => value, error => throw error);
+
+      internal static async Task<Access> ReservationAsync(this IServiceProvider services, Guid id, CancellationToken ct)
+      {
+          var permission = services.GetRequiredService<IAuthorizer>().For<ManageReservations>();
+          (await permission.EnsureGrantedAsync(ct)).Match(value => value, error => throw error);
+          var db = services.GetRequiredService<ReservationsDbContext>();
+          var result = await permission.Query(db.Reservations.AsNoTracking())
+              .Where(x => x.Id == new ReservationId(id)).SingleOrNoneAsync(ct);
+          var found = result.Match(value => value, error => throw error);
+          Guid? hotel = found.IsSome ? found.Match(x => x.HotelId.Value, () => Guid.Empty) : null;
+          return (hotel, (recorded, token) => AllowedAsync(services, recorded, token));
+      }
+  }
+
+  This implementation raises several concerns:
+
+  - Service Locator usage through "IServiceProvider" and "GetRequiredService".
+  - Hidden dependencies instead of explicit dependency injection.
+  - An unnecessarily complex tuple alias containing a nullable identifier and an asynchronous authorization delegate.
+  - Unclear naming and responsibility of "ReservationAccess".
+  - Immediate conversion of monadic results into exceptions.
+  - Redundant option handling using "IsSome", "Match", "Guid.Empty" and "null".
+  - Potentially inconsistent use of strongly typed identifiers.
+  - Mixing authorization, persistence, dependency resolution, error handling and deferred authorization within a single helper.
+  - A potentially unnecessary abstraction over functionality already provided by NEvo.Authorization.
+
+  However, the most important question is not how to rewrite this class.
+
+  The most important question is why this class needs to exist at all.
+
+  NEvo already provides a dedicated authorization module, permission evaluation, scoped authorization and authorized queries. Why does an application using these capabilities need to introduce an additional authorization abstraction?
+
+  Investigate the actual callers, requirements and execution paths before proposing a solution.
+
+  Determine whether this implementation is:
+
+  - A consequence of incorrect framework usage.
+  - A workaround for limitations in the public API.
+  - A consequence of poor integration between authorization and idempotency.
+  - An unnecessary abstraction introduced during incremental implementation.
+  - A genuinely necessary application-specific responsibility implemented poorly.
+
+  Do not simply replace the static class with an injected service, replace the tuple with a record, and consider the problem resolved. That would improve implementation details without necessarily addressing the underlying architectural problem.
+
+  This example is an illustration of the type of problem we want to discover throughout the codebase. The audit must not be limited to this class or to the specific issues listed above.
+
+  2. Challenge the existence of abstractions
+
+  Review application services, helpers, wrappers, adapters, extension methods, factories, coordinators, base classes and other abstractions introduced in examples.
+
+  For each suspicious abstraction, establish:
+
+  - What concrete problem does it solve?
+  - Is that problem actually present?
+  - Does NEvo already provide functionality that solves it?
+  - Does the abstraction express a meaningful business or technical concept?
+  - Does it simplify its callers, or merely move complexity elsewhere?
+  - Does it introduce unnecessary indirection?
+  - Could the same behavior be implemented more clearly using existing framework capabilities?
+  - Was it introduced to compensate for an awkward or incomplete framework API?
+
+  Pay particular attention to abstractions with generic or ambiguous names such as "Access", "Helper", "Manager", "Coordinator", "Processor", "Context", "Executor", "HandlerBase" or "Utils".
+
+  These names are not inherently incorrect, but they frequently indicate responsibilities that have not been clearly defined.
+
+  Do not assume that an abstraction is justified simply because it already exists, is reused, or has extensive test coverage.
+
+  Prefer removing unnecessary abstractions over improving their internal implementation.
+
+  At the same time, do not remove meaningful abstractions merely to reduce the number of classes. Evaluate their actual responsibilities and benefits.
+
+  3. Evaluate the framework through its consumers
+
+  Treat examples as a practical evaluation of NEvo's public API and developer experience.
+
+  Investigate whether application code unnecessarily reimplements, wraps or compensates for functionality already provided by NEvo, including:
+
+  - Authorization and scoped permissions.
+  - Identity and IAM integration.
+  - Command and query handling.
+  - Messaging and event dispatching.
+  - Domain and integration events.
+  - Transactions and persistence.
+  - Idempotency and operation recovery.
+  - Monadic results and error handling.
+  - Dependency injection and module registration.
+  - Validation.
+  - Entity Framework integration.
+  - DDD building blocks.
+
+  If a common application requirement requires excessive boilerplate, complicated composition, manual dependency resolution or repeated workarounds, investigate whether the framework itself should be improved.
+
+  Distinguish between:
+
+  1. Incorrect usage of an existing framework capability.
+  2. Missing or insufficient framework capabilities.
+  3. Poor composition between otherwise correct framework modules.
+  4. Legitimate application-specific complexity.
+
+  Do not automatically move application-specific code into the framework. A new framework abstraction must address a genuine, reusable problem.
+
+  Conversely, do not leave repeated workarounds in examples merely because the framework technically supports the required behavior.
+
+  The framework should reduce accidental complexity, not require consumers to build another framework on top of it.
+
+  4. Dependency injection and dependency management
+
+  Review dependency management throughout examples.
+
+  Identify:
+
+  - Service Locator usage.
+  - Unnecessary "IServiceProvider" injection.
+  - Manual service resolution within business logic.
+  - Hidden dependencies in static helpers and extension methods.
+  - Delegates or factories introduced solely to conceal dependencies.
+  - Unnecessary service scopes.
+  - Incorrect dependency lifetimes.
+  - Excessive constructor dependencies indicating unclear responsibilities.
+  - Interfaces introduced without a meaningful architectural purpose.
+
+  Prefer explicit dependencies and standard dependency injection.
+
+  Infrastructure-level dynamic resolution may be justified, but it should not become a default application development pattern.
+
+  Verify that framework registration and configuration APIs allow applications to express their dependencies clearly without excessive ceremony.
+
+  5. Monadic programming and error handling
+
+  NEvo provides monadic abstractions to support explicit result handling and operation composition. Examples should demonstrate their intended usage.
+
+  Look for patterns such as:
+
+  - Immediate unwrapping of results using "Match(value => value, error => throw error)".
+  - Exceptions used as a substitute for expected business outcomes.
+  - Repeated "IsSome" or "IsSuccess" checks followed by equivalent matching.
+  - Unnecessary conversions between "Option", nullable values, sentinel values and exceptions.
+  - Artificial fallback values such as "Guid.Empty".
+  - Nested result handling that could be expressed through composition.
+  - Inconsistent error propagation.
+  - Loss of error information during transformations.
+  - Excessive monadic ceremony that makes straightforward code harder to understand.
+
+  Evaluate whether existing composition APIs are sufficient and ergonomic.
+
+  Expected business failures should remain explicit throughout the application flow. Conversion into HTTP responses, transport-specific errors or exceptions should happen at an appropriate boundary.
+
+  Unexpected infrastructure failures may still require exception-based handling.
+
+  Do not force monadic programming into every method. Use it where it improves correctness, expressiveness and composition.
+
+  If correct monadic usage consistently produces unreadable code, investigate the framework API rather than accepting unnecessary complexity.
+
+  6. Vertical Slice Architecture
+
+  Verify whether examples actually follow Vertical Slice Architecture rather than merely organizing files into feature directories.
+
+  Review:
+
+  - Cohesion of individual use cases.
+  - Ownership of commands, queries, handlers, validators and contracts.
+  - Unnecessary horizontal application layers.
+  - Shared services that accumulate unrelated use-case logic.
+  - Generic abstractions introduced prematurely.
+  - Cross-feature dependencies.
+  - Business logic hidden in common helpers.
+  - Excessive indirection between an endpoint and its actual behavior.
+  - Duplication introduced by inconsistent architectural decisions.
+
+  A use case should be understandable without navigating through numerous unrelated files and generic abstractions.
+
+  Some duplication between independent slices may be preferable to premature coupling.
+
+  Extract shared behavior when it represents a genuine shared responsibility, not simply because several lines of code look similar.
+
+  7. Domain-Driven Design
+
+  Review the use of DDD throughout the examples, especially Booking.
+
+  Verify that:
+
+  - Aggregates represent meaningful consistency boundaries.
+  - Business invariants are enforced by the domain model.
+  - Domain entities expose meaningful business operations rather than unrestricted state mutation.
+  - Value objects represent actual domain concepts.
+  - Strongly typed identifiers are used consistently within appropriate boundaries.
+  - Domain services and policies express genuine domain responsibilities.
+  - Application orchestration is not incorrectly placed inside the domain.
+  - Domain logic is not unnecessarily moved into application handlers or infrastructure services.
+  - Repositories have clear responsibilities and do not become generic persistence frameworks.
+  - Domain projects remain independent of messaging, persistence and other infrastructure concerns.
+  - Private domain events and public integration events remain clearly separated.
+  - Integration event mapping and dispatching follow the intended NEvo architecture.
+
+  Do not apply DDD mechanically to every part of the application.
+
+  Simple CRUD operations should remain simple. Rich domain models should be used where business complexity and consistency requirements justify them.
+
+  The examples should demonstrate both approaches and explain their boundaries through the implementation itself.
+
+  8. Authorization and security
+
+  Review authorization across all relevant application flows, not just individual permission checks.
+
+  Investigate:
+
+  - Duplicated authorization logic.
+  - Unnecessary wrappers around "IAuthorizer".
+  - Manual filtering where authorized queries should be used.
+  - Inconsistent permission evaluation.
+  - Authorization performed at the wrong architectural boundary.
+  - Repeated authorization checks without a clear reason.
+  - Authorization logic mixed with unrelated persistence or orchestration responsibilities.
+  - Incorrect handling of missing and inaccessible resources.
+  - Potential disclosure of resource existence.
+  - Authorization during retries, replay and idempotent operation recovery.
+  - Tenant and scope isolation.
+  - Authorization behavior when permissions change between operations.
+
+  Simplification must not weaken security.
+
+  In particular, do not remove repeated authorization checks or deferred authorization mechanisms without understanding the security guarantees they provide.
+
+  If authorization requirements are difficult to express using NEvo's public API, document the exact scenario and propose an appropriate improvement.
+
+  9. Persistence, transactions and idempotency
+
+  Review the interaction between application logic, persistence and operation execution.
+
+  Look for:
+
+  - Unnecessary database queries.
+  - Repeated entity loading.
+  - Manual persistence orchestration already supported by NEvo.
+  - Inconsistent transaction boundaries.
+  - Unnecessary repositories or persistence wrappers.
+  - Incorrect tracking and no-tracking behavior.
+  - Persistence concerns leaking into domain models.
+  - Excessive complexity introduced by idempotency.
+  - Application handlers compensating for missing operation lifecycle guarantees.
+  - Repeated recovery and retry logic.
+  - Hidden coupling between authorization, persistence and idempotency.
+  - Technical operation identifiers leaking into unrelated domain concepts.
+
+  Determine whether the application expresses business intent directly or spends most of its code managing technical execution details.
+
+  Preserve existing guarantees related to concurrency, transaction consistency, retries, recovery, authorization and operation identity.
+
+  Do not simplify a complex implementation by silently removing behavior required for correctness.
+
+  10. General code quality and modern .NET practices
+
+  Perform a detailed review of implementation quality.
+
+  Look for:
+
+  - Overengineered solutions to simple problems.
+  - Unnecessarily complex method signatures.
+  - Nested generics, tuples and delegates that obscure intent.
+  - Excessive fully qualified type names.
+  - Unnecessary mappings and conversions.
+  - Inconsistent naming conventions.
+  - Ambiguous method and type names.
+  - Methods combining unrelated responsibilities.
+  - Dead code and obsolete compatibility paths.
+  - Redundant interfaces and implementations.
+  - Unnecessary allocations or repeated operations.
+  - Inconsistent asynchronous programming.
+  - Incorrect cancellation token propagation.
+  - Magic values and sentinel values.
+  - Unnecessary mutable state.
+  - Excessive defensive programming where invariants are already guaranteed.
+  - Comments explaining unnecessarily complicated code instead of simplifying it.
+  - Legacy implementation patterns that no longer make sense with the current .NET and C# versions.
+
+  Use modern .NET and C# capabilities where they provide genuine benefits.
+
+  Do not introduce language features solely because they are available. Readability and maintainability take precedence over novelty or bre
+source:
+  kind: owner
+  actorId: user:dominikczerwinski
+  trust: authenticated
+target: {}
+refs: []
+createdAt: 2026-12-31T20:28:37.460Z
