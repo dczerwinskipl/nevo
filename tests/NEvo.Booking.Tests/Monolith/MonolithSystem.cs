@@ -56,6 +56,8 @@ internal sealed class MonolithSystem : WebApplicationFactory<Monolith::Program>,
 
     public string EnvironmentName { get; init; } = Environments.Development;
 
+    public string UiPath { get; init; } = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+
     public TestClock Clock { get; } = new();
 
     public SaveProbe Saves { get; } = new();
@@ -109,6 +111,7 @@ internal sealed class MonolithSystem : WebApplicationFactory<Monolith::Program>,
         foreach (var (key, value) in ExampleRepository.BookingLaunchProfile("NEvo.Booking.Monolith", "embedded-iam"))
             builder.UseSetting(key, value);
         builder.UseEnvironment(EnvironmentName);
+        builder.UseSetting("Ui:Path", UiPath);
         builder.ConfigureLogging(logging => logging.ClearProviders());
         builder.UseSetting("ConnectionStrings:BookingSql", _sqlServer ?? "Server=unused;Database=unused");
         builder.UseSetting("ConnectionStrings:BookingIam", _iam.ConnectionString); // a file of this test; the host migrates it itself

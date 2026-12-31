@@ -204,7 +204,7 @@ public sealed class ExampleIdentityHost : IAsyncDisposable
 /// One browser at an identity host: cookies, the login pages and the authorization code flow with PKCE of client <c>web</c>, which
 /// needs <paramref name="redirectUri"/>. The client must neither follow redirects nor keep cookies.
 /// </summary>
-public sealed class IdentityBrowser(HttpClient client, string redirectUri = "")
+public sealed class IdentityBrowser(HttpClient client, string redirectUri = "", string clientId = "web")
 {
     public Dictionary<string, string> Cookies { get; } = new(StringComparer.Ordinal);
 
@@ -245,7 +245,7 @@ public sealed class IdentityBrowser(HttpClient client, string redirectUri = "")
     {
         var verifier = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
         var challenge = WebEncoders.Base64UrlEncode(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));
-        var (response, body) = await GetAsync("/connect/authorize?response_type=code&client_id=web"
+        var (response, body) = await GetAsync($"/connect/authorize?response_type=code&client_id={clientId}"
             + $"&redirect_uri={Uri.EscapeDataString(redirectUri)}&state=s&code_challenge={challenge}&code_challenge_method=S256");
         response.StatusCode.Should().Be(HttpStatusCode.Found, body);
         return (response.Headers.Location!, verifier);
@@ -257,7 +257,7 @@ public sealed class IdentityBrowser(HttpClient client, string redirectUri = "")
         location.ToString().Should().StartWith(redirectUri, "the user is signed in");
         return await ExampleIdentityHost.AccessToken(await client.PostAsync("/connect/token", new FormUrlEncodedContent(new Dictionary<string, string>
         {
-            ["grant_type"] = "authorization_code", ["client_id"] = "web", ["redirect_uri"] = redirectUri,
+            ["grant_type"] = "authorization_code", ["client_id"] = clientId, ["redirect_uri"] = redirectUri,
             ["code"] = QueryHelpers.ParseQuery(location.Query)["code"].ToString(), ["code_verifier"] = verifier
         })));
     }

@@ -74,7 +74,10 @@ in the repository, and no project of the solution needs the console to build. Ap
 
 The [booking front end](booking-frontend.md#commands) is a separate Node 24 project in `examples/BookingSystem/web`.
 Use Aspire's `microservices` profile with Vite for development, or [Docker Compose](#docker-compose) for the built UI.
-The monolith serves the API and, in Development, Swagger. Neither Aspire profile starts Vite.
+For Aspire's `monolith` profile, run `npm ci` and `npm run build` in that folder before starting Aspire. Open
+<http://localhost:7210> for the same UI. Neither Aspire profile starts Vite. With no build the monolith still runs
+and shows build instructions at its root. See the [Booking README](../../examples/BookingSystem/README.md#addresses)
+for existing identity databases and redirect addresses.
 
 ## Nevo SpecFlow (optional AI workflow)
 
@@ -131,7 +134,7 @@ In `microservices` AppHost also generates the client secrets with which `RoomMan
 | <http://localhost:7207> | Admin console of the identity host (Aspire only) |
 | <http://localhost:7208> | Test mailbox |
 
-In Development each booking host serves its Swagger UI at `/api/swagger`, and the root of its address leads there; in other
+In Development each booking host serves its Swagger UI at `/api/swagger`, and the three services redirect their roots there. In other
 environments there is none ([addresses](../usage/api-addresses.md)). The solution builds
 Documents.Api (`examples/EventSourcing`), but AppHost does not launch it.
 

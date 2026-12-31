@@ -38,6 +38,11 @@ builder.Services.AddBookingSwagger(builder.Configuration, "NEvo.Booking.Monolith
 var app = builder.Build();
 
 app.MapDefaultEndpoints();
+app.Use(async (context, next) =>
+{
+    context.Response.Headers.ContentSecurityPolicy = "frame-ancestors 'self'";
+    await next(context);
+});
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -45,7 +50,8 @@ app.MapRoomManagementEndpoints();
 app.MapAvailabilityEndpoints();
 app.MapReservationEndpoints();
 app.MapNevoIam("/api/iam");
-app.UseBookingSwagger();
+app.UseBookingSwagger(redirectRoot: false);
+app.UseBookingUi();
 
 await app.MigrateBookingDatabaseAsync(); // before the host starts
 await app.MigrateIamAsync();

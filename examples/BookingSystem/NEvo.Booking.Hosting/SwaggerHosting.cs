@@ -57,9 +57,9 @@ public static class BookingSwaggerHosting
     }
 
     /// <summary>
-    /// In Development only: Swagger at <c>/api/swagger</c>, and the root of the host leads there. Elsewhere it does nothing.
+    /// In Development only: Swagger at <c>/api/swagger</c>, with a root redirect for the services.
     /// </summary>
-    public static WebApplication UseBookingSwagger(this WebApplication app)
+    public static WebApplication UseBookingSwagger(this WebApplication app, bool redirectRoot = true)
     {
         if (!app.Environment.IsDevelopment())
             return app;
@@ -72,7 +72,8 @@ public static class BookingSwaggerHosting
             options.OAuthClientId("web");
             options.OAuthUsePkce();
         });
-        app.MapGet("/", () => Results.Redirect("api/swagger")).ExcludeFromDescription();
+        if (redirectRoot)
+            app.MapGet("/", () => Results.Redirect("api/swagger")).ExcludeFromDescription();
         return app;
     }
 }

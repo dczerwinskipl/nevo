@@ -78,7 +78,7 @@ public sealed class HostAddressTests
 
     private const string Dispatch = "POST /internal/messages/dispatch";
 
-    // The root of a host leads to Swagger.
+    // The root of a service leads to Swagger.
     private const string SwaggerRoot = "GET /";
 
     [Theory]
@@ -94,8 +94,10 @@ public sealed class HostAddressTests
 
         // Assert
         endpoints.Should().BeEquivalentTo(
-            [.. Health, .. RoomManagement, .. Availability, .. Reservations, .. Iam, .. InDevelopment(environment, SwaggerRoot)]);
+            [.. Health, .. RoomManagement, .. Availability, .. Reservations, .. Iam, "GET /config.json"]);
         var client = system.ClientOf(null);
+        foreach (var prefix in new[] { "/api", "/internal", "/iam", "/health", "/alive" })
+            (await client.GetAsync($"{prefix}/missing")).StatusCode.Should().Be(HttpStatusCode.NotFound, prefix);
         foreach (var path in new[] { "/internal/messages/dispatch", "/api/messages/dispatch" })
             (await client.PostAsync(path, null)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         await ShouldBeHealthyAsync(client);
@@ -190,7 +192,7 @@ public sealed class HostAddressTests
                  })
         {
             // Act
-            var root = await host.GetAsync("/");
+            var root = await host.GetAsync(port == 7210 ? "/api/swagger" : "/");
             var redirect = await host.GetAsync("/api/swagger/oauth2-redirect.html");
             var browser = new IdentityBrowser(system.Identity.Client(), $"http://localhost:{port}/api/swagger/oauth2-redirect.html");
             await browser.PasswordAsync("admin");

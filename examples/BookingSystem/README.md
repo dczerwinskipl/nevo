@@ -46,6 +46,11 @@ Keep the generated `.env` with its SQL volume. If you need fresh passwords and c
 
 ### .NET Aspire (monolith or microservices)
 
+For the monolith UI, run `npm ci` and `npm run build` in `examples/BookingSystem/web` before starting Aspire.
+Development reads `../web/dist` relative to the monolith project. Publishing the monolith copies that build into
+`ui` beside the host when present. Override `Ui:Path` to serve another folder relative to the content root or an
+absolute path. Without a build the API still runs and the root shows build instructions.
+
 From the repository root:
 
 ```bash
@@ -60,7 +65,8 @@ node examples/BookingSystem/demo/demo-data.mjs monolith       # or: microservice
 ```
 
 For UI development use the microservices profile and [start Vite](../../docs/development/booking-frontend.md#commands).
-Use Swagger for the monolith: <http://localhost:7210/api/swagger>.
+Open <http://localhost:7210> for the monolith or <http://localhost:7209> for Vite and follow
+[the same reservation steps](#confirm-your-first-reservation) at that address.
 
 ## Projects
 
@@ -84,8 +90,8 @@ Use Swagger for the monolith: <http://localhost:7210/api/swagger>.
 
 The API follows one [convention](../../docs/usage/api-addresses.md), the same in both deployments:
 `/api/room-management`, `/api/availability`, `/api/reservations`, and `/api/iam` for IAM. `/health` and `/alive` are at
-every host. In Development each booking host serves its Swagger UI at `/api/swagger`, and the root of its address leads
-there ([ports](../../docs/development/local-setup.md#example-applications)).
+every host. In Development each booking host serves its Swagger UI at `/api/swagger`, for example
+<http://localhost:7210/api/swagger>. Only the three services redirect their roots there.
 
 Messages between the services go to `/internal/messages/dispatch` of RoomManagement and Availability. The monolith has no
 such endpoint. A hybrid deployment, with several modules in a host that also receives messages,
@@ -107,6 +113,11 @@ http://localhost:7211/api/swagger/oauth2-redirect.html
 http://localhost:7212/api/swagger/oauth2-redirect.html
 http://localhost:7213/api/swagger/oauth2-redirect.html
 ```
+
+If the existing `booking` client only knows port 7209, it also needs the monolith's sign-in and sign-out addresses.
+The console edits only sign-in redirects. For the stock demo client, sign users out, delete that client in the console
+and restart the identity host to register it again from Development settings. This invalidates existing client grants.
+Check that both `http://localhost:7209` and `http://localhost:7210` have `/callback` for sign-in and `/signed-out` for sign-out.
 
 ## Tests
 
