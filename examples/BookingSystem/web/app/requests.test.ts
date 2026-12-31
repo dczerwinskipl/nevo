@@ -62,10 +62,10 @@ class Network {
 /** Every service answers as for reception of the hotels A and C; a test changes what it is about. */
 function serve(change: Record<string, Answer> = {}) {
   const answers: Record<string, Answer> = {
-    '/rooms/my-rights': of('rooms.read'),
+    '/room-management/my-rights': of('rooms.read'),
     '/availability/my-rights': of('availability.read'),
     '/reservations/my-rights': of('reservations.read', 'reservations.manage'),
-    '/hotels': { body: { items: [{ hotelId: A, name: 'Hotel A' }], total: 1 } },
+    '/room-management/hotels': { body: { items: [{ hotelId: A, name: 'Hotel A' }], total: 1 } },
     ...change,
   };
   services = Object.fromEntries(Object.entries(answers).map(([path, answer]) => [path, () => answer]));
@@ -110,7 +110,7 @@ it('puts the rights of the three services together and names the hotels of the l
 it.each(['rooms', 'availability', 'reservations'] as const)(
   'takes the rights to %s as unknown when its service is down',
   async (module) => {
-    serve({ [`/${module}/my-rights`]: down });
+    serve({ [`/${module === 'rooms' ? 'room-management' : module}/my-rights`]: down });
 
     const result = await settled();
 
@@ -121,16 +121,16 @@ it.each(['rooms', 'availability', 'reservations'] as const)(
 
 it('cannot check the rights when all three are missing, also with a 500', async () => {
   const failed = { status: 500, body: { title: 'Failed' } };
-  serve({ '/rooms/my-rights': down, '/availability/my-rights': { ...down, status: 504 }, '/reservations/my-rights': failed });
+  serve({ '/room-management/my-rights': down, '/availability/my-rights': { ...down, status: 504 }, '/reservations/my-rights': failed });
 
   expect((await settled()).current.state).toEqual({ kind: 'rights-unchecked' });
 });
 
 it('has no access with no rights, and does not ask for the hotels', async () => {
-  serve({ '/rooms/my-rights': NONE, '/availability/my-rights': NONE, '/reservations/my-rights': NONE });
+  serve({ '/room-management/my-rights': NONE, '/availability/my-rights': NONE, '/reservations/my-rights': NONE });
 
   expect((await settled()).current.state).toEqual({ kind: 'no-access' });
-  expect(asked).not.toContainEqual(expect.stringContaining('/hotels'));
+  expect(asked).not.toContainEqual(expect.stringContaining('/room-management/hotels'));
 });
 
 it('takes the hotels of a right for all of them from every page of the list', async () => {
@@ -139,11 +139,11 @@ it('takes the hotels of a right for all of them from every page of the list', as
     name: `Hotel ${index + 1}`,
   }));
   serve({
-    '/rooms/my-rights': everywhere('rooms.read'),
+    '/room-management/my-rights': everywhere('rooms.read'),
     '/availability/my-rights': everywhere('availability.read'),
     '/reservations/my-rights': everywhere('reservations.read'),
   });
-  services['/hotels'] = (query) => {
+  services['/room-management/hotels'] = (query) => {
     const skip = Number(query.get('skip'));
 
     return { body: { items: listed.slice(skip, skip + Number(query.get('take'))), total: listed.length } };
@@ -153,8 +153,8 @@ it('takes the hotels of a right for all of them from every page of the list', as
 
   expect(result.current.state).toMatchObject({ kind: 'open', hotel: { name: 'Hotel 1' } });
   expect(result.current.state.kind === 'open' && result.current.state.hotels).toHaveLength(230);
-  expect(asked.filter((path) => path.startsWith('/hotels'))).toEqual(
-    [0, 100, 200].map((skip) => `/hotels?skip=${skip}&take=100`),
+  expect(asked.filter((path) => path.startsWith('/room-management/hotels'))).toEqual(
+    [0, 100, 200].map((skip) => `/room-management/hotels?skip=${skip}&take=100`),
   );
 });
 
@@ -162,10 +162,10 @@ it('keeps the rights and the names it has when a later reading fails', async () 
   serve();
   const result = await settled();
 
-  serve({ '/rooms/my-rights': down, '/hotels': down });
+  serve({ '/room-management/my-rights': down, '/room-management/hotels': down });
   asked = [];
   result.current.retry();
-  await waitFor(() => expect(asked).toContainEqual(expect.stringContaining('/hotels')));
+  await waitFor(() => expect(asked).toContainEqual(expect.stringContaining('/room-management/hotels')));
   await new Promise((done) => setTimeout(done, 20));
 
   expect(result.current.rights.rooms).toBeDefined();
@@ -174,7 +174,7 @@ it('keeps the rights and the names it has when a later reading fails', async () 
 
 it('signs in again after a 401', async () => {
   const expired = { status: 401, body: '' };
-  serve({ '/rooms/my-rights': expired, '/availability/my-rights': expired, '/reservations/my-rights': expired });
+  serve({ '/room-management/my-rights': expired, '/availability/my-rights': expired, '/reservations/my-rights': expired });
 
   application();
 

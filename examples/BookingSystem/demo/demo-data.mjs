@@ -32,7 +32,7 @@ const IDENTITY = 'https://localhost:7204';
 const MONOLITH = 'http://localhost:7210';
 const ROOMS = setup === 'monolith' ? MONOLITH : 'http://localhost:7211';
 const RESERVATIONS = setup === 'monolith' ? MONOLITH : 'http://localhost:7213';
-const REDIRECT = `${MONOLITH}/oauth2-redirect.html`; // of the client `web`, registered in both setups
+const REDIRECT = `${MONOLITH}/api/swagger/oauth2-redirect.html`; // of the client `web`, registered in both setups
 
 // C gets no name and no rooms: it is there to try out the hotels on the screens.
 const [A, B, C] = ['a', 'b', 'c'].map((last) => `00000000-0000-0000-0000-00000000000${last}`);
@@ -291,26 +291,26 @@ if (setup === 'token') {
 }
 
 const admin = await signedIn('admin', ADMIN_PASSWORD);
-const accounts = succeeded(await api(`${IDENTITY}/iam/accounts?take=500`, admin), 'List accounts');
+const accounts = succeeded(await api(`${IDENTITY}/api/iam/accounts?take=500`, admin), 'List accounts');
 const known = new Set(accounts.map(({ userName }) => userName));
 for (const { name, roles } of users) {
   if (!known.has(name)) {
     // The account id is the name: the local roles of the services are assigned to it.
     const account = { accountId: name, userName: name, email: emailOf(name) };
     const before = (await newestMail(account.email))?.ID;
-    succeeded(await api(`${IDENTITY}/iam/accounts`, admin, account), `Create the account ${name}`);
+    succeeded(await api(`${IDENTITY}/api/iam/accounts`, admin, account), `Create the account ${name}`);
     await setPassword(name, PASSWORD, before); // from the invitation
   }
   if (setup === 'monolith') {
     // Embedded IAM: the roles are in the database of the monolith. The services have theirs in their settings.
-    const { assignments } = succeeded(await api(`${MONOLITH}/iam/access?kind=user&id=${name}`, admin), `Access of ${name}`);
+    const { assignments } = succeeded(await api(`${MONOLITH}/api/iam/access?kind=user&id=${name}`, admin), `Access of ${name}`);
     for (const [role, hotel] of roles) {
       const assigned = assignments.some(({ roleId, scope }) =>
         roleId === role && (scope.dimensions.hotel?.unrestricted || scope.dimensions.hotel?.values.includes(hotel)));
       if (!assigned) {
         const scope = { dimensions: { hotel: { values: [hotel], unrestricted: false } } };
         const assignment = { subject: { kind: 'user', id: name }, roleId: role, scope };
-        succeeded(await api(`${MONOLITH}/iam/assignments`, admin, assignment), `Assign ${role} to ${name}`);
+        succeeded(await api(`${MONOLITH}/api/iam/assignments`, admin, assignment), `Assign ${role} to ${name}`);
       }
     }
   }
@@ -320,7 +320,7 @@ for (const { name, roles } of users) {
 // The token of `ROOMS_TOKEN` is for RoomManagement only, and the script then does no more than register the rooms with it.
 if (!process.env.ROOMS_TOKEN) {
   for (const { manager, ...hotel } of hotels) {
-    const answer = await api(`${ROOMS}/api/hotels`, await signedIn(manager, PASSWORD), hotel);
+    const answer = await api(`${ROOMS}/api/room-management/hotels`, await signedIn(manager, PASSWORD), hotel);
     // The name is given once. One that somebody changed stays.
     if (answer.status === 409 && answer.text.includes('hotel.already-added')) {
       console.log(`${hotel.name}: has a name already`);
@@ -333,7 +333,7 @@ if (!process.env.ROOMS_TOKEN) {
 
 for (const { manager, ...room } of rooms) {
   const token = process.env.ROOMS_TOKEN || (await signedIn(manager, PASSWORD));
-  const answer = await api(`${ROOMS}/api/rooms`, token, room);
+  const answer = await api(`${ROOMS}/api/room-management/rooms`, token, room);
   if (answer.status === 409 && answer.text.includes('room.already-registered')) {
     console.log(`Room ${room.name}: exists already`);
   } else {

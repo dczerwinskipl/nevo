@@ -18,10 +18,10 @@ public static class AvailabilityRoutes
         app.MapGet("/api/availability/my-rights", async (IQueryDispatcher queries, CancellationToken cancellationToken) =>
             TypedResults.Ok((await queries.DispatchAsync(new GetMyAvailabilityRights(), cancellationToken))
                 .Match(value => value, error => throw error))).RequireAuthorization();
-        app.MapCommandEndpoint<PlanMaintenance>("/api/maintenance").RequireAuthorization();
-        app.MapCommandEndpoint<ChangeMaintenance>("/api/maintenance/change").RequireAuthorization();
-        app.MapCommandEndpoint<CompleteMaintenance>("/api/maintenance/complete").RequireAuthorization();
-        app.MapCommandEndpoint<CancelMaintenance>("/api/maintenance/cancel").RequireAuthorization();
+        app.MapCommandEndpoint<PlanMaintenance>("/api/availability/maintenance").RequireAuthorization();
+        app.MapCommandEndpoint<ChangeMaintenance>("/api/availability/maintenance/change").RequireAuthorization();
+        app.MapCommandEndpoint<CompleteMaintenance>("/api/availability/maintenance/complete").RequireAuthorization();
+        app.MapCommandEndpoint<CancelMaintenance>("/api/availability/maintenance/cancel").RequireAuthorization();
         return app;
     }
 }

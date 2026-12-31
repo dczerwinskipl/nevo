@@ -57,7 +57,7 @@ the screens is real:
 
 **The API needs:**
 
-- what the signed-in user may do. `GET /iam/me` with the name, e-mail, MFA and permissions is in the example host (`OwnProfile.cs`), not
+- what the signed-in user may do. `GET <apiBasePath>/me` with the name, e-mail, MFA and permissions is in the example host (`OwnProfile.cs`), not
   in the library, and the console does not start without it. `admin/shared/rights.ts` turns permissions into what the console shows
 - filters for `/audit`, and the users of a role with their number. The console reads the oldest 20,000 events; beyond that statuses are out of date.
   To say who has a role it asks for the access of each user, which is slow with thousands of them

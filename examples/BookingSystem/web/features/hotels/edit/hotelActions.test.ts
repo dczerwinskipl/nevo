@@ -37,10 +37,10 @@ function server() {
     const path = url.pathname.replace('/api', '');
     if (path.endsWith('/my-rights')) {
       const permissions = {
-        rooms: ['hotels.manage', 'rooms.manage', 'rooms.read'],
+        'room-management': ['hotels.manage', 'rooms.manage', 'rooms.read'],
         availability: ['availability.read'],
         reservations: ['reservations.read', 'reservations.manage'],
-      }[path.split('/')[1] as 'rooms' | 'availability' | 'reservations'];
+      }[path.split('/')[1] as 'room-management' | 'availability' | 'reservations'];
 
       return {
         body: {
@@ -59,14 +59,14 @@ function server() {
       if (answer) {
         return typeof answer === 'function' ? answer(sent) : answer;
       }
-      if (path === '/hotels/delete') {
+      if (path === '/room-management/hotels/delete') {
         names.delete(sent.hotelId);
       } else {
         names.set(sent.hotelId, sent.name!);
       }
       return { body: {} };
     }
-    if (path === '/hotels') {
+    if (path === '/room-management/hotels') {
       const respond = () =>
         (listFails ? refusal(500) : items([...names].map(([hotelId, name]) => ({ hotelId, name })))) as {
           status?: number;
@@ -74,7 +74,7 @@ function server() {
         };
       return listGate ? listGate.then(respond) : respond();
     }
-    if (path === '/rooms') {
+    if (path === '/room-management/rooms') {
       const hotelId = url.searchParams.get('hotelId')!;
       return items(Array.from({ length: rooms[hotelId] ?? 0 }, (_, index) => ({ roomId: `${index}`, hotelId, name: `${index}` })));
     }
@@ -140,7 +140,7 @@ describe('saving a name', () => {
     type('  Under the Limes ');
     await press('Save name');
 
-    expect(writes).toEqual([{ path: '/hotels', body: { hotelId: C, name: 'Under the Limes' } }]);
+    expect(writes).toEqual([{ path: '/room-management/hotels', body: { hotelId: C, name: 'Under the Limes' } }]);
     expect(screen.getByRole('button', { name: 'Under the Limes' })).toBeTruthy();
     expect(field().value).toBe('Under the Limes');
     expect(shows('Name saved: Under the Limes')).toBe(true);
@@ -153,7 +153,7 @@ describe('saving a name', () => {
     type('Baltic');
     await press('Save name');
 
-    expect(sent()).toEqual([['/hotels/rename', 'Baltic']]);
+    expect(sent()).toEqual([['/room-management/hotels/rename', 'Baltic']]);
     expect(screen.getByRole('combobox').textContent).toContain('Baltic');
   });
 
@@ -388,7 +388,7 @@ describe('adding a hotel', () => {
     // Renaming to a third name and returning via browser Back must not restore the stale draftName.
     type('Oaks');
     await press('Save name');
-    expect(writes[2]).toEqual({ path: '/hotels/rename', body: { hotelId: writes[0]!.body.hotelId, name: 'Oaks' } });
+    expect(writes[2]).toEqual({ path: '/room-management/hotels/rename', body: { hotelId: writes[0]!.body.hotelId, name: 'Oaks' } });
 
     fireEvent.click(screen.getByRole('button', { name: 'Hotel A' }), { detail: 1, clientY: (height += 100) });
     await settle();
@@ -591,7 +591,7 @@ describe('deleting a hotel', () => {
     await application(`/hotels/${B}`);
     await remove();
 
-    expect(sent()).toEqual([['/hotels/delete', undefined]]);
+    expect(sent()).toEqual([['/room-management/hotels/delete', undefined]]);
     expect(at()).toBe(`/hotels/${B}`);
     expect(field().value).toBe('');
     expect(panel().queryByRole('button', { name: 'Delete hotel' })).toBeNull();

@@ -38,6 +38,7 @@ public sealed class ExampleIdentityHost : IAsyncDisposable
     public const string Audience = "nevo-example";
     public const string RoomManagementSecret = "roommanagement-test-secret-of-more-than-32-characters";
     public const string ReservationsSecret = "reservations-test-secret-of-more-than-32-characters";
+    public const string UnknownSecret = "unknown-service-test-secret-of-more-than-32-characters";
     public const string BootstrapCode = "bootstrap-enrollment-code-of-the-tests-0123456789";
     public const string Password = "Pa55word!-Long";
 
@@ -65,7 +66,9 @@ public sealed class ExampleIdentityHost : IAsyncDisposable
             ["Iam:Identity:EncryptionCertificate:Path"] = Certificate("encryption", X509KeyUsageFlags.KeyEncipherment),
             ["Iam:Identity:AccountRequestLimit"] = "1000",   // every test request has the same (absent) remote address
             ["Example:Setup:Clients:roommanagement:Secret"] = RoomManagementSecret,
-            ["Example:Setup:Clients:reservations:Secret"] = ReservationsSecret
+            ["Example:Setup:Clients:reservations:Secret"] = ReservationsSecret,
+            // A service that no receiver has granted anything.
+            ["Example:Setup:Clients:unknown:Secret"] = UnknownSecret
         };
         if (!defaultTokenLimit)
             settings["Iam:Identity:TokenRequestLimit"] = "1000";
@@ -131,7 +134,7 @@ public sealed class ExampleIdentityHost : IAsyncDisposable
     {
         using var client = Client();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
-        var created = await client.PostAsJsonAsync("/iam/accounts", new { accountId = id, userName = id, email = $"{id}@example.test" });
+        var created = await client.PostAsJsonAsync("/api/iam/accounts", new { accountId = id, userName = id, email = $"{id}@example.test" });
         created.StatusCode.Should().Be(HttpStatusCode.OK, await created.Content.ReadAsStringAsync());
         while (_resets.Sent.TryDequeue(out _)) { }   // CreateAccount sent one already; the page flow below asks for its own
         await SetPasswordAsync(id);

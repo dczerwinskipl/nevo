@@ -10,7 +10,7 @@ export interface Period {
   end: string;
 }
 
-/** A room as `/api/rooms` answers it. */
+/** A room as `/api/room-management/rooms` answers it. */
 export interface Room {
   roomId: string;
   hotelId: string;

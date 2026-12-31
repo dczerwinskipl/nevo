@@ -2,6 +2,7 @@ using LanguageExt;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+using NEvo.Messaging.Web;
 using NEvo.Web.Client;
 
 namespace Microsoft.Extensions.DependencyInjection;
@@ -52,7 +53,7 @@ public static class BookingServiceCalls
         return client =>
         {
             client.Name = service;
-            client.BaseAddress = new Uri($"{address.TrimEnd('/')}/api/messages/");
+            client.BaseAddress = MessagesEndpoint.AddressAt(new Uri(address));
         };
     }
 

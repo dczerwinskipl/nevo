@@ -44,6 +44,7 @@ var identityHttps = identity.GetEndpoint("https");
 builder.AddDockerfile("AdminConsole", "../../..", "examples/IamConsole/Dockerfile", "admin")
     .WithHttpEndpoint(port: 7207, targetPort: 80)
     .WithEnvironment("IAM_URL", "https://localhost:7204")
+    .WithEnvironment("IAM_API_PATH", "/api/iam")
     .WithHttpHealthCheck("/")
     .WaitFor(identity);
 

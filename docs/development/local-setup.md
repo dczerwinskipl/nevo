@@ -74,7 +74,7 @@ in the repository, and no project of the solution needs the console to build. Ap
 
 The [booking front end](booking-frontend.md#commands) is a separate Node 24 project in `examples/BookingSystem/web`.
 Use Aspire's `microservices` profile with Vite for development, or [Docker Compose](#docker-compose) for the built UI.
-The monolith serves the API and Swagger. Neither Aspire profile starts Vite.
+The monolith serves the API and, in Development, Swagger. Neither Aspire profile starts Vite.
 
 ## Nevo SpecFlow (optional AI workflow)
 
@@ -131,7 +131,8 @@ In `microservices` AppHost also generates the client secrets with which `RoomMan
 | <http://localhost:7207> | Admin console of the identity host (Aspire only) |
 | <http://localhost:7208> | Test mailbox |
 
-Each booking host serves its Swagger UI at the root of its address. The solution builds
+In Development each booking host serves its Swagger UI at `/api/swagger`, and the root of its address leads there; in other
+environments there is none ([addresses](../usage/api-addresses.md)). The solution builds
 Documents.Api (`examples/EventSourcing`), but AppHost does not launch it.
 
 ### Docker Compose
@@ -155,7 +156,7 @@ All Compose ports bind to `127.0.0.1` only.
 | `mail` | Test mailbox (`http://localhost:7208`) |
 | `identity` | `NEvo.Booking.Identity.Api` (`https://localhost:7204`) |
 | `rooms`, `availability`, `reservations` | The three booking services (`7211`–`7213`) with `local-roles` |
-| `ui` | Nginx serving the booking UI (`http://localhost:7209`), `/config.json` and reverse proxy for `/api/rooms`, `/api/hotels`, `/api/availability`, `/api/maintenance`, `/api/reservations` |
+| `ui` | Nginx serving the booking UI (`http://localhost:7209`), `/config.json` and reverse proxy for `/api/room-management`, `/api/availability`, `/api/reservations` |
 
 `prepare-compose.mjs` writes random passwords and client secrets to `.env` once and keeps existing files; both `cert/`
 and `.env` are ignored by Git. Because SQL Server keeps the password it first initialized with inside its volume,

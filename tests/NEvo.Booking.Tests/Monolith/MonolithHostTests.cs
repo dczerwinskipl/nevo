@@ -85,11 +85,11 @@ public sealed class MonolithHostTests
 
         // Act
         await (await client.GetAsync("/health")).ShouldBeOkAsync();
-        var swagger = await client.GetStringAsync("/swagger/v1/swagger.json");
+        var swagger = await client.GetStringAsync("/api/swagger/v1/swagger.json");
 
         // Assert
-        swagger.Should().Contain("/api/rooms/deactivate").And.Contain("/api/maintenance/cancel")
-            .And.Contain("/api/availability/free-rooms").And.Contain("/api/reservations/withdraw-change").And.Contain("/iam/assignments")
+        swagger.Should().Contain("/api/room-management/rooms/deactivate").And.Contain("/api/availability/maintenance/cancel")
+            .And.Contain("/api/availability/free-rooms").And.Contain("/api/reservations/withdraw-change").And.Contain("/api/iam/assignments")
             .And.Contain("Bearer").And.Contain("https://localhost:7204/connect/authorize");
         // The commands of other modules have no endpoint.
         JsonDocument.Parse(swagger).RootElement.GetProperty("paths").EnumerateObject().Select(p => p.Name)

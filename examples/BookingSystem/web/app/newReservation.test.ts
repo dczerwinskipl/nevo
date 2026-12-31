@@ -46,7 +46,7 @@ const freeRooms = (reply: (start: string) => Reply | undefined) =>
   replyWith((url) => (url.pathname.endsWith('/free-rooms') ? reply(url.searchParams.get('start')!) : undefined));
 const free = (...ids: string[]) => ({ body: { items: ids.map((roomId) => ({ roomId, hotelId: A })) } });
 const roomsOfHotel = (reply: Reply) =>
-  replyWith((url) => (url.pathname === '/api/rooms' ? reply : undefined));
+  replyWith((url) => (url.pathname === '/api/room-management/rooms' ? reply : undefined));
 
 describe('the list of free rooms', () => {
   it('says that they cannot be checked when the answer is a refusal, and asks again', async () => {

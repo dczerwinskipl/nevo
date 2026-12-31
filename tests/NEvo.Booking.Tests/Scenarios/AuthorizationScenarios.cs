@@ -23,7 +23,7 @@ public abstract class AuthorizationScenarios : IAsyncLifetime
 
     private static readonly (Module Module, string Path)[] Lists =
     [
-        (Module.RoomManagement, "/api/rooms"),
+        (Module.RoomManagement, "/api/room-management/rooms"),
         (Module.Availability, "/api/availability/free-rooms?start=2030-03-10&end=2030-03-15"),
         (Module.Reservations, "/api/reservations")
     ];
@@ -40,7 +40,7 @@ public abstract class AuthorizationScenarios : IAsyncLifetime
 
     private protected static readonly (Module Module, string Path)[] MyRights =
     [
-        (Module.RoomManagement, "/api/rooms/my-rights"),
+        (Module.RoomManagement, "/api/room-management/my-rights"),
         (Module.Availability, "/api/availability/my-rights"),
         (Module.Reservations, "/api/reservations/my-rights")
     ];

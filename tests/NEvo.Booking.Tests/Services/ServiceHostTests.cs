@@ -25,15 +25,15 @@ public sealed class ServiceHostTests
         // Act & Assert
         await (await system.RoomManagement(null).GetAsync("/health")).ShouldBeOkAsync();
         await (await system.Availability(null).GetAsync("/health")).ShouldBeOkAsync();
-        var rooms = await system.RoomManagement(null).GetStringAsync("/swagger/v1/swagger.json");
-        var availability = await system.Availability(null).GetStringAsync("/swagger/v1/swagger.json");
+        var rooms = await system.RoomManagement(null).GetStringAsync("/api/swagger/v1/swagger.json");
+        var availability = await system.Availability(null).GetStringAsync("/api/swagger/v1/swagger.json");
         await (await system.Reservations(null).GetAsync("/health")).ShouldBeOkAsync();
-        var reservations = await system.Reservations(null).GetStringAsync("/swagger/v1/swagger.json");
+        var reservations = await system.Reservations(null).GetStringAsync("/api/swagger/v1/swagger.json");
         // No service calls Reservations.
-        reservations.Should().Contain("/api/reservations/confirm").And.NotContain("/api/messages").And.NotContain("/api/rooms");
+        reservations.Should().Contain("/api/reservations/confirm").And.NotContain("/internal/").And.NotContain("/api/room-management/");
 
-        rooms.Should().Contain("/api/rooms/deactivate").And.Contain("/api/messages/dispatch").And.NotContain("/api/maintenance");
-        availability.Should().Contain("/api/maintenance/cancel").And.Contain("/api/messages/dispatch").And.NotContain("/api/rooms");
+        rooms.Should().Contain("/api/room-management/rooms/deactivate").And.Contain("/internal/messages/dispatch").And.NotContain("/api/availability/maintenance");
+        availability.Should().Contain("/api/availability/maintenance/cancel").And.Contain("/internal/messages/dispatch").And.NotContain("/api/room-management/rooms");
         string[] ofEveryService = ["audit_records", "InboxProcessedMessages", "InboxProcessedHandlers", "OutboxMessages"];
         system.RoomsTables().Should().BeEquivalentTo([.. ofEveryService, "Rooms", "Hotels"]);
         system.AvailabilityTables().Should().BeEquivalentTo([.. ofEveryService, "KnownRooms", "Claims", "Maintenances"]);

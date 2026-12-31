@@ -11,4 +11,4 @@ export const readFreeRooms = async (hotelId: string, period: Period): Promise<re
 
 /** All rooms of a hotel, those out of use included. */
 export const readRooms = (hotelId: string): Promise<readonly Room[]> =>
-  readAll<Room>(`/rooms?${new URLSearchParams({ hotelId })}`);
+  readAll<Room>(`/room-management/rooms?${new URLSearchParams({ hotelId })}`);

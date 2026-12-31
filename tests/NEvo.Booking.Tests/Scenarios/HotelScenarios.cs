@@ -110,9 +110,9 @@ public abstract class HotelScenarios : IAsyncLifetime
             (await client.DeleteHotelAsync(Hotels.A)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         }
 
-        (await _system.RoomManagement(Users.Nobody).GetAsync("/api/hotels")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await _system.RoomManagement(Users.Nobody).GetAsync("/api/room-management/hotels")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         var anonymous = _system.RoomManagement(null);
-        (await anonymous.GetAsync("/api/hotels")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await anonymous.GetAsync("/api/room-management/hotels")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await anonymous.AddHotelAsync(Hotels.A, "Other")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await ManagerOfA.HotelsAsync()).Items.Should().Equal(expected);
     }

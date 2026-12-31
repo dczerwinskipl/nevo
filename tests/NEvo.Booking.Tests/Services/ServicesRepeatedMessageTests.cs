@@ -74,7 +74,7 @@ public sealed class ServicesRepeatedMessageTests
             foreach (var message in messages)
             {
                 var sender = rooms.Sent.Any(m => m.MessageId == message.MessageId) ? roomsClient : client;
-                await (await sender.PostAsync("/api/messages/dispatch", Json(message.Body))).ShouldBeOkAsync();
+                await (await sender.PostAsync("/internal/messages/dispatch", Json(message.Body))).ShouldBeOkAsync();
             }
         }
 

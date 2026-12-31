@@ -44,7 +44,7 @@ app.UseAuthorization();
 app.MapRoomManagementEndpoints();
 app.MapAvailabilityEndpoints();
 app.MapReservationEndpoints();
-app.MapNevoIam();
+app.MapNevoIam("/api/iam");
 app.UseBookingSwagger();
 
 await app.MigrateBookingDatabaseAsync(); // before the host starts

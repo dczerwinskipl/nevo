@@ -72,7 +72,7 @@ in the monolith. Try the screens and the calls in separate runs so you do not co
 
 | On screen | What happens in the API |
 |---|---|
-| As `maria`, open **Rooms**, choose **Add room** and give A 103 a capacity of two. | Posting to `/api/rooms` registers the room. It can take a moment to appear in free rooms. |
+| As `maria`, open **Rooms**, choose **Add room** and give A 103 a capacity of two. | Posting to `/api/room-management/rooms` registers the room. It can take a moment to appear in free rooms. |
 | As `rafal`, choose **Add reservation** and select arrival and departure. Pick a room and check **Summary**. | The search reads `/api/availability/free-rooms`. Looking at a room gives you no hold. |
 | Choose **Reserve room**, then **Confirm reservation** before the deadline. | The first call creates a pending reservation. The second calls `/confirm`. Find the confirmed stay in **Current**. |
 | Open the stay, choose **Change dates**, select non-overlapping nights and choose **Hold new dates**. | The proposal appears alongside the original dates in **Waiting**. **Keep present dates** withdraws it. **Confirm new dates** replaces the original stay. |
@@ -80,7 +80,8 @@ in the monolith. Try the screens and the calls in separate runs so you do not co
 
 To see why a hotel can lack a name, sign in as `anna` and open **Hotels**. Her grants include a third hotel
 besides Hotel A and Hotel B. Select **No name**, enter a name and choose **Save name**. RoomManagement
-stores names through `/api/hotels` and `/api/hotels/rename`. Deleting the empty hotel removes its name
+stores names through `/api/room-management/hotels` and
+`/api/room-management/hotels/rename`. Deleting the empty hotel removes its name
 but leaves Anna's grant, so she can name it again. Even a room out of use prevents deletion.
 
 ## The scenario in the monolith
@@ -126,7 +127,7 @@ Each answer ends with its status. A command that succeeds answers `{} [200]`.
 ### Register, reserve, confirm
 
 ```bash
-post "$ROOMS/api/rooms" "$MARIA" "{\"roomId\":\"$ROOM\",\"hotelId\":\"$HOTEL\",\"name\":\"A 103\",\"capacity\":2}"
+post "$ROOMS/api/room-management/rooms" "$MARIA" "{\"roomId\":\"$ROOM\",\"hotelId\":\"$HOTEL\",\"name\":\"A 103\",\"capacity\":2}"
 sleep 3
 free 2030-03-01 2030-03-05        # the new room is in the list
 reserve 2030-03-01 2030-03-05
@@ -205,7 +206,7 @@ endpoints. The monolith composes them with one database and one transaction. A s
 | The split needs | Where |
 |---|---|
 | A database per module, an outbox and an inbox with their tables | `NEvo.Booking.ServiceHosting` |
-| `/api/messages/dispatch`, open to other services only | `ServiceHosting`, the `.Service` hosts |
+| `/internal/messages/dispatch`, open to other services only | `ServiceHosting`, the `.Service` hosts |
 | Calls with client credentials, and a secret for each calling service | `ServiceHosting`, AppHost, the identity host |
 | Addresses of the other services and time limits for calls | The `.Service` hosts |
 | Roles without embedded IAM: configured, or from the token | The `.Service` hosts |
@@ -218,8 +219,10 @@ events arrive later instead of in the same transaction, and every call between s
 
 A service calls another **as itself**, with a client-credentials token of the identity host, never with the token of the
 user. Permissions are checked on the command of the user, where it arrives. The commands between modules carry none:
-`/dispatch` as a whole requires a permission that only other services have (`availability.call`), so a user who sends
-`HoldRoom` there gets `403`. See [Cross-service messaging](cross-service-messaging.md).
+`/internal/messages/dispatch` as a whole requires a permission that only other services have (`availability.call`), so a user who sends
+`HoldRoom` there gets `403`. The proxy of the UI never publishes the path. Sender and receiver both use the default of NEvo, so
+the example writes it nowhere. See [Cross-service messaging](cross-service-messaging.md) and
+[Addresses of an HTTP API](api-addresses.md).
 
 ## What a failure does
 
@@ -440,7 +443,7 @@ The roles are `hotel-manager`, `reception`, `maintenance-planner` and `iam-admin
 | `piotr` | `maintenance-planner` of A |
 | `anna` | `reception` in A, `hotel-manager` in B and in a third hotel without a name and rooms |
 
-- **Monolith:** roles are assigned in embedded IAM over `/iam`. The first administrator (`user:admin`) has business access in
+- **Monolith:** roles are assigned in embedded IAM over `/api/iam`. The first administrator (`user:admin`) has business access in
   every hotel from the bootstrap grants of the `embedded-iam` launch profile, not from the role `iam-administrator`. A second
   administrator with only that role sees no business data and cannot assign `reception`.
 - **Services, `local-roles` (default):** the settings of each service assign roles to accounts of the identity host

@@ -4,9 +4,9 @@
 #
 #   UI              http://localhost:7209   booking screens, proxying /api/... to the three services
 #   identity        https://localhost:7204  login, sign-out and tokens
-#   RoomManagement  http://localhost:7211   rooms and hotels API and Swagger UI
-#   Availability    http://localhost:7212   availability and maintenance API and Swagger UI
-#   Reservations    http://localhost:7213   reservations API and Swagger UI
+#   RoomManagement  http://localhost:7211   rooms and hotels API, Swagger UI at /api/swagger
+#   Availability    http://localhost:7212   availability and maintenance API, Swagger UI at /api/swagger
+#   Reservations    http://localhost:7213   reservations API, Swagger UI at /api/swagger
 #   mailbox         http://localhost:7208   every message identity sends; none leaves this computer
 #
 # Uses the same ports as the Aspire setup; run one at a time. A new .env needs an empty volume (`docker compose down -v`).

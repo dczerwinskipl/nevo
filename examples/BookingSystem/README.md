@@ -35,7 +35,7 @@ Keep the generated `.env` with its SQL volume. If you need fresh passwords and c
 
 | Container | Address | Role |
 |---|---|---|
-| `ui` | <http://localhost:7209> | Booking UI and reverse proxy for `/api/rooms`, `/api/hotels`, `/api/availability`, `/api/maintenance`, `/api/reservations` |
+| `ui` | <http://localhost:7209> | Booking UI and reverse proxy for `/api/room-management`, `/api/availability`, `/api/reservations` |
 | `identity` | <https://localhost:7204> | Accounts, login pages and tokens |
 | `rooms` | <http://localhost:7211> | RoomManagement API and Swagger UI |
 | `availability` | <http://localhost:7212> | Availability API and Swagger UI |
@@ -60,7 +60,7 @@ node examples/BookingSystem/demo/demo-data.mjs monolith       # or: microservice
 ```
 
 For UI development use the microservices profile and [start Vite](../../docs/development/booking-frontend.md#commands).
-Use Swagger for the monolith.
+Use Swagger for the monolith: <http://localhost:7210/api/swagger>.
 
 ## Projects
 
@@ -75,13 +75,29 @@ Use Swagger for the monolith.
 | `NEvo.Booking.Hosting` | What every host needs, split or not: database, audit log, sign-in, Swagger |
 | `NEvo.Booking.Monolith` | The host of all modules, with embedded IAM |
 | `NEvo.Booking.<Module>.Service` | The host of one module |
-| `NEvo.Booking.ServiceHosting` | What only a split needs: inbox, outbox, `/dispatch`, calls with client credentials |
+| `NEvo.Booking.ServiceHosting` | What only a split needs: inbox, outbox, `/internal/messages/dispatch`, calls with client credentials |
 | `NEvo.Booking.Identity.Api` | Accounts, login pages and tokens |
 | `NEvo.Booking.AppHost`, `NEvo.Booking.ServiceDefaults` | .NET Aspire host of both setups; telemetry, health and resilience |
 | `demo` | The demo data script; `demo-data.mjs token <user>` prints an access token |
 
-Each booking host serves its Swagger UI at the root of its address
-([addresses](../../docs/development/local-setup.md#example-applications)).
+## Addresses
+
+The API follows one [convention](../../docs/usage/api-addresses.md), the same in both deployments:
+`/api/room-management`, `/api/availability`, `/api/reservations`, and `/api/iam` for IAM. `/health` and `/alive` are at
+every host. In Development each booking host serves its Swagger UI at `/api/swagger`, and the root of its address leads
+there ([ports](../../docs/development/local-setup.md#example-applications)).
+
+Messages between the services go to `/internal/messages/dispatch` of RoomManagement and Availability. The monolith has no
+such endpoint. A hybrid deployment, with several modules in a host that also receives messages,
+[switches it on](../../docs/usage/cross-service-messaging.md#a-host-with-several-modules) with one call.
+
+The admin console that AppHost starts is set to `/api/iam`. To run the console's development server against this identity
+host, set `IDENTITY_URL=https://localhost:7204` and `IAM_API_PATH=/api/iam` in `web/iam/.env.local`.
+
+**A setup from before these addresses** keeps its identity database, and the setup of the identity host never changes a client
+that exists. Signing in from Swagger and the demo data script then fail on the redirect address. When you can discard the
+demo data, start with an empty database: `docker compose down -v`, or for Aspire remove the SQL Server volume. Otherwise add
+`http://localhost:721x/api/swagger/oauth2-redirect.html` to the client `web` over `POST /api/iam/clients/redirect-uris`.
 
 ## Tests
 

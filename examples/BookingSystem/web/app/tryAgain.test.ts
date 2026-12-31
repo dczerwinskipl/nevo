@@ -152,7 +152,7 @@ describe('"Try again" for a reservation that could not be loaded', () => {
 
 describe('"Try again" in the other panels', () => {
   it.each([
-    ['a room', '/rooms', `/rooms/${ROOM_1}`, { body: { items: [], total: 0 } }, 'This room is not here'],
+    ['a room', '/room-management/rooms', `/rooms/${ROOM_1}`, { body: { items: [], total: 0 } }, 'This room is not here'],
     ['the free rooms of a new reservation', '/availability/free-rooms', '/reservations/new', undefined, 'No free rooms'],
   ])('keeps the focus in the panel of %s', async (_, path, address, result: Answer | undefined, said) => {
     const holdBack = failing(path);
@@ -185,7 +185,7 @@ it('shows "Hotels" and asks for no reservation when there is no hotel to choose'
       return { body: { rights: rights.map((permission) => ({ permission, allHotels: true, hotels: [] })) } };
     }
 
-    return url.pathname === '/api/hotels' ? { body: { items: [], total: 0 } } : undefined;
+    return url.pathname === '/api/room-management/hotels' ? { body: { items: [], total: 0 } } : undefined;
   });
 
   await application(`/reservations/${ID}`);

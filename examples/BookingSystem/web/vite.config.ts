@@ -9,10 +9,8 @@ const PORT = 7209;
 
 /** Where the `microservices` setup of Aspire listens. A path belongs to one service, as in the container later. */
 const SERVICES = {
-  '/api/rooms': 'http://localhost:7211',
-  '/api/hotels': 'http://localhost:7211',
+  '/api/room-management': 'http://localhost:7211',
   '/api/availability': 'http://localhost:7212',
-  '/api/maintenance': 'http://localhost:7212',
   '/api/reservations': 'http://localhost:7213',
 };
 

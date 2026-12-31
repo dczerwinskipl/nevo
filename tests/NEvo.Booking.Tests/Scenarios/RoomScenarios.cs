@@ -82,7 +82,7 @@ public abstract class RoomScenarios : IAsyncLifetime
         var anonymous = _system.RoomManagement(null);
 
         // Act & Assert
-        (await anonymous.GetAsync("/api/rooms")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await anonymous.GetAsync("/api/room-management/rooms")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await anonymous.RegisterAsync(Guid.NewGuid(), Hotels.A, "101")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
@@ -94,7 +94,7 @@ public abstract class RoomScenarios : IAsyncLifetime
         var nobody = _system.RoomManagement(Users.Nobody);
 
         // Act & Assert
-        (await nobody.GetAsync("/api/rooms")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await nobody.GetAsync("/api/room-management/rooms")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         foreach (var user in new[] { Users.Nobody, Users.ReceptionOfA, Users.PlannerOfA })
         {
             var client = _system.RoomManagement(user);

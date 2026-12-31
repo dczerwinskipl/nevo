@@ -189,7 +189,9 @@ app.MapMessagesEndpoints(o => o.RejectEventsWithoutHandler = true);
 ```
 
 Protect that endpoint as for commands. By default an event without a handler counts as delivered;
-`RejectEventsWithoutHandler` answers with a failure instead, so a wrong route shows at the sender.
+`RejectEventsWithoutHandler` answers with a failure instead, so a wrong route shows at the sender. A host with several
+modules maps the endpoint once for all of them
+([a host with several modules](cross-service-messaging.md#a-host-with-several-modules)).
 
 ### 2. Routes
 

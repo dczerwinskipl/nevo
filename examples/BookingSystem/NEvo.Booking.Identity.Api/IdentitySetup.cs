@@ -47,7 +47,7 @@ public sealed class IdentitySetupOptions
 /// Creates the first administrator's account and the first-party clients from host configuration, once. The IAM bootstrap assigns the
 /// administrator role to a subject id but creates no account, and the management API needs an administrator and a client, so an empty
 /// database could otherwise not be used. The account has <b>no password</b>: its owner sets one with "Forgot your password?". What
-/// exists already is never changed. Everything else (accounts, clients, secrets) is managed through <c>/iam</c>.
+/// exists already is never changed. Everything else (accounts, clients, secrets) is managed through <c>/api/iam</c>.
 /// </summary>
 internal sealed class IdentitySetup(
     IServiceProvider services, IOptions<IdentitySetupOptions> options, IOptions<IamOptions> iam, ILogger<IdentitySetup> logger) : IHostedService

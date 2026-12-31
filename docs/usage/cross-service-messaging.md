@@ -144,6 +144,28 @@ The target service needs a normal `ICommandHandler<ProcessOrder>` registered (se
 [Commands](commands.md)) — from the handler's perspective, a dispatch that arrived over
 REST from another service is indistinguishable from a local one.
 
+## A host with several modules
+
+A monolith needs no dispatch endpoint: its modules talk in the process, so the
+[booking system](example-app-walkthrough.md) does not map one there. In a hybrid deployment, a host with several modules also
+receives messages from services outside it. Switch the endpoint on with one call at the start of that host, one for the whole
+host and not one for each module:
+
+```csharp
+app.MapMessagesEndpoints(o =>
+{
+    o.RejectEventsWithoutHandler = true;
+    o.AcceptQuery<GetRoomNames, IReadOnlyList<RoomName>>(); // the queries of any of its modules that others ask
+}).RequirePermission<ReceiveMessages>(); // a permission that only services have
+```
+
+`ReceiveMessages` stands for a permission of your host, registered with `AddPermission<T>()` and granted to the calling
+services. Register the [inbox](inbox-outbox.md) when events arrive, and keep the path out of every proxy and gateway. The
+callers give the address of this host, `MessagesEndpoint.AddressAt(...)`, for each service name it now answers for. In the
+booking system the call is `MapBookingServiceDispatch<TPermission>()`, and
+[`HybridHostTests`](../../tests/NEvo.Booking.Tests/Monolith/HybridHostTests.cs) starts such a host with the call and
+without it.
+
 ## Asking another service
 
 A query type is given to `AddRestMessageDispatcher` like a command, and `IQueryDispatcher` then asks the other service. The

@@ -41,7 +41,7 @@ public sealed class ExampleHostTests
 
         // Act & Assert
         // The management API is mapped and takes bearer tokens only.
-        var probe = await http.GetAsync("/iam/accounts");
+        var probe = await http.GetAsync("/api/iam/accounts");
         probe.StatusCode.Should().Be(HttpStatusCode.Unauthorized, await probe.Content.ReadAsStringAsync());
 
         // Arrange

@@ -30,7 +30,7 @@ const ALL = [
 
 const rights = (module: string) => ({
   rights: ALL.filter((permission) =>
-    module === 'rooms' ? /^(rooms|hotels)\./.test(permission) : permission.startsWith(`${module}.`),
+    module === 'room-management' ? /^(rooms|hotels)\./.test(permission) : permission.startsWith(`${module}.`),
   ).map((permission) => ({ permission, allHotels: false, hotels: [A, B] })),
 });
 
@@ -51,7 +51,7 @@ function answer(url: URL): unknown {
     return { items: [], total: 0 };
   }
   const items =
-    path === '/hotels'
+    path === '/room-management/hotels'
       ? [
           { hotelId: A, name: 'Hotel A' },
           { hotelId: B, name: 'Hotel B' },

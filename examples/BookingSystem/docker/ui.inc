@@ -18,12 +18,12 @@ location = /config.json {
   return 200 '{"authority":"$identity","clientId":"booking"}';
 }
 
-location ~ ^/api/(rooms|hotels)(/|$) {
+location ~ ^/api/room-management(/|$) {
   set $upstream http://network:7211;
   proxy_pass $upstream;
 }
 
-location ~ ^/api/(availability|maintenance)(/|$) {
+location ~ ^/api/availability(/|$) {
   set $upstream http://network:7212;
   proxy_pass $upstream;
 }
@@ -38,6 +38,15 @@ location = /api {
 }
 
 location /api/ {
+  return 404;
+}
+
+# Messages between the services stay between them.
+location = /internal {
+  return 404;
+}
+
+location /internal/ {
   return 404;
 }
 

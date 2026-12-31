@@ -41,8 +41,8 @@ npm run build          # into dist
 
 `npm run dev` needs the booking system: start it with the `microservices` setup of
 [Aspire](local-setup.md#example-applications) and create the users with its demo script. The development server passes
-`/api/…` on by path to RoomManagement (7211: rooms, hotels), Availability (7212: availability, maintenance) and
-Reservations (7213), so the browser asks one address. The identity host is `https://localhost:7204`, or `IDENTITY_URL` in
+`/api/…` on by module prefix to RoomManagement (7211: `room-management`), Availability (7212: `availability`) and
+Reservations (7213: `reservations`), so the browser asks one address ([addresses](../usage/api-addresses.md)). The identity host is `https://localhost:7204`, or `IDENTITY_URL` in
 `.env.local`. Sign in as `maria`, `ewa`, `rafal`, `anna` or `piotr`; `anna` has several hotels.
 
 ## Features and directions

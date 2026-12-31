@@ -63,9 +63,9 @@ function server() {
   replyWith((url, { method, body }) => {
     const path = url.pathname.replace('/api', '');
     if (path.endsWith('/my-rights')) {
-      const service = path.split('/')[1] as 'rooms' | 'availability' | 'reservations';
+      const service = path.split('/')[1] as 'room-management' | 'availability' | 'reservations';
       const permissions = {
-        rooms: ['hotels.manage', 'rooms.manage', 'rooms.read'],
+        'room-management': ['hotels.manage', 'rooms.manage', 'rooms.read'],
         availability: ['availability.read'],
         reservations: canReadReservations ? ['reservations.read', 'reservations.manage'] : [],
       }[service];
@@ -76,7 +76,7 @@ function server() {
         },
       };
     }
-    if (path === '/hotels') {
+    if (path === '/room-management/hotels') {
       return { body: { items: [{ hotelId: A, name: 'Hotel A' }], total: 1 } };
     }
     if (method === 'POST') {
@@ -86,7 +86,7 @@ function server() {
       if (answer) {
         return typeof answer === 'function' ? answer(sent) : answer;
       }
-      if (path === '/rooms') {
+      if (path === '/room-management/rooms') {
         roomsList = [
           ...roomsList,
           {
@@ -97,18 +97,18 @@ function server() {
             status: 'Active',
           },
         ];
-      } else if (path === '/rooms/change') {
+      } else if (path === '/room-management/rooms/change') {
         roomsList = roomsList.map((room) =>
           room.roomId === sent.roomId
             ? { ...room, name: sent.name as string, capacity: sent.capacity as number }
             : room,
         );
-      } else if (path === '/rooms/deactivate') {
+      } else if (path === '/room-management/rooms/deactivate') {
         roomsList = roomsList.map((room) => (room.roomId === sent.roomId ? { ...room, status: 'Inactive' } : room));
       }
       return { body: {} };
     }
-    if (path === '/rooms') {
+    if (path === '/room-management/rooms') {
       const respond = () =>
         roomsReadFails ? refusal(roomsReadFails) : { body: { items: roomsList, total: roomsList.length } };
       return roomsGate ? roomsGate.then(respond as () => { status?: number; body: unknown }) : respond();
@@ -171,7 +171,7 @@ describe('adding a room', () => {
     await settle();
 
     expect(writes).toHaveLength(1);
-    expect(writes[0]!.path).toBe('/rooms');
+    expect(writes[0]!.path).toBe('/room-management/rooms');
     expect(writes[0]!.body).toMatchObject({ hotelId: A, name: 'A 202', capacity: 2 });
     const newId = writes[0]!.body.roomId as string;
     expect(router.latestLocation.pathname).toBe(`/rooms/${newId}`);
@@ -285,8 +285,8 @@ describe('adding a room', () => {
     await settle();
 
     expect(writes).toHaveLength(3);
-    expect(writes[1]!).toEqual({ path: '/rooms', body: { roomId: firstId, hotelId: A, name: 'B 2', capacity: 3 } });
-    expect(writes[2]!).toEqual({ path: '/rooms/change', body: { roomId: firstId, name: 'B 2', capacity: 3 } });
+    expect(writes[1]!).toEqual({ path: '/room-management/rooms', body: { roomId: firstId, hotelId: A, name: 'B 2', capacity: 3 } });
+    expect(writes[2]!).toEqual({ path: '/room-management/rooms/change', body: { roomId: firstId, name: 'B 2', capacity: 3 } });
     expect(router.latestLocation.pathname).toBe(`/rooms/${firstId}`);
     expect(screen.getByText('Room added: B 2. It can be reserved in a moment.')).toBeTruthy();
     expect(roomsList.find((r) => r.roomId === firstId)).toMatchObject({ name: 'B 2', capacity: 3 });
@@ -340,7 +340,7 @@ describe('changing a room', () => {
     fireEvent.click(save);
     await settle();
 
-    expect(writes).toEqual([{ path: '/rooms/change', body: { roomId: R1, name: 'A 101 bis', capacity: 2 } }]);
+    expect(writes).toEqual([{ path: '/room-management/rooms/change', body: { roomId: R1, name: 'A 101 bis', capacity: 2 } }]);
     expect(screen.getByText('Changes saved: A 101 bis')).toBeTruthy();
     expect(save.disabled).toBe(true);
   });
@@ -398,7 +398,7 @@ describe('changing a room', () => {
     expect(save.disabled).toBe(false);
     fireEvent.click(save);
     await settle();
-    expect(writes).toEqual([{ path: '/rooms/change', body: { roomId: R1, name: 'A 101', capacity: 5 } }]);
+    expect(writes).toEqual([{ path: '/room-management/rooms/change', body: { roomId: R1, name: 'A 101', capacity: 5 } }]);
   });
 
   it('submits changes on Enter in the name field', async () => {
@@ -409,7 +409,7 @@ describe('changing a room', () => {
     fireEvent.submit(nameInput.closest('form')!);
     await settle();
 
-    expect(writes).toEqual([{ path: '/rooms/change', body: { roomId: R1, name: 'A 101 enter', capacity: 2 } }]);
+    expect(writes).toEqual([{ path: '/room-management/rooms/change', body: { roomId: R1, name: 'A 101 enter', capacity: 2 } }]);
   });
 
   it('shows that the room was just taken out of use on room.inactive and refreshes the list', async () => {
@@ -612,7 +612,7 @@ describe('taking a room out of use', () => {
     fireEvent.click(within(panel()).getByRole('button', { name: 'Take room out of use' }));
     await settle();
 
-    expect(writes).toEqual([{ path: '/rooms/deactivate', body: { roomId: R1 } }]);
+    expect(writes).toEqual([{ path: '/room-management/rooms/deactivate', body: { roomId: R1 } }]);
     expect(router.latestLocation.pathname).toBe('/rooms');
     expect(screen.getByText('Room taken out of use: A 101')).toBeTruthy();
   });

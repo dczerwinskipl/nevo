@@ -9,7 +9,7 @@ namespace NEvo.Booking.Monolith;
 
 /// <summary>
 /// Embedded IAM: who calls comes from a token of the identity host, what the caller may do from this host's own IAM database,
-/// managed at <c>/iam</c>.
+/// managed at <c>/api/iam</c>.
 /// </summary>
 internal static class MonolithAuthorization
 {

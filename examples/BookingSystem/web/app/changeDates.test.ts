@@ -835,7 +835,7 @@ describe('confirming and withdrawing new dates', () => {
       body: { items: [{ roomId: ROOM_1, hotelId: A, name: 'A 101', capacity: 2, status: 'Inactive' }], total: 1 },
     });
     server(withProposal(past()));
-    instead.set('GET /rooms', inactiveRoom);
+    instead.set('GET /room-management/rooms', inactiveRoom);
     await application();
     await seesState('Time for the new dates ran out');
     expect(button('Choose new dates')).toHaveProperty('disabled', true);

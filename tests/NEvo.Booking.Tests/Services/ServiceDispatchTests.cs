@@ -102,6 +102,19 @@ public sealed class ServiceDispatchTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Dispatch_FromAnUnknownService_IsForbiddenByBothReceivers()
+    {
+        // Arrange
+        var unknown = await _system.Identity.ServiceTokenAsync("unknown", ExampleIdentityHost.UnknownSecret);
+
+        // Act & Assert
+        (await DispatchAsync(_system.AvailabilityHost.Services, _system.AvailabilityHost.Client(unknown),
+            new RoomRegistered(Guid.NewGuid(), Hotels.A))).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await DispatchAsync(_system.Rooms.Services, _system.Rooms.Client(unknown), new GetRoomNames([Guid.NewGuid()])))
+            .StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
     public async Task Dispatch_EventWithoutAHandler_IsRefusedSoThatTheSenderKeepsIt()
     {
         // Act
@@ -120,6 +133,6 @@ public sealed class ServiceDispatchTests : IAsyncLifetime
         var envelope = scope.ServiceProvider.GetRequiredService<IMessageEnvelopeMapper>()
             .ToMessageEnvelopeDTO(new MessageEnvelope(message, new MessageContextHeaders()))
             .Match(dto => dto, error => throw error);
-        return await client.PostAsJsonAsync("/api/messages/dispatch", envelope);
+        return await client.PostAsJsonAsync("/internal/messages/dispatch", envelope);
     }
 }

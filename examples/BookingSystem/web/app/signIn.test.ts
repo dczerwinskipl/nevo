@@ -42,7 +42,7 @@ it('goes to the identity host after a 401 and comes back to the same address', a
   at(address);
 
   await createQueries()
-    .fetchQuery({ queryKey: ['rooms'], queryFn: () => http.get('/rooms') })
+    .fetchQuery({ queryKey: ['rooms'], queryFn: () => http.get('/room-management/rooms') })
     .catch(() => undefined);
   await vi.waitFor(() => expect(replaceLocation).toHaveBeenCalled());
 

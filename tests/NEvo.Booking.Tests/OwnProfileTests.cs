@@ -7,7 +7,7 @@ using Xunit;
 
 namespace NEvo.Booking.Tests;
 
-/// <summary><c>/iam/me</c>: what the admin console asks before it shows anything.</summary>
+/// <summary><c>/api/iam/me</c>: what the admin console asks before it shows anything.</summary>
 public sealed class OwnProfileTests
 {
     [Fact]
@@ -33,7 +33,7 @@ public sealed class OwnProfileTests
         Permissions(bob).Should().BeEmpty();
 
         // Act
-        var grant = await SendAsync(host, HttpMethod.Post, "/iam/grants", adminToken, new
+        var grant = await SendAsync(host, HttpMethod.Post, "/api/iam/grants", adminToken, new
         {
             grantId = Guid.NewGuid(), subject = new { kind = "user", id = "bob" }, permission = "iam.accounts.read",
             constraints = new Dictionary<string, object>()
@@ -51,8 +51,8 @@ public sealed class OwnProfileTests
         await using var host = await ExampleIdentityHost.StartAsync();
 
         // Act & Assert
-        (await SendAsync(host, HttpMethod.Get, "/iam/me", null)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        (await SendAsync(host, HttpMethod.Get, "/iam/me", await host.ServiceTokenAsync())).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await SendAsync(host, HttpMethod.Get, "/api/iam/me", null)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await SendAsync(host, HttpMethod.Get, "/api/iam/me", await host.ServiceTokenAsync())).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     private static IEnumerable<string?> Permissions(JsonElement profile)
@@ -60,7 +60,7 @@ public sealed class OwnProfileTests
 
     private static async Task<JsonElement> ProfileAsync(ExampleIdentityHost host, string token)
     {
-        var response = await SendAsync(host, HttpMethod.Get, "/iam/me", token);
+        var response = await SendAsync(host, HttpMethod.Get, "/api/iam/me", token);
         var body = await response.Content.ReadAsStringAsync();
         response.StatusCode.Should().Be(HttpStatusCode.OK, body);
         return JsonDocument.Parse(body).RootElement;

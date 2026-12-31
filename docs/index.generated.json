@@ -511,6 +511,20 @@
       "scope": "web"
     },
     {
+      "id": "guides.api-addresses",
+      "type": "product",
+      "title": "Addresses of an HTTP API",
+      "status": "current",
+      "file": "docs/usage/api-addresses.md",
+      "read_when": [
+        "choosing the paths of the endpoints of an application or of a new module",
+        "configuring a reverse proxy or gateway in front of NEvo services",
+        "moving a module between a monolith and a service of its own"
+      ],
+      "summary": "The recommended convention for the addresses of a NEvo application: one prefix for each module, the same in a modular monolith and in services, Swagger and IAM under /api, and messages between hosts under /internal. With the addresses of the booking system example.",
+      "related": []
+    },
+    {
       "id": "guides.audit",
       "type": "product",
       "title": "Audit",

@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: df48c273-1c45-8fce-8d32-4f1e8cd0b35f
+kind: issue
+title: Remove the monolith root redirect to Swagger when it serves the UI
+body: |-
+  Task `routes` added a redirect from `/` to `api/swagger` in `UseBookingSwagger` (Development only), which the monolith uses too, so that its root and `launchBrowser` still lead somewhere until it serves the UI.
+
+  `serve-ui` has to remove it for the monolith (V5: the address of the monolith opens the Booking UI) and keep it for the services. It also has to drop `"GET /"` for the monolith from the expected list of `HostAddressTests.Monolith_Endpoints_AreThoseOfTheMapAndNoDispatch`.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: e9b20013-555c-4b06-84a4-7658712e8e03
+  sessionId: 0f57659d-76dd-4374-8b30-d108664553b7
+  taskId: routes
+target:
+  taskId: serve-ui
+refs:
+  - path: examples/BookingSystem/NEvo.Booking.Hosting/SwaggerHosting.cs
+createdAt: 2026-12-31T15:16:52.235Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

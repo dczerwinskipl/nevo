@@ -254,7 +254,7 @@ describe('the list', () => {
 
   it('works without the names of the rooms, except for the filter by room', async () => {
     replyWith((url) => {
-      if (url.pathname === '/api/rooms') {
+      if (url.pathname === '/api/room-management/rooms') {
         return { status: 502, body: {} };
       }
 
@@ -387,10 +387,10 @@ describe('the rooms', () => {
     const paths: string[] = [];
     replyWith((url) => {
       paths.push(url.pathname);
-      if (url.pathname === '/api/rooms/my-rights') {
+      if (url.pathname === '/api/room-management/my-rights') {
         return { body: { rights: [] } };
       }
-      if (url.pathname === '/api/rooms') {
+      if (url.pathname === '/api/room-management/rooms') {
         return { status: 403, body: {} };
       }
 
@@ -400,14 +400,14 @@ describe('the rooms', () => {
     await application(`/reservations?room=${ROOM_1}`);
 
     await sees(() => expect(rows()).toEqual(['one']));
-    expect(paths).not.toContain('/api/rooms');
+    expect(paths).not.toContain('/api/room-management/rooms');
     expect(text()).not.toContain('Names of rooms are not available');
     expect(screen.queryByRole('combobox', { name: /Room/ })).toBeNull();
   });
 
   it('that cannot be read are not said to have no names when the rows have them', async () => {
     replyWith((url) => {
-      if (url.pathname === '/api/rooms') {
+      if (url.pathname === '/api/room-management/rooms') {
         return { status: 502, body: {} };
       }
 

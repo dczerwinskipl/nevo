@@ -13,7 +13,7 @@ public sealed record RoomList(IReadOnlyList<RoomView> Items, int Total);
 public static class RoomApi
 {
     public static Task<HttpResponseMessage> RegisterAsync(this HttpClient client, Guid roomId, Guid hotelId, string name, int capacity = 2) =>
-        client.PostAsJsonAsync("/api/rooms", new { roomId, hotelId, name, capacity });
+        client.PostAsJsonAsync("/api/room-management/rooms", new { roomId, hotelId, name, capacity });
 
     public static async Task<Guid> RegisteredAsync(this HttpClient client, Guid hotelId, string name)
     {
@@ -23,14 +23,14 @@ public static class RoomApi
     }
 
     public static Task<HttpResponseMessage> ChangeAsync(this HttpClient client, Guid roomId, string name, int capacity = 2) =>
-        client.PostAsJsonAsync("/api/rooms/change", new { roomId, name, capacity });
+        client.PostAsJsonAsync("/api/room-management/rooms/change", new { roomId, name, capacity });
 
     public static Task<HttpResponseMessage> DeactivateAsync(this HttpClient client, Guid roomId) =>
-        client.PostAsJsonAsync("/api/rooms/deactivate", new { roomId });
+        client.PostAsJsonAsync("/api/room-management/rooms/deactivate", new { roomId });
 
     public static async Task<RoomList> RoomsAsync(this HttpClient client, string query = "")
     {
-        var response = await client.GetAsync("/api/rooms" + query);
+        var response = await client.GetAsync("/api/room-management/rooms" + query);
         await response.ShouldBeOkAsync();
         return (await response.Content.ReadFromJsonAsync<RoomList>())!;
     }

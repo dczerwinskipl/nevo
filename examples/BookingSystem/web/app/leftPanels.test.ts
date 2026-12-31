@@ -41,7 +41,7 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = () => {};
   waiting = [];
   replyWith((url, { method }) => {
-    if (url.pathname === '/api/rooms/my-rights') {
+    if (url.pathname === '/api/room-management/my-rights') {
       // With the right for all hotels, so that 'Add hotel' can be opened.
       const rights = ['rooms.read', 'rooms.manage', 'hotels.manage'];
 

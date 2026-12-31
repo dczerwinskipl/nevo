@@ -14,9 +14,12 @@ public sealed record OwnPermission(string Permission, string DisplayName, string
 
 public static class OwnProfileEndpoint
 {
-    /// <summary>An endpoint of this example, for the admin console: the management API of NEvo.Iam has nothing about the caller.</summary>
-    public static IEndpointConventionBuilder MapOwnProfile(this IEndpointRouteBuilder endpoints)
-        => endpoints.MapGet("/iam/me", async (
+    /// <summary>
+    /// An endpoint of this example, for the admin console: the management API of NEvo.Iam has nothing about the caller. It is
+    /// <c>me</c> below <paramref name="prefix"/>, which is the prefix the host gives to the rest of the management API.
+    /// </summary>
+    public static IEndpointConventionBuilder MapOwnProfile(this IEndpointRouteBuilder endpoints, string prefix = "/iam")
+        => endpoints.MapGet($"{prefix}/me", async (
             UserManager<IamUser> users, ICurrentIdentity current, IPermissionRegistry registry, IAuthorizer authorizer,
             CancellationToken cancellationToken) =>
         {
