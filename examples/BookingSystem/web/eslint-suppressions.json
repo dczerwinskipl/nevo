@@ -30,21 +30,6 @@
       "count": 2
     }
   },
-  "features/reservations/change-dates/ChangeDates.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "features/reservations/change-dates/useHoldNewDates.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "features/reservations/details/ReservationContent.tsx": {
-    "no-restricted-syntax": {
-      "count": 2
-    }
-  },
   "features/reservations/details/ReservationDetails.tsx": {
     "no-restricted-syntax": {
       "count": 1

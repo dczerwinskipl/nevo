@@ -39,11 +39,7 @@ interface Answer {
 }
 
 const endingOfArrival = (arrived?: JustHeld): Ending | undefined =>
-  arrived?.changed
-    ? { kind: 'changed' }
-    : arrived?.unreadSince !== undefined
-      ? { kind: 'unread', since: arrived.unreadSince }
-      : undefined;
+  arrived?.unreadSince !== undefined ? { kind: 'unread', since: arrived.unreadSince } : undefined;
 
 /**
  * The action of a reservation that is under way, and what its answer means for the panel. `readAt`: when the shown

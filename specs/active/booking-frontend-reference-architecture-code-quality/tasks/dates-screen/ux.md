@@ -1,26 +1,25 @@
 # Change dates after the reservation changes
 
-Step 1, screens on made-up data. Waiting for the owner's acceptance; the accepted version and wording are recorded here when it is given.
+**Accepted by the owner** ("Screens accepted", step 1 of this Task): the screens and the wording below, as in the pictures of this Task (commit
+`0508744d`). Step 2 connected them to the real reading of the reservation; the made-up trigger is gone. The pictures show the accepted version.
 
 ## Screens to accept
 
 ### How to open them
 
-Run the booking system as [the guide says](../../../../../docs/development/booking-frontend.md#commands) and `npm run dev`, sign in as `maria`, and open
-`/reservations/{id}/dates?madeUp=…` of a reservation whose dates can be changed. Choose free days and press "Hold new dates": nothing is sent, and the
-step shows what somebody else did meanwhile (`shared/made-up.ts`). Add `&open` to see it already done when the step is opened by its address. Without
-the parameter, and in a production build, everything works as before.
+Run the booking system as [the guide says](../../../../../docs/development/booking-frontend.md#commands) and `npm run dev`, sign in as `maria`, open
+"Change dates" of a reservation, choose free days, and change the same reservation in a second window. Come back to the first window, or press "Hold new
+dates": the step reads the reservation and shows what changed.
 
-| # | Screen | `madeUp=` | What to do |
-|---|---|---|---|
-| 1 | Changed, the days still fit | `changed` (one night longer) | Choose days that do not begin on the day of departure, press. Press again to confirm: the reservation opens. |
-| 2 | Changed, the days no longer fit | `unfit` (moved onto the first chosen night) | Choose days, press. |
-| 3 | A colleague's change waits | `proposal` (waits 30 seconds) | Choose days, press. After 30 seconds the days can be confirmed again. |
-| 4 | Cancelled | `cancelled` | Choose days, press. |
-| 5 | The stay has ended | `ended` | Choose days, press. |
-| 6 | The time to confirm ran out | `ran-out` | Choose days, press. |
-| 7 | By its address, a change waits | `proposal&open` | Open the address. |
-| 8 | By its address, cancelled | `cancelled&open` | Open the address. |
+| # | Screen | What happens in the second window |
+|---|---|---|
+| 1 | Changed, the days still fit | A change of dates is held and confirmed, away from the chosen days. |
+| 2 | Changed, the days no longer fit | A change of dates onto the chosen days is held and confirmed. |
+| 3 | A colleague's change waits | New dates are held and not confirmed. When the time runs out, or they are dropped, the days can be confirmed again. |
+| 4 | Cancelled | The reservation is cancelled. |
+| 5 | The stay has ended | Cannot be made by hand on the day; open the address of a past reservation. |
+| 6 | The time to confirm ran out | Nothing: wait for the time of an unconfirmed reservation. |
+| 7, 8 | By its address | Open `/reservations/{id}/dates` of a reservation with waiting new dates, or of a cancelled one. |
 
 ### What each state shows
 
@@ -56,9 +55,12 @@ are the present ones.
 ### Focus, widths, themes
 
 - After a press that finds a change, the focus goes to the room and its present state. After the confirmation it is where today's way back puts it.
-- A change that comes without a press does not move the focus. A focus that was in the calendar is lost when the calendar goes; step 2 keeps it.
-- Looked at in headless Edge with a made-up identity host and API: states 1 to 8 at 1440, 1024, 375 and 320 px in English and Polish in the light theme,
+- A change that comes without a press does not move the focus. When the calendar goes while it has the focus, the focus goes to the room and its present
+  state.
+- Step 1: looked at in headless Edge with a made-up identity host and API: states 1 to 8 at 1440, 1024, 375 and 320 px in English and Polish in the light theme,
   in the dark theme in English at 1440 and 375 and in Polish at 1024 and 320. The longest room name at 1440 and 320. Nothing was wider than the window.
+- Step 2: the same states, widths, languages and themes again, from readings of a made-up API. They match the accepted pictures, except that the focus
+  ring is seen around the room and its state when the focus was in the calendar.
 - Not tried: a real backend, a screen reader, a real phone, and a pass with the Tab key through each state.
 
 ## Differences from the mockup
@@ -71,4 +73,5 @@ There was no initial mockup and no earlier preview. Compared with the present sc
 - When the days cannot be sent, the calendar is not shown; the chosen days are written out.
 - A chosen night that is taken now is marked by the line under the calendar and the message, not clearly in the calendar, where the chosen colour covers
   the hatching.
-- On the made-up data the list behind the panel does not change.
+- Chosen days are kept while the panel stays built. A change between the wide and the phone layout, a reload, a lost right or a reservation that is not
+  found any more still drops them; the Tasks that connect the step store and recovery keep them.

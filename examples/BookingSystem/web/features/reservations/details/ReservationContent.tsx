@@ -28,6 +28,7 @@ import { UnreadState } from './UnreadState';
 import { useArrivalFocus } from './useArrivalAfterHold';
 import { useReservationActions } from './useReservationActions';
 import { useRoomStillFree } from './useRoomStillFree';
+import '../history';
 
 /** A reservation of the chosen hotel: what it is, and what can be done for the guest. */
 export function ReservationContent({
@@ -102,7 +103,7 @@ export function ReservationContent({
         params: { reservationId: reservation.reservationId },
         search: true,
         resetScroll: false,
-        state: { fromPanel: reservation.reservationId } as never,
+        state: { fromPanel: reservation.reservationId },
       }),
     onKeepPresent: () => void action.run('keepPresent', 'withdraw'),
     onCancel: () => void action.run('cancel', 'cancel'),
@@ -110,7 +111,7 @@ export function ReservationContent({
     onNewInDates: () =>
       void navigate({
         to: '/reservations/new',
-        search: ((search: object) => ({ ...search, arrival: reservation.start, departure: reservation.end })) as never,
+        search: (search: object) => ({ ...search, arrival: reservation.start, departure: reservation.end }),
         resetScroll: false,
       }),
   });

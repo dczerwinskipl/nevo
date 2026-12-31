@@ -8,8 +8,6 @@ export interface JustHeld {
   id: string;
   oldKept?: boolean;
   room?: string;
-  /** Somebody changed the reservation while proposing new dates. */
-  changed?: boolean;
   /** New dates were held, but the reading after it failed. */
   unreadSince?: number;
 }

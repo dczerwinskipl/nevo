@@ -1,4 +1,5 @@
 import { Typography } from '@nevo/ui';
+import type { Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { Reservation } from '../read-model';
@@ -19,17 +20,19 @@ export function DatesHeading({
   step,
   days,
   marked,
+  ref,
 }: {
   reservation: Reservation;
   step: DatesStep;
   /** The present days, while they are not said below. */
   days?: string;
   marked: boolean;
+  ref: Ref<HTMLDivElement>;
 }) {
   const { t } = useTranslation();
 
   return (
-    <div className="rounded-control" data-panel-state={marked || undefined} tabIndex={marked ? -1 : undefined}>
+    <div className="rounded-control" data-panel-state={marked || undefined} ref={ref} tabIndex={marked ? -1 : undefined}>
       <Typography as="h3" variant="title-md" className="m-0 break-words">
         {reservation.roomName ?? t('reservations.noName')}
       </Typography>

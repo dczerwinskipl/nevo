@@ -90,12 +90,15 @@ how: `useHotelChange` has what is under way, the message and the reading afterwa
 the request (`reservations/reserve/useReserveRoom.ts`) so a retry keeps the id even across a layout change. Leaving the
 summary or changing the choice ends that attempt. A late success refreshes the original hotel and shows a notification.
 
-**Hold new dates** compares the latest reservation with the one `useHoldNewDates` captured when the step opened.
-It returns to the reservation if it changes, time runs out or changing dates is no longer allowed. After a lost
-answer, refresh the reservation lists but skip the free-room search. The proposal itself may now hold the room.
-When the step opened from the panel, it goes back through `router.history.back()`. The page (`ReservationsPage`)
-owns `ArrivalHandoff`, which passes the result to `ReservationDetails` once. For a direct link, the result travels
-in the new location's state instead.
+**Change dates** stays open until the user leaves it, and keeps the chosen days. `useShownReservation` keeps the
+reservation as the step shows it: after a change by somebody else it reads the room's nights and whether the room is free
+again, and the same "Hold new dates" confirms anew. `datesStepOf` says whether days can be sent now, not now (a proposal
+waits) or never (cancelled, ended, time ran out); then the days are written out and the step says why, also when it was
+opened by its address. `useHoldNewDates` sends the days. After a lost answer it refreshes the reservation lists but skips
+the free-room search, as the proposal itself may now hold the room, and a reading that shows that proposal goes back to
+the reservation. When the step opened from the panel, going back is `router.history.back()`. The page
+(`ReservationsPage`) owns `ArrivalHandoff`, which passes the result to `ReservationDetails` once. For a direct link, the
+result travels in the new location's state instead. `features/reservations/history.ts` types that state.
 
 **An action on a reservation** reads it first (`reservations/details/performAction.ts`): when it is not what is on the
 screen, nothing is sent. `useReservationActions.ts` says what each answer means for the panel; a reading that fails after

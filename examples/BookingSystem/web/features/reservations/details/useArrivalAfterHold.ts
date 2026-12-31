@@ -3,6 +3,7 @@ import { useEffect, useState, type RefObject } from 'react';
 
 import { withoutSlash } from '../../../shared/panel/panel';
 import { useArrivalHandoff, type JustHeld } from '../arrivalHandoff';
+import '../history';
 
 /**
  * Single owner of the arrival state for one reservation panel: reads either `location.state.justHeld` (from a direct
@@ -12,7 +13,7 @@ import { useArrivalHandoff, type JustHeld } from '../arrivalHandoff';
 export function useJustHeld(reservationId: string, active: boolean): JustHeld | undefined {
   const { fromRoute, onDetails } = useRouterState({
     select: (router) => {
-      const { justHeld } = router.location.state as { justHeld?: JustHeld };
+      const { justHeld } = router.location.state;
 
       return {
         fromRoute: justHeld?.id === reservationId ? justHeld : undefined,

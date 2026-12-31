@@ -1,7 +1,7 @@
 import { getLocalTimeZone, parseDate, today, type CalendarDate } from '@internationalized/date';
 import { Alert, Button, InlineNote, Typography } from '@nevo/ui';
 import { useNavigate } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useHotel } from '../../../shared/hotel';
@@ -19,9 +19,9 @@ import { ClosedDates } from './ClosedDates';
 import { DatesHeading } from './DatesHeading';
 import { datesStepOf } from './datesStepOf';
 import { DatesNotice } from './DatesNotice';
+import { KeepFocus } from './KeepFocus';
 import { useBlockedNights } from './useBlockedNights';
 import { useHoldNewDates } from './useHoldNewDates';
-import { useMadeUpChange } from './useMadeUpChange';
 import { useRoomFreeInDays } from './useRoomFreeInDays';
 
 export function ChangeDates({ reservation: row }: { reservation: Reservation }) {
@@ -36,12 +36,12 @@ export function ChangeDates({ reservation: row }: { reservation: Reservation }) 
 
   const [days, choose] = useState<StayDays | null>(null);
   const [pending, setPending] = useState<CalendarDate | null>(null);
-  const { eligible, busy, endingFor, isUnanswered, clear, hold: submit, leave } = useHoldNewDates(row);
-  const madeUp = useMadeUpChange(row, leave);
-  // What the reservation is now; `row`, until somebody else changes it.
-  const present = madeUp.present;
+  // `present` is the reservation as the step shows it now.
+  const { shown: present, changed, busy, expired, endingFor, isUnanswered, clear, hold: submit } = useHoldNewDates(row);
   const clock = useClock(confirmByOf(present));
-  const step = datesStepOf(present, clock, today('UTC').toString());
+  const now = expired ? Math.max(clock, confirmByOf(present) ?? 0) : clock;
+  const step = datesStepOf(present, now, today('UTC').toString());
+  const heading = useRef<HTMLDivElement>(null);
   const start = parseDate(present.start);
   const end = parseDate(present.end);
   const blocked = useBlockedNights(present);
@@ -51,10 +51,6 @@ export function ChangeDates({ reservation: row }: { reservation: Reservation }) 
     !days ||
     (days.arrival.compare(first) >= 0 &&
       ![...blocked].some((night) => night >= days.arrival.toString() && night < days.departure.toString()));
-
-  if (!eligible) {
-    return null;
-  }
 
   const period = days ? { start: days.arrival.toString(), end: days.departure.toString() } : undefined;
   const ending = endingFor(period);
@@ -75,25 +71,25 @@ export function ChangeDates({ reservation: row }: { reservation: Reservation }) 
     id: 'hold',
     label: t('dates.hold'),
     disabled,
-    onPress: () => {
-      if (period && !madeUp.press(period.start, () => void check.refetch())) {
-        submit(period);
-      }
-    },
+    onPress: () => period && submit(period),
   };
+  // A step that cannot send says why, whatever the last press answered.
+  const notice = <DatesNotice chosen={!!days} fits={fits} step={step} />;
   const barMessage =
-    ending === 'failed' ? (
+    ending === 'forbidden' ? (
+      <Alert role="alert" tone="danger" title={t('noLongerAllowed.title')}>
+        {t('noLongerAllowed.hint')}
+      </Alert>
+    ) : step.kind !== 'open' ? (
+      notice
+    ) : ending === 'failed' || ending === 'expired' ? (
       <Alert role="alert" tone="danger" title={t('dates.failed')}>
         {t('dates.unchanged')}
       </Alert>
     ) : ending === 'late' ? (
       <Alert role="alert" tone="danger" title={t('reservations.earliestArrival', { day: day.short(first) })} />
-    ) : ending === 'forbidden' ? (
-      <Alert role="alert" tone="danger" title={t('noLongerAllowed.title')}>
-        {t('noLongerAllowed.hint')}
-      </Alert>
-    ) : madeUp.changed || step.kind !== 'open' ? (
-      <DatesNotice chosen={!!days} fits={fits} step={step} />
+    ) : changed ? (
+      notice
     ) : undefined;
 
   return (
@@ -101,7 +97,7 @@ export function ChangeDates({ reservation: row }: { reservation: Reservation }) 
       bar={
         <ActionBar
           actions={[hold]}
-          busy={busy || madeUp.busy ? 'hold' : undefined}
+          busy={busy ? 'hold' : undefined}
           message={barMessage ? { action: 'hold', content: barMessage } : undefined}
         />
       }
@@ -109,14 +105,15 @@ export function ChangeDates({ reservation: row }: { reservation: Reservation }) 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
         <DatesHeading
           days={step.kind === 'open' ? t('dates.now') + ' ' + describe(start, end) : undefined}
-          marked={madeUp.changed}
+          marked={changed || step.kind !== 'open'}
+          ref={heading}
           reservation={present}
           step={step}
         />
         {step.kind !== 'open' ? (
           <ClosedDates chosen={days} describe={describe} reservation={present} step={step} today={local} />
         ) : (
-          <>
+          <KeepFocus target={heading}>
             <StayCalendar
               value={days}
               blocked={blocked}
@@ -179,12 +176,12 @@ export function ChangeDates({ reservation: row }: { reservation: Reservation }) 
                   onClick={() =>
                     void navigate({
                       to: '/reservations/new',
-                      search: ((previous: object) => ({
+                      search: (previous: object) => ({
                         ...previous,
                         arrival: present.end,
                         departure: end.add({ days: 1 }).toString(),
                         sameRoom: present.roomId,
-                      })) as never,
+                      }),
                     })
                   }
                 >
@@ -192,7 +189,7 @@ export function ChangeDates({ reservation: row }: { reservation: Reservation }) 
                 </Button>
               )}
             </div>
-          </>
+          </KeepFocus>
         )}
       </div>
     </PanelBody>
