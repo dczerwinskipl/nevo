@@ -33,7 +33,7 @@ so the built files are the same for every IAM.
 | Variable | Default | What |
 | --- | --- | --- |
 | `IAM_URL` | `https://$host:7443` | the public address of IAM; `$host` is the name the console was opened with |
-| `IAM_API_PATH` | `/iam` | where that IAM has mapped the management API (`MapNevoIam`), for example `/api/iam` |
+| `IAM_API_PATH` | `/iam` | where that IAM has the management API, for example `/api/iam`; its `MapNevoIam`, `MapNevoIamIdentity` and `me` must have this same prefix |
 
 The console sends every management request below `IAM_URL` and `IAM_API_PATH`, its request for the signed-in user (`/me`) included. So the
 host has to answer `me` below the same path. The addresses for signing in (`/connect/…`, `/Account/…`) do not depend on it. The host of this

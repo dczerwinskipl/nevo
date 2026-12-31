@@ -25,7 +25,8 @@ It is not a package yet. It is not in `NEvo.sln`, and its build needs the compil
 ## Hosting
 
 ```csharp
-app.MapNevoIam("/api/iam");                  // the management API, at /iam without an argument
+app.MapNevoIam("/api/iam");                  // the management API: roles, permissions and the audit log
+app.MapNevoIamIdentity("/api/iam");          // the rest of it: accounts and clients; both are at /iam without an argument
 app.MapNevoIamAdminUi("/admin", options =>   // the console
 {
     options.ApiBasePath = "/api/iam";
@@ -38,7 +39,7 @@ app.MapNevoIamAdminUi("/admin", options =>   // the console
 | --- | --- | --- |
 | `Authority` | `null` | the identity host; `null` when it is the host that serves the console |
 | `ClientId` | `iam-admin` | a public client with the redirect URI `{console}/callback` |
-| `ApiBasePath` | `/iam` | where the identity host has mapped the management API ([`MapNevoIam`](NEvo.Iam.Web.md)). It belongs to `Authority` |
+| `ApiBasePath` | `/iam` | where the identity host has the management API. [`MapNevoIam`](NEvo.Iam.Web.md), [`MapNevoIamIdentity`](NEvo.Iam.Identity.md) and the host's own `me` must have this same prefix. It belongs to `Authority` |
 
 `ApiBasePath` must begin with `/` and contain no `?`, `#` or `//`. Otherwise `MapNevoIamAdminUi` throws `ArgumentException`
 when the host starts. A slash at the end is removed. The option does not map anything and does not change the addresses for

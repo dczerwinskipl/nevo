@@ -35,7 +35,9 @@ header `Content-Security-Policy: frame-ancestors 'self'` ([an example for nginx]
 `npm run typecheck`, `npm test`, `npm run build` for the console and `npm run build:login` for the login pages. The last
 one writes `src/NEvo.Iam.Identity/Login/Template`, which is committed with the sources.
 
-For live reload run `npm run dev` and start the host with `Iam__Identity__Login__Template=<full path of login/dev>`. With
+For live reload run `npm run dev` and start the host with `Iam__Identity__Login__Template=<full path of login/dev>`. The console signs in
+at `IDENTITY_URL` (default `https://localhost:7443`) and finds its management API at `IAM_API_PATH` (default `/iam`); set them in `.env.local`
+for another identity host. With
 `NEVO_UI_REPO=<nevo-specflow checkout>` in `.env.local` both applications use the sources of Nevo UI.
 
 `@nevo/ui` and `@nevo/http-client` are tarballs in `vendor`, so a build needs no nevo-specflow checkout.

@@ -1,0 +1,121 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: iam-path
+kind: attempt
+step: implement
+attempt: 2
+sequence: 3
+startedAt: 2026-12-31T14:05:43.742Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 64463a73-c124-4001-86a6-ba0f81e81d78
+hostData:
+  kind: agent-attempt
+  attemptId: d7e93c14-956a-4361-86d3-1fe18016a48a
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 3cb487a62f6412bf64b07cb021fcf987d2e410b823eb5b2620d6b41d9cbd5c0d
+  launch:
+    session: reuse
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: d786da3798de22f0c012b19f8ca6ed3d186fabe0c673e536a5cdd6451b308d1d
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-31T14:12:45.431Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 64463a73-c124-4001-86a6-ba0f81e81d78
+requestDigest: 96ae2c5e1d2b12c82dbc74bc62e551476f00c4565848c646bce28eb36ee51ab9
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done
+    - F1: `docs/reference/packages/NEvo.Iam.AdminUi.md` (hosting example and `ApiBasePath` row) and the `IAM_API_PATH` row of `examples/IamConsole/README.md`.
+    - F2: `web/iam/vite.config.ts` reads `IAM_API_PATH` (default `/iam`) for the development server's `config.json`; named in `web/iam/README.md`.
+    - No .NET code and no console source outside `vite.config.ts` changed.
+
+    ## Checks
+    - `web/iam`: `npm run typecheck` ok; `npm test` 27 files, 131 passed; `npm run lint` ok; `npm run build` ok.
+    - `nevo-specflow docs check --write`, then `docs check`: OK, 75 documents.
+    - Development server started twice: `http://localhost:5190/config.json` answered `"apiBasePath":"/iam"` without `IAM_API_PATH` and `"/api/iam"` with it set.
+    - Not run: root `dotnet build` / `dotnet test` and the Docker checks, as nothing they cover changed. `build:login` not needed.
+    - The corrected hosting example was not run on a host here; it follows the review's observation and the `prefix` argument of `MapNevoIamIdentity`.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: addressed
+        text: The hosting example of NEvo.Iam.AdminUi.md now maps MapNevoIamIdentity("/api/iam") too. The ApiBasePath row says MapNevoIam, MapNevoIamIdentity and the host's own me must have the same prefix, and the IAM_API_PATH row of the console README says the same.
+      - id: F2
+        change: addressed
+        text: The dev server's config.json now has apiBasePath from IAM_API_PATH, default /iam. web/iam/README.md names it with IDENTITY_URL under "Working on it".
