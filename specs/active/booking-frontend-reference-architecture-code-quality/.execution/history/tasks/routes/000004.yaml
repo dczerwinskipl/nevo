@@ -1,0 +1,128 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: routes
+kind: attempt
+step: review
+attempt: 2
+sequence: 4
+startedAt: 2026-12-31T16:29:47.769Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: e23ebab4-01b3-4740-8084-3a5493cfb033
+hostData:
+  kind: agent-attempt
+  attemptId: 2312f53d-638c-4e63-a73f-c7afb671f3e7
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 65f896d357e3d9af8ea023a4fe49233943ab7b60a46249b9103d43c2526969b3
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-31T16:30:14.577Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: e23ebab4-01b3-4740-8084-3a5493cfb033
+requestDigest: da0bbe1648a85f04c8141e0a82f2d4ebcd8603e8e3055ab5a328ff64f9705267
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    ## Verdict
+    Approved. The three findings are solved and there is no new one. With attempt 1 the whole Task matches R25 to R28, V5 and the approved mapping.
+
+    ## Read
+    The whole diff of ca024821: the Booking README, `docs/usage/api-addresses.md`, `HostAddressTests` and `ExampleIdentityHost`. No product code changed, so the review of the code and the proxy from attempt 1 still holds. I compared the new README steps with the console's dialog and with the addresses the identity host registers. By reading only; no check was run again.
+
+    ## Accepted from the implementer, not repeated
+    `dotnet build` (0 errors), `dotnet test` at the root (27 projects, 0 failed, 0 skipped) and `nevo-specflow docs check` (76 documents), all for this correction. Nothing outside SpecFlow's records changed since. From attempt 1: the Docker and live checks of both deployments.
+
+    ## Not covered
+    - A sign-in through the Swagger page in a browser, the Aspire start with the console at `/api/iam`, and changing the redirect addresses in the console on an old database.
+    - The walkthrough sections other than register, reserve, confirm. Task `web-audit` verifies both deployments.
+    - `npm run build` of the Booking web after the commits of `recovery-screen`; typecheck, lint and tests passed there in attempt 1.
+
+    The change of the example's HTTP API is breaking, so the pull request needs `!` and a `BREAKING CHANGE` note for it too, besides F1 (note 5e9c5820).
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: verified
+        text: The instruction is gone from the README. What stays, that the console AppHost starts is set to /api/iam, agrees with IAM_API_PATH in NEvo.Booking.AppHost/Program.cs. No setting of the identity host changed.
+      - id: F2
+        change: verified
+        text: "The README gives the empty database for Compose and the admin console for Aspire, with all four addresses and the warning that saving replaces the list. The four are exactly those of appsettings.Development.json. Read in web/iam: the dialog \"Redirect addresses\" of an application takes several addresses, one on each line, and sends them as the whole list. The console's own client did not change, so signing in to it still works with an old database."
+      - id: F3
+        change: verified
+        text: IdentityHost_Endpoints_AreThoseOfTheMap compares everything EndpointsOf gives, in both environments, with health and the root redirect of Development, and calls /health and /alive. ExampleIdentityHost maps the default endpoints in the same order as Program.cs. The class summary and docs/usage/api-addresses.md name what is not listed.
