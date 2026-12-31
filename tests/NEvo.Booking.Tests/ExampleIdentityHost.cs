@@ -90,6 +90,7 @@ public sealed class ExampleIdentityHost : IAsyncDisposable
             .ConfigureWarnings(w => w.Ignore(CoreEventId.ManyServiceProvidersCreatedWarning)));
         builder.Services.AddSingleton<IEmailSender<IamUser>>(_resets);
         _app = builder.Build();
+        _app.MapDefaultEndpoints(); // as its Program.cs
         _app.UseExampleIdentity();
         RedirectUri = _app.Configuration["Iam:Identity:TrustedRedirectUris:0"]!;
     }

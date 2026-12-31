@@ -15,7 +15,8 @@ namespace NEvo.Booking.Tests;
 
 /// <summary>
 /// The approved address map of the example: every endpoint of every host, in Development and in Production, and Swagger, which
-/// exists in Development only. What an endpoint does is tested elsewhere.
+/// exists in Development only. The protocol and the login pages of the identity host do not move and are not listed. What an
+/// endpoint does is tested elsewhere.
 /// </summary>
 public sealed class HostAddressTests
 {
@@ -133,7 +134,7 @@ public sealed class HostAddressTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task IdentityHost_ManagementApi_IsUnderApiIam(bool development)
+    public async Task IdentityHost_Endpoints_AreThoseOfTheMap(bool development)
     {
         // Arrange
         await using var identity = await ExampleIdentityHost.StartAsync(development);
@@ -142,8 +143,11 @@ public sealed class HostAddressTests
         var endpoints = EndpointsOf(identity.Services);
 
         // Assert
-        endpoints.Where(e => e.Contains(" /api/", StringComparison.Ordinal)).Should().BeEquivalentTo(
+        // In Development the root leads to the admin console, which only the settings of Development name.
+        endpoints.Should().BeEquivalentTo(
         [
+            .. Health,
+            .. development ? ["GET /"] : Array.Empty<string>(),
             .. Iam,
             "GET /api/iam/me",
             "GET /api/iam/accounts",
@@ -162,8 +166,8 @@ public sealed class HostAddressTests
             "POST /api/iam/clients/delete",
             "POST /api/iam/clients/rotate-secret"
         ]);
-        endpoints.Should().NotContain(e => e.Contains(" /iam", StringComparison.Ordinal));
         using var client = identity.Client();
+        await ShouldBeHealthyAsync(client);
         foreach (var path in new[] { "/api/swagger/index.html", "/api/swagger/v1/swagger.json", "/iam/roles", "/iam/me" })
             (await client.GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }

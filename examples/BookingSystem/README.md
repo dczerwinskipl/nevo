@@ -91,13 +91,22 @@ Messages between the services go to `/internal/messages/dispatch` of RoomManagem
 such endpoint. A hybrid deployment, with several modules in a host that also receives messages,
 [switches it on](../../docs/usage/cross-service-messaging.md#a-host-with-several-modules) with one call.
 
-The admin console that AppHost starts is set to `/api/iam`. To run the console's development server against this identity
-host, set `IDENTITY_URL=https://localhost:7204` and `IAM_API_PATH=/api/iam` in `web/iam/.env.local`.
+The admin console that AppHost starts is set to `/api/iam`.
 
 **A setup from before these addresses** keeps its identity database, and the setup of the identity host never changes a client
 that exists. Signing in from Swagger and the demo data script then fail on the redirect address. When you can discard the
-demo data, start with an empty database: `docker compose down -v`, or for Aspire remove the SQL Server volume. Otherwise add
-`http://localhost:721x/api/swagger/oauth2-redirect.html` to the client `web` over `POST /api/iam/clients/redirect-uris`.
+demo data, start with an empty database: `docker compose down -v`, or for Aspire remove the SQL Server volume. Compose has
+no admin console, so there this is the practical way.
+
+With Aspire you can keep the database. Sign in to the admin console (<http://localhost:7207>) as `admin` and change the
+redirect addresses of the application `web`. What you save replaces the whole list, so enter all four together:
+
+```text
+http://localhost:7210/api/swagger/oauth2-redirect.html
+http://localhost:7211/api/swagger/oauth2-redirect.html
+http://localhost:7212/api/swagger/oauth2-redirect.html
+http://localhost:7213/api/swagger/oauth2-redirect.html
+```
 
 ## Tests
 

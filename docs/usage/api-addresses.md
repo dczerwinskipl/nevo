@@ -58,7 +58,8 @@ the services included: open those at the port of their host.
 ## Verification
 
 [`HostAddressTests`](../../tests/NEvo.Booking.Tests/HostAddressTests.cs) compares every endpoint of every host of the
-example with its list, in Development and in Production.
+example with its list, in Development and in Production. The protocol endpoints and login pages of the identity host are not
+in the lists.
 
 ## Next steps
 
