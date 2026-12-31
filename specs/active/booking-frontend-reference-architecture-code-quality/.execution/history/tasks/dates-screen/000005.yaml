@@ -1,0 +1,144 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: dates-screen
+kind: attempt
+step: review
+attempt: 2
+sequence: 5
+startedAt: 2026-12-31T13:47:46.639Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 661e6d16-c1a0-41d6-8eed-81fb6049d093
+hostData:
+  kind: agent-attempt
+  attemptId: 2ccc4617-97f0-4b6e-b3f0-84b86d665c6c
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: a198b97d1e718b4c3f504c2bc248c4d7ef5980769b48dfb012b9c72472f55886
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-31T13:49:39.021Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 661e6d16-c1a0-41d6-8eed-81fb6049d093
+requestDigest: 92566e185f61c2f74e22277692a0b59795666a370bc00929e27ba3027f46c2da
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    ## Verdict
+    Approved. The three findings of attempt 1 are verified, and I found no new one. The screens are the accepted ones, each part has one job, and no made-up data of this Task is left.
+
+    ## Read
+    The whole diff of 73e3cb44 outside SpecFlow's records, and what it touches in `change-dates` and `calendar`. The rest I reviewed in attempt 1 and it is unchanged.
+    No new text, import direction, package or lint suppression. AC15: the one replaced test is listed with its successor and requirement.
+
+    ## Checks I ran
+    - **Rendered screens**, headless Edge, made-up identity host and API: the two corrected states at 1440 EN light, 375 PL light and 320 PL dark, which adds the Polish and dark combinations
+      the implementer had not repeated; and the eight accepted states again at 1024 EN light, because the logic behind them changed. Accepted wording, nothing wider than the window, no script error, no
+      unexpected write. I opened two of the pictures; for the others I relied on their texts and measurements.
+    - **Two probe tests** in the whole application, removed again: the K8 case to its end, and a colleague's proposal that comes while only the arrival is chosen anew. In the second the
+      earlier complete days stay and can be confirmed afterwards; the half-made choice is dropped, which fits N6, as it is not yet chosen days.
+
+    ## Accepted from the implementer, not repeated
+    Typecheck, lint, build, `npm test` (618 passed, 1 deliberate expected fail) and docs check, reported after the last code change. The new tests were not run against the former
+    code; my probes of attempt 1 showed the old behaviour for all three findings.
+
+    ## Not checked by anybody
+    A real backend, a screen reader, a real phone, a pass with the Tab key. `reservation-ui` and `web-audit` verify the integrated screens.
+
+    ## Open for later
+    Chosen days are still lost on a layout change, a reload, a lost right or a reservation that is not found: note 8a7b6969, given to `reservation-ui`.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: verified
+        text: |-
+          Read the change: the press and the background reading use the same rule, and it matches only while the unanswered days are still the chosen ones.
+          In the rendered application (1440 EN light, 375 PL light, 320 PL dark) the step stays on /dates after the second press, shows the proposal of the first
+          one and the other days under "Chosen days", and sent one write in all. A probe test in the whole application went on: after the proposal is gone the other
+          days can be confirmed, and exactly those are sent. The replaced test covers the press and the background reading and cites K8, N6 and T18. ux.md and the guide describe it.
+      - id: F2
+        change: verified
+        text: |-
+          With no free room after a change, the message above the button says "Your days no longer fit. Choose other days." and agrees with the line under the
+          calendar, rendered in English and Polish at three widths. The new test covers it. The other hint for a room out of use is sensible and is in ux.md.
+      - id: F3
+        change: verified
+        text: |-
+          useShownReservation is the only one that reads again after a followed change; hold() does so only for a done press, or when nobody follows.
+          The new test counts one reading each of the waiting list, the room's reservations and the free rooms; my probe counted three before.
