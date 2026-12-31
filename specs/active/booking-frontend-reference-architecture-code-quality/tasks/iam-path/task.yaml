@@ -8,7 +8,7 @@ dependsOn:
 origin:
   kind: produced
   step: breakdown
-  attempt: 1
+  attempt: 2
 documents:
   - id: task
     path: task.md
@@ -25,4 +25,8 @@ context:
     required: true
   - kind: project-document
     id: development.testing
+    required: true
+  - kind: specification-document
+    id: backend
+    section: framework-changes
     required: true

@@ -8,3 +8,5 @@ Test pure readers, identity, answers, step lifecycle and tab contents against N2
 
 Preserve the working example. Record replaced tests and their successors, and cite the requirement for each changed expectation (AC15). Remove lint suppressions for touched code once lint is installed.
 In examples/BookingSystem/web run npm run typecheck, npm test, npm run lint and npm run build.
+
+Use the accepted wording and states in the predecessor ux.md documents named in context. Verify the integrated screens against those records.

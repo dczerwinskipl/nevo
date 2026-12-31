@@ -10,3 +10,5 @@ Preserve the working example. Record replaced tests and their successors, and ci
 Run dotnet build then dotnet test synchronously at the root.
 In examples/BookingSystem/web run npm run typecheck, npm test, npm run lint and npm run build.
 Run nevo-specflow docs check and refresh indexes with --write if needed.
+
+Verify the standalone OwnProfile caller with `dotnet build examples/IamConsole/NEvo.IamConsole.Host` after building web/iam. Run `docker build --file examples/BookingSystem/Dockerfile --target ui --tag booking-ui .` then `docker run --rm booking-ui nginx -t` to validate ui.inc.

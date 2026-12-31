@@ -7,10 +7,11 @@ dependsOn:
   - web-core
   - reserve-again
   - dates-screen
+  - recovery-screen
 origin:
   kind: produced
   step: breakdown
-  attempt: 1
+  attempt: 2
 documents:
   - id: task
     path: task.md
@@ -28,9 +29,6 @@ context:
   - kind: specification-document
     id: research
     required: true
-  - kind: instructions
-    text: Read-dates-screen-and-recovery-screen-mockups
-    required: true
   - kind: project-document
     id: development.testing
     required: true
@@ -39,4 +37,7 @@ context:
     required: true
   - kind: project-document
     id: development.react-code
+    required: true
+  - kind: instructions
+    text: Read the accepted ux.md and any accompanying screen captures from recovery-screen and dates-screen before wiring the real answers.
     required: true

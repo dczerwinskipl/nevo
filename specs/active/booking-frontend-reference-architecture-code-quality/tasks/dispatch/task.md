@@ -9,3 +9,5 @@ Exercise sender and receiver at /internal/messages/dispatch, custom and dual pat
 Preserve the working example. Record replaced tests and their successors, and cite the requirement for each changed expectation (AC15). Remove lint suppressions for touched code once lint is installed.
 Run dotnet build then dotnet test synchronously at the root.
 Run nevo-specflow docs check and refresh indexes with --write if needed.
+
+Send the same message to both protected receiver paths with an inbox enabled and assert one handler execution. Cover all three upgrade cases and the protection warning in the package guide.

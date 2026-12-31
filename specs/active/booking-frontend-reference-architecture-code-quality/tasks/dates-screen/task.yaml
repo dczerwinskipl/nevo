@@ -8,7 +8,7 @@ dependsOn:
 origin:
   kind: produced
   step: breakdown
-  attempt: 1
+  attempt: 2
 documents:
   - id: task
     path: task.md
@@ -19,9 +19,6 @@ context:
     required: true
   - kind: specification-document
     id: behaviour
-    required: true
-  - kind: instructions
-    text: Produce-dates-screen-mockup.md
     required: true
   - kind: project-document
     id: development.nevo-ui
@@ -34,4 +31,10 @@ context:
     required: true
   - kind: project-document
     id: development.react-code
+    required: true
+  - kind: specification-document
+    id: architecture
+    required: true
+  - kind: instructions
+    text: Start with Screens first on made-up data. Record the accepted flow and wording in this Task’s ux.md.
     required: true
