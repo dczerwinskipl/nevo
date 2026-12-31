@@ -1,0 +1,133 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: comparison-screen
+kind: attempt
+step: screens
+attempt: 1
+sequence: 1
+startedAt: 2026-12-31T11:13:54.391Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: d9817c4d-978d-465a-8846-f583ea0ca13a
+hostData:
+  kind: agent-attempt
+  attemptId: ed29e50b-d40b-4b51-a297-01eefbdf99fd
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 2962ad562e3586c73404266ed6ee9406a40be6d9780a31bf1b5e9192db98112d
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: adcfc2b83b79fcab5097af52400e8986a0766e99b4fe6eb6baed03183c1da7aa
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-31T11:34:22.176Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: d9817c4d-978d-465a-8846-f583ea0ca13a
+requestDigest: ad6deb06d98be83dc697f4363047ff7e656bbf6c07564f84ab55e1677c814413
+outcome:
+  kind: transition
+  transition: accepted
+  result: done
+  feedback: |-
+    ## What you approve
+    The screens and the English and Polish wording in the Task's `ux.md`: nine states of rooms and hotels, with the three choices under "Differences from the mockup" (the new "Use present values" button, no mark on an untouched field somebody else changed, the added "nothing to save" text). There was no mockup, so this is the first time you see them.
+
+    ## Done
+    - Screens on made-up data in the running application. `shared/made-up.ts` is the only source of invented values; it works only in development with `?madeUp=changed|gone|added`, and the presses it answers send nothing.
+    - New: `shared/panel/PresentValue.tsx`, `ReviewAlert.tsx`; `features/rooms/{add,change}`, `features/hotels/{add,name}`. The forms of `rooms/edit` and `hotels/edit` use them.
+    - One change of shared behaviour, which step 2 keeps: a confirmation question closes when what it was asked about changes (`BarAction.question.about`, `useActionBar`).
+    - No save, cache or test was written for step 1. No test changed or removed.
+
+    ## Checks (in examples/BookingSystem/web)
+    - `npm run typecheck`: passed.
+    - `npm run lint`: passed.
+    - `npm test`: 40 files, 573 passed, 1 expected fail, none failed or skipped.
+    - `npm run build`: passed; the built files hold no reading of `madeUp=`. It warns about a chunk over 500 kB.
+    - Rendered screens: headless Edge against the Vite server with a made-up identity host and API (scripts in `.nevo/local/scratch/shots`, not committed). Widths, languages and themes are listed in `ux.md`. No script error, no write request, nothing wider than the window. Found and repaired: a deleted hotel showed a "Present value".
+    - Not run: a real backend, `dotnet test` (no .NET change), a screen reader, a real phone.
+
+    ## For step 2
+    - Delete `shared/made-up.ts`, both `useMadeUpAdded.ts`, and the made-up answers in `useRoomReview` / `useHotelReview`.
+    - A deleted hotel and a room out of use leave their lists on a real reading; `HotelPanel` and `RoomPanel` must then keep the form that holds typed values.
+    - The lint suppressions of touched files (`RoomFields.tsx`, `NameField.tsx`, `HotelForm.tsx`, `useActionBar.ts`, `ActionBar.tsx`) are still there, with unchanged counts; the Task asks to remove them.
+
+    ## Assumptions
+    - The message stands above its button, where a failure stands today.
+    - A draft that cannot be saved for a lost right is left to the recovery screens (N8, `recovery-screen`).
+  artifacts:
+    - specs/active/booking-frontend-reference-architecture-code-quality/tasks/comparison-screen/rooms-wide.png
+    - specs/active/booking-frontend-reference-architecture-code-quality/tasks/comparison-screen/hotels-wide.png
+    - specs/active/booking-frontend-reference-architecture-code-quality/tasks/comparison-screen/phones-en.png
+    - specs/active/booking-frontend-reference-architecture-code-quality/tasks/comparison-screen/phones-pl.png
+    - specs/active/booking-frontend-reference-architecture-code-quality/tasks/comparison-screen/dark.png
+confirmation:
+  state: pending

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useHotel } from '../../../shared/hotel';
 import { ActionBar } from '../../../shared/panel/ActionBar';
 import { PanelBody } from '../../../shared/panel/PanelBody';
+import { useMadeUpAdded } from '../add/useMadeUpAdded';
 import { RoomFailure } from './RoomFailure';
 import { RoomFields } from './RoomFields';
 import { useAddRoom } from './useAddRoom';
@@ -15,6 +16,12 @@ export function NewRoomPanel() {
   const draft = useRoomDraft();
   const change = useRoomChange();
   const addRoom = useAddRoom(hotelId, draft, change);
+  const openAdded = useMadeUpAdded();
+  const add = () => {
+    if (!openAdded(draft.checked())) {
+      void addRoom.add();
+    }
+  };
 
   return (
     <PanelBody
@@ -25,7 +32,7 @@ export function NewRoomPanel() {
               id: 'save',
               label: t('rooms.add'),
               busyLabel: t('rooms.saving'),
-              onPress: () => void addRoom.add(),
+              onPress: add,
             },
           ]}
           busy={change.busy}
@@ -40,7 +47,7 @@ export function NewRoomPanel() {
         />
       }
     >
-      <RoomFields busy={change.busy !== undefined} draft={draft} onSubmit={() => void addRoom.add()} />
+      <RoomFields busy={change.busy !== undefined} draft={draft} onSubmit={add} />
     </PanelBody>
   );
 }

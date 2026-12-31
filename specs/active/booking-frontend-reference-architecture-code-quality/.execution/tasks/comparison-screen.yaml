@@ -1,0 +1,13 @@
+version: 5
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: comparison-screen
+run:
+  workflow:
+    id: task-ui-screens
+    version: 1
+    revision: b70210f5600e480b9a2b947b0d83a85b6283c401007add068e32e2062acd929e
+  position:
+    state: awaiting-confirmation
+    step: screens
+    attempt: 1
+  lastEntry: 1

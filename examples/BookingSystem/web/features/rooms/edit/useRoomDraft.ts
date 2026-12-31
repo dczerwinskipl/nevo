@@ -5,11 +5,11 @@ import { useRooms, type Room } from '../read-model';
 import { fieldOf, roomDraftError, type RoomFieldError } from './roomRefusal';
 
 /** What is typed into the room form. It stays after a refusal; `clear` goes back to the present values. */
-export function useRoomDraft(room?: Room) {
+export function useRoomDraft(room?: Room, typed?: { name: string; capacity?: number }) {
   const { hotelId } = useHotel();
   const rooms = useRooms(hotelId);
-  const [nameDraft, setNameDraft] = useState<string>();
-  const [capacityDraft, setCapacityDraft] = useState<number>();
+  const [nameDraft, setNameDraft] = useState<string | undefined>(typed?.name);
+  const [capacityDraft, setCapacityDraft] = useState<number | undefined>(typed?.capacity);
   const [error, setError] = useState<RoomFieldError>();
   const nameField = useRef<HTMLInputElement>(null);
   const capacityField = useRef<HTMLDivElement>(null);

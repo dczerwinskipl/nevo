@@ -17,7 +17,13 @@ export interface BarAction {
   reason?: string;
   onPress: () => void;
   /** Something final: the question replaces the actions, and `onPress` waits for its answer. */
-  question?: { text: string; confirm: string; keep: string };
+  question?: {
+    text: string;
+    confirm: string;
+    keep: string;
+    /** The version of what is asked about. The question closes when it is another one. */
+    about?: string;
+  };
 }
 
 export interface ActionBarProps {

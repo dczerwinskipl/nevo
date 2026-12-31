@@ -71,7 +71,7 @@ export function useActionBar({
   failed,
   state,
 }: {
-  actions: readonly { id: string; label: string; disabled?: boolean }[];
+  actions: readonly { id: string; label: string; disabled?: boolean; question?: { about?: string } }[];
   busy?: string;
   /** The action whose message is shown. */
   failed?: string;
@@ -86,6 +86,9 @@ export function useActionBar({
   const pressed = usePressed(bar);
   const returnTo = useRef<string>(undefined);
   const wasBusy = useRef(busy);
+  const askedAbout = useRef<string>(undefined);
+  const aboutOf = (id: string) => actions.find((action) => action.id === id)?.question?.about;
+  const abouts = actions.map((action) => action.question?.about).join('|');
   const names = actions.map((action) => `${action.id}:${action.label}:${action.disabled ?? false}`).join('|');
   const onClickCapture = useDoubleClickGuard([asking, names, busy, failed, state].join(' '));
   const slow = useSlow(busy !== undefined);
@@ -104,8 +107,8 @@ export function useActionBar({
     wasBusy.current = busy;
     // A button that cannot be used has lost the focus, and there is nothing left to ask about it.
     const has = (id: string) => actions.some((action) => action.id === id && !action.disabled);
-    // A question ends with an answer without a failure, and for good with its action.
-    if (asked !== undefined && (!has(asked) || (answered && !failed))) {
+    // A question ends with an answer without a failure, and for good with its action or what it was asked about.
+    if (asked !== undefined && (!has(asked) || askedAbout.current !== aboutOf(asked) || (answered && !failed))) {
       // The button that opened it takes the focus of the final one, and passes it on when it goes.
       if (has(asked) && pressed.current === asked && bar.current && hasFocus(bar.current)) {
         returnTo.current = asked;
@@ -124,7 +127,7 @@ export function useActionBar({
     if (bar.current && hasFocus(bar.current) && !onAnother) {
       focusState(bar.current);
     }
-  }, [names, busy, failed]);
+  }, [names, busy, failed, abouts]);
 
   return {
     asking,
@@ -140,6 +143,7 @@ export function useActionBar({
     ask: (id: string) => {
       // The focus goes into the question: if its action goes meanwhile, it is the bar that sends it on.
       pressed.current = id;
+      askedAbout.current = aboutOf(id);
       setAsked(id);
     },
     keep: () => {
