@@ -1,0 +1,167 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: comparison-screen
+kind: attempt
+step: review
+attempt: 1
+sequence: 3
+startedAt: 2026-12-31T12:47:08.520Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 9b6e7c00-507c-48d7-8700-095208cdf2c6
+hostData:
+  kind: agent-attempt
+  attemptId: 3fba47a1-31e1-42cf-a574-f66dd55741cf
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 2962ad562e3586c73404266ed6ee9406a40be6d9780a31bf1b5e9192db98112d
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-31T12:57:19.211Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 9b6e7c00-507c-48d7-8700-095208cdf2c6
+requestDigest: 023ebef0226663f9aac5b19b81bb41efd3d454d2445aea8062e0a45758cdc67d
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    ## Verdict
+    Changes requested: 2 blocking findings, 3 minor ones. The nine accepted states look and read as accepted. What fails is the step after them: the comparison is lost when the next save does not succeed. The second blocking finding is the structure behind it in the hotel form.
+
+    ## What is right
+    - States 1 to 9 match the accepted pictures and the wording of `ux.md`, apart from the heading of a deleted hotel, which `ux.md` names.
+    - Made-up data: only "This room was already added" is left for this Task, development only, and management-ui replaces it ("remove fixtures", S6). The dates part of `shared/made-up.ts` belongs to the dates screens.
+    - Changed test expectations are listed with their requirement (AC15). The suppressions of the files named in the feedback are gone.
+    - A conflict is followed by one reading and no second write until the user presses.
+    - `docs/` were not changed; the Task guides covers `booking-frontend.md` and `react-code.md`.
+
+    ## Checks I ran
+    - Running application in headless Edge with a made-up identity host and API: states 1 to 8 at 1440 English light, 320 Polish light, 375 English dark, 1024 Polish dark; state 9 at 1440 English and 375 Polish, light (the implementer had not looked at it again). Nothing wider than the window, no script error, the focus as `ux.md` says.
+    - The same application for what comes after a refusal: this gave findings 1 and 5.
+    - 11 probe tests in a copy under `.nevo/local/scratch`; 4 of them also against the code before this Task, to tell old behaviour from new. They gave findings 1, 3, 4 and 5. The copy is removed.
+    - `npm test`, because one failed run of the implementer was unexplained: run once, as two shards at the same time, 579 passed and 1 expected fail. The failure did not come back, so its cause is still not known.
+
+    ## Accepted from the implementer, not repeated
+    `npm run typecheck`, `npm run lint`, `npm run build` and the absence of `madeUp=` in the built files.
+
+    ## Limits
+    - I knew the author's reasons before I saw the screens, so there was no unprejudiced first look.
+    - I read the text, focus and overflow of every state above, but looked at only some of the pictures by eye.
+    - Nobody tried a real backend, a screen reader, a real phone, or a pass with the Tab key through each state.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: examples/BookingSystem/web/features/rooms/edit/RoomEditForm.tsx:50 and features/hotels/edit/HotelForm.tsx:55-64
+        severity: blocking
+        text: |-
+          The comparison is tied to the latest failure, not to the draft, so it disappears while the typed values still differ from the present ones.
+          Seen in the running application at 1440 px and in a probe test:
+          (a) room or hotel, save refused with `concurrency-conflict`, "Save" pressed again and answered with 500: only "Could not save the room / Try again" is left. "Present value: ..." and "Use present values" are gone.
+          (b) hotel added already, then "Save name" with an empty name (nothing is sent) or answered with 500: the notice, the present value and "Use present values" are gone, because `submit` calls `setAdded(false)` before the name is checked and before there is an answer.
+          Impact: the user is told to try again and no longer sees that this replaces somebody else's value (for the capacity nothing in the panel says it), and cannot drop the draft. This contradicts AC4, S1 steps 5 and 6, S6 step 4 and ux.md ("Under a field whose content is not the present value", "offered only while a field differs").
+          Expected: once a conflict or "added already" was shown, the present values and the way to drop the draft stay until the save is done, the user takes the present values, or the panel is left. A later failure changes the message, not the comparison. Add tests for conflict then 500 (room and hotel), and for a hotel added already with an empty name and with 500.
+      - id: F2
+        change: raised
+        place: examples/BookingSystem/web/features/hotels/edit/HotelForm.tsx:32-70
+        severity: blocking
+        text: |-
+          New connected state is in the component. `added`, the effect that takes the handed name out of the history, `submit` and `discard` together are one behaviour (the hotel was added already, until it is settled), spread over the component and coupled to `change.failure` and the draft. `development.react-code` puts effects and connected state into a hook of the operation; rooms already do so with `useAddedRoom`. Finding 1(b) comes from this coupling.
+          The decision what the panel says (gone, changed, named, added, plain failure) is in addition a chain of booleans plus `message()`, written once here and once in RoomEditForm.tsx:44-52 and 98-127, without a test of its own.
+          Expected: move the "added already" behaviour of a hotel into a hook in `features/hotels/add`, and make the decision a plain function with one result with a `kind` for each feature, tested without React. The forms then only show it. No generic framework is needed; `roomEditOf` of the architecture stays with management-ui.
+      - id: F3
+        change: raised
+        place: examples/BookingSystem/web/features/hotels/edit/HotelForm.tsx:159-179
+        severity: minor
+        text: |-
+          "Delete hotel" refused with `concurrency-conflict` because somebody else deleted the hotel, for a user with a right for this hotel only: the hotel stays in the panel without a name, so the action "delete" is gone, and the message made for "delete" is not drawn by ActionBar. The question closes and nothing says why (confirmed by a probe test; the code before this Task was silent too).
+          Expected: say what happened. As for 404 in useDeleteHotel ("Deleted meanwhile is what was wanted"), it can count as done.
+      - id: F4
+        change: raised
+        place: examples/BookingSystem/web/features/hotels/edit/useSaveName.ts:35-43
+        severity: minor
+        text: |-
+          "Save name" refused with `concurrency-conflict` because the hotel was deleted, for a user with a right for this hotel only: the panel says "Compare them with the present values", but there is no present value, and the next "Save name" adds the hotel again (POST /hotels). After 404 the same situation is locked with "It cannot be saved". N8 and T23 want the reason and a readable draft, and B2 says that an update never creates.
+          Expected: when the hotel had a name and has none after the reading, treat it as deleted, like 404.
+      - id: F5
+        change: raised
+        place: examples/BookingSystem/web/features/rooms/edit/RoomPanel.tsx:41-53 and features/hotels/edit/HotelPanel.tsx:47-51
+        severity: minor
+        text: |-
+          "Take out of use" refused with `concurrency-conflict` because a colleague took the room out of use, with nothing typed: the form with its ActionBar is replaced by the message, and the focus falls to `body` (seen in Edge). With `room.inactive` it goes to the heading. The same happens to a hotel that left the list after a refused deletion. It was so before this Task, but the screens for deleted and inactive targets are its subject, and a keyboard or screen reader user loses the place.
+          Expected: the focus goes to the heading of the panel in these cases too, with a test.
