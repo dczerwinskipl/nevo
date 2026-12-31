@@ -2,7 +2,7 @@ schemaVersion: 1
 id: routes
 title: Switch Booking hosts and callers to the approved address map
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - dispatch
   - iam-path

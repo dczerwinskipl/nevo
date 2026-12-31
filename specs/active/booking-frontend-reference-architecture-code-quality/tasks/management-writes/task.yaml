@@ -2,7 +2,7 @@ schemaVersion: 1
 id: management-writes
 title: Protect room and hotel writes including deletion replay
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - reservation-writes
 origin:

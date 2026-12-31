@@ -2,7 +2,7 @@ schemaVersion: 1
 id: recovery-screen
 title: Review recovery after a lost answer
 type: ui-screens
-status: draft
+status: ready
 dependsOn:
   - lint
 origin:

@@ -127,4 +127,11 @@ outcome:
         change: verified
         text: "Checked management-writes/task.md and management-ui/task.md: management-writes now adds a passing characterization test for existing add-room changed-input retry and 401 behaviour while keeping that baseline green, and management-ui replaces it with the failing-before E2 regression, repair, S6/V6 wiring, and AC15 ledger citation (V6, R21)."
 confirmation:
-  state: pending
+  state: confirmed
+  at: 2026-12-31T10:26:27.472Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: f725145776d1c259fdd9143835e2a719e0384d16ed824848ef07393f9f32936a

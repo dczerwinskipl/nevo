@@ -2,7 +2,7 @@ schemaVersion: 1
 id: dates-screen
 title: Review chosen dates after a reservation changes
 type: ui-screens
-status: draft
+status: ready
 dependsOn:
   - lint
 origin:

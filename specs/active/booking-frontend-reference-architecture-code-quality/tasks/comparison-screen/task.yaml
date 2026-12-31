@@ -2,7 +2,7 @@ schemaVersion: 1
 id: comparison-screen
 title: Review edits beside current room and hotel values
 type: ui-screens
-status: draft
+status: ready
 dependsOn:
   - lint
 origin:

@@ -2,7 +2,7 @@ schemaVersion: 1
 id: lint
 title: Enforce React Hooks lint in Booking and IAM
 type: ui-implementation
-status: draft
+status: ready
 dependsOn: []
 origin:
   kind: produced

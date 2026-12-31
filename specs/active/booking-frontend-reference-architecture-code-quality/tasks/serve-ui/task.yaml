@@ -2,7 +2,7 @@ schemaVersion: 1
 id: serve-ui
 title: Serve the shared Booking build from the monolith
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - routes
 origin:

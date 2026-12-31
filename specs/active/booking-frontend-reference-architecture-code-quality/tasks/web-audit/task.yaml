@@ -2,7 +2,7 @@ schemaVersion: 1
 id: web-audit
 title: Complete the Booking code audit and verify both deployments
 type: ui-implementation
-status: draft
+status: ready
 dependsOn:
   - reservation-ui
   - management-ui

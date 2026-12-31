@@ -2,7 +2,7 @@ schemaVersion: 1
 id: reserve-again
 title: Replace the two requests with one ReserveAgain command
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - reservation-writes
 origin:
