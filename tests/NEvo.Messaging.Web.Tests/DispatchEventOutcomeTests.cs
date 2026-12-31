@@ -224,7 +224,7 @@ public sealed class DispatchEventOutcomeTests
             .ToMessageEnvelopeDTO(new MessageEnvelope(message, new MessageContextHeaders()))
             .Match(Right: dto => dto, Left: ex => throw ex);
 
-        var response = await http.PostAsJsonAsync("/api/messages/dispatch", envelope);
+        var response = await http.PostAsJsonAsync("/internal/messages/dispatch", envelope);
 
         response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>();

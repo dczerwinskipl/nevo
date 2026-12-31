@@ -222,7 +222,7 @@ public sealed class EndpointStatusMappingTests : IAsyncLifetime
             });
         using var abort = new CancellationTokenSource();
 
-        var call = _http.PostAsJsonAsync("/api/messages/dispatch",
+        var call = _http.PostAsJsonAsync("/internal/messages/dispatch",
             new MessageEnvelopeDto(Guid.NewGuid(), "t", "p", new MessageContextHeaders()), abort.Token);
         await started.Task.WaitAsync(TimeSpan.FromSeconds(10));
         await abort.CancelAsync();
@@ -366,7 +366,7 @@ public sealed class EndpointStatusMappingTests : IAsyncLifetime
             .Should().NotContain(a => a.Name!.Contains("EntityFramework"));
 
     private Task<HttpResponseMessage> Dispatch()
-        => _http.PostAsJsonAsync("/api/messages/dispatch", new MessageEnvelopeDto(Guid.NewGuid(), "t", "p", new MessageContextHeaders()));
+        => _http.PostAsJsonAsync("/internal/messages/dispatch", new MessageEnvelopeDto(Guid.NewGuid(), "t", "p", new MessageContextHeaders()));
 
     /// <summary>Keeps the errors logged under the category of the message endpoints.</summary>
     private sealed class RecordingLoggerProvider : ILoggerProvider

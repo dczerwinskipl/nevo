@@ -77,9 +77,19 @@ namespace Microsoft.AspNetCore.Routing;
 
 public static class RoutesExtensions
 {
-    public static RouteGroupBuilder MapMessagesEndpoints<T>(this T routeBuilder, string prefix = "/api/messages") where T : IEndpointRouteBuilder;
-    public static RouteGroupBuilder MapMessagesEndpoints<T>(this T routeBuilder, Action<MessagesEndpointOptions> configure, string prefix = "/api/messages") where T : IEndpointRouteBuilder;
+    public static RouteGroupBuilder MapMessagesEndpoints<T>(this T routeBuilder, string prefix = MessagesEndpoint.DefaultPrefix) where T : IEndpointRouteBuilder;
+    public static RouteGroupBuilder MapMessagesEndpoints<T>(this T routeBuilder, Action<MessagesEndpointOptions> configure, string prefix = MessagesEndpoint.DefaultPrefix) where T : IEndpointRouteBuilder;
     public static RouteHandlerBuilder MapCommandEndpoint<TCommand>(this IEndpointRouteBuilder routeBuilder, string routeName) where TCommand : Command;
+}
+```
+
+```csharp
+namespace NEvo.Messaging.Web;
+
+public static class MessagesEndpoint
+{
+    public const string DefaultPrefix = "/internal/messages";
+    public static Uri AddressAt(Uri host);
 }
 ```
 
@@ -87,6 +97,57 @@ public static class RoutesExtensions
 `MessageEnvelopeDto` and routing it through `IMessageProcessor`. `MapCommandEndpoint`
 maps a single typed command directly to `ICommandDispatcher.DispatchAsync` (from
 [`NEvo.Messaging.Cqrs`](NEvo.Messaging.Cqrs.md)). `MapQueryEndpoint` does the same for queries.
+
+### Where messages are sent and received
+
+The default path of dispatch is `/internal/messages/dispatch`. A receiver without a prefix maps it, and a sender that names
+only the host reaches it with `MessagesEndpoint.AddressAt`:
+
+```csharp
+// receiver, with a permission of the application that only other services have
+app.MapMessagesEndpoints().RequirePermission<ReceiveMessages>();
+
+// sender
+builder.Services.AddRestMessageDispatcher(client =>
+{
+    client.Name = "availability";
+    client.BaseAddress = MessagesEndpoint.AddressAt(new Uri("https://availability.example"));
+}, typeof(HoldRoom));
+```
+
+**The endpoint requires no authorization by itself, and a path under `/internal` is no protection.** Require a permission or
+a policy for the endpoint, and do not publish it through a proxy.
+
+- `AddressAt` keeps the base path under which a host is mounted: `https://host/base` and `https://host/base/` both give
+  `https://host/base/internal/messages/`. A relative address, a query or a fragment is an `ArgumentException`.
+- `BaseAddress` is used as it is configured. Nothing is added to it or replaced, so end an address you write yourself with a
+  slash.
+- An explicit prefix works as before: `app.MapMessagesEndpoints("/api/messages")`.
+
+### Breaking change: the default path of dispatch
+
+The default prefix of `MapMessagesEndpoints` was `/api/messages` and is `/internal/messages`. It concerns a receiver that
+gives no prefix, and every sender that sends to it. The default is a constant that the compiler writes into the caller, so an
+application gets the new one when it is **built again** with the new version.
+
+While the two sides use different paths, the receiver answers 404. For the outbox that is "not reached": it keeps the events
+and sends them later. Commands and queries between the hosts fail in this time. Choose one of three ways:
+
+| Way | Steps | Interruption |
+|---|---|---|
+| In steps | 1. The receiver takes the new version and maps the endpoint twice. 2. Every sender moves to the new address. 3. The receiver removes the old mapping. | none |
+| Together | Receiver and senders are changed, built again and deployed in one release. | commands and queries fail while the versions are mixed; events are delivered later |
+| Not at all | The receiver names `/api/messages` explicitly. Senders stay unchanged. | none |
+
+For the way in steps, give both mappings the same protection and the same options:
+
+```csharp
+app.MapMessagesEndpoints(Configure, "/api/messages").RequirePermission<ReceiveMessages>(); // until every sender has moved
+app.MapMessagesEndpoints(Configure).RequirePermission<ReceiveMessages>();
+```
+
+A receiver with an [inbox](../../usage/inbox-outbox.md) handles a message that arrives at both paths only once. Without it,
+a message sent again at the other path is handled again, as at one path.
 
 ### Queries at `/dispatch`
 
@@ -132,7 +193,8 @@ builder.Services.AddInbox();
 app.MapMessagesEndpoints(o => o.RejectEventsWithoutHandler = true);
 ```
 
-- `BaseAddress` is the address of the receiver's endpoints, with a trailing slash, for example `https://host/api/messages/`.
+- `BaseAddress` is the address of the receiver's endpoints, with a trailing slash, for example `https://host/internal/messages/`, which
+  `MessagesEndpoint.AddressAt` makes from the address of the host.
 - One application can use `AddRestMessageDispatcher` and `AddRestEventReceiver` with the same name. They share the HTTP
   client, so give both the same settings.
 - Another call with the same name adds events. One event type can have several receivers.

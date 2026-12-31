@@ -85,7 +85,7 @@ service that gets them:
 
 ```csharp
 builder.Services.AddEntityFrameworkOutboxDelivery<MessagingDbContext>();
-builder.Services.AddRestEventReceiver(o => { o.Name = "service-b"; o.BaseAddress = new Uri("https://service-b.internal/api/messages/"); },
+builder.Services.AddRestEventReceiver(o => { o.Name = "service-b"; o.BaseAddress = MessagesEndpoint.AddressAt(new Uri("https://service-b.internal")); },
     typeof(OrderPlaced));
 ```
 
@@ -109,16 +109,20 @@ receiver's registration, the order, retries and what an operator does.
 builder.Services.AddRestMessageDispatcher(configure =>
 {
     configure.Name = "service-b";
-    configure.BaseAddress = new Uri("https://service-b.internal/api/messages/");
+    configure.BaseAddress = MessagesEndpoint.AddressAt(new Uri("https://service-b.internal"));
 }, typeof(ProcessOrder));
 ```
 
 This registers `ProcessOrder` as externally-routed: dispatching it goes out over REST
 to the configured target instead of being handled locally by this service.
 
-`BaseAddress` is the address of the target's message endpoints, **with a trailing slash**. `AddRestMessageDispatcher` and
-[`AddRestEventReceiver`](#send-events-through-the-outbox-worker) with the same name share one HTTP client, and the later call
-wins, so give both the same settings.
+`BaseAddress` is the address of the target's message endpoints, **with a trailing slash**. `MessagesEndpoint.AddressAt` makes
+it for a target that receives at the default prefix; an address you write yourself is used as it is. An application that used
+the former default, `/api/messages`, reads
+[the breaking change](../reference/packages/NEvo.Messaging.Web.md#breaking-change-the-default-path-of-dispatch).
+
+`AddRestMessageDispatcher` and [`AddRestEventReceiver`](#send-events-through-the-outbox-worker) with the same name share one
+HTTP client, and the later call wins, so give both the same settings.
 
 ### 2. Dispatch normally
 
@@ -127,7 +131,7 @@ await commandDispatcher.DispatchAsync(new ProcessOrder(orderId), cancellationTok
 ```
 
 Because `ProcessOrder` is configured as externally-routed, this call goes out over REST
-to the target service's `POST /api/messages/dispatch` endpoint instead of resolving a
+to the target service's `POST /internal/messages/dispatch` endpoint instead of resolving a
 local handler.
 
 ### 3. Receive it, on the target service

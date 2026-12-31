@@ -19,5 +19,7 @@ public static class BookingServiceDispatch
         {
             options.RejectEventsWithoutHandler = true;
             configure?.Invoke(options);
-        }).RequirePermission<TPermission>();
+        },
+        // The prefix the senders of the example use, until they move to the default of NEvo together.
+        "/api/messages").RequirePermission<TPermission>();
 }

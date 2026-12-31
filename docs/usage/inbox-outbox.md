@@ -171,7 +171,7 @@ builder.Services.AddRestEventReceiver(o => { o.Name = "availability"; o.BaseAddr
 
 `AddEntityFrameworkOutboxDelivery` takes the place of `AddOutbox()` and `AddEntityFrameworkOutbox<TDbContext>()`.
 `BaseAddress` is the address of the receiver's message endpoints **with a trailing slash**, for example
-`https://availability.internal/api/messages/`. Authentication is set on the same options
+`https://availability.internal/internal/messages/`. Authentication is set on the same options
 (`AuthenticationStrategy`). For client credentials, read the
 [known issue](../project/known-issues.md#client-credentials-authentication-configured-through-options-hangs-the-client) first:
 resolve `IHttpClientServiceFactory` only when a message is sent, or the client hangs.

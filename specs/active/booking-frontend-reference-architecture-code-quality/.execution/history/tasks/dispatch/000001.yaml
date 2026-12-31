@@ -1,0 +1,122 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: dispatch
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-31T10:47:17.878Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: d0a0cce4-d7a1-4aba-8f23-01b63d44f053
+hostData:
+  kind: agent-attempt
+  attemptId: 4320e262-90f7-47df-b72d-53308eec96cc
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 076ce67d1c0c4e77868d75b92597739094f65fbf58f10b65b91556cbbc3a21ed
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: d786da3798de22f0c012b19f8ca6ed3d186fabe0c673e536a5cdd6451b308d1d
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-31T10:59:45.967Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: d0a0cce4-d7a1-4aba-8f23-01b63d44f053
+requestDigest: b9d8fa0267316271a2aa5e744109b1555c0919a88998e1d983f47889adc8fe39
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    F1 is implemented (R27, AC26).
+
+    **Change**
+    - New `src/NEvo.Messaging.Web/MessagesEndpoint.cs`: `DefaultPrefix = "/internal/messages"` and `AddressAt(Uri)`, as in the API draft. Both `MapMessagesEndpoints` overloads default to `DefaultPrefix`. `BaseAddress` handling is unchanged.
+    - Booking: `ServiceDispatch.cs` now names `/api/messages` explicitly, so the current senders (`ServiceCalls.cs`, unchanged) keep reaching it. **The `routes` Task has to remove this prefix and move the sender to the default at the same time.** `example-app-walkthrough.md` and the Booking tests keep `/api/messages` until then.
+    - Docs: the `NEvo.Messaging.Web` package page (signatures, `MessagesEndpoint`, protection warning, breaking change with rebuild and coordinated deployment, the three upgrade ways including dual mapping), `cross-service-messaging.md`, `inbox-outbox.md`.
+    - The commit and pull request need `!` and a `BREAKING CHANGE` note: the default receiver path changed.
+
+    **Tests**
+    - Characterization first: 6 cases in `DispatchAddressTests` (explicit prefixes, a mounted explicit prefix, unchanged `BaseAddress`). They passed before the source change.
+    - Added to `DispatchAddressTests`: both defaults at `/internal/messages/dispatch` (both overloads; the old path answers 404), mounted host with and without the trailing slash, dual mapping, `AddressAt` results and refusals.
+    - Added `OutboxOverRestTests.OneMessageAtBothProtectedPaths_IsHandledOnce`: both paths require authorization (401 without), the same envelope goes to both with an inbox, one handler execution.
+
+    **Replaced tests and changed expectations (AC15)**
+    No test was removed or replaced. Changed expectation, required by R27: tests that map the endpoint without a prefix now post to `/internal/messages/dispatch` instead of `/api/messages/dispatch`. Files: `DispatchEndpointTests`, `DispatchEventOutcomeTests`, `EndpointStatusMappingTests`, `InboundAuthorizationPolicyTests`, `InProcessMessageTests`, `ConcurrencyConflictTests.Http`. No assertion changed otherwise.
+
+    **Checks**
+    - `dotnet build` at the root: succeeded, 0 errors.
+    - `dotnet test` at the root, after the last change: exit 0, 27 test projects, 0 failed, 0 skipped (includes `NEvo.Booking.Tests`, 418).
+    - `nevo-specflow docs check`: OK, 74 documents, index current.
+    - Not run: `NEvo.Iam.AdminUi.Tests` if it is outside `NEvo.sln` (nothing it covers changed), and the front-end commands (no front-end change). No lint suppressions were touched; lint is not installed yet.
+  artifacts: []

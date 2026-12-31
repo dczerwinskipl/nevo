@@ -19,10 +19,10 @@ namespace Microsoft.AspNetCore.Routing
 {
     public static class RoutesExtensions
     {
-        public static RouteGroupBuilder MapMessagesEndpoints<T>(this T routeBuilder, string prefix = "/api/messages") where T : IEndpointRouteBuilder
+        public static RouteGroupBuilder MapMessagesEndpoints<T>(this T routeBuilder, string prefix = MessagesEndpoint.DefaultPrefix) where T : IEndpointRouteBuilder
             => routeBuilder.MapMessagesEndpoints(_ => { }, prefix);
 
-        public static RouteGroupBuilder MapMessagesEndpoints<T>(this T routeBuilder, Action<MessagesEndpointOptions> configure, string prefix = "/api/messages") where T : IEndpointRouteBuilder
+        public static RouteGroupBuilder MapMessagesEndpoints<T>(this T routeBuilder, Action<MessagesEndpointOptions> configure, string prefix = MessagesEndpoint.DefaultPrefix) where T : IEndpointRouteBuilder
         {
             // Read now, so that a query result that cannot travel stops the start.
             var options = new MessagesEndpointOptions();
