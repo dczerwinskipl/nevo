@@ -1,0 +1,137 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: recovery-screen
+kind: attempt
+step: review
+attempt: 2
+sequence: 5
+startedAt: 2026-12-31T16:14:27.274Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: e529e6de-af36-415b-84d1-3dd318ad8bdc
+hostData:
+  kind: agent-attempt
+  attemptId: f75845ec-3b58-4011-94b7-cbb2a970a19b
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: b2c22081357964b97c9bdc5e4b22e6786c3cafae9deb8f1e6b7823c022711b3f
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-31T16:17:27.280Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: e529e6de-af36-415b-84d1-3dd318ad8bdc
+requestDigest: 9d64bcd05e321298313a068ea53d237deb1cd23eea2208f50cd4c92bc89bbc10
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    ## Verdict
+    Approved. F1 to F4 are solved and I found nothing new that needs a correction.
+
+    ## Checks I ran
+    - The whole diff of 229e8a6a. No lint suppression and no made-up value was added.
+    - `npx vitest run` for `recovery`, `changeDates`, `shared/step`, `features/hotels`, `features/rooms`: 11 files, 210 passed.
+    - The running application in headless Edge with the made-up identity host and API: a repeated hold (same days, other days, only the arrival chosen, changed since), room, add room, add hotel, and a reservation that is not there. Mostly English at 1440 px, the date step also in Polish at 375, the missing reservation at 320. No write, no script error, nothing wider than the window.
+    - The present `dist` has none of the made-up names or values.
+
+    ## Accepted from the implementer, not repeated
+    Typecheck, lint, build and the full test run (646 passed, 1 expected fail), and the other widths and the dark theme of the changed states.
+
+    ## Made-up data
+    Still only in `shared/made-up.ts`. `web-core` (note b1ed72f4), `management-ui` and `reservation-ui` replace it.
+
+    ## For the owner
+    `ux.md` was extended after the screens were accepted: what "Try again" does with values entered since, a repeated hold that goes back to the reservation, and screen 23. This follows the approved rules (N2, N6, K8) and changes no accepted picture or wording.
+
+    ## Not checked by anybody
+    - A real backend, a screen reader, a real phone, a Tab pass through each state.
+    - Whether the `narrowWindow` test that fails now and then also fails without this Task's changes (note 00cc154e, given to `web-core`).
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: verified
+        text: In the running application the days chosen while "Try again" runs stay, also with only the arrival chosen. "Pine" stays in room, add room and add hotel, and the notifications name what was sent (Oak, Grand Baltic). An unchanged room draft is cleared. The code compares the draft with the sent contents when the answer arrives. The new panel tests cover both cases and pass.
+      - id: F2
+        change: verified
+        text: In the running application a repeated hold with unchanged days goes back to the reservation, with the focus on its state and no "New dates confirmed". With other days the step stays. ux.md says so and tests cover both.
+      - id: F3
+        change: verified
+        text: On a phone in Polish, "Reserve the next nights" looks unavailable while it runs, does nothing when pressed and keeps the focus. ux.md says that the calendar can still be used and that other days stay, which is what happens.
+      - id: F4
+        change: verified
+        text: A missing reservation at /dates names "Hold new dates" (seen at 320 px) and is row 23 of ux.md. The code of HotelForm and HotelGone takes hotels.nameRemoved without the right for all hotels; the test covers HotelForm for both rights and passes.
