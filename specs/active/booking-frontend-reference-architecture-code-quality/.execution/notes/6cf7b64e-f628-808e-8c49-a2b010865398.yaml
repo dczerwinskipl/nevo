@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: 6cf7b64e-f628-808e-8c49-a2b010865398
+kind: issue
+title: Document npm run lint and the suppression file
+body: The command lists of docs/development/booking-frontend.md and iam-frontend.md, the sentence about the web job, and the front-end verification in .nevo/agent-instructions.md and the agent instructions do not name `npm run lint`. Both front ends have it since Task lint, with eslint-suppressions.json in Booking.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 57c42669-99ef-4acb-a80a-7e48e1493cd3
+  sessionId: 00f332d7-bbd6-4ba8-8d76-16b3b277fa6d
+  taskId: lint
+target:
+  taskId: guides
+refs: []
+createdAt: 2026-12-31T11:12:23.698Z
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet

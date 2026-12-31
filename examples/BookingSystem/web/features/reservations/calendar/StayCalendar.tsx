@@ -51,7 +51,7 @@ function useOpenedAt(arrival: CalendarDate, today: CalendarDate, locale: string)
     return arrival.compare(last) <= 0 ? today : arrival;
   });
   // The weeks are fixed by the first focused day; then the focus is on the arrival.
-  useLayoutEffect(() => setFocused(arrival), []); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => setFocused(arrival), []);
 
   return [focused, setFocused] as const;
 }

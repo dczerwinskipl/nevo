@@ -68,6 +68,7 @@ const places = [
   /^login\//,
   /^shared\//,
   /^(live|vite\.config|vite\.login\.config|vitest\.config)\.ts$/,
+  /^eslint\.config\.js$/,
 ];
 
 /** Code that runs in the browser. The rest configures and checks it. */

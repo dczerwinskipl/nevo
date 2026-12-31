@@ -60,6 +60,7 @@ const places = [
   /^architecture\//,
   /^test-support\//,
   /^(vite\.config|vitest\.config)\.ts$/,
+  /^eslint\.config\.js$/,
 ];
 
 /** Code that runs in the browser. The rest configures and checks it. */

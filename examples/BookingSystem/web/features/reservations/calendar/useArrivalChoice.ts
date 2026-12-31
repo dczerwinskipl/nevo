@@ -42,11 +42,11 @@ export function useFollowedArrival(
     waiting.current = anchor;
     dragging.current = state.isDragging;
     onPending(movingArrival ? null : (anchor ?? again));
-  }, [anchor?.toString(), again?.toString(), state.isDragging]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [anchor?.toString(), again?.toString(), state.isDragging]);
   useEffect(() => {
     if (again) {
       state.setAnchorDate(again);
       given();
     }
-  }, [again]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [again]);
 }

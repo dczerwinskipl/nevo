@@ -21,7 +21,7 @@ export function PageTabs<Tab extends string>({
     <Tabs
       className="gap-5"
       value={value}
-      onValueChange={(next) => void navigate({ to: '.', search: { tab: next as never }, replace: true })}
+      onValueChange={(next) => void navigate({ to: '.', search: { tab: next }, replace: true })}
     >
       {/* The first label starts on the line of the headings below it. */}
       <Tabs.List
