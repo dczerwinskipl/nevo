@@ -17,6 +17,10 @@ workarounds between the router and the panels.
 An earlier audit listed eleven observations. [Research](research.md) checked each against the present code: all are still true, and four defects were
 found on the way.
 
+While the backend of this Specification was built, the owner read it and rejected the way it was written, with `ReservationAccess` as the example. They asked for
+an [audit of all examples](audit-brief.md). Its [first pass](audit.md) shows that this helper is not a slip of one Task: the approved design puts the record of
+operations in front of the pipeline of NEvo, so authorization, audit and the translation of errors are done a second time by hand.
+
 Words used below:
 
 - **Version**: a value the backend gives with an entity and gets back with a change. The front end only passes it on. It does not read, compare for
@@ -31,6 +35,9 @@ The Booking example is a reference NEvo application. Its front end shows idiomat
 processes are in the backend. Nobody changes a state they have not seen. A developer can follow one operation without reading the others. The same
 built front end runs in the monolith and in front of the services.
 
+This holds for the whole directory `examples/`: every example is code that we recommend to users of NEvo without reservation. It is simple, expressive and correct, and
+it shows the value of NEvo instead of hiding its gaps. A problem whose cause is in NEvo is solved in NEvo.
+
 ## Requirements
 
 The owner confirmed all requirements and acceptance criteria on 2026-12-31. R1 to R9 come from the goal given with this Specification, R10 to R17 from
@@ -39,6 +46,10 @@ in here. R24 to R30 are the owner's decisions made while this Specification was 
 [Behaviour](behaviour.md) and [Design & contracts](backend.md). The rules N1 to N9 there are approved. The solution is in
 [Design & contracts](backend.md#how-it-is-built), [Front-end architecture](architecture.md), [Public API draft](api-draft.md), [Decisions](decisions.md) and the
 [proposal for Nevo UI](nevo-ui-proposal.md).
+
+R31 to R46 come from the [brief of the owner](audit-brief.md) for the audit and from their answers of 2026-12-31. The decisions in them are the owner's; the wording is
+new and is **confirmed together with the result of this step**. They reopen a part of the approved design: see
+[What is open again](#what-is-open-again).
 
 | Id | Requirement |
 |---|---|
@@ -72,6 +83,33 @@ in here. R24 to R30 are the owner's decisions made while this Specification was 
 | R28 | Swagger is at `/api/swagger` and only in Development. `/health` and `/alive` stay. |
 | R29 | Create, update and replay keep their [different meanings](behaviour.md#b2-create-update-and-replay-are-three-different-things) in all features. |
 | R30 | Drafts and unfinished operations survive a reload and a sign-in that ended, in the browser tab and only for the same user and application ([N9](behaviour.md#n9-drafts-and-unfinished-operations-in-the-browser-tab)). Nothing is sent by itself. State and permissions are read again first, and the version the user had seen stays until they have settled a conflict. |
+| R31 | All projects under `examples` are audited at the level of the code, with their tests, hosts and scripts: along complete paths of execution, not file by file. Accepted decisions may be questioned. The [report](audit.md) contains what section 15 of the [brief](audit-brief.md) lists, tells confirmed findings from observations, and invents none. |
+| R32 | No broad refactoring starts before the owner has accepted the findings and the proposed changes of the architecture. After that, routine corrections in the approved direction need no single approval. A significant redesign, a change of a public API and a substantial extension of the scope do. |
+| R33 | Every confirmed problem is repaired in this Specification, in **all** examples. A recurring problem is solved once, at its cause. Deferring one is an explicit decision of the owner with a reason, never the default. |
+| R34 | **A problem whose cause is in NEvo is solved in NEvo, not by a workaround in an example.** A workaround is not an accepted result, also not with a comment or an entry in the known issues. A problem caused by wrong use of NEvo is solved by using it correctly. |
+| R35 | Before NEvo is changed, the need itself, the present flow and a better composition of what exists are examined. A proposal says where the problem comes from, shows the public API with consumer code before and after, compatibility, security, affected modules and other uses, and shows that complexity becomes less and does not only move. The owner approves each one. Nothing specific to Booking enters NEvo, and simplifying what exists comes before adding. |
+| R36 | One operation of a user has **one coherent model of execution** for authorization, identity of the operation, transaction, audit and errors. The design examines the whole life of an operation and the order of the pipeline before it proposes an API. A module does not repeat by hand what the pipeline does, and a new operation needs no technical code of its own beyond saying what it is. A check that is made more than once has a stated reason. |
+| R37 | Every abstraction has a purpose that can be named: otherwise it goes. The need for `ReservationAccess` and `RoomManagementAccess` is removed. Replacing them by an injected service, or the tuple by a record, does not satisfy this. |
+| R38 | An error stays an `Either` until the border of the application, and there **one** supported mechanism turns it into an answer. No result is unwrapped by throwing, and no `null`, empty id or exception stands for an expected outcome. |
+| R39 | Dependencies are visible in the constructor or in the parameters of a handler. `IServiceProvider` is used only where an application is composed or a scope is opened on purpose. |
+| R40 | The backend is organised by use case too. An operation can be found, understood and changed in one place. Some repetition is accepted; a layer for its own sake is not. |
+| R41 | The domain holds the business rules and knows nothing technical: no identity of an operation, no handling of versions, no transport. DDD is used where the rules deserve it, and a simple module stays simple. Which example shows which style, and why, is written down. |
+| R42 | Each example keeps its purpose for teaching, stays small, and can be understood and run without another example. |
+| R43 | The same problem is solved in the same way in all examples, unless different needs justify a difference. Where several ways exist, the recommended one is named with its reason. |
+| R44 | Tests describe behaviour, separate preparation, execution and verification, have names of the form What, When, Expected, and survive a change of the structure. Before a complicated part is changed, tests hold its behaviour. A test is no proof that an abstraction is needed. |
+| R45 | The guidance is improved where it is missing, unclear or not enforced: use of NEvo, slices, dependencies, `Either`, borders of DDD, authorization, criteria for an abstraction, tests, and what a reference implementation must be. It takes a form that an implementer and a reviewer can check. A rule that a test can check is checked by one. The instructions of the agents are included. |
+| R46 | Simplifying weakens nothing. All [guarantees](audit.md#what-must-be-preserved) stay: order of judging, one effect, recovery, permissions asked again at a replay, no hint and no record without a right, audit records, and the approved addresses, codes and answers. Giving one up is a decision of the owner. |
+
+### What is open again
+
+| Part of the approved design | Why | What stays fixed |
+|---|---|---|
+| [D-1](decisions.md#d-1-record-of-operations): the runner at the endpoint, two projects of the example, no place in the pipeline and no capability of NEvo | It causes A1 to A8 of the [audit](audit.md#findings) | [N1 to N9](behaviour.md), the [invariants](backend.md#invariants), and what was [tried](decisions.md#d-1-record-of-operations) with stopped hosts and simultaneous requests |
+| How the version is compared and reported in handlers | A7, A8 | R10 to R12, and the version as a field ([D-2](decisions.md#d-2-fields-instead-of-headers), [D-3](decisions.md#d-3-random-value-instead-of-a-counter)) |
+| `MapUserOperation` in the [API draft](api-draft.md) | A2, A9 | The answers and codes of [Errors and recovery](backend.md#errors-and-recovery) |
+
+The Tasks `management-writes` (built, not reviewed) and `reserve-again` (not started) wait **on hold** until the design is revised. The code that is there stays and works.
+The front end depends only on the addresses, fields and codes, which do not change.
 
 ### Visible changes
 
@@ -95,9 +133,13 @@ All are approved by the owner. Nothing else that a user notices may change witho
 - A generic framework for forms or drafts (R9, R30).
 - Drafts on another device, in another tab, or after the tab was closed.
 - A change of Nevo UI itself or of its version (R16).
-- Refactoring the IAM console. It gets the checks, for which it has no violation to repair (measured on 2026-12-31), and the base path of R26.
+- Refactoring the front end of the IAM console in `web/iam`. It gets the checks, for which it has no violation to repair (measured on 2026-12-31), and the base path
+  of R26. Its host in `examples/IamConsole` is part of the audit (R31, R33).
+- An audit of NEvo itself. `src/` is examined and changed where an example shows a problem.
+- The same architecture for all examples, or a showcase of every capability of NEvo.
+- A public abstraction for a need that only Booking has.
 - Renaming anything below the prefix of IAM. Its users stay `accounts`.
-- Screens or versions for maintenance. The maintenance commands of Availability stay as they are.
+- Screens or versions for maintenance. The maintenance commands of Availability keep their behaviour; their code is part of the audit.
 - A Compose setup for the monolith. The monolith starts as today, with the `monolith` profile of Aspire (*assumption*; the owner asked for the UI in it, not
   for another way to start it).
 - Starting the UI of the services from Aspire. Compose and Vite stay the two ways.
@@ -110,7 +152,10 @@ All are approved by the owner. Nothing else that a user notices may change witho
 - **Approvals.** A change of a public API in `src/`, of Nevo UI, or a further npm or NuGet package needs the owner's decision. The three packages of R17
   and the CI step for lint are approved. The design needs no other change of CI. The HTTP API of the example
   may change (R8). The two [changes of the framework](backend.md#framework-changes), F1 and F2, are approved. The form of what they add is in the
-  [draft of the public API](api-draft.md).
+  [draft of the public API](api-draft.md). Further changes of NEvo are within the scope, and each needs the approval of R35, also a new package and a change of the
+  pipeline.
+- **NEvo stays optional and composable.** A simple service must not need more of NEvo because of a change made here, and the
+  [directions between packages](../../../docs/development/package-boundaries.md) hold.
 - **Both hosts.** In the monolith a failure rolls everything back; between services a hold can be left and ends by itself (D7). R15 must
   hold in both. The contracts and the business behaviour are the same; this difference in a failure is a decision and stays documented.
 - **One reservation, one module.** The former and the new reservation of "Reserve again" are in the same database. The hold is in Availability and is
@@ -130,6 +175,11 @@ All are approved by the owner. Nothing else that a user notices may change witho
 
 | Area | Impact |
 |---|---|
+| `examples/BookingSystem`, all .NET projects | Audit and repair (R31 to R46); the write path of Reservations and RoomManagement is designed again |
+| `examples/Concepts`, `examples/EventSourcing`, the host in `examples/IamConsole` | Audit and repair, with their walkthroughs and tests |
+| `src/` | Candidates from the audit, each decided by the owner: a place for the record of an operation in the pipeline, the translation of errors to HTTP and queries without parameters (`NEvo.Messaging.Web`), a version seen by a client, several services in one audited operation (`NEvo.Audit`, `NEvo.Transactions`), the token strategy (`NEvo.Web`) |
+| `docs/development`, `.nevo/agents` and the generated skills | Coding conventions, testing strategy, instructions of the agents |
+| `docs/project/known-issues.md` | Entries that are solved go |
 | `examples/BookingSystem/web` | All features, `app`, `shared`, the architecture tests, lint |
 | `NEvo.Booking.Operations`, `NEvo.Booking.Operations.Api` (new) | The record of operations and its endpoint, shared by both modules |
 | `NEvo.Booking.Reservations`, `.Domain`, `.Api` | Version in reads and commands, the new command for "Reserve again", the record of operations with its cleaning and migration |
@@ -149,6 +199,9 @@ All are approved by the owner. Nothing else that a user notices may change witho
 | `docs/development` | `react-code`, `booking-frontend`, `iam-frontend`, `nevo-ui`, `local-setup`; the README of the example |
 | `docs/usage`, `docs/reference/packages` | The convention for addresses; `cross-service-messaging`, `inbox-outbox` and the page of `NEvo.Messaging.Web` name the path of dispatch; the note about the breaking change and the upgrade |
 
+**Risks of the audit.** The write path is new, difficult and correct in its tests; designing it again can lose a guarantee (R46). A change of the pipeline of NEvo reaches
+every application. The scope is large, so without the gate of R32 and an order of small Tasks the branch could stay unfinished for a long time.
+
 **Risks.** The API change breaks every caller that does not send a version or uses an old address; inside this repository these are the UI, the demo
 script, the walkthrough and the tests. F1 breaks applications outside this repository that rely on the default path. A required version turns a
 repetition after a lost answer into a conflict if it is not recognised (R14). The panel code carries much accepted behaviour, so changing it is the
@@ -157,7 +210,7 @@ most likely source of regressions. The monolith has never served these screens, 
 ## Acceptance Criteria & Verification
 
 AC1 to AC18 were confirmed by the owner on 2026-12-31. AC5, AC6, AC13, AC15, AC16 and AC17 have the owner's amendments. AC19 to AC22 state what the owner asked
-for in R19, and AC23 to AC34 what the owner decided while this Specification was written. The scenarios behind them are in
+for in R19, and AC23 to AC34 what the owner decided while this Specification was written. AC35 to AC48 belong to the audit and are confirmed together with R31 to R46. The scenarios behind them are in
 [Behaviour](behaviour.md#acceptance-scenarios).
 
 | Id | Criterion | Covers | Verified by |
@@ -197,12 +250,37 @@ for in R19, and AC23 to AC34 what the owner decided while this Specification was
 | AC32 | An operation older than its record is never carried out, whether it was done or not, also when the record is gone. The cleaning removes only records that are refused already. | R14 | API tests with a clock that is set |
 | AC33 | Each form keeps its input over a reload and a sign-in that ended, under the conditions of N9: same user, nothing sent, state and permissions read first, the seen version kept, removed in each named case. The tab holds no credential. | R30, V9 | UI tests for each form; a check of the stored contents |
 | AC34 | When the right to read is lost, what the user entered stays, and everything read from the backend is gone from the screen, the cache and the tab. | R30, V4, V8 | UI tests |
+| AC35 | The report covers every project under `examples` and leaves nothing "still to do" in its [coverage](audit.md#coverage). Each significant finding has place, path, behaviour, reason, cause, what NEvo already offers, solution, guarantees to preserve, regression tests, class, severity and where the change belongs. Each observation is confirmed or dropped, with the reason. | R31 | Review of samples against the code |
+| AC36 | The owner has accepted the findings and the changes of the architecture before the first Task that refactors starts. | R32 | The decision, recorded in the workflow |
+| AC37 | At the end every confirmed finding is repaired, or the owner has deferred it with a reason. A list names the change and the test for each. | R33 | The list, checked at the end |
+| AC38 | No example contains a workaround for a gap of NEvo. Every entry of the known issues that an example meets is solved in NEvo, and the example uses the solution. | R34 | Search and review of all examples; the known issues |
+| AC39 | Each change of NEvo has the approval of the owner on a proposal with all points of R35. It has tests of its own in the package, documentation, a note about compatibility, and at least one example that became shorter by it. | R34, R35 | The decision; review with a comparison before and after |
+| AC40 | `ReservationAccess`, `RoomManagementAccess` and their tuple are gone, and nothing took over their role in a module. The code of an operation contains only its command, its rule, its data and what it tells others. | R36, R37 | Review of one operation from the request to the answer |
+| AC41 | A document shows the life of one operation: each step in its order, and for each check of a permission the reason. A module has no code that authorizes, audits or translates errors outside the mechanisms of NEvo. | R36 | Review; architecture test |
+| AC42 | No code in `examples` unwraps an `Either` or `Option` by throwing, and refusals become 403, 404 and 409 at every endpoint, those of `my-rights`, the profile and a missing document included. | R38 | Architecture test or search; API tests that fail before |
+| AC43 | No module, endpoint or handler takes `IServiceProvider`. The allowed places are listed with their reason. | R39 | Architecture test |
+| AC44 | Someone who wants to change one operation of the backend finds it by its name and opens only its files. The review does this for one operation of each module. | R40, R41 | Review |
+| AC45 | Each example builds and runs by its own instructions, and its README says what it teaches and what not. No example takes source code from another one. | R42 | Each walkthrough, run |
+| AC46 | For each topic of section 12 of the brief, the documentation names one recommended way with its reason, and each difference that stays has one too. | R43 | Review |
+| AC47 | The rules of R45 are in the conventions and in the instructions of designer, implementer and reviewer, as questions with a yes or no. Applied to the write path as it is today, they find A1 to A9. New tests of the structure fail for a wrong example. | R44, R45 | The trial with today's code; the tests |
+| AC48 | The scenarios for the guarantees of R46 pass unchanged in both deployments, on SQL Server too: simultaneous and repeated requests, a stopped host, a right taken away, a deletion that is repeated, audit records. Where a test had to change, only its preparation did. | R46 | API tests before and after; the list of AC15 |
 
 ## Open questions
 
 **Blocking:** none.
 
-**Non-blocking:** none. The questions Q1 to Q9 for the solution design are answered there:
+**Non-blocking**, for the solution design. What touches the public API, the pipeline, a package or a guarantee comes back to the owner as a proposal:
+
+| Id | Question |
+|---|---|
+| Q10 | Where in the life of an operation is its record made, so that the pipeline authorizes, audits and translates errors only once? How is a replay answered when the entity is gone? The need, the inbox of NEvo and the places in the pipeline are examined before a new mechanism. |
+| Q11 | Is the record of operations a capability of NEvo, part of the inbox, or something of Booking? D-1 left this open for a second application. |
+| Q12 | Which public form does the translation of errors to HTTP get, so that endpoints of an application, `MapQueryEndpoint` and `NEvo.Iam.Web` use the same one? |
+| Q13 | Does NEvo support a version that a client has seen, from the read to the refusal? |
+| Q14 | Which of the observations [S1 to S8](audit.md#to-be-examined) are findings? |
+| Q15 | In which order are the Tasks done, so that the front-end Tasks that depend on the write path wait as briefly as possible? |
+
+The questions Q1 to Q9 are answered. The answers to Q1 and Q2 are [open again](#what-is-open-again) in their form, not in their guarantees:
 
 | Id | Question | Answer |
 |---|---|---|

@@ -1,0 +1,29 @@
+schemaVersion: 1
+id: 192d87df-5460-8b57-bc3b-c32b5caac18d
+noteId: 830dcd77-e56d-8307-bc71-4b8c4d47bee7
+previous: null
+at: 2026-12-31T21:27:40.778Z
+author:
+  kind: attempt
+  step: requirements
+  stepTitle: Gather requirements
+  attempt: 2
+  attemptId: 64177a82-8730-4e68-8417-91044f9d8756
+  sessionId: f8187b32-cd18-44e8-8114-e19e57684bbd
+actor:
+  archetype: spec-writer
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: already-addressed
+  reason: |-
+    Taken into the Specification as scope. This does not mean that the audit or the repairs are done.
+    - The full brief, with the sections 10 to 16 that were cut in this note and the owner's answers, is in audit-brief.md.
+    - Requirements R31 to R46 and acceptance criteria AC35 to AC48 are in overview.md.
+    - The first pass of the audit, with findings A1 to A23, observations S1 to S8 and the parts still to be read, is in audit.md.
+    - The parts of the approved design that caused the problem are listed as open again in overview.md.
+    The solution design completes the report, and the breakdown makes the Tasks. R32 and AC36 keep refactoring from starting before the owner has accepted the findings.
+  refs:
+    - path: specs/active/booking-frontend-reference-architecture-code-quality/overview.md
+    - path: specs/active/booking-frontend-reference-architecture-code-quality/audit.md

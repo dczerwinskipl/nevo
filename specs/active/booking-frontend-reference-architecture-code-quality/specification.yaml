@@ -63,3 +63,15 @@ documents:
     id: note
     path: nevo-ui-proposal.md
     type: note
+  - authoring:
+      state: draft
+      generation: ab714ddf6b0307952e8f6a5cb3d9a9dbfadc737fe1cb0158c0648cc0d0c5e0c5
+    id: note-lcj2yz
+    path: audit-brief.md
+    type: note
+  - authoring:
+      state: draft
+      generation: 0afa7224c3ad5d08a46f81fc197651a5e87871d2e55c49966d9c33559f40e858
+    id: note-hsvzw5
+    path: audit.md
+    type: note
