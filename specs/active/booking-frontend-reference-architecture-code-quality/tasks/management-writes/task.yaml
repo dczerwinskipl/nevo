@@ -2,7 +2,12 @@ schemaVersion: 1
 id: management-writes
 title: Protect room and hotel writes including deletion replay
 type: implementation
-status: ready
+status: on-hold
+statusChange:
+  source: decision
+  at: 2026-12-31T21:46:07.995Z
+  reason: "Owner's decision of 2026-12-31: it uses the pattern the audit rejects (A1 to A8). It waits for the revised design; the code stays."
+holds: 1
 dependsOn:
   - reservation-writes
 origin:

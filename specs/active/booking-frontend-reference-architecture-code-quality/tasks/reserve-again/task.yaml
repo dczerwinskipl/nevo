@@ -2,7 +2,12 @@ schemaVersion: 1
 id: reserve-again
 title: Replace the two requests with one ReserveAgain command
 type: implementation
-status: ready
+status: on-hold
+statusChange:
+  source: decision
+  at: 2026-12-31T21:46:07.995Z
+  reason: "Owner's decision of 2026-12-31: it would copy the pattern the audit rejects. It waits for the revised design."
+holds: 1
 dependsOn:
   - reservation-writes
 origin:

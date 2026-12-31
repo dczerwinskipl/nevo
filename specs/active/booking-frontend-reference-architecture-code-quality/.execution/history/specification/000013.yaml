@@ -124,7 +124,7 @@ outcome:
     **Blocking questions:** none. Q10 to Q17 are for the design.
   artifacts: []
 confirmation:
-  state: pending
+  state: confirmed
   hostData:
     kind: owner-decisions
     taskDecisions:
@@ -134,3 +134,10 @@ confirmation:
       - taskId: reserve-again
         status: on-hold
         reason: "Owner's decision of 2026-12-31: it would copy the pattern the audit rejects. It waits for the revised design."
+  at: 2026-12-31T21:46:07.995Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: dbf5973945f7e097c1ca4efde5e9ddbb154a291b963339bb0cb34506cd23fbc0
