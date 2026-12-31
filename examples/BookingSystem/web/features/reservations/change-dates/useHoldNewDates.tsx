@@ -216,6 +216,7 @@ export function useHoldNewDates(row: Reservation) {
   return {
     eligible,
     busy,
+    leave: () => returnToPanel(),
     endingFor: (period: ProposedPeriod | undefined) =>
       ending && (ending.period === undefined || samePeriod(ending.period, period)) ? ending.kind : undefined,
     isUnanswered: (period: ProposedPeriod | undefined) => samePeriod(unansweredPeriod, period),

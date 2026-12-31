@@ -19,7 +19,7 @@ import { FAILED_TITLES } from './actionFailure';
 import { barActionsOf } from './barActions';
 import { OldKeptAlert } from './OldKeptAlert';
 import { panelStateOf, type PanelAction } from './panelState';
-import { ProposalFacts } from './ProposalFacts';
+import { ProposalFacts } from '../ProposalFacts';
 import { ReservationFacts } from './ReservationFacts';
 import type { JustHeld } from '../arrivalHandoff';
 import { StateBlock } from './StateBlock';

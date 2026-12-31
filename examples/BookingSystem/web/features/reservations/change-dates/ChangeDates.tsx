@@ -14,9 +14,14 @@ import { firstArrival } from '../arrivalDays';
 import type { StayDays } from '../calendar/choiceOf';
 import { StayCalendar } from '../calendar/StayCalendar';
 import { useDayText } from '../dayText';
-import type { Reservation } from '../read-model';
+import { confirmByOf, useClock, type Reservation } from '../read-model';
+import { ClosedDates } from './ClosedDates';
+import { DatesHeading } from './DatesHeading';
+import { datesStepOf } from './datesStepOf';
+import { DatesNotice } from './DatesNotice';
 import { useBlockedNights } from './useBlockedNights';
 import { useHoldNewDates } from './useHoldNewDates';
+import { useMadeUpChange } from './useMadeUpChange';
 import { useRoomFreeInDays } from './useRoomFreeInDays';
 
 export function ChangeDates({ reservation: row }: { reservation: Reservation }) {
@@ -28,14 +33,24 @@ export function ChangeDates({ reservation: row }: { reservation: Reservation }) 
   const day = useDayText(local);
   const describe = (start: CalendarDate, end: CalendarDate) =>
     day.range(start, end) + ', ' + t('reservations.nights', { count: end.compare(start) });
-  const start = parseDate(row.start);
-  const end = parseDate(row.end);
 
   const [days, choose] = useState<StayDays | null>(null);
   const [pending, setPending] = useState<CalendarDate | null>(null);
-  const blocked = useBlockedNights(row);
-  const { inactive, check, checkForbidden, free } = useRoomFreeInDays(row, days, pending);
-  const { eligible, busy, endingFor, isUnanswered, clear, hold: submit } = useHoldNewDates(row);
+  const { eligible, busy, endingFor, isUnanswered, clear, hold: submit, leave } = useHoldNewDates(row);
+  const madeUp = useMadeUpChange(row, leave);
+  // What the reservation is now; `row`, until somebody else changes it.
+  const present = madeUp.present;
+  const clock = useClock(confirmByOf(present));
+  const step = datesStepOf(present, clock, today('UTC').toString());
+  const start = parseDate(present.start);
+  const end = parseDate(present.end);
+  const blocked = useBlockedNights(present);
+  const { inactive, check, checkForbidden, free } = useRoomFreeInDays(present, days, pending);
+  // Days chosen before a change may share a night with what is taken now.
+  const fits =
+    !days ||
+    (days.arrival.compare(first) >= 0 &&
+      ![...blocked].some((night) => night >= days.arrival.toString() && night < days.departure.toString()));
 
   if (!eligible) {
     return null;
@@ -44,8 +59,9 @@ export function ChangeDates({ reservation: row }: { reservation: Reservation }) 
   const period = days ? { start: days.arrival.toString(), end: days.departure.toString() } : undefined;
   const ending = endingFor(period);
   const retryingUnanswered = isUnanswered(period);
-  const available = free || retryingUnanswered;
+  const available = fits && (free || retryingUnanswered);
   const disabled =
+    step.kind !== 'open' ||
     !period ||
     !!pending ||
     !available ||
@@ -59,7 +75,11 @@ export function ChangeDates({ reservation: row }: { reservation: Reservation }) 
     id: 'hold',
     label: t('dates.hold'),
     disabled,
-    onPress: () => period && submit(period),
+    onPress: () => {
+      if (period && !madeUp.press(period.start, () => void check.refetch())) {
+        submit(period);
+      }
+    },
   };
   const barMessage =
     ending === 'failed' ? (
@@ -72,6 +92,8 @@ export function ChangeDates({ reservation: row }: { reservation: Reservation }) 
       <Alert role="alert" tone="danger" title={t('noLongerAllowed.title')}>
         {t('noLongerAllowed.hint')}
       </Alert>
+    ) : madeUp.changed || step.kind !== 'open' ? (
+      <DatesNotice chosen={!!days} fits={fits} step={step} />
     ) : undefined;
 
   return (
@@ -79,95 +101,99 @@ export function ChangeDates({ reservation: row }: { reservation: Reservation }) 
       bar={
         <ActionBar
           actions={[hold]}
-          busy={busy ? 'hold' : undefined}
+          busy={busy || madeUp.busy ? 'hold' : undefined}
           message={barMessage ? { action: 'hold', content: barMessage } : undefined}
         />
       }
     >
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
-        <div>
-          <Typography as="h3" variant="title-md" className="m-0 break-words">
-            {row.roomName ?? t('reservations.noName')}
-          </Typography>
-          <Typography as="p" variant="body-sm" className="m-0 text-content-secondary">
-            {t('dates.now')} {describe(start, end)}
-          </Typography>
-        </div>
-        <StayCalendar
-          value={days}
-          blocked={blocked}
-          today={local}
-          present={{ arrival: start, departure: end }}
-          firstDay={first}
-          locale={localeOf(i18n.language)}
-          labels={{
-            calendar: t('reservations.calendar'),
-            earlier: t('reservations.earlierWeeks'),
-            later: t('reservations.laterWeeks'),
-            today: t('days.today'),
-            presentKey: t('dates.present'),
-            newKey: t('dates.new'),
-            takenKey: t('reservation.takenKey'),
-          }}
-          onPending={setPending}
-          onChange={(value) => {
-            clear();
-            choose(value);
-          }}
+        <DatesHeading
+          days={step.kind === 'open' ? t('dates.now') + ' ' + describe(start, end) : undefined}
+          marked={madeUp.changed}
+          reservation={present}
+          step={step}
         />
-        <div aria-live="polite">
-          {inactive ? (
-            <InlineNote>{t('reservation.outOfUseNoDates')}</InlineNote>
-          ) : pending || !days ? (
-            <InlineNote>{t(pending ? 'reservations.chooseDeparture' : 'dates.choose')}</InlineNote>
-          ) : ending === 'refused' ? (
-            <InlineNote tone="attention">
-              {t('dates.unavailable', { period: describe(days.arrival, days.departure) })}
-            </InlineNote>
-          ) : !retryingUnanswered && check.isFetching ? (
-            <InlineNote>{t('dates.checking')}</InlineNote>
-          ) : checkForbidden ? (
-            <Alert role="alert" tone="danger" title={t('noLongerAllowed.title')}>
-              {t('noLongerAllowed.hint')}
-            </Alert>
-          ) : !retryingUnanswered && check.isError ? (
-            <Alert
-              tone="danger"
-              title={t('dates.unknown')}
-              actions={<RetryButton onRetry={() => void check.refetch()} />}
-            >
-              {t('dates.notHeld', { dates: day.range(days.arrival, days.departure) })}
-            </Alert>
-          ) : (
-            <InlineNote icon={available ? 'circle-check' : undefined} tone={available ? 'info' : 'attention'}>
-              {t(available ? 'dates.free' : 'dates.unavailable', { period: describe(days.arrival, days.departure) })}
-            </InlineNote>
-          )}
-        </div>
-        <div className="grid justify-items-start gap-1">
-          <Typography as="p" variant="body-sm" className="m-0 text-content-secondary">
-            {t('dates.explain')}
-          </Typography>
-          {mayReserve(may) && !inactive && (
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() =>
-                void navigate({
-                  to: '/reservations/new',
-                  search: ((previous: object) => ({
-                    ...previous,
-                    arrival: row.end,
-                    departure: end.add({ days: 1 }).toString(),
-                    sameRoom: row.roomId,
-                  })) as never,
-                })
-              }
-            >
-              {t('dates.next')}
-            </Button>
-          )}
-        </div>
+        {step.kind !== 'open' ? (
+          <ClosedDates chosen={days} describe={describe} reservation={present} step={step} today={local} />
+        ) : (
+          <>
+            <StayCalendar
+              value={days}
+              blocked={blocked}
+              today={local}
+              present={{ arrival: start, departure: end }}
+              firstDay={first}
+              locale={localeOf(i18n.language)}
+              labels={{
+                calendar: t('reservations.calendar'),
+                earlier: t('reservations.earlierWeeks'),
+                later: t('reservations.laterWeeks'),
+                today: t('days.today'),
+                presentKey: t('dates.present'),
+                newKey: t('dates.new'),
+                takenKey: t('reservation.takenKey'),
+              }}
+              onPending={setPending}
+              onChange={(value) => {
+                clear();
+                choose(value);
+              }}
+            />
+            <div aria-live="polite">
+              {inactive ? (
+                <InlineNote>{t('reservation.outOfUseNoDates')}</InlineNote>
+              ) : pending || !days ? (
+                <InlineNote>{t(pending ? 'reservations.chooseDeparture' : 'dates.choose')}</InlineNote>
+              ) : ending === 'refused' ? (
+                <InlineNote tone="attention">
+                  {t('dates.unavailable', { period: describe(days.arrival, days.departure) })}
+                </InlineNote>
+              ) : fits && !retryingUnanswered && check.isFetching ? (
+                <InlineNote>{t('dates.checking')}</InlineNote>
+              ) : checkForbidden ? (
+                <Alert role="alert" tone="danger" title={t('noLongerAllowed.title')}>
+                  {t('noLongerAllowed.hint')}
+                </Alert>
+              ) : !retryingUnanswered && check.isError ? (
+                <Alert
+                  tone="danger"
+                  title={t('dates.unknown')}
+                  actions={<RetryButton onRetry={() => void check.refetch()} />}
+                >
+                  {t('dates.notHeld', { dates: day.range(days.arrival, days.departure) })}
+                </Alert>
+              ) : (
+                <InlineNote icon={available ? 'circle-check' : undefined} tone={available ? 'info' : 'attention'}>
+                  {t(available ? 'dates.free' : 'dates.unavailable', { period: describe(days.arrival, days.departure) })}
+                </InlineNote>
+              )}
+            </div>
+            <div className="grid justify-items-start gap-1">
+              <Typography as="p" variant="body-sm" className="m-0 text-content-secondary">
+                {t('dates.explain')}
+              </Typography>
+              {mayReserve(may) && !inactive && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() =>
+                    void navigate({
+                      to: '/reservations/new',
+                      search: ((previous: object) => ({
+                        ...previous,
+                        arrival: present.end,
+                        departure: end.add({ days: 1 }).toString(),
+                        sameRoom: present.roomId,
+                      })) as never,
+                    })
+                  }
+                >
+                  {t('dates.next')}
+                </Button>
+              )}
+            </div>
+          </>
+        )}
       </div>
     </PanelBody>
   );

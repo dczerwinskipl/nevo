@@ -13,6 +13,51 @@ documents:
   - id: task
     path: task.md
     type: task
+  - id: ux
+    path: ux.md
+    type: ux
+  - id: mockup
+    path: whole-screen.png
+    type: mockup
+    origin:
+      ref: artifact:1e9aa585-30cc-4642-bb89-a215d4f5cd61@1
+      sessionId: f890a4aa-b654-4dbd-89f3-1bd1419570a5
+      revision: 1bd42ccf7972f2079e49e53e8865618903c1ba87043c184b95b3cf69c933e823
+  - id: mockup-yc2jny
+    path: wide-en.png
+    type: mockup
+    origin:
+      ref: artifact:0335535e-4ebe-4955-9c31-19b465e059b6@1
+      sessionId: f890a4aa-b654-4dbd-89f3-1bd1419570a5
+      revision: f0e22fa7ea1c3b8f2e5ee6d803b51ef9c99bb458319d49ad96a234185931cecd
+  - id: mockup-3fivww
+    path: wide-pl.png
+    type: mockup
+    origin:
+      ref: artifact:3a97b0ac-3ebb-4ce3-9dcb-656e33083340@1
+      sessionId: f890a4aa-b654-4dbd-89f3-1bd1419570a5
+      revision: 9c9ff52f87a8db3fc2cc72879ca7e977705959a42815ca452565626d49009849
+  - id: mockup-jael3z
+    path: phones-en.png
+    type: mockup
+    origin:
+      ref: artifact:616829d1-cb19-41be-8e2e-8b5e0f3c094d@1
+      sessionId: f890a4aa-b654-4dbd-89f3-1bd1419570a5
+      revision: 5eb9e9632ff66edc244cc2ab0ddc4c9ed2ef766122d52bed9a46fb40d41da8ce
+  - id: mockup-h7tij2
+    path: phones-pl.png
+    type: mockup
+    origin:
+      ref: artifact:41c43b88-a602-4d66-9706-d96c8f9e28a8@1
+      sessionId: f890a4aa-b654-4dbd-89f3-1bd1419570a5
+      revision: b4f5f96d6955feb4158807306327491b628ac12b91fc723f6b2c94c12a09343d
+  - id: mockup-b5ad7n
+    path: dark.png
+    type: mockup
+    origin:
+      ref: artifact:0e325d9a-8f4a-44b0-ba9f-92aecfb03810@1
+      sessionId: f890a4aa-b654-4dbd-89f3-1bd1419570a5
+      revision: bd4f25e91d9651eae04a0b61ab24a2ee5708844a54cf24349f0fef3e0edc1050
 context:
   - kind: specification-document
     id: overview

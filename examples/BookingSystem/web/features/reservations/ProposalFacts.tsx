@@ -1,19 +1,23 @@
 import { parseDate, type CalendarDate } from '@internationalized/date';
 import { DescriptionList, Typography } from '@nevo/ui';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { localeOf } from '../../../shared/i18n';
-import { useDayText } from '../dayText';
-import { leftText, type Reservation, type ReservationState } from '../read-model';
+import { localeOf } from '../../shared/i18n';
+import { useDayText } from './dayText';
+import { leftText, type Reservation, type ReservationState } from './read-model';
 
 export function ProposalFacts({
   row,
   state,
   today,
+  children,
 }: {
   row: Reservation;
   state: Extract<ReservationState, { kind: 'newDates' | 'unconfirmed' }>;
   today: CalendarDate;
+  /** Further facts, in the same columns. */
+  children?: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
   const day = useDayText(today);
@@ -61,6 +65,7 @@ export function ProposalFacts({
         </DescriptionList.Detail>
       </DescriptionList.Item>
       {state.left ? present : null}
+      {children}
     </DescriptionList>
   );
 }

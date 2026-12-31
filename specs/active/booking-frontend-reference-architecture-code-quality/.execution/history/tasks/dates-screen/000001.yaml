@@ -1,0 +1,141 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: dates-screen
+kind: attempt
+step: screens
+attempt: 1
+sequence: 1
+startedAt: 2026-12-31T11:34:27.046Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: f890a4aa-b654-4dbd-89f3-1bd1419570a5
+hostData:
+  kind: agent-attempt
+  attemptId: a7cb7e4e-2636-40b4-a232-44b653ac0ada
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: f0397daa699b88127987cf2a9f545bc6c0d0655bc00d2b2b5b051b6c642faa8e
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: adcfc2b83b79fcab5097af52400e8986a0766e99b4fe6eb6baed03183c1da7aa
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-31T12:13:18.226Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: f890a4aa-b654-4dbd-89f3-1bd1419570a5
+requestDigest: 36a45e97b995526a13610708946f259d8072d95220bba73306ce2d5ab25ab1a9
+outcome:
+  kind: transition
+  transition: accepted
+  result: done
+  feedback: |-
+    ## What the owner approves with this result
+    The "Change dates" screens after somebody else changes the reservation, and their English and Polish wording, as in the Task's ux.md and the pictures
+    (whole screen, wide EN and PL, phone EN and PL, dark). To check: the wording table, "the same button confirms again", and that the calendar is replaced by
+    written dates when nothing can be sent.
+
+    ## Done
+    - The new states in Booking, shown only in development with `?madeUp=changed|unfit|proposal|cancelled|ended|ran-out` (`&open`: already at entry). Without it,
+      and in production, behaviour is unchanged.
+    - New in `features/reservations/change-dates`: `datesStepOf.ts`, `useMadeUpChange.ts`, `DatesHeading.tsx`, `DatesNotice.tsx`, `ClosedDates.tsx`.
+      Made-up values are in `shared/made-up.ts`. `ProposalFacts.tsx` moved from `details/` to `features/reservations/` (second user: change-dates) and takes
+      further facts as children.
+    - Current screens were captured before the changes (the step closed on a change; a direct address led back).
+
+    ## Checks, after the last code change (in examples/BookingSystem/web)
+    - `npm run typecheck`: passed. `npm run lint`: passed, no new suppression. `npm run build`: passed.
+    - `npm test`: 40 files, 573 passed, 1 expected fail, 0 failed. No test added, removed or changed (screens step).
+    - Rendered in headless Edge with a made-up identity host and API: eight states at 1440, 1024, 375, 320 px, EN and PL; dark at 1440 and 375 EN, 1024 and
+      320 PL; longest room name at 1440 and 320; a waiting change running out; confirmation after a change. No horizontal overflow, no script errors, no
+      write request sent.
+    - Not run: a real backend, a screen reader, a real phone, a Tab-key pass. No .NET code changed, so no dotnet build or test.
+
+    ## Assumptions
+    - The explicit confirmation is the present button "Hold new dates", with no extra question.
+    - The title of a change is the present "Somebody has just changed this reservation".
+    - A reservation whose time ran out is headed "Unconfirmed"; the message says that the time ran out.
+
+    ## For step 2
+    - `useHoldNewDates` still closes the step on a real change and on ineligibility; replace it with the reading of the reservation, then delete
+      `useMadeUpChange` and the dates part of `shared/made-up.ts`.
+    - `app/changeDates.test.ts` expects today's closing; replace those expectations and list them with R18/V3/N6 (AC15).
+    - Keep the focus when the calendar goes without a press.
+    - Remove the `as never` suppression of `ChangeDates.tsx`, and update "Hold new dates" in `docs/development/booking-frontend.md`.
+  artifacts:
+    - specs/active/booking-frontend-reference-architecture-code-quality/tasks/dates-screen/whole-screen.png
+    - specs/active/booking-frontend-reference-architecture-code-quality/tasks/dates-screen/wide-en.png
+    - specs/active/booking-frontend-reference-architecture-code-quality/tasks/dates-screen/wide-pl.png
+    - specs/active/booking-frontend-reference-architecture-code-quality/tasks/dates-screen/phones-en.png
+    - specs/active/booking-frontend-reference-architecture-code-quality/tasks/dates-screen/phones-pl.png
+    - specs/active/booking-frontend-reference-architecture-code-quality/tasks/dates-screen/dark.png
+confirmation:
+  state: pending
