@@ -53,8 +53,8 @@ export function ReservationContent({
   const action = useReservationActions(reservation, readAt, arrived);
   const clock = useClock(confirmByOf(reservation));
   const recovery = useRecovery({
-    first: { action: t('reservation.confirm'), done: t('reservation.confirmedDone') },
-    second: { action: t('reservation.cancel'), done: t('reservation.cancelledDone') },
+    first: { action: t('reservation.confirm'), done: () => t('reservation.confirmedDone') },
+    second: { action: t('reservation.cancel'), done: () => t('reservation.cancelledDone') },
   });
   // A countdown that the server says is over is over, also when the clock here is behind.
   const now = action.expiredAt === undefined ? clock : Math.max(clock, confirmByOf(reservation) ?? 0);

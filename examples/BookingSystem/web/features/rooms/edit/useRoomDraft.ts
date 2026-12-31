@@ -72,6 +72,12 @@ export function useRoomDraft(room?: Room, initial?: { name: string; capacity: nu
       setCapacityDraft(undefined);
       setError(undefined);
     },
+    /** A save of these values is done: what still equals them goes, anything else stays. */
+    clearSent(sent: { name: string; capacity: number }) {
+      if (trimmed === sent.name && capacity === sent.capacity) {
+        this.clear();
+      }
+    },
     /** The server refused a field: keep everything typed and put the error at its field. */
     refuse(wrong: RoomFieldError) {
       setError(wrong);

@@ -6,6 +6,12 @@ import { madeUpDaysDraft, madeUpHeldUnread, madeUpHotelDraft, madeUpRightLost, m
 const DRAFTS = { room: madeUpRoomDraft, hotel: madeUpHotelDraft, dates: madeUpDaysDraft };
 
 type Drafts = { [Form in keyof typeof DRAFTS]: ReturnType<(typeof DRAFTS)[Form]> };
+export type Form = keyof Drafts;
+/** What an operation of a form was sent with. */
+export type SentContents<F extends Form> = NonNullable<Drafts[F]>;
+
+/** The contents an unfinished operation was sent with. MADE-UP: the draft stands for them. */
+export const sentContents = <F extends Form>(form: F) => (DRAFTS[form] as () => Drafts[F])() ?? undefined;
 
 /**
  * The draft a form had before a reload or a sign-in, as it was when the form opened. `rightLost`: the user may not read

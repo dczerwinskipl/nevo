@@ -40,17 +40,26 @@ export function ChangeDates({ reservation: row }: { reservation: Reservation }) 
 
   const restored = useRestoredDraft('dates');
   const [days, choose] = useState<StayDays | null>(restored.draft);
-  const recovery = useRecovery({
-    first: { action: t('dates.hold'), done: t('dates.confirmed') },
-    settled: () => choose(null),
-  });
   const [pending, setPending] = useState<CalendarDate | null>(null);
   const period = days ? { start: days.arrival.toString(), end: days.departure.toString() } : undefined;
   // `present` is the reservation as the step shows it now.
-  const { shown: present, changed, busy, expired, endingFor, isUnanswered, clear, hold: submit } = useHoldNewDates(
-    row,
-    pending ? undefined : period,
-  );
+  const held = useHoldNewDates(row, pending ? undefined : period);
+  const { shown: present, changed, busy, expired, endingFor, isUnanswered, clear, hold: submit } = held;
+  // A hold has no notification of its own: done, the step goes back. Other days chosen meanwhile keep it open.
+  const recovery = useRecovery({
+    form: 'dates',
+    first: { action: t('dates.hold') },
+    settled: (sent, outcome) => {
+      const other = days && (days.arrival.compare(sent.arrival) !== 0 || days.departure.compare(sent.departure) !== 0);
+      if (pending || other) {
+        return;
+      }
+      choose(null);
+      if (outcome === 'done') {
+        held.done();
+      }
+    },
+  });
   const clock = useClock(confirmByOf(present));
   const now = expired ? Math.max(clock, confirmByOf(present) ?? 0) : clock;
   const step = datesStepOf(present, now, today('UTC').toString());
@@ -204,17 +213,21 @@ export function ChangeDates({ reservation: row }: { reservation: Reservation }) 
                 <Button
                   size="sm"
                   variant="secondary"
-                  onClick={() =>
-                    void navigate({
-                      to: '/reservations/new',
-                      search: (previous: object) => ({
-                        ...previous,
-                        arrival: present.end,
-                        departure: end.add({ days: 1 }).toString(),
-                        sameRoom: present.roomId,
-                      }),
-                    })
-                  }
+                  // Not `disabled`: the button keeps the focus while the earlier operation is tried again.
+                  aria-disabled={recovery.running || undefined}
+                  onClick={() => {
+                    if (!recovery.running) {
+                      void navigate({
+                        to: '/reservations/new',
+                        search: (previous: object) => ({
+                          ...previous,
+                          arrival: present.end,
+                          departure: end.add({ days: 1 }).toString(),
+                          sameRoom: present.roomId,
+                        }),
+                      });
+                    }
+                  }}
                 >
                   {t('dates.next')}
                 </Button>

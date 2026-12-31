@@ -23,7 +23,7 @@ export function Summary() {
   const rooms = useRooms(hotelId);
   const request = useReserveRoom();
   const recovery = useRecovery({
-    first: { action: t('reservations.reserve'), done: t('reservations.waitingDone') },
+    first: { action: t('reservations.reserve'), done: () => t('reservations.waitingDone') },
   });
   // Drawn in another place: it has been left, so there is nothing to show and nothing to do.
   const { status, reserve } = request ?? {};

@@ -171,6 +171,8 @@ export function useHoldNewDates(row: Reservation, chosen: ProposedPeriod | undef
   };
 
   return {
+    /** A hold is done: back to the reservation. */
+    done: () => leave({}),
     shown,
     changed,
     busy,

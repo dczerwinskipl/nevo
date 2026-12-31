@@ -31,10 +31,14 @@ export function ReservationDetails({ params, dates }: { params: PanelParams; dat
   const [retried, setRetried] = useState<typeof justHeld>();
   const takesFocus = justHeld !== retried;
   // Also for a reservation that is not there any more.
-  const goneRecovery = useRecovery({
-    first: { action: t('reservation.confirm'), done: t('reservation.confirmedDone') },
-    second: { action: t('reservation.cancel'), done: t('reservation.cancelledDone') },
-  });
+  const goneRecovery = useRecovery(
+    dates
+      ? { first: { action: t('dates.hold') } }
+      : {
+          first: { action: t('reservation.confirm'), done: () => t('reservation.confirmedDone') },
+          second: { action: t('reservation.cancel'), done: () => t('reservation.cancelledDone') },
+        },
+  );
   const readAgain = () => {
     setRetried(justHeld);
     retry();

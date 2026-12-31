@@ -21,6 +21,12 @@ export function useNameDraft(present: string, initial?: string) {
       setError(undefined);
     },
     clear: () => setDraft(undefined),
+    /** A save of this name is done: a draft that still equals it goes, another one stays. */
+    clearSent: (sent: string) => {
+      if (value.trim() === sent) {
+        setDraft(undefined);
+      }
+    },
     /** The server does not take the name: the error stands at the field. */
     refuse: (wrong: 'empty' | 'long') => {
       setError(wrong);

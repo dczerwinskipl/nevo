@@ -1,7 +1,8 @@
 # Review recovery after a lost answer
 
 **Accepted by the owner** ("Screens accepted", step 1 of this Task): the screens, the flow and the wording below, as in the pictures of this Task
-(commit `973e3253`). Step 2 finished the components and tested them. The look is the accepted one.
+(commit `973e3253`). Step 2 finished the components and tested them. The look is the accepted one. After its review, the flow below says what
+"Try again" does with what was entered since, and screen 23 is added to the list.
 
 No existing reading says what a tab kept, so these states are still on made-up data, only in the development server. Nothing is kept and nothing is sent.
 
@@ -17,6 +18,8 @@ No existing reading says what a tab kept, so these states are still on made-up d
 Run the booking system as [the guide says](../../../../../docs/development/booking-frontend.md#commands) and `npm run dev`, sign in as `maria`, open the
 address of the screen and add `?madeUp=…` to it (`&madeUp=…` when the address has a `?` already), then load the page. `&action=other` takes the second
 action of a panel (cancel, take out of use, delete). The made-up values work only in the development server.
+The value stays in the address, so a step reached afterwards shows a made-up message of its own: after a repeated hold, the reservation asks about
+"Confirm reservation". With the step store only a real unfinished operation is shown.
 
 | `madeUp` | State |
 |---|---|
@@ -46,15 +49,22 @@ action of a panel (cancel, take out of use, delete). The made-up values work onl
 | 19 | Room out of use | `/rooms/{id}` of a room out of use, `draft` |
 | 20, 22 | Room, hotel: right lost | `/rooms/{id}`, `/hotels/{an id that is not in the list}`, `draft-no-right` |
 | 21 | Hotel gone | `/hotels/{an id that is not in the list}`, `draft` |
+| 23 | Reservation not there | `/reservations/{id}` or `/reservations/{id}/dates` of a reservation that does not exist, `unknown` |
 
 ### Flow
 
 - Nothing is sent by itself. The message about an earlier operation stands at the top of the panel, above the present state.
 - It names the button that started the operation, so that the user knows what "Try again" repeats.
-- While "Try again" runs, its button says so and the other actions of the panel cannot be used. The fields of a room or a hotel can only be read, and
-  Enter saves nothing.
-- Done: the message goes and the usual notification of the action appears. Done and changed since: the message is replaced by one line, without a
-  button, which stays until the panel is left.
+- "Try again" repeats the operation with the contents it was sent with, whatever the form holds by then.
+- While "Try again" runs, its button says so and the other actions of the panel cannot be used, "Reserve the next nights" among them. The fields of a
+  room or a hotel can only be read, and Enter saves nothing. In "Change dates" the calendar can still be used, and other days chosen there stay.
+- Done: the message goes and the usual notification of the action appears, with the values that were sent. A draft that still equals them is cleared;
+  anything else that was entered since stays. Deleting a hotel says what it says today: a user who does not manage all hotels is told that the name was
+  removed.
+- A hold has no notification. Done, the step goes back to the reservation, as after a hold today. With other days chosen meanwhile, or with a choice
+  of days under way, the step stays and keeps them.
+- Done and changed since: the message is replaced by one line, without a button, which stays until the panel is left. A draft is cleared under the same
+  rule as when done.
 - No answer again: the message stays, and its second line says that there is still no answer.
 - "Close" removes the message. A message that is too old has only "Close".
 - A restored draft that can be saved looks as if it had never been gone, with no message of its own.

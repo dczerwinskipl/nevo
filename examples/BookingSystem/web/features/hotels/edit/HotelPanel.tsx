@@ -20,9 +20,17 @@ function HotelGone({ replacesForm, name }: { replacesForm: boolean; name: string
   const { t } = useTranslation();
   const navigate = useNavigate();
   const ref = useFocusWhenReplaced(replacesForm);
+  const { managesAll } = useHotel();
   const recovery = useRecovery({
-    first: { action: t('hotels.save'), done: t('hotels.saved', { name }) },
-    second: { action: t('hotels.delete'), done: t('hotels.deleted', { name }) },
+    form: 'hotel',
+    first: {
+      action: t('hotels.save'),
+      done: (sent) => t('hotels.saved', { name: sent ?? name }),
+    },
+    second: {
+      action: t('hotels.delete'),
+      done: () => t(managesAll ? 'hotels.deleted' : 'hotels.nameRemoved', { name }),
+    },
   });
 
   return (

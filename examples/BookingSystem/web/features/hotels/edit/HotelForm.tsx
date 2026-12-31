@@ -41,9 +41,19 @@ export function HotelForm({
   });
 
   const recovery = useRecovery({
-    first: { action: t('hotels.save'), done: t('hotels.saved', { name: hotel.name }) },
-    second: { action: t('hotels.delete'), done: t('hotels.deleted', { name: hotel.name }) },
-    settled: draft.clear,
+    form: 'hotel',
+    first: {
+      action: t('hotels.save'),
+      done: (sent) => t('hotels.saved', { name: sent ?? hotel.name }),
+    },
+    second: {
+      action: t('hotels.delete'),
+      done: () =>
+        t(managesAll ? 'hotels.deleted' : 'hotels.nameRemoved', {
+          name: hotel.name,
+        }),
+    },
+    settled: (sent) => draft.clearSent(sent),
   });
 
   const notice = hotelNoticeOf({

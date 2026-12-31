@@ -42,9 +42,10 @@ export function RoomEditForm({
   const deactivate = useDeactivateRoom(room, change, onDeactivated);
   const addedRoom = useAddedRoom(added, draft.clear);
   const recovery = useRecovery({
-    first: { action: t('rooms.save'), done: t('rooms.saved', { room: room.name }) },
-    second: { action: t('rooms.take'), done: t('rooms.taken', { room: room.name }) },
-    settled: draft.clear,
+    form: 'room',
+    first: { action: t('rooms.save'), done: (sent) => t('rooms.saved', { room: sent?.name ?? room.name }) },
+    second: { action: t('rooms.take'), done: () => t('rooms.taken', { room: room.name }) },
+    settled: (sent) => draft.clearSent(sent),
   });
 
   const canReadReservations = may('reservations.read') !== false;

@@ -37,8 +37,9 @@ function RoomOutOfUse({ replacesForm, name }: { replacesForm: boolean; name: str
   const { t } = useTranslation();
   const ref = useFocusWhenReplaced(replacesForm);
   const recovery = useRecovery({
-    first: { action: t('rooms.save'), done: t('rooms.saved', { room: name }) },
-    second: { action: t('rooms.take'), done: t('rooms.taken', { room: name }) },
+    form: 'room',
+    first: { action: t('rooms.save'), done: (sent) => t('rooms.saved', { room: sent?.name ?? name }) },
+    second: { action: t('rooms.take'), done: () => t('rooms.taken', { room: name }) },
   });
 
   return (

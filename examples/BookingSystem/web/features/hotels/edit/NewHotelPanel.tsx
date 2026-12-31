@@ -18,8 +18,9 @@ export function NewHotelPanel() {
   const { managed } = useHotel();
   const draft = useNameDraft('', useRestoredDraft('hotel').draft);
   const recovery = useRecovery({
-    first: { action: t('hotels.add'), done: t('hotels.added', { name: draft.name }) },
-    settled: draft.clear,
+    form: 'hotel',
+    first: { action: t('hotels.add'), done: (sent) => t('hotels.added', { name: sent ?? draft.name }) },
+    settled: (sent) => draft.clearSent(sent),
   });
   const change = useHotelChange();
   const { hotelId, add, readOnly } = useAddHotel(draft, change);
