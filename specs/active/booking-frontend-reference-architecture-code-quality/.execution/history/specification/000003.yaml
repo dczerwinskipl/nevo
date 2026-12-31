@@ -137,4 +137,11 @@ outcome:
     - `ui` next to the host is the folder of the monolith's UI; publishing takes `web/dist` along when it exists.
   artifacts: []
 confirmation:
-  state: pending
+  state: confirmed
+  at: 2026-12-31T09:54:12.473Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 6082bebac7a5187f7fa3ac41c1e0ab0dc2f8d3683912d400019a3c81a49e63d8
