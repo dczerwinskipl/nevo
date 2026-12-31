@@ -6,7 +6,6 @@ const TITLES = {
   changed: 'hotels.changed',
   named: 'hotels.alreadyNamed',
   added: 'hotels.addedAlready',
-  gone: 'hotels.gone',
 } as const;
 
 /** What the user is told above the button when the hotel is not what they have seen. */
@@ -28,10 +27,8 @@ export function HotelReviewNotice({
   const { t } = useTranslation();
   const title = t(TITLES[kind]);
 
-  if (kind === 'gone') {
-    return <ReviewAlert hint={typed ? t('review.kept') : undefined} title={title} tone="danger" />;
-  }
-  if (action === 'delete') {
+  // Without an entry there is nothing to compare: also a panel that was built again has none.
+  if (action === 'delete' || !typed) {
     return <ReviewAlert hint={t('review.confirmAgain')} title={title} />;
   }
   const hint = !differs

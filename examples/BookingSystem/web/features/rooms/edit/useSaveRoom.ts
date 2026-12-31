@@ -18,7 +18,7 @@ export function useSaveRoom(room: Room, draft: RoomDraft, change: RoomChange) {
       return;
     }
     const { roomId, hotelId } = room;
-    const answer = await change.send('save', room, () => changeRoom({ roomId, ...values }));
+    let answer = await change.send('save', room, () => changeRoom({ roomId, ...values }));
     if (answer === undefined) {
       return;
     }
@@ -27,7 +27,11 @@ export function useSaveRoom(room: Room, draft: RoomDraft, change: RoomChange) {
         change.answered({ action: 'save', kind: answer }, () => draft.refuse(answer as 'empty' | 'long' | 'invalid'));
         return;
       }
-      if (answer === 'inactive' || answer === 'changed' || answer === 'gone') {
+      // What the user compares with is the room as it is now. Unread, it is only a save that failed.
+      if (answer === 'changed' && !(await change.readAgain(hotelId))) {
+        answer = 'failed';
+      }
+      if (answer === 'inactive' || answer === 'gone') {
         void change.readAgain(hotelId);
       }
       change.answered({ action: 'save', kind: answer });

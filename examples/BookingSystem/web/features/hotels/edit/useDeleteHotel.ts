@@ -35,7 +35,11 @@ export function useDeleteHotel(hotel: ManagedHotel, change: HotelChange, clearNa
         setRefusedForRooms(true);
         change.readRooms(hotelId);
       }
-      if (answer === 'has-rooms' || answer === 'changed') {
+      // The new question is about the hotel as it is now. Unread, it is only a deletion that failed.
+      if (answer === 'changed' && !(await change.readAgain())) {
+        answer = 'failed';
+      }
+      if (answer === 'has-rooms') {
         void change.readAgain();
       }
       change.answered({ action: 'delete', kind: answer });

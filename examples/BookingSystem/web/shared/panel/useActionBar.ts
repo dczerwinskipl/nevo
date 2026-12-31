@@ -8,14 +8,14 @@ import { HELD_BACK, repeatsPlace } from './presses';
  * changed less than 0.7 seconds ago. `meaning` is everything that gives a button its place and its meaning.
  */
 function useDoubleClickGuard(meaning: string) {
-  const changedAt = useRef(0);
+  const changedAtRef = useRef(0);
   useLayoutEffect(() => {
-    changedAt.current = Date.now();
+    changedAtRef.current = Date.now();
   }, [meaning]);
 
   return (event: MouseEvent) => {
-    if (repeatsPlace() && Date.now() - changedAt.current < HELD_BACK) {
-      changedAt.current = Date.now();
+    if (repeatsPlace() && Date.now() - changedAtRef.current < HELD_BACK) {
+      changedAtRef.current = Date.now();
       event.preventDefault();
       event.stopPropagation();
     }
@@ -32,12 +32,12 @@ const hasFocus = (bar: HTMLElement) =>
  * The action whose button the user pressed, until it goes: also after its answer, because the new state is often read
  * later. It is forgotten as soon as the user presses or focuses something outside the bar.
  */
-function usePressed(bar: RefObject<HTMLElement | null>) {
-  const pressed = useRef<string>(undefined);
+function usePressed(barRef: RefObject<HTMLElement | null>) {
+  const pressedRef = useRef<string>(undefined);
   useEffect(() => {
     const leave = (event: Event) => {
-      if (!bar.current?.contains(event.target as Node)) {
-        pressed.current = undefined;
+      if (!barRef.current?.contains(event.target as Node)) {
+        pressedRef.current = undefined;
       }
     };
     document.addEventListener('pointerdown', leave, true);
@@ -47,9 +47,9 @@ function usePressed(bar: RefObject<HTMLElement | null>) {
       document.removeEventListener('pointerdown', leave, true);
       document.removeEventListener('focusin', leave, true);
     };
-  }, [bar]);
+  }, [barRef]);
 
-  return pressed;
+  return pressedRef;
 }
 
 /** The state the panel shows, or its heading when it shows none. */
@@ -64,6 +64,10 @@ function focusState(bar: HTMLElement) {
   }
 }
 
+type Action = { id: string; label: string; disabled?: boolean; question?: { about?: string } };
+
+const aboutOf = (actions: readonly Action[], id: string) => actions.find((action) => action.id === id)?.question?.about;
+
 /** The question of a bar and where the focus goes: what the user pressed, what took its place, what is left. */
 export function useActionBar({
   actions,
@@ -71,7 +75,7 @@ export function useActionBar({
   failed,
   state,
 }: {
-  actions: readonly { id: string; label: string; disabled?: boolean; question?: { about?: string } }[];
+  actions: readonly Action[];
   busy?: string;
   /** The action whose message is shown. */
   failed?: string;
@@ -80,79 +84,78 @@ export function useActionBar({
 }) {
   const [asked, setAsked] = useState<string>();
   const asking = actions.find((action) => action.id === asked)?.id;
-  const bar = useRef<HTMLDivElement>(null);
-  const buttons = useRef(new Map<string, HTMLButtonElement>());
-  const safe = useRef<HTMLButtonElement>(null);
-  const pressed = usePressed(bar);
-  const returnTo = useRef<string>(undefined);
-  const wasBusy = useRef(busy);
-  const askedAbout = useRef<string>(undefined);
-  const aboutOf = (id: string) => actions.find((action) => action.id === id)?.question?.about;
-  const abouts = actions.map((action) => action.question?.about).join('|');
+  const barRef = useRef<HTMLDivElement>(null);
+  const buttonsRef = useRef(new Map<string, HTMLButtonElement>());
+  const safeRef = useRef<HTMLButtonElement>(null);
+  const pressedRef = usePressed(barRef);
+  const returnToRef = useRef<string>(undefined);
+  const wasBusyRef = useRef(busy);
+  const askedAboutRef = useRef<string>(undefined);
   const names = actions.map((action) => `${action.id}:${action.label}:${action.disabled ?? false}`).join('|');
   const onClickCapture = useDoubleClickGuard([asking, names, busy, failed, state].join(' '));
   const slow = useSlow(busy !== undefined);
 
   useEffect(() => {
     if (asking) {
-      safe.current?.focus();
-    } else if (returnTo.current) {
-      buttons.current.get(returnTo.current)?.focus();
-      returnTo.current = undefined;
+      safeRef.current?.focus();
+    } else if (returnToRef.current) {
+      buttonsRef.current.get(returnToRef.current)?.focus();
+      returnToRef.current = undefined;
     }
   }, [asking]);
 
+  // `actions` is new with every rendering, so this runs after each one; every step in it happens once.
   useEffect(() => {
-    const answered = wasBusy.current !== undefined && busy === undefined;
-    wasBusy.current = busy;
+    const answered = wasBusyRef.current !== undefined && busy === undefined;
+    wasBusyRef.current = busy;
     // A button that cannot be used has lost the focus, and there is nothing left to ask about it.
     const has = (id: string) => actions.some((action) => action.id === id && !action.disabled);
     // A question ends with an answer without a failure, and for good with its action or what it was asked about.
-    if (asked !== undefined && (!has(asked) || askedAbout.current !== aboutOf(asked) || (answered && !failed))) {
+    if (asked !== undefined && (!has(asked) || askedAboutRef.current !== aboutOf(actions, asked) || (answered && !failed))) {
       // The button that opened it takes the focus of the final one, and passes it on when it goes.
-      if (has(asked) && pressed.current === asked && bar.current && hasFocus(bar.current)) {
-        returnTo.current = asked;
+      if (has(asked) && pressedRef.current === asked && barRef.current && hasFocus(barRef.current)) {
+        returnToRef.current = asked;
       }
       setAsked(undefined);
     }
-    const id = pressed.current;
+    const id = pressedRef.current;
     if (id === undefined || busy !== undefined || has(id)) {
       return;
     }
-    pressed.current = undefined;
+    pressedRef.current = undefined;
     // Not when the user has gone somewhere else meanwhile, also not to another button of the bar.
     const onAnother = actions.some(
-      (action) => action.id !== id && !action.disabled && buttons.current.get(action.id) === document.activeElement,
+      (action) => action.id !== id && !action.disabled && buttonsRef.current.get(action.id) === document.activeElement,
     );
-    if (bar.current && hasFocus(bar.current) && !onAnother) {
-      focusState(bar.current);
+    if (barRef.current && hasFocus(barRef.current) && !onAnother) {
+      focusState(barRef.current);
     }
-  }, [names, busy, failed, abouts]);
+  }, [actions, asked, busy, failed, pressedRef]);
 
   return {
     asking,
     slow,
-    bar,
-    safe,
+    barRef,
+    safeRef,
     onClickCapture,
     button: (id: string) => (element: HTMLButtonElement | null) => {
       if (element) {
-        buttons.current.set(id, element);
+        buttonsRef.current.set(id, element);
       }
     },
     ask: (id: string) => {
       // The focus goes into the question: if its action goes meanwhile, it is the bar that sends it on.
-      pressed.current = id;
-      askedAbout.current = aboutOf(id);
+      pressedRef.current = id;
+      askedAboutRef.current = aboutOf(actions, id);
       setAsked(id);
     },
     keep: () => {
-      pressed.current = undefined;
-      returnTo.current = asking;
+      pressedRef.current = undefined;
+      returnToRef.current = asking;
       setAsked(undefined);
     },
     press: (id: string) => {
-      pressed.current = id;
+      pressedRef.current = id;
     },
   };
 }

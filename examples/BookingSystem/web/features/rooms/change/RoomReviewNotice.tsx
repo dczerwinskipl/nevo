@@ -10,7 +10,7 @@ export function RoomReviewNotice({
   typed,
   onDiscard,
 }: {
-  kind: 'changed' | 'added' | 'gone';
+  kind: 'changed' | 'added';
   action: 'save' | 'take';
   /** A field holds something else than the present value. */
   differs: boolean;
@@ -19,25 +19,16 @@ export function RoomReviewNotice({
   onDiscard: () => void;
 }) {
   const { t } = useTranslation();
-
-  if (kind === 'gone') {
-    return <ReviewAlert hint={typed ? t('review.kept') : undefined} title={t('rooms.gone')} tone="danger" />;
+  const title = t(kind === 'added' ? 'rooms.addedAlready' : 'rooms.changed');
+  // Without an entry there is nothing to compare: also a panel that was built again has none.
+  if (action === 'take' || !typed) {
+    return <ReviewAlert hint={t('review.confirmAgain')} title={title} />;
   }
-  if (action === 'take') {
-    return <ReviewAlert hint={t('review.confirmAgain')} title={t('rooms.changed')} />;
-  }
-  const added = kind === 'added';
   const hint = !differs
     ? t('review.same')
-    : added
+    : kind === 'added'
       ? t('review.added', { action: t('rooms.save') })
       : t('review.compare');
 
-  return (
-    <ReviewAlert
-      hint={hint}
-      onDiscard={differs ? onDiscard : undefined}
-      title={t(added ? 'rooms.addedAlready' : 'rooms.changed')}
-    />
-  );
+  return <ReviewAlert hint={hint} onDiscard={differs ? onDiscard : undefined} title={title} />;
 }

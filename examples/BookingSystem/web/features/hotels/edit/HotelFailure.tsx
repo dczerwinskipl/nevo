@@ -6,9 +6,12 @@ import type { Failure } from './useHotelChange';
 /** The message above the button of an action on a hotel. */
 export function HotelFailure({
   failure,
+  kept = false,
   onRead,
 }: {
   failure: Failure;
+  /** Something is typed that stays readable although it cannot be saved. */
+  kept?: boolean;
   /** Reads the list again, without repeating the action. */
   onRead: () => void;
 }) {
@@ -25,7 +28,7 @@ export function HotelFailure({
     long: failed,
     named: { title: t('hotels.alreadyNamed') },
     'has-rooms': { title: t('hotels.hasRooms.title'), hint: t('hotels.hasRooms.hint') },
-    gone: { title: t('hotels.gone') },
+    gone: { title: t('hotels.gone'), hint: kept ? t('review.kept') : undefined },
     forbidden: { title: t('noLongerAllowed.title'), hint: t('noLongerAllowed.hint') },
     unread: { title: t('done.unread') },
   };

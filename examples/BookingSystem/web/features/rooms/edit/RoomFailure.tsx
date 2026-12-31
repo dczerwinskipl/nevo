@@ -6,13 +6,17 @@ import type { RoomActionFailure } from './useRoomChange';
 /** The message above the button of an action on a room. */
 export function RoomFailure({
   failure,
+  kept = false,
   onRead,
 }: {
   failure: RoomActionFailure;
+  /** Something is typed that stays readable although it cannot be saved. */
+  kept?: boolean;
   /** Reads the room list again without repeating the action. */
   onRead: () => void;
 }) {
   const { t } = useTranslation();
+  const keptHint = kept ? t('review.kept') : undefined;
   const failed = {
     title: t(failure.action === 'take' ? 'rooms.takeFailed' : 'rooms.failedSave'),
     hint: t('rooms.tryAgain'),
@@ -24,8 +28,8 @@ export function RoomFailure({
     long: failed,
     invalid: failed,
     registered: failed,
-    inactive: { title: t('rooms.gone') },
-    gone: { title: t('rooms.notHere') },
+    inactive: { title: t('rooms.gone'), hint: keptHint },
+    gone: { title: t('rooms.notHere'), hint: keptHint },
     forbidden: { title: t('noLongerAllowed.title'), hint: t('noLongerAllowed.hint') },
     unread: { title: t('done.unread') },
   };

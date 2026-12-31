@@ -5,14 +5,14 @@ import { useRooms, type Room } from '../read-model';
 import { fieldOf, roomDraftError, type RoomFieldError } from './roomRefusal';
 
 /** What is typed into the room form. It stays after a refusal; `clear` goes back to the present values. */
-export function useRoomDraft(room?: Room, typed?: { name: string; capacity?: number }) {
+export function useRoomDraft(room?: Room, initial?: { name: string; capacity: number }) {
   const { hotelId } = useHotel();
   const rooms = useRooms(hotelId);
-  const [nameDraft, setNameDraft] = useState<string | undefined>(typed?.name);
-  const [capacityDraft, setCapacityDraft] = useState<number | undefined>(typed?.capacity);
+  const [nameDraft, setNameDraft] = useState<string | undefined>(initial?.name);
+  const [capacityDraft, setCapacityDraft] = useState<number | undefined>(initial?.capacity);
   const [error, setError] = useState<RoomFieldError>();
-  const nameField = useRef<HTMLInputElement>(null);
-  const capacityField = useRef<HTMLDivElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const capacityRef = useRef<HTMLDivElement>(null);
 
   const name = nameDraft ?? room?.name ?? '';
   const capacity = capacityDraft ?? room?.capacity ?? 2;
@@ -30,9 +30,9 @@ export function useRoomDraft(room?: Room, typed?: { name: string; capacity?: num
 
   const focusField = (wrong: RoomFieldError) => {
     if (fieldOf(wrong) === 'name') {
-      nameField.current?.focus();
+      nameRef.current?.focus();
     } else {
-      capacityField.current?.querySelector('input')?.focus();
+      capacityRef.current?.querySelector('input')?.focus();
     }
   };
 
@@ -41,8 +41,10 @@ export function useRoomDraft(room?: Room, typed?: { name: string; capacity?: num
     capacity,
     duplicate,
     error,
-    nameField,
-    capacityField,
+    nameRef,
+    capacityRef,
+    /** The user has entered something that no save and no `clear` took back. */
+    typed: nameDraft !== undefined || capacityDraft !== undefined,
     unchanged: room !== undefined && trimmed === room.name && capacity === room.capacity,
     rename(value: string) {
       setNameDraft(value);

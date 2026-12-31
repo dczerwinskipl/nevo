@@ -29,9 +29,13 @@ export function useHotelChange() {
   const { mutateAsync } = useMutation({ mutationFn: (write: () => Promise<void>) => write(), networkMode: 'always' });
   const [busy, setBusy] = useState<string>();
   const [failure, setFailure] = useState<Failure>();
+  const [conflicts, setConflicts] = useState(0);
   // Also for a second press before the next rendering.
   const sending = useRef(false);
   const press = useStepAnswer<Answer>('hotel', ({ failed, atField }, rebuilt) => {
+    if (failed?.kind === 'changed') {
+      setConflicts((count) => count + 1);
+    }
     // A panel that was built again has not what was typed, so there the failure stands above the button.
     if (atField && !rebuilt) {
       atField();
@@ -52,6 +56,10 @@ export function useHotelChange() {
   return {
     busy,
     failure,
+    /** How often somebody else's change refused an action here: a question asked before the latest one closes. */
+    conflicts,
+    /** Takes the message away: the user has settled it. */
+    dismiss: () => setFailure(undefined),
     readAgain,
     /** The number of rooms is not what the screen shows. */
     readRooms: (hotelId: string) => void queries.invalidateQueries({ queryKey: roomsKey(hotelId) }),

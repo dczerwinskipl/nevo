@@ -172,9 +172,8 @@ describe('saving a name', () => {
   it.each([
     ['hotel.invalid-name', refusal(409, 'hotel.invalid-name'), 'Enter the name of the hotel.'],
     ['hotel.name-too-long', refusal(409, 'hotel.name-too-long'), 'The name can have at most 100 characters.'],
-    ['a change at the same moment', refusal(409, 'concurrency-conflict'), 'Could not save the name'],
+    ['a change at the same moment', refusal(409, 'concurrency-conflict'), 'Somebody changed this hotel'],
     ['403', refusal(403), 'You no longer have access to this'],
-    ['404', refusal(404), 'This hotel is no longer in the list'],
     ['500', refusal(500), 'Could not save the name'],
     ['a service that is down', { status: 502, body: '<html>' }, 'Could not save the name'],
     ['a lost answer', { status: 0, body: '' }, 'Could not save the name'],
@@ -191,6 +190,66 @@ describe('saving a name', () => {
     await press('Save name');
     expect(shows(message)).toBe(false);
     expect(sent()).toHaveLength(2);
+  });
+
+  it('keeps what was typed readable after 404, and cannot save it', async () => {
+    answers.push(refusal(404));
+    await application(`/hotels/${A}`);
+    type('Baltic');
+    await press('Save name');
+
+    expect(shows('This hotel is no longer in the list')).toBe(true);
+    expect(shows('It cannot be saved. What you typed is still here.')).toBe(true);
+    expect(field().value).toBe('Baltic');
+    expect(disabled('Save name')).toBe(true);
+    expect(panel().queryByRole('button', { name: 'Delete hotel' })).toBeNull();
+  });
+
+  it('keeps what was typed when the hotel has left the list', async () => {
+    forAll = true;
+    answers.push(() => {
+      names.delete(A);
+      return refusal(409, 'concurrency-conflict');
+    });
+    await application(`/hotels/${A}`);
+    type('Baltic');
+    await press('Save name');
+
+    expect(shows('This hotel is no longer in the list')).toBe(true);
+    expect(field().value).toBe('Baltic');
+    expect(disabled('Save name')).toBe(true);
+  });
+
+  it('shows the present name beside the typed one after somebody else, until that one is taken', async () => {
+    answers.push(() => {
+      names.set(A, 'Theirs');
+      return refusal(409, 'concurrency-conflict');
+    });
+    await application(`/hotels/${A}`);
+    type('Baltic');
+    await press('Save name');
+
+    expect(shows('Present value: Theirs')).toBe(true);
+    expect(field().value).toBe('Baltic');
+
+    await press('Use present values');
+
+    expect(field().value).toBe('Theirs');
+    expect(shows('Somebody changed this hotel')).toBe(false);
+    expect(sent()).toHaveLength(1);
+  });
+
+  it('is only a failed save when the present name could not be read', async () => {
+    answers.push(() => {
+      listFails = true;
+      return refusal(409, 'concurrency-conflict');
+    });
+    await application(`/hotels/${A}`);
+    type('Baltic');
+    await press('Save name');
+
+    expect(shows('Could not save the name')).toBe(true);
+    expect(shows('Somebody changed this hotel')).toBe(false);
   });
 
   it('reads the list again when somebody else has changed the hotel at the same moment', async () => {
@@ -323,6 +382,8 @@ describe('adding a hotel', () => {
     expect(at()).toBe(`/hotels/${writes[0]!.body.hotelId}`);
     expect(field().value).toBe('Maples');
     expect(disabled('Save name')).toBe(false);
+    expect(shows('This hotel was already added')).toBe(true);
+    expect(shows('Present value: Chestnuts')).toBe(true);
 
     // Renaming to a third name and returning via browser Back must not restore the stale draftName.
     type('Oaks');
@@ -619,7 +680,6 @@ describe('deleting a hotel', () => {
   });
 
   it.each([
-    ['a change at the same moment', refusal(409, 'concurrency-conflict'), 'Could not delete the hotel'],
     ['403', refusal(403), 'You no longer have access to this'],
     ['500', refusal(500), 'Could not delete the hotel'],
     ['a lost answer', { status: 0, body: '' }, 'Could not delete the hotel'],
@@ -633,6 +693,25 @@ describe('deleting a hotel', () => {
 
     expect(writes).toHaveLength(2);
     expect(shows('Name of the hotel removed: Hotel B')).toBe(true);
+  });
+});
+
+describe('a question about a hotel that somebody else changed', () => {
+  it('closes, and has to be asked again about the hotel as it is now', async () => {
+    answers.push(() => {
+      names.set(B, 'Theirs');
+      return refusal(409, 'concurrency-conflict');
+    });
+    await application(`/hotels/${B}`);
+    await remove();
+
+    expect(panel().queryByRole('button', { name: 'Keep hotel' })).toBeNull();
+    expect(shows('Look at the present state and confirm again.')).toBe(true);
+    expect(writes).toHaveLength(1);
+
+    await remove();
+    expect(writes).toHaveLength(2);
+    expect(shows('Name of the hotel removed: Theirs')).toBe(true);
   });
 });
 

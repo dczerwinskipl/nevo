@@ -17,12 +17,16 @@ export function useDeactivateRoom(room: Room, change: RoomChange, onDeactivated?
   const closePanel = () => void navigate({ to: '/rooms', search: true, resetScroll: false });
 
   async function remove() {
-    const answer = await change.send('take', room, () => deactivateRoom(roomId));
+    let answer = await change.send('take', room, () => deactivateRoom(roomId));
     if (answer === undefined) {
       return;
     }
     if (answer !== 'done') {
-      if (answer === 'inactive' || answer === 'changed' || answer === 'gone') {
+      // The new question is about the room as it is now. Unread, it is only an action that failed.
+      if (answer === 'changed' && !(await change.readAgain(hotelId))) {
+        answer = 'failed';
+      }
+      if (answer === 'inactive' || answer === 'gone') {
         void change.readAgain(hotelId);
       }
       change.answered({ action: 'take', kind: answer });

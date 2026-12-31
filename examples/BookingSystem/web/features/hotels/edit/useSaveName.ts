@@ -28,11 +28,16 @@ export function useSaveName(hotel: ManagedHotel, draft: NameDraft, change: Hotel
       return;
     }
     if (answer === 'empty' || answer === 'long') {
-      change.answered({ action: 'save', kind: answer }, () => draft.refuse(answer));
+      const wrong = answer;
+      change.answered({ action: 'save', kind: wrong }, () => draft.refuse(wrong));
       return;
     }
     if (answer !== 'done') {
-      if (answer === 'gone' || answer === 'changed') {
+      // What the user compares with is the name as it is now. Unread, it is only a save that failed.
+      if (answer === 'changed' && !(await change.readAgain())) {
+        answer = 'failed';
+      }
+      if (answer === 'gone') {
         void change.readAgain();
       }
       change.answered({ action: 'save', kind: answer });

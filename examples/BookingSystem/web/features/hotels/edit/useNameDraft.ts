@@ -6,14 +6,16 @@ import { nameError } from './nameRules';
 export function useNameDraft(present: string, initial?: string) {
   const [draft, setDraft] = useState<string | undefined>(initial);
   const [error, setError] = useState<'empty' | 'long'>();
-  const field = useRef<HTMLInputElement>(null);
+  const fieldRef = useRef<HTMLInputElement>(null);
   const value = draft ?? present;
 
   return {
     value,
     name: value.trim(),
     error,
-    field,
+    fieldRef,
+    /** The user has entered something that no save and no `clear` took back. */
+    typed: draft !== undefined,
     change: (next: string) => {
       setDraft(next);
       setError(undefined);
@@ -22,14 +24,14 @@ export function useNameDraft(present: string, initial?: string) {
     /** The server does not take the name: the error stands at the field. */
     refuse: (wrong: 'empty' | 'long') => {
       setError(wrong);
-      field.current?.focus();
+      fieldRef.current?.focus();
     },
     /** The name to save, or `undefined` with the error at the field. */
     checked: () => {
       const wrong = nameError(value.trim());
       setError(wrong);
       if (wrong) {
-        field.current?.focus();
+        fieldRef.current?.focus();
       }
 
       return wrong ? undefined : value.trim();

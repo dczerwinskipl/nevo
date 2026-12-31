@@ -27,8 +27,12 @@ export function useRoomChange() {
   const { mutateAsync } = useMutation({ mutationFn: (write: () => Promise<void>) => write(), networkMode: 'always' });
   const [busy, setBusy] = useState<'save' | 'take'>();
   const [failure, setFailure] = useState<RoomActionFailure>();
+  const [conflicts, setConflicts] = useState(0);
   const sending = useRef(false);
   const press = useStepAnswer<Answer>('room', ({ failed, atField }, rebuilt) => {
+    if (failed?.kind === 'changed') {
+      setConflicts((count) => count + 1);
+    }
     // A panel that was built again has not what was typed, so there the failure stands above the button.
     if (atField && !rebuilt) {
       atField();
@@ -55,6 +59,10 @@ export function useRoomChange() {
   return {
     busy,
     failure,
+    /** How often somebody else's change refused an action here: a question asked before the latest one closes. */
+    conflicts,
+    /** Takes the message away: the user has settled it. */
+    dismiss: () => setFailure(undefined),
     readAgain,
     /** Puts a done change into the cached room list before the refetch finishes, so the former state does not flash. */
     show: (hotelId: string, change: (rooms: readonly Room[]) => readonly Room[]) =>

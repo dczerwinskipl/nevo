@@ -22,6 +22,7 @@ export function NameField({
   onSubmit: () => void;
 }) {
   const { t } = useTranslation();
+  const { fieldRef, ...field } = draft;
 
   return (
     <form
@@ -32,17 +33,17 @@ export function NameField({
         onSubmit();
       }}
     >
-      <Field invalid={draft.error !== undefined}>
+      <Field invalid={field.error !== undefined}>
         <Field.Label>{t('hotels.name')}</Field.Label>
         <TextInput
           autoComplete="off"
-          onChange={(event) => draft.change(event.target.value)}
+          onChange={(event) => field.change(event.target.value)}
           placeholder={t('hotels.example')}
           readOnly={busy}
-          ref={draft.field}
-          value={draft.value}
+          ref={fieldRef}
+          value={field.value}
         />
-        {draft.error ? <Field.Error>{t(`hotels.error.${draft.error}`)}</Field.Error> : null}
+        {field.error ? <Field.Error>{t(`hotels.error.${field.error}`)}</Field.Error> : null}
         <PresentValue value={present} />
         {taken ? <InlineNote>{t('hotels.taken')}</InlineNote> : null}
       </Field>

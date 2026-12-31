@@ -6,11 +6,13 @@ import { useTranslation } from 'react-i18next';
 
 import { isForbidden } from '../../../shared/api/refusal';
 import { useHotel } from '../../../shared/hotel';
+import { madeUpTypedFor } from '../../../shared/made-up';
 import type { PanelParams } from '../../../shared/panel/panel';
 import { PanelBody } from '../../../shared/panel/PanelBody';
 import { RetryButton } from '../../../shared/panel/RetryButton';
-import { useRooms } from '../read-model';
+import { useRooms, type Room } from '../read-model';
 import { RoomEditForm } from './RoomEditForm';
+import { useRoomDraft } from './useRoomDraft';
 
 /** The room of the panel among those of the chosen hotel. */
 function useRoom({ id }: PanelParams) {
@@ -26,22 +28,44 @@ export function useRoomTitle(params: PanelParams) {
   return useRoom(params).room?.name ?? t('rooms.one');
 }
 
+/**
+ * A room of the panel with what is typed for it. The form stays for a room that is out of use when something was typed,
+ * so that it can still be read, or when the room was taken out of use from here and the panel is about to close.
+ */
+function OpenRoom({ room }: { room: Room }) {
+  const { t } = useTranslation();
+  const [added] = useState(() => madeUpTypedFor(room.roomId));
+  const draft = useRoomDraft(room, added);
+  const [takenHere, setTakenHere] = useState(false);
+
+  return room.status === 'Active' || takenHere || draft.typed ? (
+    <RoomEditForm
+      added={added !== undefined}
+      draft={draft}
+      onDeactivated={() => setTakenHere(true)}
+      room={room}
+      takenHere={takenHere}
+    />
+  ) : (
+    <PanelBody>
+      <Alert title={t('rooms.gone')} tone="attention" />
+    </PanelBody>
+  );
+}
+
 /** A room the chosen hotel does not have counts as not there; the hotel stays. */
 export function RoomPanel({ params }: { params: PanelParams }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { rooms, data, room } = useRoom(params);
-  const [deactivatedId, setDeactivatedId] = useState<string>();
 
-  if (room && (room.status === 'Active' || deactivatedId === room.roomId)) {
-    return <RoomEditForm key={room.roomId} room={room} onDeactivated={() => setDeactivatedId(room.roomId)} />;
+  if (room) {
+    return <OpenRoom key={room.roomId} room={room} />;
   }
 
   return (
     <PanelBody>
-      {room ? (
-        <Alert title={t('rooms.gone')} tone="attention" />
-      ) : data ? (
+      {data ? (
         <EmptyState
           actions={
             <Button variant="secondary" onClick={() => void navigate({ to: '/rooms', search: true })}>

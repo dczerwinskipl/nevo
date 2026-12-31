@@ -22,7 +22,8 @@ export function RoomFields({
   onSubmit: () => void;
 }) {
   const { t } = useTranslation();
-  const nameError = draft.error === 'long' || draft.error === 'empty';
+  const { nameRef, capacityRef, ...fields } = draft;
+  const nameError = fields.error === 'long' || fields.error === 'empty';
 
   return (
     <form
@@ -38,41 +39,41 @@ export function RoomFields({
       <Field invalid={nameError}>
         <Field.Label>{t('rooms.name')}</Field.Label>
         <TextInput
-          ref={draft.nameField}
+          ref={nameRef}
           autoComplete="off"
           maxLength={MAX_ROOM_NAME}
           placeholder={t('rooms.example')}
           readOnly={busy || locked}
-          value={draft.name}
-          onChange={(event) => draft.rename(event.target.value)}
+          value={fields.name}
+          onChange={(event) => fields.rename(event.target.value)}
         />
-        {nameError ? <Field.Error>{t(draft.error === 'long' ? 'rooms.long' : 'rooms.empty')}</Field.Error> : null}
+        {nameError ? <Field.Error>{t(fields.error === 'long' ? 'rooms.long' : 'rooms.empty')}</Field.Error> : null}
         <PresentValue value={present?.name} />
-        {draft.duplicate ? <InlineNote>{t('rooms.duplicate')}</InlineNote> : null}
+        {fields.duplicate ? <InlineNote>{t('rooms.duplicate')}</InlineNote> : null}
       </Field>
       <div
-        ref={draft.capacityField}
+        ref={capacityRef}
         onInput={(event) => {
           if (!busy && !locked && event.target instanceof HTMLInputElement) {
-            draft.typeCapacity(event.target.value);
+            fields.typeCapacity(event.target.value);
           }
         }}
       >
-        <Field invalid={draft.error === 'invalid'} className="grid-cols-[minmax(0,1fr)_8rem] items-center">
+        <Field invalid={fields.error === 'invalid'} className="grid-cols-[minmax(0,1fr)_8rem] items-center">
           <Field.Label>{t('rooms.capacity')}</Field.Label>
           {/* Workaround until Nevo UI centres the value of NumberInput when showSteppers is set. */}
           <NumberInput
             className="[&_input]:text-center"
             minValue={1}
             readOnly={busy || locked}
-            value={draft.capacity}
-            onChange={draft.resize}
+            value={fields.capacity}
+            onChange={fields.resize}
             showSteppers
             decrementAriaLabel={t('reservations.fewerPeople')}
             incrementAriaLabel={t('reservations.morePeople')}
           />
           <PresentValue className="col-span-2" value={present?.capacity} />
-          {draft.error === 'invalid' ? <Field.Error className="col-span-2">{t('rooms.invalid')}</Field.Error> : null}
+          {fields.error === 'invalid' ? <Field.Error className="col-span-2">{t('rooms.invalid')}</Field.Error> : null}
         </Field>
       </div>
       {/* Browsers only submit a multi-input form on Enter when it contains a submit control. */}

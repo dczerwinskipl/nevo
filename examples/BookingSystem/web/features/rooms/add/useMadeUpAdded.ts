@@ -1,8 +1,7 @@
 import { useNavigate } from '@tanstack/react-router';
-import { useState } from 'react';
 
 import { useHotel } from '../../../shared/hotel';
-import { handOverMadeUp, madeUpScenario } from '../../../shared/made-up';
+import { handOverMadeUp, madeUpRoomAdded } from '../../../shared/made-up';
 import { useRooms } from '../read-model';
 
 /**
@@ -12,11 +11,10 @@ import { useRooms } from '../read-model';
 export function useMadeUpAdded() {
   const navigate = useNavigate();
   const rooms = useRooms(useHotel().hotelId);
-  const [scenario] = useState(madeUpScenario);
 
   return (values: { name: string; capacity: number } | undefined) => {
     const added = rooms.data?.find((room) => room.status === 'Active');
-    if (scenario !== 'added' || !added) {
+    if (!madeUpRoomAdded() || !added) {
       return false;
     }
     if (values) {

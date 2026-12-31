@@ -14,21 +14,6 @@
       "count": 1
     }
   },
-  "features/hotels/edit/HotelForm.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "features/hotels/edit/NameField.tsx": {
-    "react-hooks/refs": {
-      "count": 4
-    }
-  },
-  "features/hotels/edit/useAddHotel.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "features/reservations/calendar/StayCalendar.tsx": {
     "react-hooks/exhaustive-deps": {
       "count": 1
@@ -121,19 +106,9 @@
       "count": 1
     }
   },
-  "features/rooms/edit/RoomFields.tsx": {
-    "react-hooks/refs": {
-      "count": 9
-    }
-  },
   "features/rooms/list/RoomsPage.tsx": {
     "no-restricted-syntax": {
       "count": 1
-    }
-  },
-  "shared/panel/ActionBar.tsx": {
-    "react-hooks/refs": {
-      "count": 9
     }
   },
   "shared/panel/ListWithPanel.tsx": {
@@ -149,14 +124,6 @@
   "shared/panel/failures.tsx": {
     "no-restricted-syntax": {
       "count": 3
-    }
-  },
-  "shared/panel/useActionBar.ts": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    },
-    "react-hooks/immutability": {
-      "count": 5
     }
   },
   "shared/panel/useContentHotel.ts": {

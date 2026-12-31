@@ -82,7 +82,7 @@ export function ActionBar({ actions, busy, message, state }: ActionBarProps) {
   const [fixed, setFixed] = useState<HTMLDivElement | null>(null);
   const height = useHeight(fixed);
   const questionId = useId();
-  const bar = useActionBar({ actions, busy, failed: message?.action, state });
+  const { barRef, safeRef, ...bar } = useActionBar({ actions, busy, failed: message?.action, state });
   const asked = actions.find((action) => action.id === bar.asking);
 
   const button = ({
@@ -160,7 +160,7 @@ export function ActionBar({ actions, busy, message, state }: ActionBarProps) {
         label: asked.question.keep,
         variant: 'secondary',
         onClick: bar.keep,
-        buttonRef: bar.safe,
+        buttonRef: safeRef,
         describedBy: questionId,
       })}
     </div>
@@ -205,7 +205,7 @@ export function ActionBar({ actions, busy, message, state }: ActionBarProps) {
 
   // Stays also without actions: it is what sends the focus on when the pressed button has gone.
   return (
-    <div onClickCapture={bar.onClickCapture} ref={bar.bar}>
+    <div onClickCapture={bar.onClickCapture} ref={barRef}>
       {!stacked ? (
         actions.length || message ? <div className="border-t border-border-subtle p-4">{content}</div> : null
       ) : actions.length || message ? (

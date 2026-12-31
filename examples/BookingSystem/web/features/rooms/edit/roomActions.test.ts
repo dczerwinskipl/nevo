@@ -448,7 +448,7 @@ describe('changing a room', () => {
 
     fireEvent.click(within(panel()).getByRole('button', { name: 'Save changes' }));
     await settle();
-    expect(within(panel()).getByText('Could not save the room')).toBeTruthy();
+    expect(within(panel()).getByText('Somebody changed this room')).toBeTruthy();
     expect(nameInput.value).toBe('A 101 draft');
 
     fireEvent.click(within(panel()).getByRole('button', { name: 'Save changes' }));
@@ -471,6 +471,67 @@ describe('changing a room', () => {
         reloadDocument: true,
       }),
     );
+  });
+});
+
+describe('a room that somebody else changed', () => {
+  const press = async (name: string) => {
+    fireEvent.click(within(panel()).getByRole('button', { name }));
+    await settle();
+  };
+  const name = () => within(panel()).getByLabelText<HTMLInputElement>('Room name');
+  const type = (value: string) => fireEvent.change(name(), { target: { value } });
+  const change = (to: Partial<Room>) => {
+    roomsList = roomsList.map((room) => (room.roomId === R1 ? { ...room, ...to } : room));
+  };
+  const conflict = (to: Partial<Room>) => () => {
+    change(to);
+    return refusal(409, 'concurrency-conflict');
+  };
+
+  it('shows the present value beside the typed one, until that one is taken', async () => {
+    answers = [conflict({ name: 'Theirs' })];
+    await open(`/rooms/${R1}`, createBookingRouter);
+    type('Mine');
+    await press('Save changes');
+
+    expect(within(panel()).getByText('Present value: Theirs')).toBeTruthy();
+    expect(name().value).toBe('Mine');
+
+    await press('Use present values');
+
+    expect(name().value).toBe('Theirs');
+    expect(within(panel()).queryByText('Somebody changed this room')).toBeNull();
+    expect(writes).toHaveLength(1);
+  });
+
+  it('closes the question of taking out of use, which has to be asked again', async () => {
+    answers = [conflict({ capacity: 3 })];
+    await open(`/rooms/${R1}`, createBookingRouter);
+    await press('Take out of use');
+    await press('Take room out of use');
+
+    expect(within(panel()).queryByRole('button', { name: 'Keep room' })).toBeNull();
+    expect(within(panel()).getByText('Look at the present state and confirm again.')).toBeTruthy();
+    expect(writes).toHaveLength(1);
+  });
+
+  it('keeps what was typed readable for a room taken out of use, and cannot save it', async () => {
+    answers = [
+      () => {
+        change({ status: 'Inactive' });
+        return refusal(409, 'room.inactive');
+      },
+    ];
+    await open(`/rooms/${R1}`, createBookingRouter);
+    type('Mine');
+    await press('Save changes');
+
+    expect(within(panel()).getByText('It cannot be saved. What you typed is still here.')).toBeTruthy();
+    expect(within(panel()).getByText('Present value: A 101')).toBeTruthy();
+    expect(name().value).toBe('Mine');
+    expect(within(panel()).getByRole<HTMLButtonElement>('button', { name: 'Save changes' }).disabled).toBe(true);
+    expect(within(panel()).queryByRole('button', { name: 'Take out of use' })).toBeNull();
   });
 });
 

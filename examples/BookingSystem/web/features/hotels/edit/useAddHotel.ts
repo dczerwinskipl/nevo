@@ -7,6 +7,13 @@ import { addHotel } from '../api';
 import type { HotelChange } from './useHotelChange';
 import type { NameDraft } from './useNameDraft';
 
+declare module '@tanstack/react-router' {
+  interface HistoryState {
+    /** What "Add hotel" hands to the panel of a hotel that was added already. */
+    draftName?: string;
+  }
+}
+
 /** "Add hotel". Every try of one panel has the same id, so a repetition does not add a second hotel. */
 export function useAddHotel(draft: NameDraft, change: HotelChange) {
   const { t } = useTranslation();
@@ -21,7 +28,7 @@ export function useAddHotel(draft: NameDraft, change: HotelChange) {
       search: true,
       replace: true,
       resetScroll: false,
-      state: draftName ? ({ draftName } as never) : undefined,
+      state: draftName ? { draftName } : undefined,
     });
 
   async function add() {
