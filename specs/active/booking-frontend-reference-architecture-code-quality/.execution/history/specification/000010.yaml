@@ -1,0 +1,115 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+kind: attempt
+step: breakdown-review
+attempt: 3
+sequence: 10
+startedAt: 2026-12-31T17:44:29.023Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-high
+    modelTitle: Gemini Neon (High)
+    sessionId: e9c4c439-4be1-4e99-81b2-6f60fe08237c
+hostData:
+  kind: agent-attempt
+  attemptId: 70f3ebf4-8436-449b-a231-489c8eaf5b41
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  launch:
+    session: reuse
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Unrestricted (local host)
+  reportedModel: gemini-4-neon-high
+endedAt: 2026-12-31T17:45:51.995Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-high
+    modelTitle: Gemini Neon (High)
+    sessionId: e9c4c439-4be1-4e99-81b2-6f60fe08237c
+requestDigest: 87a6754be549a3a2bf1690ce0575d9f423e44c9178b95d301f448e902cd1f2f8
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Reviewed breakdown attempt 3 (commit 697161c12787670f256b973815bfc1e60eb5f879) against owner decision 871c367e-173d-88d4-b0ff-6c749f05391c, the Availability domain/handler implementation, and the approved Tasks. No gaps or conflicts found; recommending approval so execution returns to Waiting for Tasks and reservation-writes can resume.
+
+    What the owner approves with this result:
+    - Amended D-5 across decisions.md, overview.md (Q9), backend.md (Hold identity, Reserve again, failure recovery, Verification), and behaviour.md (T11a): Reservations deterministically derives an internal HoldId from the full (UserId, OperationId) operation key (caller kind, caller id, operation UUID) using an unambiguous encoding, keeping public OperationId, the UserOperations table, and Availability contracts unchanged, and preserving stored hold IDs across cross-user confirmation, release, and cleanup.
+    - Resolution of decision note 7f717d85-a4cc-88bc-9978-284d889ca511 and transfer of open F1 breaking-change release note 5e9c5820-b8ea-84f3-a86e-50add0321bed to the unstarted guides Task.
+    - Unchanged 16 approved Tasks (reservation-writes and reserve-again already require decisions, backend, behaviour, and overview in context and own the Reserve/Change period and Reserve again D-5/T11a regression coverage).
+
+    Checks run (read-only; no project files changed):
+    - git show 697161c12787670f256b973815bfc1e60eb5f879 across overview.md, behaviour.md, backend.md, decisions.md: verified alignment with decision 871c367e-173d-88d4-b0ff-6c749f05391c and cross-document consistency.
+    - Searched all Markdown files under specs/active/booking-frontend-reference-architecture-code-quality/ for D-5 and HoldId references: confirmed zero stale #d-5-the-hold-has-the-id-of-the-operation anchors remain.
+    - Read examples/BookingSystem/NEvo.Booking.Availability.Domain/Room.cs and examples/BookingSystem/NEvo.Booking.Availability/ClaimHandlers.cs: confirmed global HoldId lookup behavior matches the derived-key fix with no Availability contract change.
+    - nevo-specflow notes read for 7f717d85-a4cc-88bc-9978-284d889ca511 and 5e9c5820-b8ea-84f3-a86e-50add0321bed, and nevo-specflow notes list --status all: confirmed 0 open Specification-level notes (6 open notes assigned to unstarted future Tasks).
+    - nevo-specflow tasks inspect reservation-writes, reserve-again, and guides: confirmed ready states and required contexts.
+    - nevo-specflow specs documents validate: Valid (overview 1/1).
+    - Not run: dotnet build/test and npm checks (planning/specification-only update; runtime verification belongs to reservation-writes and reserve-again).
+  artifacts: []
+confirmation:
+  state: pending
