@@ -125,7 +125,7 @@ outcome:
     Blocking questions: none.
   artifacts: []
 confirmation:
-  state: pending
+  state: rejected
   hostData:
     kind: owner-decisions
     taskDecisions:
@@ -135,3 +135,92 @@ confirmation:
       - taskId: reserve-again
         status: on-hold
         reason: "Owner's decision of 2026-12-31: it would copy the pattern the audit rejects. It waits for the revised design."
+  at: 2026-12-31T21:32:07.718Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: d80aeb718af69004e008148542f22732458c67e2719751dae0a652565486f894
+  feedback: |-
+    The updated Specification and the initial audit are accepted in principle. The investigation into ReservationAccess and RoomManagementAccess correctly identifies the architectural problem rather than merely treating implementation symptoms.
+
+    Before finalizing this step, please address the following clarifications.
+
+    Requirements and acceptance criteria
+
+    - R36: Preserve legitimate application orchestration. The objective is to remove unnecessary technical ceremony and duplicated framework responsibilities, not to move all application behavior into NEvo.
+    - R38 and AC42: Distinguish expected business failures from unexpected infrastructure failures, programming errors and contract violations. Do not mechanically force every failure or method into Either.
+    - R41: Distinguish technical operation identifiers and persistence versions from meaningful domain identifiers and domain concepts.
+    - R44 and AC48: Preserve behavioral scenarios and guarantees, not necessarily the existing implementation of tests. Integration tests may inspect persisted state when that state represents an explicit system guarantee.
+    - R45 and AC47: Automate architectural rules where they can be enforced reliably. Avoid brittle source-code searches, excessive architecture testing infrastructure and false positives.
+    - AC39: Demonstrate reduced accidental complexity, improved readability, correctness, consistency or developer experience. A reduction in lines of code is useful evidence but must not be a mandatory success criterion.
+    - AC41: Prohibit reimplementation and unnecessary duplication of NEvo mechanisms, not legitimate explicit usage of public APIs such as IAuthorizer.
+
+    Findings requiring further investigation
+
+    A4: Method length and dependency count are indicators, not sufficient evidence of an architectural defect. Establish the actual responsibilities and coupling.
+
+    A7: Investigate whether the implicit mutable CurrentOperation contract can be replaced by an explicit, typed operation result. Do not introduce another ambient context merely to hide the problem.
+
+    A8: Distinguish persistence-level optimistic concurrency from client-supplied expected-version semantics. Investigate how both should be supported by NEvo.
+
+    A13: Do not automatically extend IAuditedExecutor with additional generic service parameters. Consider whether an explicitly injected operation class already solves the problem.
+
+    A15: Establish whether the repeated rights queries represent genuinely reusable functionality or legitimate module-specific behavior.
+
+    A17: Establish whether the property is an unnecessary testing accommodation or a legitimate configuration inspection capability.
+
+    A21: Do not classify database inspection as an anti-pattern when it verifies an explicit persistence, security, audit or recovery guarantee.
+
+    Operation execution architecture
+
+    Do not prematurely decide that a new middleware, pipeline stage, authorization API or generic idempotency framework is required.
+
+    First investigate the existing message execution model, transaction boundaries, handler-level authorization, audit, inbox, retries, recovery and error translation as a whole.
+
+    Compare viable architectural alternatives using complete execution paths and realistic consumer code.
+
+    Pay particular attention to:
+
+    - Authorization before operation information can be disclosed.
+    - Authorization of replays after the original resource has been deleted.
+    - Permission revocation between the original request and replay.
+    - Durable operation records and their transaction boundaries.
+    - Concurrent execution across multiple hosts.
+    - Audit semantics for rejected, successful and replayed operations.
+    - Existing inbox capabilities and their semantic differences from user-operation idempotency.
+    - Explicit operation results and concurrency tokens.
+    - Compatibility with existing NEvo consumers.
+
+    The objective is a coherent execution model with clear responsibilities, not another layer placed around the existing pipeline.
+
+    Developer experience validation
+
+    Add an acceptance criterion that validates the resulting public APIs through a representative new use case.
+
+    Demonstrate how a consumer would implement it using supported NEvo APIs, without copying existing Booking infrastructure or introducing application-specific framework workarounds.
+
+    Evaluate the complete consumer implementation, including configuration, authorization, command handling, persistence, error handling, idempotency where required, and tests.
+
+    Architecture and review process
+
+    A20 is a systemic process finding and must be addressed accordingly.
+
+    Existing guidance was insufficiently enforced during design, implementation and review.
+
+    Future API drafts and architectural proposals must show realistic consumer code, actual dependency types, method signatures, return types and complete representative execution paths.
+
+    Do not hide architectural complexity behind pseudocode parameters, unnamed delegates, generic helpers or omitted infrastructure.
+
+    Reviewers must challenge the necessity of abstractions and verify whether existing framework capabilities already solve the problem.
+
+    Next step
+
+    Keep management-writes and reserve-again on hold.
+
+    Complete the remaining audit coverage during the design step, including tests, configuration, scripts, documentation, cross-service execution paths and other consumers of potentially affected framework APIs.
+
+    The current findings are a good starting point, but the framework-level causes and proposed solutions must be validated before implementation begins.
+
+    No broad refactoring or framework API changes should begin before the revised design is approved.
