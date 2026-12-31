@@ -22,6 +22,25 @@ public class AvailabilityRoomTests
     private static Period Days(int from, int to) =>
         Period.Create(new DateOnly(2027, 2, from), new DateOnly(2027, 2, to)).ShouldSucceed();
 
+    [Fact]
+    public void Hold_SameRawIdForTwoReservations_OnlyBlocksTheFirstPeriod()
+    {
+        // D-5: Availability treats the id alone as the identity of a hold.
+        var id = AHold();
+        _room.Hold(id, AReservation(), HotelId, Days(20, 25), Duration, Now).ShouldSucceed();
+        _room.IsFree(Days(20, 25), Now).Should().BeTrue();
+    }
+
+    [Fact]
+    public void HoldIdentity_FullOperationKey_IsStableAndUnambiguous()
+    {
+        var id = Guid.Parse("019012345678712389abcdef01234567");
+        Guid Hold(string kind, string user) => Reservations.HoldingARoom.HoldForCaller(kind, user, id).Value;
+
+        Hold("User", "abc").Should().Be(Guid.Parse("31f6e59e3c49d0255ee5dbb36737d59c"));
+        Hold("User", "abc").Should().NotBe(Hold("Service", "abc")).And.NotBe(Hold("Usera", "bc"));
+    }
+
     private HoldId AHold(int from = 10, int to = 15, ReservationId? reservation = null)
     {
         var holdId = NewHold();

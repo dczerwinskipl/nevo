@@ -8,6 +8,7 @@ const AT = '2027-01-05T12:00:00Z';
 const END = Date.parse(AT);
 
 const reservation = (changes: Partial<Reservation> = {}): Reservation => ({
+  version: '12345678901234567890123456789012',
   reservationId: 'r1',
   hotelId: 'h',
   roomId: 'room',

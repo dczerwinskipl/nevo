@@ -1,10 +1,11 @@
+using System.Net.Http.Json;
 using System.Net;
 using FluentAssertions;
 
 namespace NEvo.Booking.Tests.Scenarios;
 
 /// <summary>The scenarios of Reservations. Each setup of the system derives a class and starts the system.</summary>
-public abstract class ReservationScenarios : IAsyncLifetime
+public abstract partial class ReservationScenarios : IAsyncLifetime
 {
     private static readonly Days Stay = new(10, 15);
     private static readonly Days Later = new(20, 25);
@@ -52,6 +53,23 @@ public abstract class ReservationScenarios : IAsyncLifetime
         }
 
         return reservationId;
+    }
+
+    [Fact]
+    public async Task ChangePeriod_AfterLostAnswer_CannotReplayOtherDays()
+    {
+        var room = await _system.ARoomAsync();
+        var reservationId = await AReservationAsync(room, true);
+        var version = (await Reception.GetFromJsonAsync<System.Text.Json.JsonElement>($"/api/reservations/{reservationId}"))
+            .GetProperty("version").GetString();
+        var operationId = Guid.CreateVersion7();
+        Task<HttpResponseMessage> Send(Days days, Guid id) => Reception.PostAsJsonAsync(
+            "/api/reservations/change-period", new { reservationId, version, operationId = id, days.Start, days.End });
+
+        await (await Send(Later, operationId)).ShouldBeOkAsync();
+        await (await Send(Latest, operationId)).ShouldBeRefusedAsync("operation.reused");
+        await (await Send(Latest, Guid.CreateVersion7())).ShouldBeRefusedAsync("concurrency-conflict");
+        (await Reception.ReservationAsync(reservationId)).Proposal!.Start.Should().Be(Later.Start);
     }
 
     private static string StatusOf(bool confirmed) => confirmed ? "Confirmed" : "Pending";

@@ -52,6 +52,7 @@ interface Proposal {
 }
 
 interface Row {
+  version: string;
   reservationId: string;
   hotelId: string;
   roomId: string;
@@ -64,6 +65,7 @@ interface Row {
 }
 
 const confirmed = (changes: Partial<Row> = {}): Row => ({
+  version: '12345678901234567890123456789012',
   reservationId: ID,
   hotelId: A,
   roomId: ROOM_1,
@@ -229,7 +231,7 @@ describe('proposing new dates', () => {
     expect(location.pathname).toBe(`/reservations/${ID}`);
     expect(asked[0]).toBe('GET /reservations/{id}');
     expect(sent).toEqual([
-      { path: '/reservations/change-period', body: { reservationId: ID, start: '2099-01-13', end: '2099-01-16' } },
+      { path: '/reservations/change-period', body: { operationId: expect.stringMatching(/^[a-f0-9]{8}-[a-f0-9]{4}-7/), version: confirmed().version, reservationId: ID, start: '2099-01-13', end: '2099-01-16' } },
     ]);
     expect(panel()).toContain('After the confirmation these days will be free again.');
     expect(button('Confirm new dates')).toBeTruthy();
@@ -312,7 +314,7 @@ describe('proposing new dates', () => {
     expect(location.pathname).toBe(`/reservations/${ID}/dates`);
   });
 
-  it('recognizes a lost answer on retry without sending a second proposal, even when Availability shows the room held', async () => {
+  it('replays the exact proposal after a lost answer, even when Availability shows the room held', async () => {
     await application(`/reservations/${ID}/dates`);
     await sees(() => expect(panel()).toContain('Choose the day of arrival.'));
     await pickDays('13 January', '16 January');
@@ -337,7 +339,7 @@ describe('proposing new dates', () => {
     await press('Hold new dates');
 
     await seesState('New dates unconfirmed');
-    expect(posts()).toEqual(['/reservations/change-period']);
+    expect(sent).toEqual([sent[0], sent[0]]);
   });
 
   it.each(['a press', 'a reading in the background'])(
@@ -532,7 +534,7 @@ describe('new dates while the reservation changes (R18, AC4, N6)', () => {
 
     await seesState('New dates unconfirmed');
     expect(sent).toEqual([
-      { path: '/reservations/change-period', body: { reservationId: ID, start: '2099-01-13', end: '2099-01-16' } },
+      { path: '/reservations/change-period', body: { operationId: expect.any(String), version: confirmed().version, reservationId: ID, start: '2099-01-13', end: '2099-01-16' } },
     ]);
   });
 
@@ -791,7 +793,7 @@ describe('confirming and withdrawing new dates', () => {
     expect(button('Keep present dates')).toBeTruthy();
   });
 
-  it('handles lost answers on Confirm new dates and Keep present dates without repeating the write', async () => {
+  it('replays the same withdrawal after a lost answer', async () => {
     server(withProposal());
     await application();
     await seesState('New dates unconfirmed');
@@ -808,7 +810,7 @@ describe('confirming and withdrawing new dates', () => {
     await press('Keep present dates');
 
     await seesState('Confirmed');
-    expect(posts()).toEqual(['/reservations/withdraw-change']);
+    expect(sent).toEqual([sent[0], sent[0]]);
   });
 
   it('offers Try to confirm when an expired proposal is not free, and Try again when unchecked', async () => {

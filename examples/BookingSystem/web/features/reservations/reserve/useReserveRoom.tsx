@@ -8,7 +8,7 @@ import { useNotify } from '../../../shared/notify';
 import { Translated, useFailures } from '../../../shared/panel/failures';
 import { searchWithout, withoutSlash } from '../../../shared/panel/panel';
 import { freeRoomsKey } from '../../rooms/read-model';
-import { makeReservation, type NewReservation } from '../api';
+import { makeReservation, operationId, type NewReservation } from '../api';
 import { readListsAgain } from '../read-model';
 import { StaySubject } from '../StaySubject';
 import { holdRefusal } from './holdRefusal';
@@ -43,8 +43,12 @@ export function useReservationRequest() {
   });
   const attemptRef = useRef<Attempt>(undefined);
   const [status, setStatus] = useState<Attempt['status']>();
-  useLayoutEffect(() => {
+  const [previousChoice, setPreviousChoice] = useState(choice);
+  if (previousChoice !== choice) {
+    setPreviousChoice(choice);
     setStatus(undefined);
+  }
+  useLayoutEffect(() => {
     return () => {
       attemptRef.current = undefined;
     };
@@ -53,6 +57,7 @@ export function useReservationRequest() {
   async function reserve(room: { roomId: string; name: string }, stay: Stay) {
     if (!hotelId || !choice || attemptRef.current?.status === 'busy') return;
     const request = attemptRef.current?.request ?? {
+      operationId: operationId(),
       reservationId: crypto.randomUUID(),
       hotelId,
       roomId: room.roomId,
@@ -100,7 +105,7 @@ export function useReservationRequest() {
         replace: true,
         resetScroll: false,
         search: true,
-        state: { refusal: result, room: room.name } as never,
+        state: { refusal: result, room: room.name },
       });
       return;
     }
@@ -109,8 +114,8 @@ export function useReservationRequest() {
       params: { reservationId: request.reservationId },
       replace: true,
       resetScroll: false,
-      search: ((search: object) => searchWithout(search, NEW_RESERVATION_SEARCH)) as never,
-      state: { justHeld: { id: request.reservationId, room: room.name } } as never,
+      search: ((search: object) => searchWithout(search, NEW_RESERVATION_SEARCH)),
+      state: { justHeld: { id: request.reservationId, room: room.name } },
     });
   }
 

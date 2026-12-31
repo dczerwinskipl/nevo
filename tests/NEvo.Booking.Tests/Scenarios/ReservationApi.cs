@@ -6,15 +6,26 @@ public sealed record ProposalView(DateOnly Start, DateOnly End, DateTimeOffset C
 
 public sealed record ReservationView(
     Guid ReservationId, Guid HotelId, Guid RoomId, string? RoomName, DateOnly Start, DateOnly End, string Status,
-    DateTimeOffset? ConfirmBy, ProposalView? Proposal);
+    DateTimeOffset? ConfirmBy, ProposalView? Proposal, string Version);
 
 public sealed record ReservationList(IReadOnlyList<ReservationView> Items, int Total);
 
 /// <summary>The HTTP API of Reservations.</summary>
 public static class ReservationApi
 {
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<HttpClient, TimeProvider> Clocks = new();
+
+    internal static HttpClient WithClock(this HttpClient client, TimeProvider clock)
+    {
+        Clocks.AddOrUpdate(client, clock);
+        return client;
+    }
+
+    private static Guid NewOperation(HttpClient client) =>
+        Guid.CreateVersion7(Clocks.TryGetValue(client, out var clock) ? clock.GetUtcNow() : DateTimeOffset.UtcNow);
+
     public static Task<HttpResponseMessage> ReserveAsync(this HttpClient client, Guid reservationId, Guid hotelId, Guid roomId, Days days) =>
-        client.PostAsJsonAsync("/api/reservations", new { reservationId, hotelId, roomId, start = days.Start, end = days.End });
+        client.PostAsJsonAsync("/api/reservations", new { operationId = NewOperation(client), reservationId, hotelId, roomId, start = days.Start, end = days.End });
 
     public static async Task<Guid> ReservedAsync(this HttpClient client, Guid hotelId, Guid roomId, Days days)
     {
@@ -23,17 +34,25 @@ public static class ReservationApi
         return reservationId;
     }
 
-    public static Task<HttpResponseMessage> ChangePeriodAsync(this HttpClient client, Guid reservationId, Days days) =>
-        client.PostAsJsonAsync("/api/reservations/change-period", new { reservationId, start = days.Start, end = days.End });
+    public static async Task<HttpResponseMessage> ChangePeriodAsync(this HttpClient client, Guid reservationId, Days days) =>
+        await client.PostAsJsonAsync("/api/reservations/change-period", new { operationId = NewOperation(client), version = await VersionAsync(client, reservationId), reservationId, start = days.Start, end = days.End });
 
-    public static Task<HttpResponseMessage> WithdrawChangeAsync(this HttpClient client, Guid reservationId) =>
-        client.PostAsJsonAsync("/api/reservations/withdraw-change", new { reservationId });
+    public static async Task<HttpResponseMessage> WithdrawChangeAsync(this HttpClient client, Guid reservationId) =>
+        await client.PostAsJsonAsync("/api/reservations/withdraw-change", new { operationId = NewOperation(client), version = await VersionAsync(client, reservationId), reservationId });
 
-    public static Task<HttpResponseMessage> ConfirmAsync(this HttpClient client, Guid reservationId) =>
-        client.PostAsJsonAsync("/api/reservations/confirm", new { reservationId });
+    public static async Task<HttpResponseMessage> ConfirmAsync(this HttpClient client, Guid reservationId) =>
+        await client.PostAsJsonAsync("/api/reservations/confirm", new { operationId = NewOperation(client), version = await VersionAsync(client, reservationId), reservationId });
 
-    public static Task<HttpResponseMessage> CancelAsync(this HttpClient client, Guid reservationId) =>
-        client.PostAsJsonAsync("/api/reservations/cancel", new { reservationId });
+    public static async Task<HttpResponseMessage> CancelAsync(this HttpClient client, Guid reservationId) =>
+        await client.PostAsJsonAsync("/api/reservations/cancel", new { operationId = NewOperation(client), version = await VersionAsync(client, reservationId), reservationId });
+
+    private static async Task<string> VersionAsync(HttpClient client, Guid id)
+    {
+        var response = await client.GetAsync($"/api/reservations/{id}");
+        return response.IsSuccessStatusCode
+            ? (await response.Content.ReadFromJsonAsync<ReservationView>())!.Version
+            : Guid.Empty.ToString("N"); // Exercise authorization also for hidden and unknown rows.
+    }
 
     public static Task<ReservationList> ReservationsAsync(this HttpClient client, string query = "") =>
         client.ListAsync("/api/reservations" + query);

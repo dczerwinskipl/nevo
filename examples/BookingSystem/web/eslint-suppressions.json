@@ -30,11 +30,6 @@
       "count": 2
     }
   },
-  "features/reservations/details/useReservationActions.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "features/reservations/list/ReservationTable.tsx": {
     "no-restricted-syntax": {
       "count": 1
@@ -62,14 +57,6 @@
   },
   "features/reservations/read-model/useReadAgainWhenTimeRunsOut.ts": {
     "react-hooks/exhaustive-deps": {
-      "count": 1
-    }
-  },
-  "features/reservations/reserve/useReserveRoom.tsx": {
-    "no-restricted-syntax": {
-      "count": 3
-    },
-    "react-hooks/set-state-in-effect": {
       "count": 1
     }
   },

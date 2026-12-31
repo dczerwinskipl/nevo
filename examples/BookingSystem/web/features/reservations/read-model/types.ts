@@ -1,5 +1,6 @@
 /** A reservation as `/api/reservations/find` answers it. Days are `yyyy-MM-dd`, the end not included. */
 export interface Reservation {
+  version: string;
   reservationId: string;
   hotelId: string;
   roomId: string;

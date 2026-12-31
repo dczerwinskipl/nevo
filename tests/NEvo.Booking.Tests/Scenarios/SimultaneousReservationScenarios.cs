@@ -32,17 +32,19 @@ internal static class SimultaneousReservationScenarios
                 reception.ReserveAsync(ids[1], Hotels.A, roomId, new(12, 17)));
 
             var answers = await Task.WhenAll(responses.Select(r => r.Content.ReadAsStringAsync()));
-            responses.Select(r => r.StatusCode).Should().BeEquivalentTo(
-                [HttpStatusCode.OK, HttpStatusCode.Conflict], $"round {round}: {string.Join(" | ", answers)}");
+            responses.Count(r => r.StatusCode == HttpStatusCode.OK).Should().Be(1, string.Join(" | ", answers));
             var winner = responses[0].IsSuccessStatusCode ? 0 : 1;
+            // D-6: Availability lost the race, the reservation did not change.
+            responses[1 - winner].StatusCode.Should().Be(answers[1 - winner].Contains("operation.try-again")
+                ? HttpStatusCode.ServiceUnavailable : HttpStatusCode.Conflict);
             if (forced)
             {
-                answers[1 - winner].Should().Contain("concurrency-conflict", $"round {round}: both had read the room");
+                answers[1 - winner].Should().Contain("operation.try-again", $"round {round}: both had read the room");
             }
             else
             {
                 // The loser read the room before or after the winner had finished.
-                answers[1 - winner].Should().ContainAny("concurrency-conflict", "room.not-available");
+                answers[1 - winner].Should().ContainAny("operation.try-again", "room.not-available");
             }
             await (await reception.ConfirmAsync(ids[winner])).ShouldBeOkAsync();
         }

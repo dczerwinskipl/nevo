@@ -55,8 +55,8 @@ public sealed class Reservation : AggregateRoot<ReservationId>
 
     public ProposedPeriod? Proposal { get; private set; }
 
-    /// <summary>Raised by every change, so that of two simultaneous writers one can be made to fail.</summary>
-    public int Version { get; private set; }
+    /// <summary>Replaced by every change, so that of two simultaneous writers one can be made to fail.</summary>
+    public Guid Version { get; private set; } = Guid.NewGuid();
 
     public static Either<Refusal, Reservation> Reserve(
         ReservationId id, HotelId hotelId, RoomId roomId, Period period, HoldId holdId, TimeSpan timeToConfirm, DateTimeOffset now) =>
@@ -83,7 +83,7 @@ public sealed class Reservation : AggregateRoot<ReservationId>
         }
 
         Proposal = new ProposedPeriod(period, holdId, now + timeToConfirm);
-        Version++;
+        Version = Guid.NewGuid();
         return unit;
     }
 
@@ -111,7 +111,7 @@ public sealed class Reservation : AggregateRoot<ReservationId>
         }
 
         Status = ReservationStatus.Confirmed;
-        Version++;
+        Version = Guid.NewGuid();
         return unit;
     }
 
@@ -127,7 +127,7 @@ public sealed class Reservation : AggregateRoot<ReservationId>
         {
             Raise(new HoldGivenUp(Id, proposal.HoldId));
             Proposal = null;
-            Version++;
+            Version = Guid.NewGuid();
         }
 
         return unit;
@@ -145,7 +145,7 @@ public sealed class Reservation : AggregateRoot<ReservationId>
         Raise(new Cancelled(Id));
         Status = ReservationStatus.Cancelled;
         Proposal = null;
-        Version++;
+        Version = Guid.NewGuid();
         return unit;
     }
 

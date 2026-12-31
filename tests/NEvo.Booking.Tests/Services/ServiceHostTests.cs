@@ -37,7 +37,7 @@ public sealed class ServiceHostTests
         string[] ofEveryService = ["audit_records", "InboxProcessedMessages", "InboxProcessedHandlers", "OutboxMessages"];
         system.RoomsTables().Should().BeEquivalentTo([.. ofEveryService, "Rooms", "Hotels"]);
         system.AvailabilityTables().Should().BeEquivalentTo([.. ofEveryService, "KnownRooms", "Claims", "Maintenances"]);
-        system.ReservationsTables().Should().BeEquivalentTo("InboxProcessedMessages", "InboxProcessedHandlers", "OutboxMessages", "Reservations");
+        system.ReservationsTables().Should().BeEquivalentTo("InboxProcessedMessages", "InboxProcessedHandlers", "OutboxMessages", "Reservations", "UserOperations");
     }
 
     [Fact]

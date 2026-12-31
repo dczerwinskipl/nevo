@@ -117,12 +117,20 @@ post() { curl -s -w ' [%{http_code}]\n' "$1" -H "Authorization: Bearer $2" -H 'C
 get()  { curl -s -w ' [%{http_code}]\n' "$1" -H "Authorization: Bearer $2"; }
 free() { get "$AVAILABILITY/api/availability/free-rooms?start=$1&end=$2&hotelId=$HOTEL" "$RAFAL"; }
 list() { get "$RESERVATIONS/api/reservations?hotelId=$HOTEL&take=100" "$RAFAL"; }
-reservation() { post "$RESERVATIONS/api/reservations$1" "$RAFAL" "{\"reservationId\":\"$STAY\"$2}"; }
+operation() { node -p "const t=Date.now().toString(16).padStart(12,'0'); t.slice(0,8)+'-'+t.slice(8)+'-7'+crypto.randomUUID().slice(15)"; }
+reservation() {
+  local version=""
+  if [ -n "$1" ]; then
+    version=$(curl -fsS "$RESERVATIONS/api/reservations/$STAY" -H "Authorization: Bearer $RAFAL" |
+      node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).version") || return
+  fi
+  post "$RESERVATIONS/api/reservations$1" "$RAFAL" "{\"reservationId\":\"$STAY\",\"operationId\":\"$(operation)\",\"version\":\"$version\"$2}"
+}
 reserve() { reservation "" ",\"hotelId\":\"$HOTEL\",\"roomId\":\"$ROOM\",\"start\":\"$1\",\"end\":\"$2\""; }
 change() { reservation /change-period ",\"start\":\"$1\",\"end\":\"$2\""; }
 ```
 
-Each answer ends with its status. A command that succeeds answers `{} [200]`.
+Each answer ends with its status. Reservation writes return `replayed` and the opaque `version` they made. Each call above starts a new operation with a UUIDv7. For a lost answer or `503 operation.try-again`, repeat the exact JSON including the same UUID and version. A replay returns the original result, so read the reservation again. Changing the request requires a new UUID (`409 operation.reused`). An expired UUID gives `409 operation.expired`. The default retention is seven days (`UserOperations:Duration`, longer than 24 hours).
 
 ### Register, reserve, confirm
 
@@ -320,7 +328,7 @@ your token. A request for a reservation that does not exist does that, and needs
 identity host:
 
 ```bash
-post "$RESERVATIONS/api/reservations/cancel" "$RAFAL" "{\"reservationId\":\"$(node -p 'crypto.randomUUID()')\"}"   # 404
+post "$RESERVATIONS/api/reservations/cancel" "$RAFAL" "{\"operationId\":\"$(operation)\",\"version\":\"00000000000000000000000000000000\",\"reservationId\":\"$(node -p 'crypto.randomUUID()')\"}"   # 404
 dnx aspire.cli@17.0.2 --yes -- resource Identity stop
 ```
 
@@ -389,16 +397,13 @@ get "$RESERVATIONS/api/reservations/$STAY" "$RAFAL"
 ### Two people at the same time
 
 When two people change one reservation at once, for example one confirms while another withdraws, only one succeeds. The
-other gets `409 concurrency-conflict`, looks again and repeats. Two guests who take the same room at once can get the same
-answer, also for different days. This is the same in both setups: it is not a cost of the split. The modules have no code
-for it: NEvo finds the conflict and [answers it](../reference/packages/NEvo.Messaging.Web.md#concurrency-conflicts).
-It is hard to produce by hand; the tests do it.
+other gets `409 concurrency-conflict`, looks again and repeats. When Availability loses a race on the room, both deployments answer a reservation write with
+`503 operation.try-again`. Retry the same operation.
 
 Cancelling a reservation, withdrawing or confirming a changed period and deactivating a room also free or close something
 in Availability, with an event. Another guest can take the same room at that moment:
 
-- **Monolith:** the event is handled inside your operation. You get `409 concurrency-conflict`; nothing is stored, and you
-  repeat.
+- **Monolith** handles the event inside your operation. A reservation write gets `503 operation.try-again` and a room deactivation gets `409 concurrency-conflict`. Neither change is stored.
 - **Services:** your operation succeeds. Availability handles the event later, and the event is sent again until it
   succeeds or runs out of attempts ([outbox delivery](inbox-outbox.md#deliver-events-to-other-hosts)).
 

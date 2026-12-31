@@ -90,6 +90,14 @@ internal sealed class ServicesSystem : IBookingSystem
         return system;
     }
 
+    internal ServiceHost<ReservationsService::Program> AnotherReservationsHost()
+    {
+        var settings = new ServiceSettings(Identity) { Mode = Mode, Clock = Clock, Sqlite = ReservationsSettings.Sqlite };
+        foreach (var pair in ReservationsSettings.Values)
+            settings.Values.Add(pair.Key, pair.Value);
+        return new(settings);
+    }
+
     public void StartAvailability() => _availability = new(AvailabilitySettings);
 
     public async Task StopAvailabilityAsync()
@@ -114,7 +122,7 @@ internal sealed class ServicesSystem : IBookingSystem
 
     public HttpClient Availability(User? user) => Of(Module.Availability, user);
 
-    public HttpClient Reservations(User? user) => Of(Module.Reservations, user);
+    public HttpClient Reservations(User? user) => Of(Module.Reservations, user).WithClock(Clock);
 
     public HttpClient Client(Module module, string? token) => module switch
     {

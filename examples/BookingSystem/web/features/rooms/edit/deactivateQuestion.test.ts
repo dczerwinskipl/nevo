@@ -6,6 +6,7 @@ import { roomsMessages } from '../messages';
 import { deactivateQuestion, unconfirmedCount } from './deactivateQuestion';
 
 const stay = (id: string, status: 'Confirmed' | 'Pending'): Reservation => ({
+  version: '12345678901234567890123456789012',
   reservationId: id,
   hotelId: 'h1',
   roomId: 'r1',

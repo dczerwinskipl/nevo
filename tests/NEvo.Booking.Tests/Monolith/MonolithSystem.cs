@@ -79,7 +79,7 @@ internal sealed class MonolithSystem : WebApplicationFactory<Monolith::Program>,
 
     public HttpClient Availability(User? user) => ClientOf(user);
 
-    public HttpClient Reservations(User? user) => ClientOf(user);
+    public HttpClient Reservations(User? user) => ClientOf(user).WithClock(Clock);
 
     // One host has one log.
     public Task<IReadOnlyList<AuditRecord>> AvailabilityAuditAsync() => RoomManagementAuditAsync();

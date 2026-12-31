@@ -33,6 +33,7 @@ const soon = () => new Date(Date.now() + 10 * 60_000).toISOString();
 const past = () => new Date(Date.now() - 60_000).toISOString();
 
 interface Row {
+  version: string;
   reservationId: string;
   hotelId: string;
   roomId: string;
@@ -45,6 +46,7 @@ interface Row {
 }
 
 const row = (changes: Partial<Row> = {}): Row => ({
+  version: '12345678901234567890123456789012',
   reservationId: ID,
   hotelId: A,
   roomId: ROOM_1,
@@ -167,7 +169,7 @@ describe('reserving from the summary', () => {
     await press('Reserve room');
     await seesState('Unconfirmed');
     const reservationId = sent[0]!.body.reservationId;
-    expect(sent[0]!.body).toEqual({ reservationId, hotelId: A, roomId: ROOM_1, start: '2099-01-05', end: '2099-01-08' });
+    expect(sent[0]!.body).toEqual({ operationId: expect.any(String), reservationId, hotelId: A, roomId: ROOM_1, start: '2099-01-05', end: '2099-01-08' });
     expect(location.pathname).toBe('/reservations/' + reservationId);
     expect(location.search).not.toContain('stayRoom');
     expect(asked.some((request) => request.includes('view=Waiting'))).toBe(true);
@@ -201,13 +203,13 @@ describe('reserving from the summary', () => {
     expect(location.pathname).toBe('/reservations/new');
   });
 
-  it.each([failure(0), failure(500), refused('concurrency-conflict')])('keeps the id on retry after %j', async (error) => {
+  it.each([failure(0), failure(500), failure(503)])('keeps the id on retry after %j', async (error) => {
     await start();
     instead.set('POST /reservations', () => error);
     await press('Reserve room');
     await sees(() => expect(panel()).toContain('Could not reserve room A 101'));
     write('/reservations', sent[0]!.body);
-    instead.set('POST /reservations', () => refused('reservation.already-made'));
+    instead.set('POST /reservations', () => ({ body: { replayed: true, version: row().version } }));
     await pause();
     await press('Reserve room');
     await seesState('Unconfirmed');
@@ -335,7 +337,7 @@ describe('confirming', () => {
     await press('Confirm reservation');
 
     await seesState('Confirmed');
-    expect(sent).toEqual([{ path: '/reservations/confirm', body: { reservationId: ID } }]);
+    expect(sent).toEqual([{ path: '/reservations/confirm', body: { reservationId: ID, version: row().version, operationId: expect.any(String) } }]);
     expect(asked[0]).toBe('GET /reservations/{id}');
     expect(asked.some((request) => request.includes('view=Waiting'))).toBe(true);
     expect(focusedState()).toBe(true);
@@ -500,12 +502,14 @@ describe('confirming', () => {
     await sees(() => expect(panel()).toContain('Could not confirm the reservation'));
     await pause();
 
+    instead.set('POST /reservations/confirm', () => ({ body: { replayed: true, version: row().version } }));
     await press('Confirm reservation');
 
     await seesState('Confirmed');
     expect(panel()).not.toContain('Somebody has just changed');
     expect(document.body.textContent).toContain('The room is reserved');
-    expect(posts()).toEqual(['/reservations/confirm']);
+    expect(sent).toHaveLength(2);
+    expect(sent.slice(1)).toEqual(Array(1).fill(sent[0]));
   });
 
   it('remembers a lost confirmation even when the next check also fails', async () => {
@@ -522,10 +526,13 @@ describe('confirming', () => {
     expect(panel()).toContain('Could not confirm');
     instead.delete('GET /reservations/{id}');
     await pause();
+    instead.set('POST /reservations/confirm', () => ({ body: { replayed: true, version: row().version } }));
     await press('Confirm reservation');
+
     await seesState('Confirmed');
     expect(panel()).not.toContain('Somebody has just changed');
-    expect(posts()).toEqual(['/reservations/confirm']);
+    expect(sent).toHaveLength(3);
+    expect(sent.slice(1)).toEqual(Array(2).fill(sent[0]));
   });
 
   it('says that it was tried, after confirming a hold that ended long ago', async () => {
@@ -653,7 +660,7 @@ describe('cancelling', () => {
     await cancel();
 
     await seesState('Cancelled');
-    expect(sent).toEqual([{ path: '/reservations/cancel', body: { reservationId: ID } }]);
+    expect(sent).toEqual([{ path: '/reservations/cancel', body: { reservationId: ID, version: row().version, operationId: expect.any(String) } }]);
     expect(focusedState()).toBe(true);
     expect(document.body.textContent).toContain('Reservation cancelled');
     expect(button('New reservation in these dates')).toBeTruthy();
@@ -720,12 +727,14 @@ describe('cancelling', () => {
     await pause();
 
     // The question stays open after a failure.
+    instead.set('POST /reservations/cancel', () => ({ body: { replayed: true, version: row().version } }));
     await press('Cancel reservation');
 
     await seesState('Cancelled');
     expect(panel()).not.toContain('Somebody has just changed');
     expect(document.body.textContent).toContain('Reservation cancelled');
-    expect(posts()).toEqual(['/reservations/cancel']);
+    expect(sent).toHaveLength(2);
+    expect(sent.slice(1)).toEqual(Array(1).fill(sent[0]));
   });
 
   it('says that the reservation is not here when it is gone at the reading', async () => {
@@ -758,7 +767,7 @@ describe('reserving again', () => {
     expect(posts()).toEqual(['/reservations', '/reservations/cancel']);
     expect(made()).toMatchObject({ hotelId: A, roomId: ROOM_1, start: '2099-01-05', end: '2099-01-08' });
     expect(made().reservationId).not.toBe(ID);
-    expect(sent[1]!.body).toEqual({ reservationId: ID });
+    expect(sent[1]!.body).toEqual({ reservationId: ID, version: row().version, operationId: expect.any(String) });
     expect(window.location.pathname).toBe(`/reservations/${made().reservationId}`);
     await sees(() => expect(focusedState()).toBe(true));
   });

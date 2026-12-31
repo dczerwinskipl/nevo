@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
@@ -16,6 +17,48 @@ namespace NEvo.Booking.Tests.Services;
 /// <summary>What a failure does between services. <c>MonolithFailureTests</c> shows the same moments in one host.</summary>
 public sealed class ServicesFailureTests
 {
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    public async Task Hold_AfterRollbackOnAnotherHost_RecoversOnlyTheCallersOwnDays(bool proposal, bool skipRelease)
+    {
+        await using var broken = await ServicesFailureSystem.StartAsync();
+        var system = broken.System;
+        var roomId = await system.ARoomAsync();
+        var operationId = Guid.CreateVersion7();
+        var url = proposal ? "/api/reservations/change-period" : "/api/reservations";
+        var first = proposal ? await system.AConfirmedReservationAsync(roomId, Stay) : Guid.NewGuid();
+        var second = proposal ? await system.AConfirmedReservationAsync(roomId, new Days(16, 18)) : Guid.NewGuid();
+        var last = new Days(26, 30);
+        async Task<object> Request(Guid reservationId, Days days) => new
+        {
+            operationId, reservationId, roomId, hotelId = Hotels.A, days.Start, days.End,
+            version = proposal ? (await broken.Reception.ReservationAsync(reservationId)).Version : null
+        };
+        var a = await Request(first, Later);
+        var b = await Request(second, last);
+        broken.Commands.FailAfter = typeof(HoldRoom);
+        broken.Commands.SkipRelease = true;
+        (await broken.Reception.PostAsJsonAsync(url, a)).StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+        broken.Commands.SkipRelease = skipRelease;
+        (await system.Reservations(Users.ManagerOfA).PostAsJsonAsync(url, b)).StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+        await system.ShouldBeTakenAsync(roomId, Later);
+        if (skipRelease)
+            await system.ShouldBeTakenAsync(roomId, last);
+        else
+            await system.ShouldBeFreeAsync(roomId, last);
+        await using var next = system.AnotherReservationsHost();
+        var reception = next.Client(system.Token(Module.Reservations, Users.ReceptionOfA));
+        var manager = next.Client(system.Token(Module.Reservations, Users.ManagerOfA));
+        await (await reception.PostAsJsonAsync(url, b)).ShouldBeRefusedAsync("operation.reused");
+        await (await manager.PostAsJsonAsync(url, b)).ShouldBeOkAsync();
+        await (await reception.PostAsJsonAsync(url, a)).ShouldBeOkAsync();
+        await system.ShouldBeTakenAsync(roomId, Later);
+        await system.ShouldBeTakenAsync(roomId, last);
+    }
+
     [Fact]
     public async Task Reserve_ErrorAfterTheHold_ReleasesItAndStoresNothing()
     {

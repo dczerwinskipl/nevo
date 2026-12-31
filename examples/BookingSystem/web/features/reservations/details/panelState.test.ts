@@ -9,6 +9,7 @@ const running = '2026-03-10T12:10:00Z';
 const over = '2026-03-10T11:50:00Z';
 
 const reservation = (changes: Partial<Reservation> = {}): Reservation => ({
+  version: '12345678901234567890123456789012',
   reservationId: 'own',
   hotelId: 'hotel',
   roomId: 'room',

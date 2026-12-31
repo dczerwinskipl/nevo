@@ -1,4 +1,4 @@
-import { proposeReservationDates } from '../api';
+import { proposeReservationDates, type Change } from '../api';
 import { getReservation, type Reservation } from '../read-model';
 import { contentOf, outcomeOf, type ActionOutcome } from '../writeOutcome';
 
@@ -33,23 +33,21 @@ export function matchesOwnProposal(
 
 /**
  * Proposes new dates for a reservation: reads the present state first, and sends nothing if somebody changed it
- * meanwhile. `unanswered`: the period that was sent before and got no answer.
+ * meanwhile. A retry sends the saved request unchanged.
  */
 export async function proposeDates(
   shown: Reservation,
-  period: ProposedPeriod,
-  unanswered?: ProposedPeriod,
+  request: ProposedPeriod & Change,
+  retry: boolean,
 ): Promise<ActionOutcome> {
   let sending = false;
   try {
-    const present = await getReservation(shown.reservationId);
-    if (contentOf(present) !== contentOf(shown)) {
-      return matchesOwnProposal(unanswered, period, shown, present)
-        ? { kind: 'done', present }
-        : { kind: 'changed', present };
+    if (!retry) {
+      const present = await getReservation(shown.reservationId);
+      if (contentOf(present) !== contentOf(shown)) return { kind: 'changed', present };
     }
     sending = true;
-    await proposeReservationDates(shown.reservationId, period.start, period.end);
+    await proposeReservationDates(request);
 
     return { kind: 'done' };
   } catch (error) {

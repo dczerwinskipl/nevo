@@ -1,3 +1,4 @@
+using NEvo.Booking.Operations;
 using Microsoft.EntityFrameworkCore;
 using NEvo.Booking.Reservations.Domain;
 
@@ -15,7 +16,7 @@ public sealed class ReservationsDbContext(DbContextOptions<ReservationsDbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.HasDefaultSchema(Schema);
+        modelBuilder.HasDefaultSchema(Schema).ApplyUserOperations();
         modelBuilder.Entity<Reservation>(reservation =>
         {
             reservation.ToTable("Reservations");

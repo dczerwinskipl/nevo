@@ -9,6 +9,7 @@ const later = new Date(NOW + 60_000).toISOString();
 const earlier = new Date(NOW - 60_000).toISOString();
 
 const reservation = (changes: Partial<Reservation> = {}): Reservation => ({
+  version: '12345678901234567890123456789012',
   reservationId: 'r',
   hotelId: 'h',
   roomId: 'm',

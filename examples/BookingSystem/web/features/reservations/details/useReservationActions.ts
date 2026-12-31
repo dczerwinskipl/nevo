@@ -1,3 +1,5 @@
+import { operationId } from '../api';
+import type { Attempt } from './performAction';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
@@ -35,7 +37,7 @@ interface Answer {
   ending?: Ending;
   said?: Said;
   /** The action that was sent and may have been done. */
-  unanswered?: ReservationAction;
+  unanswered?: Attempt;
 }
 
 const endingOfArrival = (arrived?: JustHeld): Ending | undefined =>
@@ -72,7 +74,7 @@ export function useReservationActions(
   const [said, setSaid] = useState<Said>({});
   // Also for a second press before the next rendering.
   const sending = useRef(false);
-  const unanswered = useRef<ReservationAction>(undefined);
+  const unanswered = useRef<Attempt>(undefined);
   // An answer that comes after the user went elsewhere changes nothing there.
   const press = useStepAnswer<Answer>('reservation', (answer) => {
     if (answer.unanswered) unanswered.current = answer.unanswered;
@@ -100,14 +102,15 @@ export function useReservationActions(
   const answered = async (
     pressed: Press<Answer>,
     button: string,
-    action: ReservationAction,
+    attempt: Attempt,
     outcome: ActionOutcome,
     failure: LeftFailure | undefined,
   ) => {
+    const { action } = attempt;
     if (outcome.kind === 'failed') {
       // A failed preliminary read says nothing about an earlier unanswered write.
       pressed.answer(
-        { ending: { kind: 'failed', button }, unanswered: outcome.unanswered ? action : undefined },
+        { ending: { kind: 'failed', button }, unanswered: outcome.unanswered ? attempt : undefined },
         failure,
       );
       return;
@@ -127,7 +130,7 @@ export function useReservationActions(
         search: true,
         replace: true,
         resetScroll: false,
-        state: { justHeld: { id: newReservationId, oldKept } } as never,
+        state: { justHeld: { id: newReservationId, oldKept } },
       });
       return;
     }
@@ -179,10 +182,13 @@ export function useReservationActions(
     setBusy(button);
     setEnding(undefined);
     const before = unanswered.current;
+    const attempt = before?.action === action && before.shown.reservationId === reservationId
+      ? before
+      : { action, shown: reservation, operationId: operationId() };
     const pressed = press();
     // As the reservation is called now, not when the answer comes.
     const about = { reservation, hotel: { id: hotelId, name: hotelLabel(hotelId, hotelName) } };
-    const outcome = await mutateAsync(() => performAction(action, reservation, before)).catch(
+    const outcome = await mutateAsync(() => performAction(attempt, attempt === before)).catch(
       (): ActionOutcome => ({ kind: 'failed' }),
     );
     const failure = failureOf(button, outcome, about);
@@ -190,7 +196,7 @@ export function useReservationActions(
       void readAgain(queries, hotelId);
       pressed.answer({}, failure);
     } else {
-      await answered(pressed, button, action, outcome, failure);
+      await answered(pressed, button, attempt, outcome, failure);
     }
     sending.current = false;
     setBusy(undefined);

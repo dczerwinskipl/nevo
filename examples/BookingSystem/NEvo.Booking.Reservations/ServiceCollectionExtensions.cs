@@ -1,3 +1,4 @@
+using NEvo.Booking.Operations;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NEvo.Authorization;
 using NEvo.Booking.Reservations;
@@ -17,6 +18,7 @@ public static class ReservationsServiceCollectionExtensions
             .Validate(o => o.TimeToConfirm > TimeSpan.Zero, "The time to confirm a reservation must be positive.")
             .ValidateOnStart();
         services.TryAddSingleton(TimeProvider.System);
+        services.AddUserOperations<ReservationsDbContext>();
         services.AddDomainEvents();
         services.AddDomainEventCheck<ReservationsDbContext>();
         services.AddReservationIntegrationEvents();

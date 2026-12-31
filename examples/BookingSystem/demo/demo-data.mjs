@@ -210,7 +210,17 @@ async function reserve() {
 
     return succeeded(await api(`${reservations}/find?${query}`, token), `Find the ${view} reservations`).items;
   };
-  const act = async (path, body, what) => succeeded(await api(reservations + path, token, body), what);
+  function operationId() {
+    const time = Date.now().toString(16).padStart(12, '0');
+    return `${time.slice(0, 8)}-${time.slice(8)}-7${randomUUID().slice(15)}`;
+  }
+
+  async function change(path, body) {
+    const current = succeeded(await api(`${reservations}/${body.reservationId}`, token), 'Read the reservation');
+    return api(reservations + path, token, { ...body, version: current.version, operationId: operationId() });
+  }
+
+  const act = async (path, body, what) => succeeded(await change(path, body), what);
 
   /** Asks for days until a room is free for them. A room registered a moment ago is not known to Availability at once. */
   async function onFreeDays(ask) {
@@ -233,7 +243,7 @@ async function reserve() {
   async function reserved(what) {
     const reservationId = randomUUID();
     const answer = await onFreeDays((roomId, start, end) =>
-      api(reservations, token, { reservationId, hotelId: A, roomId, start, end }));
+      api(reservations, token, { operationId: operationId(), reservationId, hotelId: A, roomId, start, end }));
     succeeded(answer, `Reserve the ${what} reservation`);
 
     return reservationId;
@@ -265,7 +275,7 @@ async function reserve() {
       make: async () => {
         const reservationId = await confirmed('confirmed with a proposal');
         const answer = await onFreeDays((_, start, end) =>
-          api(`${reservations}/change-period`, token, { reservationId, start, end }));
+          change('/change-period', { reservationId, start, end }));
         succeeded(answer, 'Propose another period');
       },
     },

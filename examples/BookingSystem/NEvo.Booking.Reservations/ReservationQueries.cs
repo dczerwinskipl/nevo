@@ -22,7 +22,7 @@ public sealed record ProposedPeriodDto(DateOnly Start, DateOnly End, DateTimeOff
 /// <param name="ConfirmBy">Only of a pending reservation.</param>
 public sealed record ReservationDto(
     Guid ReservationId, Guid HotelId, Guid RoomId, string? RoomName, DateOnly Start, DateOnly End, string Status,
-    DateTimeOffset? ConfirmBy, ProposedPeriodDto? Proposal);
+    DateTimeOffset? ConfirmBy, ProposedPeriodDto? Proposal, string Version);
 
 public sealed record ReservationPage(IReadOnlyList<ReservationDto> Items, int Total);
 
@@ -119,5 +119,6 @@ internal static class ReservationList
         reservation.Status == ReservationStatus.Pending ? reservation.ConfirmBy : null,
         reservation.Proposal is { } proposal
             ? new ProposedPeriodDto(proposal.Period.Start, proposal.Period.End, proposal.ConfirmBy)
-            : null);
+            : null,
+        reservation.Version.ToString("N"));
 }

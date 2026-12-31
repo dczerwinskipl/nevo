@@ -1,3 +1,4 @@
+import { operationId, type Change } from '../api';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -32,7 +33,7 @@ export function useHoldNewDates(row: Reservation, chosen: ProposedPeriod | undef
   const { leave, isLeaving } = useReturnToReservation(row.reservationId);
   const [busy, setBusy] = useState(false);
   const [ending, setEnding] = useState<HoldEnding>();
-  const [unanswered, setUnanswered] = useState<ProposedPeriod>();
+  const [unanswered, setUnanswered] = useState<ProposedPeriod & Change>();
   // The server said that the time to confirm is over, also when the clock here is behind.
   const [expired, setExpired] = useState(false);
   const sending = useRef(false);
@@ -94,7 +95,10 @@ export function useHoldNewDates(row: Reservation, chosen: ProposedPeriod | undef
       hotel: { id: shown.hotelId, name: hotelLabel(shown.hotelId, hotelName) },
     };
     try {
-      const outcome = await mutateAsync(() => proposeDates(shown, sent, unanswered)).catch(
+      const request = unanswered && samePeriod(unanswered, sent) && unanswered.reservationId === shown.reservationId
+        ? unanswered
+        : { ...sent, reservationId: shown.reservationId, version: shown.version, operationId: operationId() };
+      const outcome = await mutateAsync(() => proposeDates(shown, request, request === unanswered)).catch(
         (): ActionOutcome => ({ kind: 'failed' }),
       );
 
@@ -106,7 +110,7 @@ export function useHoldNewDates(row: Reservation, chosen: ProposedPeriod | undef
 
       if (outcome.kind === 'failed') {
         if (outcome.unanswered) {
-          setUnanswered(sent);
+          setUnanswered(request);
         }
         // Refresh the lists so a hold whose answer was lost appears in "Waiting", without invalidating free rooms.
         void readListsAgain(queries, row.hotelId);

@@ -119,7 +119,7 @@ public sealed class ServicesSqlServerTests
             context.Database.HasPendingModelChanges().Should().BeFalse($"{type.Name} has a migration for its model");
             (await context.Database.GetPendingMigrationsAsync()).Should().BeEmpty();
             (await context.Database.GetAppliedMigrationsAsync()).Should()
-                .HaveCount(type == typeof(RoomManagementDbContext) ? 2 : 1, "each context has a history of its own");
+                .HaveCount(type == typeof(RoomManagementDbContext) || type == typeof(ReservationsDbContext) ? 2 : 1, "each context has a history of its own");
         }
     }
 }

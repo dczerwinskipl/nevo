@@ -1,7 +1,7 @@
 import type { Reservation } from './read-model';
 
 export type ActionOutcome =
-  /** `present`: what was read and shows that an earlier press did it. */
+  /** `present`: a reading after the write. */
   | { kind: 'done'; newReservationId?: string; oldKept?: boolean; present?: Reservation }
   /** Somebody was there first. `present`: what was read instead of sending anything. */
   | { kind: 'changed'; present?: Reservation }
@@ -37,5 +37,5 @@ export function outcomeOf(error: unknown): ActionOutcome {
 }
 
 /** Everything an action depends on. The name of the room is not among it. */
-export const contentOf = ({ status, roomId, start, end, confirmBy, proposal }: Reservation) =>
-  JSON.stringify([status, roomId, start, end, confirmBy, proposal?.start, proposal?.end, proposal?.confirmBy]);
+export const contentOf = ({ version, status, roomId, start, end, confirmBy, proposal }: Reservation) =>
+  JSON.stringify([version, status, roomId, start, end, confirmBy, proposal?.start, proposal?.end, proposal?.confirmBy]);

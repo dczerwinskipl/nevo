@@ -51,7 +51,8 @@ public sealed class SaveProbe : SaveChangesInterceptor
                 await eventPause.HoldAsync(cancellationToken);
             }
         }
-        else if (eventData.Context is ReservationsDbContext)
+        else if (eventData.Context is ReservationsDbContext reservations &&
+                 reservations.ChangeTracker.Entries<Reservations.Domain.Reservation>().Any())
         {
             Interlocked.Exchange(ref _reservationSave, null)?.SetResult();
         }
