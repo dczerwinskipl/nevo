@@ -95,8 +95,9 @@ reservation as the step shows it: after a change by somebody else it reads the r
 again, and the same "Hold new dates" confirms anew. `datesStepOf` says whether days can be sent now, not now (a proposal
 waits) or never (cancelled, ended, time ran out); then the days are written out and the step says why, also when it was
 opened by its address. `useHoldNewDates` sends the days. After a lost answer it refreshes the reservation lists but skips
-the free-room search, as the proposal itself may now hold the room, and a reading that shows that proposal goes back to
-the reservation. When the step opened from the panel, going back is `router.history.back()`. The page
+the free-room search, as the proposal itself may now hold the room. A reading that shows that proposal goes back to the
+reservation while the same days are still chosen; with other days the step stays and shows the proposal like any other
+(K8). When the step opened from the panel, going back is `router.history.back()`. The page
 (`ReservationsPage`) owns `ArrivalHandoff`, which passes the result to `ReservationDetails` once. For a direct link, the
 result travels in the new location's state instead. `features/reservations/history.ts` types that state.
 

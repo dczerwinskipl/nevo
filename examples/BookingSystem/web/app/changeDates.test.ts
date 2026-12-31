@@ -340,30 +340,41 @@ describe('proposing new dates', () => {
     expect(posts()).toEqual(['/reservations/change-period']);
   });
 
-  it('still recognizes own lost-answer proposal without changed alert even after choosing other days', async () => {
-    await application(`/reservations/${ID}/dates`);
-    await sees(() => expect(panel()).toContain('Choose the day of arrival.'));
-    await pickDays('13 January', '16 January');
-    await sees(() => expect(button('Hold new dates')).toHaveProperty('disabled', false));
+  it.each(['a press', 'a reading in the background'])(
+    'keeps other days chosen after a lost answer, and shows the proposal that exists, at %s (K8, N6, T18)',
+    async (how) => {
+      await application(`/reservations/${ID}/dates`);
+      await sees(() => expect(panel()).toContain('Choose the day of arrival.'));
+      await pickDays('13 January', '16 January');
+      await sees(() => expect(button('Hold new dates')).toHaveProperty('disabled', false));
 
-    instead.set('POST /reservations/change-period', (_url, body) => {
-      applyWrite('/reservations/change-period', body!);
-      return failure(500);
-    });
-    await press('Hold new dates');
-    await sees(() => expect(panel()).toContain('Could not hold the new dates'));
+      instead.set('POST /reservations/change-period', (_url, body) => {
+        applyWrite('/reservations/change-period', body!);
+        return failure(500);
+      });
+      await press('Hold new dates');
+      await sees(() => expect(panel()).toContain('Could not hold the new dates'));
 
-    instead.delete('POST /reservations/change-period');
-    await pickDays('17 January', '19 January');
-    await sees(() => expect(button('Hold new dates')).toHaveProperty('disabled', false));
-    await pause();
-    await press('Hold new dates');
+      instead.delete('POST /reservations/change-period');
+      await pickDays('17 January', '19 January');
+      await sees(() => expect(button('Hold new dates')).toHaveProperty('disabled', false));
+      if (how === 'a press') {
+        await pause();
+        await press('Hold new dates');
+      } else {
+        act(() => focusManager.setFocused(undefined));
+        act(() => focusManager.setFocused(true));
+        await settle();
+      }
 
-    await seesState('New dates unconfirmed');
-    expect(panel()).toContain('13\u2009–\u200916 Jan 2099');
-    expect(panel()).not.toContain('Somebody has just changed this reservation');
-    expect(posts()).toEqual(['/reservations/change-period']);
-  });
+      await sees(() => expect(panel()).toContain('New dates cannot be sent now'));
+      expect(location.pathname).toBe(`/reservations/${ID}/dates`);
+      expect(panel()).toContain('13\u2009–\u200916 Jan 2099');
+      expect(panel()).toContain('Chosen days17\u2009–\u200919 Jan 2099, 2 nights');
+      expect(panel()).not.toContain('Could not hold the new dates');
+      expect(posts()).toEqual(['/reservations/change-period']);
+    },
+  );
 
   it('shows the held dates without a changed alert when a focus refetch finds the user own lost-answer proposal', async () => {
     await application(`/reservations/${ID}/dates`);
@@ -533,6 +544,33 @@ describe('new dates while the reservation changes (R18, AC4, N6)', () => {
     await sees(() => expect(panel()).toContain('Your days no longer fit. Choose other days.'));
     expect(panel()).toContain(`${CHOSEN}: the room is not available`);
     expect(held().disabled).toBe(true);
+  });
+
+  it('says that the days no longer fit when Availability does not find the room free', async () => {
+    await chosen();
+    freeFor = () => [];
+
+    await colleague(confirmed({ start: '2099-01-09' }));
+
+    await sees(() => expect(panel()).toContain('Your days no longer fit. Choose other days.'));
+    expect(panel()).not.toContain('Check your days and confirm again.');
+    expect(held().disabled).toBe(true);
+  });
+
+  it('reads the lists and the free rooms once after a press that finds a change', async () => {
+    await chosen();
+    rows.set(ID, confirmed({ start: '2099-01-09' }));
+    asked = [];
+
+    await press('Hold new dates');
+    await sees(() => expect(panel()).toContain('Check your days and confirm again.'));
+    await sees(() => expect(held().disabled).toBe(false));
+    await settle();
+
+    const reads = (part: string) => asked.filter((request) => request.includes(part)).length;
+    expect(reads('/availability/free-rooms')).toBe(1);
+    expect(reads('view=Waiting')).toBe(1);
+    expect(reads(`roomId=${ROOM_1}`)).toBe(1);
   });
 
   it('keeps the days while a proposal of a colleague waits, and offers them again after it (T21, S5)', async () => {

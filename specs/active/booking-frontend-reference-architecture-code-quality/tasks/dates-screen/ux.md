@@ -31,6 +31,10 @@ dates": the step reads the reservation and shows what changed.
   days are read only. The button cannot be used.
 - No longer possible: the present state, "Present dates" and "Chosen days", read only. The button cannot be used.
 - By its address: the same without "Chosen days" and without the sentence about them.
+- The room is not free after a change, by the answer of Availability: the line under the calendar and "Your days no longer fit" above the button. For a room
+  out of use the message says the present "You see its present state. Check it and decide again.", as other days would not help.
+- After a lost answer, with other days chosen since (K8): when a reading, or the next press, finds the proposal of the first press, the step stays in state
+  3 with that proposal and the other days under "Chosen days". With the same days still chosen it goes back to the reservation, as before.
 
 ### Wording
 

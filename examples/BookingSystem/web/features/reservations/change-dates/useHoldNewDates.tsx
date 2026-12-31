@@ -6,9 +6,9 @@ import { Translated, type LeftFailure } from '../../../shared/panel/failures';
 import { useStepAnswer } from '../../../shared/panel/useStepAnswer';
 import { freeRoomsKey } from '../../rooms/read-model';
 import { readAgain, readListsAgain, readOne, reservationKey, type Reservation } from '../read-model';
-import type { ActionOutcome } from '../writeOutcome';
+import { contentOf, type ActionOutcome } from '../writeOutcome';
 import { StaySubject } from '../StaySubject';
-import { matchesOwnProposal, proposeDates, type ProposedPeriod } from './proposeDates';
+import { matchesOwnProposal, proposeDates, samePeriod, type ProposedPeriod } from './proposeDates';
 import { useReturnToReservation } from './useReturnToReservation';
 import { useShownReservation } from './useShownReservation';
 
@@ -21,16 +21,13 @@ interface HoldEnding {
 }
 
 /** What the open step learns from a press: how it ended, or that somebody changed the reservation. */
-type HoldAnswer = HoldEnding | { kind: 'changed' } | undefined;
-
-const samePeriod = (a: ProposedPeriod | undefined, b: ProposedPeriod | undefined) =>
-  a !== undefined && b !== undefined && a.start === b.start && a.end === b.end;
+type HoldAnswer = HoldEnding | { kind: 'changed'; unseen: boolean } | undefined;
 
 /**
  * Holds the chosen days as new dates of the reservation the user sees, and says how that ended. A done one goes back to
- * the reservation, also when a reading shows that an unanswered press did it.
+ * the reservation, also when a reading shows that an unanswered press for the days still `chosen` did it.
  */
-export function useHoldNewDates(row: Reservation) {
+export function useHoldNewDates(row: Reservation, chosen: ProposedPeriod | undefined) {
   const queries = useQueryClient();
   const { leave, isLeaving } = useReturnToReservation(row.reservationId);
   const [busy, setBusy] = useState(false);
@@ -43,7 +40,7 @@ export function useHoldNewDates(row: Reservation) {
   const { shown, changed, own, markChanged } = useShownReservation(row, {
     held: busy,
     // The reservation that now carries the unanswered proposal is not a change by somebody else.
-    isOwn: (seen) => matchesOwnProposal(unanswered, seen, row),
+    isOwn: (seen) => matchesOwnProposal(unanswered, chosen, seen, row),
     onFollow: () => {
       setEnding(undefined);
       setUnanswered(undefined);
@@ -53,7 +50,10 @@ export function useHoldNewDates(row: Reservation) {
 
   const press = useStepAnswer<HoldAnswer>('hold', (answer, rebuilt) => {
     if (answer?.kind === 'changed') {
-      markChanged();
+      // A change that the reading shows is followed by itself.
+      if (answer.unseen || rebuilt) {
+        markChanged();
+      }
     } else if (answer) {
       setExpired(answer.kind === 'expired');
       // A refusal is said under the chosen days, so without them it is a failure above the button.
@@ -80,7 +80,7 @@ export function useHoldNewDates(row: Reservation) {
     }
   }, [own, busy, leave, readAround]);
 
-  const hold = async (chosen: ProposedPeriod) => {
+  const hold = async (sent: ProposedPeriod) => {
     if (sending.current || isLeaving()) {
       return;
     }
@@ -94,7 +94,7 @@ export function useHoldNewDates(row: Reservation) {
       hotel: { id: shown.hotelId, name: hotelLabel(shown.hotelId, hotelName) },
     };
     try {
-      const outcome = await mutateAsync(() => proposeDates(shown, chosen, unanswered)).catch(
+      const outcome = await mutateAsync(() => proposeDates(shown, sent, unanswered)).catch(
         (): ActionOutcome => ({ kind: 'failed' }),
       );
 
@@ -106,11 +106,11 @@ export function useHoldNewDates(row: Reservation) {
 
       if (outcome.kind === 'failed') {
         if (outcome.unanswered) {
-          setUnanswered(chosen);
+          setUnanswered(sent);
         }
         // Refresh the lists so a hold whose answer was lost appears in "Waiting", without invalidating free rooms.
         void readListsAgain(queries, row.hotelId);
-        pressed.answer({ kind: 'failed', period: chosen }, failure);
+        pressed.answer({ kind: 'failed', period: sent }, failure);
         return;
       }
 
@@ -125,7 +125,7 @@ export function useHoldNewDates(row: Reservation) {
         if (outcome.kind === 'refused') {
           void queries.invalidateQueries({ queryKey: freeRoomsKey(row.hotelId) });
         }
-        pressed.answer({ kind: outcome.kind, period: chosen }, failure);
+        pressed.answer({ kind: outcome.kind, period: sent }, failure);
         return;
       }
 
@@ -136,7 +136,10 @@ export function useHoldNewDates(row: Reservation) {
       } else {
         read = await readOne(queries, row.reservationId);
       }
-      readAround();
+      // After a change that the step follows, it is `useShownReservation` that reads again.
+      if (outcome.kind !== 'changed' || !read || pressed.left()) {
+        readAround();
+      }
       if (pressed.left()) {
         pressed.answer(undefined, outcome.kind === 'done' ? undefined : failure);
         return;
@@ -144,11 +147,12 @@ export function useHoldNewDates(row: Reservation) {
 
       if (outcome.kind === 'changed') {
         if (!read) {
-          pressed.answer({ kind: 'failed', period: chosen }, failure);
+          pressed.answer({ kind: 'failed', period: sent }, failure);
           return;
         }
         // The step stays, with the chosen days, and waits for a new confirmation.
-        pressed.answer({ kind: 'changed' });
+        const present = queries.getQueryData<Reservation>(reservationKey(row.reservationId))!;
+        pressed.answer({ kind: 'changed', unseen: contentOf(present) === contentOf(shown) });
         return;
       }
 

@@ -36,8 +36,12 @@ export function ChangeDates({ reservation: row }: { reservation: Reservation }) 
 
   const [days, choose] = useState<StayDays | null>(null);
   const [pending, setPending] = useState<CalendarDate | null>(null);
+  const period = days ? { start: days.arrival.toString(), end: days.departure.toString() } : undefined;
   // `present` is the reservation as the step shows it now.
-  const { shown: present, changed, busy, expired, endingFor, isUnanswered, clear, hold: submit } = useHoldNewDates(row);
+  const { shown: present, changed, busy, expired, endingFor, isUnanswered, clear, hold: submit } = useHoldNewDates(
+    row,
+    pending ? undefined : period,
+  );
   const clock = useClock(confirmByOf(present));
   const now = expired ? Math.max(clock, confirmByOf(present) ?? 0) : clock;
   const step = datesStepOf(present, now, today('UTC').toString());
@@ -52,7 +56,6 @@ export function ChangeDates({ reservation: row }: { reservation: Reservation }) 
     (days.arrival.compare(first) >= 0 &&
       ![...blocked].some((night) => night >= days.arrival.toString() && night < days.departure.toString()));
 
-  const period = days ? { start: days.arrival.toString(), end: days.departure.toString() } : undefined;
   const ending = endingFor(period);
   const retryingUnanswered = isUnanswered(period);
   const available = fits && (free || retryingUnanswered);
@@ -73,8 +76,13 @@ export function ChangeDates({ reservation: row }: { reservation: Reservation }) 
     disabled,
     onPress: () => period && submit(period),
   };
+  // Availability has the last word on the chosen days, also where nothing that was read takes them.
+  const answered = !!check.data && !check.isFetching && !check.isError;
+  const roomTaken = ending === 'refused' || (answered && !free && !retryingUnanswered);
+  // For a room out of use no other days help, so nothing is said about them.
+  const unusable = step.kind === 'open' && inactive;
   // A step that cannot send says why, whatever the last press answered.
-  const notice = <DatesNotice chosen={!!days} fits={fits} step={step} />;
+  const notice = <DatesNotice chosen={!!days && !unusable} fits={fits && !roomTaken} step={step} />;
   const barMessage =
     ending === 'forbidden' ? (
       <Alert role="alert" tone="danger" title={t('noLongerAllowed.title')}>

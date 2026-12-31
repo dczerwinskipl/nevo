@@ -7,14 +7,22 @@ export interface ProposedPeriod {
   end: string;
 }
 
-/** Whether `present` already carries the user's own unanswered proposal on top of `shown`. */
+export const samePeriod = (a: ProposedPeriod | undefined, b: ProposedPeriod | undefined) =>
+  a !== undefined && b !== undefined && a.start === b.start && a.end === b.end;
+
+/**
+ * Whether `present` carries the user's own unanswered proposal on top of `shown`, and it is still what they want: with
+ * other days `chosen` since, it is a state to look at like any other (K8).
+ */
 export function matchesOwnProposal(
   unanswered: ProposedPeriod | undefined,
+  chosen: ProposedPeriod | undefined,
   shown: Reservation,
   present: Reservation,
 ): boolean {
   return (
     unanswered !== undefined &&
+    samePeriod(unanswered, chosen) &&
     present.status === shown.status &&
     present.start === shown.start &&
     present.end === shown.end &&
@@ -36,7 +44,7 @@ export async function proposeDates(
   try {
     const present = await getReservation(shown.reservationId);
     if (contentOf(present) !== contentOf(shown)) {
-      return matchesOwnProposal(unanswered, shown, present)
+      return matchesOwnProposal(unanswered, period, shown, present)
         ? { kind: 'done', present }
         : { kind: 'changed', present };
     }
