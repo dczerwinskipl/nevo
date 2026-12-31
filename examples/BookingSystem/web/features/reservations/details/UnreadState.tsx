@@ -1,5 +1,5 @@
 import { Alert } from '@nevo/ui';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { RetryButton } from '../../../shared/panel/RetryButton';
@@ -22,8 +22,10 @@ export function UnreadState({
 }) {
   const { t } = useTranslation();
   const block = useRef<HTMLDivElement>(null);
+  // As it was when the message appeared: a later change does not move the focus.
+  const [focuses] = useState(takesFocus);
   useEffect(() => {
-    if (!takesFocus) {
+    if (!focuses) {
       return;
     }
     // After the panel has opened and Nevo UI has tried its own focus. Not from its button, when the user is there first.
@@ -34,7 +36,7 @@ export function UnreadState({
     }, 300);
 
     return () => clearTimeout(timer);
-  }, []);
+  }, [focuses]);
 
   return (
     <div data-panel-state ref={block} tabIndex={-1}>

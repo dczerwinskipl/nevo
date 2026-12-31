@@ -22,7 +22,9 @@ export function Summary() {
   const dayText = useDayText(today);
   const rooms = useRooms(hotelId);
   const request = useReserveRoom();
-  const recovery = useRecovery({ done: t('reservations.waitingDone') });
+  const recovery = useRecovery({
+    first: { action: t('reservations.reserve'), done: t('reservations.waitingDone') },
+  });
   // Drawn in another place: it has been left, so there is nothing to show and nothing to do.
   const { status, reserve } = request ?? {};
   const forbidden = status === 'forbidden';
@@ -81,7 +83,7 @@ export function Summary() {
       {room ? (
         // A column that may shrink, so that a long name without spaces breaks.
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
-          <RecoveryNotice action={t('reservations.reserve')} of={recovery} />
+          <RecoveryNotice of={recovery} />
           <Typography as="h3" className="m-0 break-words text-content-primary" variant="title-lg">
             {room.name}
           </Typography>

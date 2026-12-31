@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next';
 
 import { useHotel } from '../../../shared/hotel';
-import { madeUpHotelDraft } from '../../../shared/made-up';
 import { ActionBar } from '../../../shared/panel/ActionBar';
 import { PanelBody } from '../../../shared/panel/PanelBody';
 import { RecoveryNotice } from '../../../shared/step/RecoveryNotice';
+import { useRestoredDraft } from '../../../shared/step/restored';
 import { useRecovery } from '../../../shared/step/useRecovery';
 import { HotelFailure } from './HotelFailure';
 import { NameField } from './NameField';
@@ -16,8 +16,11 @@ import { useNameDraft } from './useNameDraft';
 export function NewHotelPanel() {
   const { t } = useTranslation();
   const { managed } = useHotel();
-  const draft = useNameDraft('', madeUpHotelDraft());
-  const recovery = useRecovery({ done: t('hotels.added', { name: draft.name }), settled: draft.clear });
+  const draft = useNameDraft('', useRestoredDraft('hotel').draft);
+  const recovery = useRecovery({
+    first: { action: t('hotels.add'), done: t('hotels.added', { name: draft.name }) },
+    settled: draft.clear,
+  });
   const change = useHotelChange();
   const { hotelId, add, readOnly } = useAddHotel(draft, change);
 
@@ -37,14 +40,14 @@ export function NewHotelPanel() {
       }
     >
       <div className="grid min-w-0 gap-5">
-        <RecoveryNotice action={t('hotels.add')} of={recovery} />
-      <NameField
-        busy={change.busy !== undefined}
-        draft={draft}
-        note={t('hotels.givesNoRights')}
-        onSubmit={() => void add()}
-        taken={isTaken(draft.name, managed, hotelId)}
-      />
+        <RecoveryNotice of={recovery} />
+        <NameField
+          busy={change.busy !== undefined || recovery.running}
+          draft={draft}
+          note={t('hotels.givesNoRights')}
+          onSubmit={() => void (!recovery.running && add())}
+          taken={isTaken(draft.name, managed, hotelId)}
+        />
       </div>
     </PanelBody>
   );

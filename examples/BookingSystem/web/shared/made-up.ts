@@ -45,23 +45,26 @@ export function madeUpUnfinished() {
     return undefined;
   }
   const scenario = asked()?.get('madeUp') ?? '';
+  const second = asked()?.get('action') === 'other';
   if (scenario === 'expired') {
-    return { expired: true as const };
+    return { expired: true as const, second };
   }
   const outcome = OUTCOMES[scenario];
 
-  return outcome ? { expired: false as const, outcome } : undefined;
+  return outcome ? { expired: false as const, outcome, second } : undefined;
 }
-
-export const madeUpOtherAction = () => import.meta.env.DEV && asked()?.get('action') === 'other';
 
 export const madeUpHeldUnread = () => import.meta.env.DEV && asked()?.get('madeUp') === 'held-unread';
 
 export const madeUpRightLost = () => import.meta.env.DEV && asked()?.get('madeUp') === 'draft-no-right';
 
-/** A draft is there after a reload also while its operation has no result. */
+/** A draft is there after a reload also while its operation has no result. The second action of a panel has none. */
 const keptDraft = () => {
   const scenario = asked()?.get('madeUp');
+
+  if (asked()?.get('action') === 'other') {
+    return false;
+  }
 
   return scenario === 'draft' || scenario === 'draft-no-right' || (scenario ?? '') in OUTCOMES;
 };
@@ -70,7 +73,8 @@ const LONG_NAME = 'Apartment with a terrace and a view of the sea, second floor,
 
 const typedName = (name: string) => (asked()?.has('long') ? LONG_NAME : name);
 
-export const madeUpRoomDraft = () => (import.meta.env.DEV && keptDraft() ? { name: typedName('Oak'), capacity: 4 } : undefined);
+export const madeUpRoomDraft = () =>
+  import.meta.env.DEV && keptDraft() ? { name: typedName('Oak'), capacity: 4 } : undefined;
 
 export const madeUpHotelDraft = () => (import.meta.env.DEV && keptDraft() ? typedName('Grand Baltic') : undefined);
 

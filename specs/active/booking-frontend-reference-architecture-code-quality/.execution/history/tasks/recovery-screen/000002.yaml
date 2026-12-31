@@ -1,0 +1,125 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: recovery-screen
+kind: attempt
+step: implement
+attempt: 1
+sequence: 2
+startedAt: 2026-12-31T15:17:08.428Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 26727528-9358-4f3c-86a5-59c62b2f7a3e
+hostData:
+  kind: agent-attempt
+  attemptId: caeb2df7-06e3-44bb-9ace-983752b0db8d
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: b2c22081357964b97c9bdc5e4b22e6786c3cafae9deb8f1e6b7823c022711b3f
+  launch:
+    session: reuse
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: adcfc2b83b79fcab5097af52400e8986a0766e99b4fe6eb6baed03183c1da7aa
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-31T15:58:57.742Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 26727528-9358-4f3c-86a5-59c62b2f7a3e
+requestDigest: c84f809339eeae5f87a66ed71f05428a12c5c066f11ed07e135be5870f2c1e29
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done
+    The accepted screens are finished as components and tested. The look and wording are unchanged.
+    - **Still on made-up data:** no existing read says what a tab kept, and nothing keeps it yet. Unfinished operations come in through `shared/step/useRecovery.ts`, kept drafts, lost right and "held after a reload" through `shared/step/restored.ts`. Only these two and the older "Add room" of `comparison-screen` read `shared/made-up.ts`; no panel of this Task does. `web-core` builds the store there (note b1ed72f4), `management-ui` and `reservation-ui` connect the answers.
+    - So in a production build none of the recovery states can appear. This step adds no real save, refusal or rights handling: those are in the three Tasks above.
+    - **Fixed:** while "Try again" ran, Enter in a room or hotel field could still submit; the hotel field also stayed editable.
+    - **Fixed:** the gone-hotel "done" message had an empty name; it now uses the hotel label (the name is not known, so the end of its id).
+    - Each panel now gives the hook its one or two operations (button label and done message); the hook says which one is unfinished.
+    - Removed two lint suppressions in touched files (`ReservationDetails.tsx`, `UnreadState.tsx`); `eslint-suppressions.json` pruned.
+    - `ux.md`: marked as accepted, with the table of what is made up and who connects it.
+
+    ## Tests (AC15)
+    No test removed, replaced or changed. New: `shared/step/RecoveryNotice.test.ts` (7), `app/recovery.test.ts` (9). The second one asks for states with `?madeUp=`, so the Task that connects the store has to replace it with tests of the store and operations, and list that.
+
+    ## Checks on the final code (examples/BookingSystem/web)
+    - `npm run typecheck`, `npm run lint`, `npm run build`: pass. `dist` has none of the made-up scenario names or values.
+    - `npm test`: 45 files, 634 passed, 1 expected fail, 0 skipped.
+    - No .NET code changed, so no `dotnet` run.
+
+    ## Screens
+    Headless Edge, fake identity host and API, port 7219. All 22 states at 1440, 1024, 375, 320 px, EN and PL, dark on part of the widths, long names at 320, focus after "Close" and "Try again": no sideways overflow, no script error, no write. I looked at the sheets: they match the accepted pictures. The first run of this step was invalid for rooms and hotels because my fake API still had the addresses from before `routes`; the fake was corrected and everything rendered again.
+    Not tried: real backend, screen reader, real phone, a Tab pass through each state.
+
+    ## Open risk: a test that fails now and then
+    `app/narrowWindow.test.ts` > "has at 780 px the list in one form, also when a panel opens" failed once in a full run of this step (`row()` found nothing), then passed 3 times alone and in the later full runs. This Task did not change the test. I have not proven whether it also fails without this Task's changes. It may be the one unnamed failure reported in step 1.
+  artifacts: []

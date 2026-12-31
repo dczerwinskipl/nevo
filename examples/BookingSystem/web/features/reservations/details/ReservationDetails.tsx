@@ -5,12 +5,12 @@ import { useTranslation } from 'react-i18next';
 
 import { isForbidden, isNotFound } from '../../../shared/api/refusal';
 import { useHotel } from '../../../shared/hotel';
-import { madeUpHeldUnread, madeUpOtherAction } from '../../../shared/made-up';
 import { searchWithout, type PanelParams } from '../../../shared/panel/panel';
 import { PanelBody } from '../../../shared/panel/PanelBody';
 import { RetryButton } from '../../../shared/panel/RetryButton';
 import { useContentHotel } from '../../../shared/panel/useContentHotel';
 import { RecoveryNotice } from '../../../shared/step/RecoveryNotice';
+import { heldAfterReload } from '../../../shared/step/restored';
 import { useRecovery } from '../../../shared/step/useRecovery';
 import { useReservation } from '../read-model';
 import { ChangeDates } from '../change-dates/ChangeDates';
@@ -31,7 +31,10 @@ export function ReservationDetails({ params, dates }: { params: PanelParams; dat
   const [retried, setRetried] = useState<typeof justHeld>();
   const takesFocus = justHeld !== retried;
   // Also for a reservation that is not there any more.
-  const goneRecovery = useRecovery({ done: t('reservation.cancelledDone') });
+  const goneRecovery = useRecovery({
+    first: { action: t('reservation.confirm'), done: t('reservation.confirmedDone') },
+    second: { action: t('reservation.cancel'), done: t('reservation.cancelledDone') },
+  });
   const readAgain = () => {
     setRetried(justHeld);
     retry();
@@ -40,14 +43,14 @@ export function ReservationDetails({ params, dates }: { params: PanelParams; dat
   if (isNotFound(error) || hotel === 'not-here') {
     return (
       <PanelBody>
-        <RecoveryNotice action={t(madeUpOtherAction() ? 'reservation.cancel' : 'reservation.confirm')} of={goneRecovery} />
+        <RecoveryNotice of={goneRecovery} />
         <EmptyState
           actions={
             <Button
               onClick={() =>
                 void navigate({
                   to: params.list,
-                  search: ((search: object) => searchWithout(search)) as never,
+                  search: (search: object) => searchWithout(search),
                   resetScroll: false,
                 })
               }
@@ -62,8 +65,8 @@ export function ReservationDetails({ params, dates }: { params: PanelParams; dat
       </PanelBody>
     );
   }
-  // MADE-UP: the page was reloaded on a reservation that was just held and cannot be read.
-  if (madeUpHeldUnread()) {
+  // The page was reloaded on a reservation that was just held and cannot be read.
+  if (heldAfterReload()) {
     return (
       <PanelBody>
         <UnreadState held onRetry={retry} />

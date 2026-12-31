@@ -1,7 +1,14 @@
 # Review recovery after a lost answer
 
-**To be accepted by the owner** (step 1 of this Task): the screens, the flow and the wording below, as in the pictures of this Task. The screens run on
-made-up data: nothing is kept in the tab and nothing is sent yet.
+**Accepted by the owner** ("Screens accepted", step 1 of this Task): the screens, the flow and the wording below, as in the pictures of this Task
+(commit `973e3253`). Step 2 finished the components and tested them. The look is the accepted one.
+
+No existing reading says what a tab kept, so these states are still on made-up data, only in the development server. Nothing is kept and nothing is sent.
+
+| What is made up | Where it comes in | Task that connects it |
+|---|---|---|
+| Unfinished operation: not known, too old, changed since | `shared/step/useRecovery.ts` | `web-core` (store), then `management-ui` and `reservation-ui` (answers) |
+| Restored drafts, a lost right, a held reservation after a reload | `shared/step/restored.ts` | the same |
 
 ## Screens to accept
 
@@ -44,7 +51,8 @@ action of a panel (cancel, take out of use, delete). The made-up values work onl
 
 - Nothing is sent by itself. The message about an earlier operation stands at the top of the panel, above the present state.
 - It names the button that started the operation, so that the user knows what "Try again" repeats.
-- While "Try again" runs, its button says so and the other actions of the panel cannot be used.
+- While "Try again" runs, its button says so and the other actions of the panel cannot be used. The fields of a room or a hotel can only be read, and
+  Enter saves nothing.
 - Done: the message goes and the usual notification of the action appears. Done and changed since: the message is replaced by one line, without a
   button, which stays until the panel is left.
 - No answer again: the message stays, and its second line says that there is still no answer.
@@ -86,6 +94,7 @@ The other texts on these screens are the present ones.
   theme, in the dark theme in English at 1440 and 375 and in Polish at 1024 and 320, and long names at 320. Nothing was wider than the window and
   nothing was sent.
 - Checked for focus at 1440 and 375: "Close" and a successful "Try again".
+- Step 2: the same states, widths, languages and themes again, with the addresses of the `routes` Task. They match the accepted pictures.
 - Not tried: a real backend, a real reload that keeps anything, a screen reader, a real phone, and a pass with the Tab key through each state.
 
 ## Differences from the mockup

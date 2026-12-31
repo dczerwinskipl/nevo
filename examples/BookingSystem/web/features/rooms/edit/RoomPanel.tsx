@@ -6,13 +6,14 @@ import { useTranslation } from 'react-i18next';
 
 import { isForbidden } from '../../../shared/api/refusal';
 import { useHotel } from '../../../shared/hotel';
-import { madeUpOtherAction, madeUpRightLost, madeUpRoomDraft, madeUpTypedFor } from '../../../shared/made-up';
+import { madeUpTypedFor } from '../../../shared/made-up';
 import type { PanelParams } from '../../../shared/panel/panel';
 import { PanelBody } from '../../../shared/panel/PanelBody';
 import { RetryButton } from '../../../shared/panel/RetryButton';
 import { useFocusWhenReplaced } from '../../../shared/panel/useFocusWhenReplaced';
 import { KeptEntries } from '../../../shared/step/KeptEntries';
 import { RecoveryNotice } from '../../../shared/step/RecoveryNotice';
+import { useRestoredDraft } from '../../../shared/step/restored';
 import { useRecovery } from '../../../shared/step/useRecovery';
 import { useRooms, type Room } from '../read-model';
 import { RoomEditForm } from './RoomEditForm';
@@ -35,22 +36,24 @@ export function useRoomTitle(params: PanelParams) {
 function RoomOutOfUse({ replacesForm, name }: { replacesForm: boolean; name: string }) {
   const { t } = useTranslation();
   const ref = useFocusWhenReplaced(replacesForm);
-  const recovery = useRecovery({ done: t('rooms.taken', { room: name }) });
+  const recovery = useRecovery({
+    first: { action: t('rooms.save'), done: t('rooms.saved', { room: name }) },
+    second: { action: t('rooms.take'), done: t('rooms.taken', { room: name }) },
+  });
 
   return (
     <PanelBody>
       <div className="grid gap-4" ref={ref}>
-        <RecoveryNotice action={t(madeUpOtherAction() ? 'rooms.take' : 'rooms.save')} of={recovery} />
+        <RecoveryNotice of={recovery} />
         <Alert title={t('rooms.gone')} tone="attention" />
       </div>
     </PanelBody>
   );
 }
 
-/** MADE-UP: a restored draft whose room may not be read, or is not there: only what was typed stays. */
-function UnsavableRoom({ title }: { title: string }) {
+/** A restored draft whose room may not be read, or is not there: only what was typed stays. */
+function UnsavableRoom({ title, typed }: { title: string; typed: { name: string; capacity: number } }) {
   const { t } = useTranslation();
-  const typed = madeUpRoomDraft()!;
 
   return (
     <PanelBody>
@@ -72,7 +75,7 @@ function UnsavableRoom({ title }: { title: string }) {
  */
 function OpenRoom({ room }: { room: Room }) {
   const [added] = useState(() => madeUpTypedFor(room.roomId));
-  const [restored] = useState(() => (madeUpOtherAction() ? undefined : madeUpRoomDraft()));
+  const restored = useRestoredDraft('room').draft;
   const draft = useRoomDraft(room, added ?? restored);
   const [takenHere, setTakenHere] = useState(false);
 
@@ -97,12 +100,13 @@ export function RoomPanel({ params }: { params: PanelParams }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { rooms, data, room } = useRoom(params);
+  const restored = useRestoredDraft('room');
 
-  if (madeUpRightLost() && madeUpRoomDraft()) {
-    return <UnsavableRoom title={t('noLongerAllowed.title')} />;
+  if (restored.draft && restored.rightLost) {
+    return <UnsavableRoom title={t('noLongerAllowed.title')} typed={restored.draft} />;
   }
-  if (data && !room && madeUpRoomDraft()) {
-    return <UnsavableRoom title={t('rooms.notHere')} />;
+  if (data && !room && restored.draft) {
+    return <UnsavableRoom title={t('rooms.notHere')} typed={restored.draft} />;
   }
   if (room) {
     return <OpenRoom key={room.roomId} room={room} />;

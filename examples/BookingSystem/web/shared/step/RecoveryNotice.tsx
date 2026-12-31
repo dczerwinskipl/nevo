@@ -7,11 +7,11 @@ import type { StepRecovery } from './useRecovery';
 
 /**
  * At the top of a panel: an earlier operation whose result is not known, can no longer be found out, or was done and
- * changed since. `action`: the label of the button that started it.
+ * changed since. It names the button that started it.
  */
-export function RecoveryNotice({ action, of }: { action: string; of: StepRecovery }) {
+export function RecoveryNotice({ of }: { of: StepRecovery }) {
   const { t } = useTranslation();
-  const { recovery, running, dismiss, tryAgain } = of;
+  const { recovery, action, running, dismiss, tryAgain } = of;
   const ref = useRef<HTMLDivElement>(null);
   const kind = recovery?.kind;
   const former = useRef(kind);

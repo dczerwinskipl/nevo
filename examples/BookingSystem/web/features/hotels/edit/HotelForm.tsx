@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
 import { useHotel, type ManagedHotel } from '../../../shared/hotel';
-import { madeUpOtherAction } from '../../../shared/made-up';
 import { ActionBar, type BarAction } from '../../../shared/panel/ActionBar';
 import { PanelBody } from '../../../shared/panel/PanelBody';
 import { RecoveryNotice } from '../../../shared/step/RecoveryNotice';
@@ -41,9 +40,9 @@ export function HotelForm({
     added.dismiss();
   });
 
-  const deletes = madeUpOtherAction();
   const recovery = useRecovery({
-    done: t(deletes ? 'hotels.deleted' : 'hotels.saved', { name: hotel.name }),
+    first: { action: t('hotels.save'), done: t('hotels.saved', { name: hotel.name }) },
+    second: { action: t('hotels.delete'), done: t('hotels.deleted', { name: hotel.name }) },
     settled: draft.clear,
   });
 
@@ -148,15 +147,15 @@ export function HotelForm({
       }
     >
       <div className="grid min-w-0 gap-5">
-        <RecoveryNotice action={t(deletes ? 'hotels.delete' : 'hotels.save')} of={recovery} />
-      <NameField
-        busy={change.busy !== undefined || gone}
-        draft={draft}
-        note={t('hotels.seenBy')}
-        onSubmit={() => void (!gone && submit())}
-        present={compare && differs ? hotel.name : undefined}
-        taken={draft.name !== hotel.name && isTaken(draft.name, managed, hotel.hotelId)}
-      />
+        <RecoveryNotice of={recovery} />
+        <NameField
+          busy={change.busy !== undefined || recovery.running || gone}
+          draft={draft}
+          note={t('hotels.seenBy')}
+          onSubmit={() => void (!gone && !recovery.running && submit())}
+          present={compare && differs ? hotel.name : undefined}
+          taken={draft.name !== hotel.name && isTaken(draft.name, managed, hotel.hotelId)}
+        />
       </div>
     </PanelBody>
   );

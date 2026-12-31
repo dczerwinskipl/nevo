@@ -30,16 +30,6 @@
       "count": 2
     }
   },
-  "features/reservations/details/ReservationDetails.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "features/reservations/details/UnreadState.tsx": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    }
-  },
   "features/reservations/details/useReservationActions.ts": {
     "no-restricted-syntax": {
       "count": 1

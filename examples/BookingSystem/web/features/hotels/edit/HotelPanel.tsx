@@ -4,28 +4,31 @@ import { Hotel } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useHotel, type ManagedHotel } from '../../../shared/hotel';
-import { madeUpHotelDraft, madeUpOtherAction, madeUpRightLost } from '../../../shared/made-up';
+import { useHotel, useHotelLabel, type ManagedHotel } from '../../../shared/hotel';
 import type { PanelParams } from '../../../shared/panel/panel';
 import { PanelBody } from '../../../shared/panel/PanelBody';
 import { useFocusWhenReplaced } from '../../../shared/panel/useFocusWhenReplaced';
 import { KeptEntries } from '../../../shared/step/KeptEntries';
 import { RecoveryNotice } from '../../../shared/step/RecoveryNotice';
+import { useRestoredDraft } from '../../../shared/step/restored';
 import { useRecovery } from '../../../shared/step/useRecovery';
 import { useAddedHotel } from '../add/useAddedHotel';
 import { HotelForm } from './HotelForm';
 import { useNameDraft } from './useNameDraft';
 
-function HotelGone({ replacesForm }: { replacesForm: boolean }) {
+function HotelGone({ replacesForm, name }: { replacesForm: boolean; name: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const ref = useFocusWhenReplaced(replacesForm);
-  const recovery = useRecovery({ done: t('hotels.deleted', { name: '' }) });
+  const recovery = useRecovery({
+    first: { action: t('hotels.save'), done: t('hotels.saved', { name }) },
+    second: { action: t('hotels.delete'), done: t('hotels.deleted', { name }) },
+  });
 
   return (
     <PanelBody>
       <div className="grid gap-4" ref={ref}>
-        <RecoveryNotice action={t(madeUpOtherAction() ? 'hotels.delete' : 'hotels.save')} of={recovery} />
+        <RecoveryNotice of={recovery} />
         <EmptyState
           actions={
             <Button variant="secondary" onClick={() => void navigate({ to: '/hotels', search: true })}>
@@ -52,24 +55,25 @@ function OpenHotel({ hotelId, listed }: { hotelId: string; listed?: ManagedHotel
   }
   const hotel = listed ?? last;
   const added = useAddedHotel(hotelId);
-  const [restored] = useState(() => (madeUpOtherAction() ? undefined : madeUpHotelDraft()));
+  const restored = useRestoredDraft('hotel').draft;
+  const label = useHotelLabel();
   const draft = useNameDraft(hotel?.name ?? '', added.handed ?? restored);
   const [openedWithForm] = useState(listed !== undefined);
 
   return hotel && (listed || draft.typed) ? (
     <HotelForm added={added} draft={draft} hotel={hotel} listed={listed !== undefined} />
   ) : (
-    <HotelGone replacesForm={openedWithForm} />
+    <HotelGone name={label(hotelId, hotel?.name)} replacesForm={openedWithForm} />
   );
 }
 
-/** MADE-UP: a restored draft whose hotel may not be read, or is not there: only what was typed stays. */
-function UnsavableHotel({ title }: { title: string }) {
+/** A restored draft whose hotel may not be read, or is not there: only what was typed stays. */
+function UnsavableHotel({ title, typed }: { title: string; typed: string }) {
   const { t } = useTranslation();
 
   return (
     <PanelBody>
-      <KeptEntries entries={[[t('hotels.name'), madeUpHotelDraft()!]]} hint={t('review.kept')} title={title} />
+      <KeptEntries entries={[[t('hotels.name'), typed]]} hint={t('review.kept')} title={title} />
     </PanelBody>
   );
 }
@@ -78,9 +82,12 @@ function UnsavableHotel({ title }: { title: string }) {
 export function HotelPanel({ params }: { params: PanelParams }) {
   const { t } = useTranslation();
   const hotel = useHotel().managed.find((one) => one.hotelId === params.id);
+  const restored = useRestoredDraft('hotel');
 
-  if (madeUpHotelDraft() && !madeUpOtherAction() && (madeUpRightLost() || !hotel)) {
-    return <UnsavableHotel title={t(madeUpRightLost() ? 'noLongerAllowed.title' : 'hotels.gone')} />;
+  if (restored.draft && (restored.rightLost || !hotel)) {
+    const title = t(restored.rightLost ? 'noLongerAllowed.title' : 'hotels.gone');
+
+    return <UnsavableHotel title={title} typed={restored.draft} />;
   }
 
   // Another hotel starts with its own name, not with what was typed for this one.

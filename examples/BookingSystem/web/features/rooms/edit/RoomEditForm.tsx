@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
 import { useHotel } from '../../../shared/hotel';
-import { madeUpOtherAction } from '../../../shared/made-up';
 import { ActionBar, type BarAction } from '../../../shared/panel/ActionBar';
 import { PanelBody } from '../../../shared/panel/PanelBody';
 import { RecoveryNotice } from '../../../shared/step/RecoveryNotice';
@@ -42,9 +41,9 @@ export function RoomEditForm({
   const saveRoom = useSaveRoom(room, draft, change);
   const deactivate = useDeactivateRoom(room, change, onDeactivated);
   const addedRoom = useAddedRoom(added, draft.clear);
-  const takes = madeUpOtherAction();
   const recovery = useRecovery({
-    done: t(takes ? 'rooms.taken' : 'rooms.saved', { room: room.name }),
+    first: { action: t('rooms.save'), done: t('rooms.saved', { room: room.name }) },
+    second: { action: t('rooms.take'), done: t('rooms.taken', { room: room.name }) },
     settled: draft.clear,
   });
 
@@ -154,9 +153,9 @@ export function RoomEditForm({
           message={message()}
         />}>
       <div className="grid min-w-0 gap-5">
-        <RecoveryNotice action={t(takes ? 'rooms.take' : 'rooms.save')} of={recovery} />
+        <RecoveryNotice of={recovery} />
         <RoomFields
-          busy={busy}
+          busy={busy || recovery.running}
           draft={draft}
           locked={gone}
           onSubmit={() => void (!locked && save())}

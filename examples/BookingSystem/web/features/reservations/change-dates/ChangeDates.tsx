@@ -6,13 +6,13 @@ import { useTranslation } from 'react-i18next';
 
 import { useHotel } from '../../../shared/hotel';
 import { localeOf } from '../../../shared/i18n';
-import { madeUpDaysDraft, madeUpRightLost } from '../../../shared/made-up';
 import { ActionBar } from '../../../shared/panel/ActionBar';
 import { PanelBody } from '../../../shared/panel/PanelBody';
 import { RetryButton } from '../../../shared/panel/RetryButton';
 import { mayReserve } from '../../../shared/rights';
 import { KeptEntries } from '../../../shared/step/KeptEntries';
 import { RecoveryNotice } from '../../../shared/step/RecoveryNotice';
+import { useRestoredDraft } from '../../../shared/step/restored';
 import { useRecovery } from '../../../shared/step/useRecovery';
 import { firstArrival } from '../arrivalDays';
 import type { StayDays } from '../calendar/choiceOf';
@@ -38,8 +38,12 @@ export function ChangeDates({ reservation: row }: { reservation: Reservation }) 
   const describe = (start: CalendarDate, end: CalendarDate) =>
     day.range(start, end) + ', ' + t('reservations.nights', { count: end.compare(start) });
 
-  const [days, choose] = useState<StayDays | null>(madeUpDaysDraft);
-  const recovery = useRecovery({ done: t('dates.confirmed'), settled: () => choose(null) });
+  const restored = useRestoredDraft('dates');
+  const [days, choose] = useState<StayDays | null>(restored.draft);
+  const recovery = useRecovery({
+    first: { action: t('dates.hold'), done: t('dates.confirmed') },
+    settled: () => choose(null),
+  });
   const [pending, setPending] = useState<CalendarDate | null>(null);
   const period = days ? { start: days.arrival.toString(), end: days.departure.toString() } : undefined;
   // `present` is the reservation as the step shows it now.
@@ -105,8 +109,8 @@ export function ChangeDates({ reservation: row }: { reservation: Reservation }) 
       notice
     ) : undefined;
 
-  // MADE-UP: the right to read reservations was lost while the days waited in the tab.
-  if (days && madeUpRightLost()) {
+  // The right to read reservations was lost while the days waited in the tab.
+  if (days && restored.rightLost) {
     return (
       <PanelBody>
         <KeptEntries
@@ -129,7 +133,7 @@ export function ChangeDates({ reservation: row }: { reservation: Reservation }) 
       }
     >
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
-        <RecoveryNotice action={t('dates.hold')} of={recovery} />
+        <RecoveryNotice of={recovery} />
         <DatesHeading
           days={step.kind === 'open' ? t('dates.now') + ' ' + describe(start, end) : undefined}
           marked={changed || step.kind !== 'open'}

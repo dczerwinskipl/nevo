@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next';
 
 import { useHotel } from '../../../shared/hotel';
-import { madeUpRoomDraft } from '../../../shared/made-up';
 import { ActionBar } from '../../../shared/panel/ActionBar';
 import { PanelBody } from '../../../shared/panel/PanelBody';
 import { RecoveryNotice } from '../../../shared/step/RecoveryNotice';
+import { useRestoredDraft } from '../../../shared/step/restored';
 import { useRecovery } from '../../../shared/step/useRecovery';
 import { useMadeUpAdded } from '../add/useMadeUpAdded';
 import { RoomFailure } from './RoomFailure';
@@ -16,8 +16,11 @@ import { useRoomDraft } from './useRoomDraft';
 export function NewRoomPanel() {
   const { t } = useTranslation();
   const { hotelId } = useHotel();
-  const draft = useRoomDraft(undefined, madeUpRoomDraft());
-  const recovery = useRecovery({ done: t('rooms.added', { room: draft.name }), settled: draft.clear });
+  const draft = useRoomDraft(undefined, useRestoredDraft('room').draft);
+  const recovery = useRecovery({
+    first: { action: t('rooms.add'), done: t('rooms.added', { room: draft.name }) },
+    settled: draft.clear,
+  });
   const change = useRoomChange();
   const addRoom = useAddRoom(hotelId, draft, change);
   const openAdded = useMadeUpAdded();
@@ -52,8 +55,8 @@ export function NewRoomPanel() {
       }
     >
       <div className="grid min-w-0 gap-5">
-        <RecoveryNotice action={t('rooms.add')} of={recovery} />
-        <RoomFields busy={change.busy !== undefined} draft={draft} onSubmit={add} />
+        <RecoveryNotice of={recovery} />
+        <RoomFields busy={change.busy !== undefined || recovery.running} draft={draft} onSubmit={add} />
       </div>
     </PanelBody>
   );
