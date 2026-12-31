@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: 58ac1d9b-94f5-8c4b-9d8a-2cf42f9c11b3
+noteId: 6cf7b64e-f628-808e-8c49-a2b010865398
+previous: null
+at: 2026-12-31T23:36:08.912Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 4
+  attemptId: ec93eb1e-b78e-4313-b9d5-3614a31475c7
+  sessionId: 9f80b33d-4190-415d-8f51-744978560942
+actor:
+  archetype: task-planner
+  provider: codex
+  model: gpt-6.3-astra
+change:
+  kind: retarget
+  targetTaskId: reference-guides
+  reason: Preserve this open work with the replacement for guides under the revised dependency order.

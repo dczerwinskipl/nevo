@@ -16,3 +16,20 @@ tasks:
   - id: management-ui
   - id: web-audit
   - id: guides
+  - id: review-rules
+  - id: command-results
+  - id: entity-versions
+  - id: repeatable-operations
+  - id: attempt-holds
+  - id: reservation-pipeline
+  - id: management-pipeline
+  - id: reserve-again-command
+  - id: refund-example
+  - id: identity-services
+  - id: booking-queries
+  - id: example-independence
+  - id: booking-web-core
+  - id: room-hotel-ui
+  - id: stay-ui
+  - id: acceptance-runs
+  - id: reference-guides

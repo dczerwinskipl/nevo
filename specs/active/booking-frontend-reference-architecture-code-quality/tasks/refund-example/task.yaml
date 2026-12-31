@@ -1,0 +1,30 @@
+schemaVersion: 1
+id: refund-example
+title: Build ApproveRefund from published NEvo guidance
+type: implementation
+status: draft
+dependsOn:
+  - repeatable-operations
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 4
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    section: acceptance-criteria-verification
+    required: true
+  - kind: specification-document
+    id: backend
+    section: the-representative-use-case
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
+  - kind: project-document
+    id: development.package-boundaries
+    required: true

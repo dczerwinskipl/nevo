@@ -1,0 +1,46 @@
+schemaVersion: 1
+id: reserve-again-command
+title: Make Reserve again one repeatable hotel-scoped command
+type: implementation
+status: draft
+dependsOn:
+  - reservation-pipeline
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 4
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    required: true
+  - kind: specification-document
+    id: backend
+    required: true
+  - kind: specification-document
+    id: behaviour
+    required: true
+  - kind: specification-document
+    id: decisions
+    required: true
+  - kind: specification-document
+    id: api-draft
+    required: true
+  - kind: specification-document
+    id: research
+    required: true
+  - kind: specification-document
+    id: architecture
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
+  - kind: project-document
+    id: development.package-boundaries
+    required: true
+  - kind: project-document
+    id: development.booking-frontend
+    required: true
