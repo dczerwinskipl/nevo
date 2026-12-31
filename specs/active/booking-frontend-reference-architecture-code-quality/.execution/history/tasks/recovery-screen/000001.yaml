@@ -138,4 +138,11 @@ outcome:
     - specs/active/booking-frontend-reference-architecture-code-quality/tasks/recovery-screen/phone-unsavable-pl.png
     - specs/active/booking-frontend-reference-architecture-code-quality/tasks/recovery-screen/dark.png
 confirmation:
-  state: pending
+  state: confirmed
+  at: 2026-12-31T15:17:01.242Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: bb4caeb33238723a837110cf194b89b1e6edab06ac1254cb9270b501af8e6448
