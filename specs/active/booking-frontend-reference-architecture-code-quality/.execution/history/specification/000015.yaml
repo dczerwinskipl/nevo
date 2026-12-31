@@ -137,4 +137,11 @@ outcome:
     Blocking questions: none.
   artifacts: []
 confirmation:
-  state: pending
+  state: confirmed
+  at: 2026-12-31T23:32:28.743Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: ab26c2dd0d5105d73f1dd0baf46c028523b0a38ed21aa556cf6fa55c95488cc4
