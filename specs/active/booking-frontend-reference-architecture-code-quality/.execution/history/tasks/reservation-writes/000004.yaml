@@ -1,0 +1,159 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: reservation-writes
+kind: attempt
+step: review
+attempt: 1
+sequence: 4
+startedAt: 2026-12-31T18:35:55.570Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 13274abc-e0ca-49ab-81cf-0bc1b7d9e1f3
+hostData:
+  kind: agent-attempt
+  attemptId: 841fac32-af50-489a-b9ef-83ed8192d3a6
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: f9987e9918b7d7171c5030ced3941b66d01ef47cf394e1e90a4e57b51a178b4d
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-31T18:40:18.318Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 13274abc-e0ca-49ab-81cf-0bc1b7d9e1f3
+requestDigest: f69147d84cef8bae554a5b100e766e38fc79e2c5c454688f50b01fd15447b31e
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    ## Verdict
+    Changes requested, for one blocking finding: the one-day limit of D-4 for identities in the future is missing. Three minor findings should be corrected in the same pass. The rest of the design is implemented as approved, and I found no other defect in it.
+
+    ## Read
+    The whole of 847a5450 (bda4d21b changes only records): both Operations projects, the domain, persistence, access, handlers, routes and migration of Reservations, the tests, the web changes, the demo script and the walkthrough. I compared them with N1/N2, D-1 to D-6, the backend design and the API draft, and with the executor and the command endpoint of the framework.
+    Confirmed by reading: order of judging, separate acceptance, row lock, atomic result, refusal written after the rollback, hold id from the full key, version check also for a command without effect, 503 only for a lost race outside the reservation, cleaning in portions, and the narrow exception in ModuleReferenceTests.
+
+    ## Run by me
+    - `dotnet build tests/NEvo.Booking.Tests`: 0 errors.
+    - `dotnet test tests/NEvo.Booking.Tests --filter Category=SqlServer`: 28 passed, 0 failed, 0 skipped. The implementer could not run these. LocalDB works in this session, so the open risk of the handoff is closed for the reviewed code. Both race expectations hold as 503 operation.try-again.
+    - A temporary HTTP test in both deployments for unreadable bodies, an identity in the future and an identity used for another kind of operation. It is removed again.
+    - `node --check` of demo-data.mjs, and the UUIDv7 helper of the walkthrough once.
+
+    ## Accepted from the implementer, not repeated
+    `dotnet build` and `dotnet test` at the root without the SqlServer category (27 projects), typecheck, tests, lint and build of the Booking web, and `nevo-specflow docs check`.
+
+    ## Not covered
+    - The demo script and the walkthrough were not run against a started system, by the implementer or by me. Task web-audit does it for both deployments.
+    - The screens in a browser. Only the logic of the requests changed.
+    - An operation lock that runs into the time limit of the database: read only, no test.
+
+    After the correction, run the SqlServer category again. If LocalDB fails in that session, say so and the review runs it.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: examples/BookingSystem/NEvo.Booking.Operations.Api/UserOperationRoutes.cs:26
+        severity: blocking
+        text: |-
+          An identity dated more than one day in the future is accepted. D-4 says it "is refused as malformed". The route and OperationRunner.cs:36 only refuse times that overflow DateTimeOffset.
+          Shown with a temporary HTTP test in both deployments: a reservation with a UUIDv7 30 days ahead answers 200, and its record gets ExpiresAt 37 days ahead instead of about 7.
+          Impact: the caller decides how long a record is kept (a UUID far ahead is practically never cleaned), so the approved bound on age and retention (D-4, N2, AC32) does not hold.
+          Expected: compare the time in the identity with the injected TimeProvider and answer 400 operation.malformed when it is more than one day ahead, before anything is recorded. Add a test with the test clock in both deployments, just inside and just outside the day, that also checks that no record is left.
+      - id: F2
+        change: raised
+        place: examples/BookingSystem/NEvo.Booking.Operations.Api/UserOperationRoutes.cs:23
+        severity: minor
+        text: |-
+          Requests that cannot be read are not answered as the table in backend.md "Answers" says. Shown in both deployments:
+          a POST without a body and content type answers 500, because the exception of ReadFromJsonAsync reaches the general catch and is logged as an error. A caller reads 5xx as "result not known" and repeats it. Expected is a 4xx.
+          A body that is not JSON ("{") answers 400 with the code operation.malformed. The table says that a body that cannot be read at all has no code.
+          Expected: answer both with a 4xx without a code, keep operation.malformed for a missing or malformed identity or version, and test both.
+      - id: F3
+        change: raised
+        place: tests/NEvo.Booking.Tests/Scenarios/ReservationOperations.cs:67
+        severity: minor
+        text: |-
+          Two rows of the operation matrix have no test. The replay without the right is sent by another user (Users.Nobody), so nothing tests the user who sent the operation and has lost the right since (T6, AC28). The same identity with another kind of operation (T10, AC29) is not tested either; I tried it by hand and it answers operation.reused.
+          Impact: a later change of ReservationAccess or of the fingerprint could break these rules unnoticed.
+          Expected: one test for each in the shared scenarios. If a right cannot be taken away in one of the test systems, say so in the feedback and test it in the other one.
+      - id: F4
+        change: raised
+        place: examples/BookingSystem/web/app/changeDates.test.ts:317
+        severity: minor
+        text: |-
+          The AC15 record is incomplete. The feedback names only the two SQL Server expectations. The changed UI tests are missing: the two renamed ones in changeDates.test.ts (lines 317 and 796, one write became an exact replay), the lost confirmation and cancellation tests in reservationPanel.test.ts, and "keeps the id on retry", where concurrency-conflict became 503 and reservation.already-made became a replay answer. The changed Version tests of the domain are missing too.
+          Expected: list each replaced test or changed expectation with its successor and requirement (R14/N2, D-3, D-6) in the feedback.
