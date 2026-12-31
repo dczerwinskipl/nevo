@@ -2,7 +2,7 @@ schemaVersion: 1
 id: management-pipeline
 title: Migrate room and hotel writes and remove the Booking runners
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - reservation-pipeline
 origin:

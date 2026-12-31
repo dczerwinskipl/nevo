@@ -2,7 +2,7 @@ schemaVersion: 1
 id: repeatable-operations
 title: Remember final command outcomes in the NEvo pipeline
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - command-results
   - entity-versions

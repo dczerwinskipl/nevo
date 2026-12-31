@@ -2,7 +2,7 @@ schemaVersion: 1
 id: booking-web-core
 title: Centralize typed navigation, panel control and step state
 type: ui-implementation
-status: draft
+status: ready
 dependsOn:
   - management-pipeline
   - reserve-again-command

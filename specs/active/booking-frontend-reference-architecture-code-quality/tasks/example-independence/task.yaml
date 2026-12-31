@@ -2,7 +2,7 @@ schemaVersion: 1
 id: example-independence
 title: Make EventSourcing and Concepts independent teaching examples
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - identity-services
   - refund-example

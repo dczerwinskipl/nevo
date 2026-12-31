@@ -2,7 +2,7 @@ schemaVersion: 1
 id: identity-services
 title: Move client credentials and the current profile into NEvo
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - command-results
 origin:

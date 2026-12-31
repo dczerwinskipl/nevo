@@ -2,7 +2,7 @@ schemaVersion: 1
 id: review-rules
 title: Make example design and review rules testable
 type: documentation
-status: draft
+status: ready
 dependsOn: []
 origin:
   kind: produced

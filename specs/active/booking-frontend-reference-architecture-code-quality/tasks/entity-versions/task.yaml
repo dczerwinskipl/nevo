@@ -2,7 +2,7 @@ schemaVersion: 1
 id: entity-versions
 title: Distinguish stale client versions from lost database races
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - review-rules
 origin:

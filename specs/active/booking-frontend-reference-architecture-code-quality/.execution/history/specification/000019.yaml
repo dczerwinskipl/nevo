@@ -127,4 +127,11 @@ outcome:
         change: verified
         text: "Checked entity-versions/task.md and command-results/task.md: entity-versions now runs both 'dotnet test tests/NEvo.EntityFramework.Tests --filter Category=SqlServer' and 'dotnet test tests/NEvo.Ddd.EntityFramework.Tests --filter Category=SqlServer', and command-results removes the solved MapQueryEndpoint entry from docs/project/known-issues.md."
 confirmation:
-  state: pending
+  state: confirmed
+  at: 2026-12-31T23:53:09.665Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 51c73993afb65dbd5b36cc59cb19d05b52cf77dfb3f41800c7ff747fc393b102

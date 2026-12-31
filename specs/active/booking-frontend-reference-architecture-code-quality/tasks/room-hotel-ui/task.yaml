@@ -2,7 +2,7 @@ schemaVersion: 1
 id: room-hotel-ui
 title: Connect room and hotel drafts to versioned operations
 type: ui-implementation
-status: draft
+status: ready
 dependsOn:
   - booking-web-core
   - comparison-screen

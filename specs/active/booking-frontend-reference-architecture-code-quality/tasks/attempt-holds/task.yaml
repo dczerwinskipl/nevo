@@ -2,7 +2,7 @@ schemaVersion: 1
 id: attempt-holds
 title: Isolate Availability holds across reservation attempts
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - reservation-writes
   - review-rules

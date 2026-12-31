@@ -2,7 +2,7 @@ schemaVersion: 1
 id: reference-guides
 title: Publish the reference architecture and repeatable acceptance walkthrough
 type: documentation
-status: draft
+status: ready
 dependsOn:
   - acceptance-runs
 origin:

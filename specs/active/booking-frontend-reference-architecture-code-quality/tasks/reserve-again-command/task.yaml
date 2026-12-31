@@ -2,7 +2,7 @@ schemaVersion: 1
 id: reserve-again-command
 title: Make Reserve again one repeatable hotel-scoped command
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - reservation-pipeline
   - management-pipeline

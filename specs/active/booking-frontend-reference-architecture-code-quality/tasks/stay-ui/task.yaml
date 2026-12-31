@@ -2,7 +2,7 @@ schemaVersion: 1
 id: stay-ui
 title: Connect reservation operations and retained dates to real answers
 type: ui-implementation
-status: draft
+status: ready
 dependsOn:
   - booking-web-core
   - reserve-again-command

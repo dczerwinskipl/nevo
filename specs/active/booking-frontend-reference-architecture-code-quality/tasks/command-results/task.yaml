@@ -2,7 +2,7 @@ schemaVersion: 1
 id: command-results
 title: Return command results and map HTTP outcomes consistently
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - review-rules
 origin:
