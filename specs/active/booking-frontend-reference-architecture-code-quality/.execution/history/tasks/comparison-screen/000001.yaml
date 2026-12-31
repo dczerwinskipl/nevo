@@ -130,4 +130,11 @@ outcome:
     - specs/active/booking-frontend-reference-architecture-code-quality/tasks/comparison-screen/phones-pl.png
     - specs/active/booking-frontend-reference-architecture-code-quality/tasks/comparison-screen/dark.png
 confirmation:
-  state: pending
+  state: confirmed
+  at: 2026-12-31T12:13:20.083Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 2d58c9f1d19c14ccd48ec759ea6d9e4be7e78f14731ec407d44ecf8338dd373c
