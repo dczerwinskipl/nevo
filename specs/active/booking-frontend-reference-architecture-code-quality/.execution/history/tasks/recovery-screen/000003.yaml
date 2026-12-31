@@ -1,0 +1,163 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: recovery-screen
+kind: attempt
+step: review
+attempt: 1
+sequence: 3
+startedAt: 2026-12-31T15:59:04.770Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: e529e6de-af36-415b-84d1-3dd318ad8bdc
+hostData:
+  kind: agent-attempt
+  attemptId: 0d7e01b5-f4ae-4dcf-b674-4efaa097542e
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: b2c22081357964b97c9bdc5e4b22e6786c3cafae9deb8f1e6b7823c022711b3f
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-31T16:02:34.006Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: e529e6de-af36-415b-84d1-3dd318ad8bdc
+requestDigest: b7ac465f0639f8a98619bc376b4bf534521b17e35da76e4566fbea8a538eaf5e
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    ## Verdict
+    Changes requested: two blocking and two minor findings. The look, wording, focus and languages match the accepted pictures. What happens **after** a successful "Try again" is not right yet. Both blocking findings show only with made-up data today, but later Tasks take over these components.
+
+    I knew the author's reasons before I saw the screens, so this was not an unbiased first look.
+
+    ## In order
+    - Made-up data: only `shared/made-up.ts` invents any. It is read by `useRecovery.ts`, `restored.ts` and the older "Add room" parts of `comparison-screen`. Each has a Task that replaces it: `web-core` (note b1ed72f4), `management-ui`, `reservation-ui`.
+    - The present `dist` has none of the scenario names or values.
+    - No lint suppression is left for a file this Task touched. No existing test was changed by its two commits (AC15).
+    - Texts in both languages are those of `ux.md`.
+
+    ## Checks I ran
+    - The code of both commits (973e3253, 7eeea229) read in full.
+    - The running application in headless Edge, with the implementer's fake identity host and API: change dates, room, add room, add hotel, a reservation that is gone, and panels without a scenario. English at 1440 px; the gone reservation also at 375; the room in Polish at 375. No write was sent, nothing was wider than the window, and the focus went where `ux.md` says.
+    - `npx vitest run` for `recovery`, `RecoveryNotice` and `narrowWindow`: 24 passed.
+
+    ## Accepted from the implementer, not repeated
+    Typecheck, lint, build, the full test run (634 passed, 1 expected fail), and the pictures of the 22 states. I looked at six of the picture sheets (three accepted, and the final dark, narrow and whole-screen ones) plus the final Polish phone sheet of the forms, not at each picture.
+
+    ## Not checked by anybody
+    - A real backend, a screen reader, a real phone, a Tab pass through each state.
+    - Whether the `narrowWindow` test that fails now and then also fails without this Task's changes. It passed in my run; note 00cc154e gives it to `web-core`.
+
+    ## For the correction
+    `first` / `second` in `useRecovery` is enough for these screens. A reservation has more operations (confirm new dates, keep present dates, reserve again), so the store in `web-core` needs the name of the operation instead. That is not asked for here.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: examples/BookingSystem/web/shared/step/useRecovery.ts:60 (`settled`), with its calls in ChangeDates.tsx:43, RoomEditForm.tsx:44, NewRoomPanel.tsx:20, HotelForm.tsx:43, NewHotelPanel.tsx:20
+        severity: blocking
+        text: |-
+          A "Try again" that ends as done removes what the user entered after the lost answer, and can name the wrong thing as done. Seen in the running application with `?madeUp=unknown`:
+          - Change dates: 16-19 Jan restored, 22-24 Jan chosen, "Try again": the days are gone ("Choose the day of arrival"). The same when they are chosen while it runs.
+          - Room: "Oak" restored, "Pine" typed, "Try again": the field is back at "A 101". Pine is lost.
+          - Add room, add hotel: the same, and the notification says "Room added: Pine" / "Hotel added: Pine", although the operation that was repeated is the one with the restored name.
+          Cause: `settled` clears the draft whatever is in it, and `done` is a text made from the present draft (or the present name) instead of from what was sent. "Try again" repeats the old contents unchanged (N2); other days or values stay as a draft (K8, N6: the step never removes the chosen days). The Tasks that connect the store take over this interface, so the loss would become real there.
+          Expected: the unfinished operation carries the contents it was sent with. The done message is made from them, and only a draft that still equals them is cleared; another one stays. Add tests in the panels for "Try again" that ends as done, with an unchanged and with a changed draft, for the days and for one form. `recovery.test.ts` checks nothing after "Trying again" today.
+      - id: F2
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/change-dates/ChangeDates.tsx:44
+        severity: blocking
+        text: |-
+          After "Try again" of "Hold new dates" the notification says "New dates confirmed" / "Nowy termin potwierdzony". That is not true: a hold only makes a proposal, which runs out unless somebody confirms it. A receptionist who believes the message loses the dates. `dates.confirmed` is the text of confirming a proposal (useReservationActions.ts:157). A hold that is done has no notification today: the step goes back to the reservation, which says "New dates unconfirmed" with the time to confirm.
+          Expected: a repeated hold that is done ends as a hold does today, back at the reservation, without this text. If other days were chosen meanwhile, the step stays with them (K8). Say in ux.md what happens here, because "the usual notification of the action" does not exist for a hold, and add a test.
+      - id: F3
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/change-dates/ChangeDates.tsx:147
+        severity: minor
+        text: |-
+          While "Try again" runs, "Reserve the next nights" still works (it left the step for a new reservation in my run) and the calendar still takes other days. ux.md, Flow, says that the other actions of the panel cannot be used meanwhile, and the fields of rooms and hotels are locked.
+          Expected: "Reserve the next nights" cannot be used while it runs, without losing the focus. Either the days cannot be changed then, or ux.md says that they can and stay.
+      - id: F4
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/details/ReservationDetails.tsx:34 and features/hotels/edit/HotelForm.tsx:45
+        severity: minor
+        text: |-
+          Two messages can name the wrong action or result:
+          - A reservation that is not there, opened at `/reservations/{id}/dates`, names "Confirm reservation". The operation of that step is "Hold new dates"; the component knows `dates` and does not use it. This screen (message above "This reservation is not here") is also missing in the list of ux.md.
+          - Deleting a hotel always ends with "hotels.deleted". For a user who does not manage all hotels the real action says `hotels.nameRemoved` (useDeleteHotel.ts:60). `managesAll` is at hand in HotelForm, and `HotelGone` needs the same.
+          Expected: the operation of the open step, the same done message as the real action, and the screen listed in ux.md.
