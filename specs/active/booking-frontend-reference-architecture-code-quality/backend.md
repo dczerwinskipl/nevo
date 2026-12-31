@@ -21,7 +21,7 @@ The recommended convention for a NEvo application. It is documentation and an ex
 
 ### Endpoint mapping
 
-**Status: approved by the owner on 2026-12-31.** The paths are the same in both deployments. "Host" is the service that answers in the services
+**Status: approved by the owner on 2026-12-31**, and built by the Task `routes`; "Today" is the state before it. The paths are the same in both deployments. "Host" is the service that answers in the services
 deployment; in the monolith it is always the monolith, unless the table says otherwise. The old paths are removed at once, without a transition.
 
 **Room management** (host: RoomManagement service)
@@ -169,7 +169,73 @@ that maps it, so it is no longer written with a fixed `/iam`.
 
 Which module owns what does not change. Reservations owns "Reserve again". Availability alone decides whether a hold is valid.
 
+## The execution of an operation is designed again
+
+R36 and R47 reopen how an operation is carried out. What it does for a user and a caller stays. This section says what the design has to deliver, and
+[How it is built](#how-it-is-built) says which part of the earlier design still counts.
+
+### What the comparison has to show
+
+At least two real alternatives, one of them with only what NEvo has today. Each one contains:
+
+1. **The code of a consumer**, complete, for one change with a version, one creation and one deletion: registration, endpoint, command, handler, persistence, and one test. Every
+   type exists or is defined in the proposal, with its signature and return type (R49).
+2. **The paths**, step by step, each step with who does it, in which transaction and scope, what the caller can learn from it, and what the audit writes:
+
+   | Path | In particular |
+   |---|---|
+   | First request, done | where authorization, memory, work and audit are committed |
+   | First request, refused by a rule, by a conflict, or without the right | what is remembered and what is not |
+   | Replay, done and refused | who authorizes it, and before what |
+   | Replay after a deletion, and after the right was taken away | where the authorized scope comes from |
+   | Two copies at the same moment at two hosts | who waits, and on what |
+   | Host stops before, during and after the commit | how the next try learns the truth |
+   | Work that asks another module, in the process and over the network | what remains after a failure |
+
+3. **The nine [points of attention](overview.md#points-of-attention)**, one answer for each.
+4. **What changes in NEvo**, if anything: the present users of it, compatibility, and why the existing parts are not enough.
+5. **What becomes simpler, and what does not**, compared with the code of today.
+
+An alternative that does not hold an [invariant](#invariants) or a [guarantee](#guarantees-and-their-tests) is not viable. The parts that are hard to foresee are
+tried with throwaway code before one is recommended, as was done for [D-1](decisions.md#d-1-record-of-operations): simultaneous copies, a stopped host and an uncertain commit on SQL Server.
+
+### Two kinds of concurrency
+
+| | A race that was lost at the store | A version the client has seen |
+|---|---|---|
+| Question | Did somebody write this row while I was working? | Is this still what the user looked at? |
+| Who knows it | The store, at the write | The user, before the request |
+| Trying again by the host | can be right | never: the user has to look (R13) |
+| Judged | at the write | before the business rules, and once more at the write (N1) |
+| Answer in Booking | on another entity `operation.try-again`; on the own one it means the same as an outdated version | `concurrency-conflict` |
+| In NEvo today | supported | not supported |
+
+The design says how each is expressed in type and code, so that nobody has to tell them apart by the class of an exception (A8).
+
+### The representative use case
+
+The design proposes it (Q17). It is representative when it:
+
+- changes something that exists, with a version the user has seen, and has a rule that can refuse;
+- needs a permission that depends on the data, such as the hotel;
+- must not be done twice, and is audited;
+- stores its data and tells another module about it;
+- answers a done, a repeated, a refused, a conflicting and a forbidden request as in [Answers](#answers).
+
+It is judged as a whole: configuration, authorization, command, persistence, errors, idempotency and tests. For each the review names what the consumer had to write, what they had to know,
+and whether NEvo or its documentation could have made it unnecessary. A second, simple command without idempotency shows that nobody pays for what they do not use.
+
 ## How it is built
+
+This is the design approved before the audit. It describes the code of `reservation-writes` and `management-writes` as it is.
+
+| Part | Status |
+|---|---|
+| [One operation of a user](#one-operation-of-a-user), [Permission before anything is recorded](#permission-before-anything-is-recorded), [Where the code is](#where-the-code-is) | **Open again.** Not to be built further. What they achieve stays: the order of N1, the outcomes of N2 |
+| [Version](#version) | The random value in the entity stays (D-3). How a handler compares and reports it is open |
+| [Hold identity](#hold-identity) | The rule stays: the same operation of the same caller gives the same hold. Where it is computed is open |
+| [Reserve again](#reserve-again) | The business steps and their order stay. Their form follows the new design |
+| [The UI in the monolith](#the-ui-in-the-monolith) | Stays; it is built |
 
 ### One operation of a user
 
@@ -258,7 +324,7 @@ Both new projects are part of the example, not packages. A module references `NE
 
 ## Data and persistence
 
-**The record of operations**, table `UserOperations` in the schema of the module:
+**The record of operations**, table `UserOperations` in the schema of the module. The table is the present form and open again; the list "What must hold" below is not.
 
 | Column | Contents |
 |---|---|
@@ -271,7 +337,6 @@ Both new projects are part of the example, not packages. A module references `NE
 **Cleaning.** A hosted service of each module removes rows whose `ExpiresAt` is more than an hour ago: every hour, 500 at a time, each portion in its own transaction. Several instances can do it at once. An operation that is still running is never that old, because it was refused as too old before.
 
 What must hold:
-
 
 - The version belongs to the row of the entity and is checked in the same statement that writes it. An operation that would write nothing still has to be
   refused when its version is outdated.
@@ -361,7 +426,9 @@ minutes unless configured otherwise.
 | Record of operations | Every outcome of N2, a host that stops at each point, age and cleaning with a clock that is set, the replay of a deletion with recorded scope |
 | Two operations at the same moment, the same one twice included | Tests on SQL Server, because SQLite allows one writer at a time |
 | A host that stops | A test ends the database connection of a running operation from outside and sends the operation again |
-| Audit | A replay writes no record; a first request writes the same ones as today |
+| Audit | Each row of [N10](behaviour.md#n10-what-the-audit-records), a hidden and an unknown entity included |
+| Refusals and unexpected failures | API tests for each endpoint of the [changed answers](behaviour.md#answers-of-the-api-that-change-with-the-audit), once with a refusal and once with a failure |
+| Two kinds of concurrency | A test for each column of the [table](#two-kinds-of-concurrency), also with the repetition of lost races switched on |
 | The UI in the monolith | A folder with made-up files: page, file, address of a panel, unknown addresses, `config.json`, headers; and without the folder |
 | Each row of the failure table | Tests that stop or silence Availability, lose its answer, and fail before the commit |
 | The mapping | A test that compares the paths of each host with a list, in Development and in Production. In Production there is no Swagger. The monolith has no `/internal` |
@@ -373,6 +440,26 @@ minutes unless configured otherwise.
 | Swagger | Signing in from `/api/swagger` works in each host in Development |
 | Callers | A search finds no old path in the UI, the tests, the demo scripts, the proxies and the documentation |
 
+### Guarantees and their tests
+
+The start of the list of AC48. The right column names tests of today by their method; they are in `tests/NEvo.Booking.Tests`. "Three times" means once for reservations, rooms and
+hotels. The design completes the list, and the last Task adds the test that holds the guarantee then.
+
+| Guarantee | Scenarios | Held today by |
+|---|---|---|
+| Order of judging | T4, T5 | `ChangeRoom_NoOpAndStaleVersionWithBrokenRule_JudgesVersionBeforeBusinessRules`, `HotelChanges_NoOpAndStaleVersionWithBrokenRule_JudgesVersionBeforeBusinessRules`; for reservations a part of `Write_AfterAnEdit_ReplaysOnlyTheOriginalOperation` |
+| A replay has no effect and is judged by the present right; nothing is remembered without a right | T6, T8, T29 | `Write_AfterAnEdit_ReplaysOnlyTheOriginalOperation`, three times |
+| One effect at two hosts and after a stopped transaction | T28 | `Operations_OnTwoHosts_SurviveDuplicateRequestsAndKilledTransactions`, `RoomOperations_OnTwoHosts_SurviveDuplicateRequestsAndKilledTransactions` |
+| Two different operations on one entity | T1 | `SimultaneousWrites_DifferentOperationsOnSameRoomAndHotel_ExactlyOneWins` |
+| An identity never changes its meaning | T10 | `Operations_SameIdentityForDifferentKindOfOperation_RefusesAsReused`, `RoomOperations_SameIdentityForDifferentKindOfOperation_RefusesAsReused` |
+| Users are independent | T11, T11a | `RoomOperations_OtherUserWithSameOperationId_IsIndependent`, `HotelOperations_OtherUserWithSameOperationId_IsIndependent`, `Hold_SameUuidForTwoUsers_KeepsIndependentPeriods` |
+| A refusal is final for its identity | T26 | `Reserve_AfterTheRoomIsFree_ReplaysTheRefusal` |
+| Too old is never carried out | T30, T31 | `Operations_AfterExpiry_AreNeverAppliedEvenAfterCleanup`, `RoomOperations_AfterExpiry_AreNeverAppliedEvenAfterCleanup`, `HotelOperations_AfterExpiry_AreNeverAppliedEvenAfterCleanup` |
+| A deletion that is repeated | T3, T14 | `DeleteHotel_RecreatedWithSameId_OldTokensFailAndEarlierDeletionReplayLeavesNewHotelIntact` |
+| A create never updates | T19 | `RegisterRoom_ChangedCreateWithSameRoomId_RefusesAndNeverUpdates`, `AddHotel_ChangedCreateWithSameHotelId_RefusesAndNeverUpdates` |
+| Audit of a first request | T40, T41 | `Room_EveryChange_IsAuditedWithWhoMadeIt` for done, refused and denied. **No test** for an unknown or hidden entity, which is why A24 was not noticed |
+| Audit of a replay | T41, T42 | A part of `Write_AfterAnEdit_ReplaysOnlyTheOriginalOperation`. **No test** for a replay without the right |
+
 ## Documentation impact
 
 | Document | Change |
@@ -382,12 +469,16 @@ minutes unless configured otherwise.
 | `development.iam-frontend`, `development.nevo-ui`, `development.local-setup`, `development.testing-strategy` | Lint, the base path, the link to the proposal, both ways to start the UI, tests of an operation |
 | `docs/usage` | A new guide with the convention for addresses; `example-app-walkthrough`, `cross-service-messaging` with the way to switch dispatch on in a hybrid host |
 | `docs/development/inbox-outbox.md` | The new path; that the inbox does not remember operations of users |
+| `development.coding-conventions`, `development.testing-strategy`, the instructions of the agents | The rules of R44, R45 and R49, as questions with a yes or no |
+| `docs/usage/event-sourcing.md`, the walkthrough of EventSourcing | A document that does not exist is 404 |
+| `docs/project/known-issues.md` | Entries that are solved go |
 | `docs/reference/packages` | `NEvo.Messaging.Web` with the breaking change and the upgrade, `NEvo.Iam.AdminUi` with the option |
 | READMEs of `examples/BookingSystem` and `examples/IamConsole` | Addresses, versions and identities for callers, the UI in the monolith, the scenarios of AC22 |
 
 ## Order of the work
 
-A proposal for the next step. The example works after each row.
+The order approved before the audit. Rows 1 to 4, 7 and 9 are built, and row 5 is built and on hold. The breakdown after the revised design replaces the rows 5, 6, 8 and 10 to 12 (Q15).
+Nothing of the write path is changed before the owner has approved that design (AC36). The example works after each row.
 
 | # | Part | Needs |
 |---|---|---|

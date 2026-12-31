@@ -79,6 +79,10 @@ Compatible: nothing changes for an application that does not set it.
 
 ## The example's own project
 
+**Open again, not to be built further.** This part hid its cost: `access` is an `IServiceProvider`, and what it returns is a tuple with a delegate that asks for the permission again
+([A1, A2, A20](audit.md#execution-of-an-operation)). It stays here until the revised design replaces it, and it is the example on which the new questions of the review are tried (AC51).
+The fields `operationId` and `version` and the JSON of the answer stay.
+
 Not a package of NEvo and not published. `NEvo.Booking.Operations` has no web reference, `NEvo.Booking.Operations.Api` has.
 
 ```csharp

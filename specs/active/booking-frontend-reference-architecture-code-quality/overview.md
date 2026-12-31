@@ -47,9 +47,9 @@ in here. R24 to R30 are the owner's decisions made while this Specification was 
 [Design & contracts](backend.md#how-it-is-built), [Front-end architecture](architecture.md), [Public API draft](api-draft.md), [Decisions](decisions.md) and the
 [proposal for Nevo UI](nevo-ui-proposal.md).
 
-R31 to R49 come from the [brief of the owner](audit-brief.md) for the audit and from their answers of 2026-12-31. The owner accepted R31 to R46 in principle and
-[clarified](audit-brief.md#clarifications-to-the-first-audit) some of them. The clarified wording, and R47 to R49, are **confirmed together with the result of this step**. They reopen a part of the approved design: see
-[What is open again](#what-is-open-again).
+R31 to R49 come from the [brief of the owner](audit-brief.md) for the audit and from their answers of 2026-12-31. The owner accepted R31 to R46 in principle,
+[clarified](audit-brief.md#clarifications-to-the-first-audit) some of them, and confirmed the clarified wording with R47 to R49. They reopen a part of the approved
+design: see [What is open again](#what-is-open-again).
 
 | Id | Requirement |
 |---|---|
@@ -111,9 +111,13 @@ R31 to R49 come from the [brief of the owner](audit-brief.md) for the audit and 
 | How the version is compared and reported in handlers | A7, A8 | R10 to R12, and the version as a field ([D-2](decisions.md#d-2-fields-instead-of-headers), [D-3](decisions.md#d-3-random-value-instead-of-a-counter)) |
 | `MapUserOperation` in the [API draft](api-draft.md) | A2, A9 | The answers and codes of [Errors and recovery](backend.md#errors-and-recovery) |
 
+The Tasks `management-writes` (built, not reviewed) and `reserve-again` (not started) wait **on hold** until the design is revised. The code that is there stays and works.
+The front end depends only on the addresses, fields and codes, which do not change.
+
 ### Points of attention
 
-Each alternative of R47 says for each point what happens, in which step, and in which transaction:
+Each alternative of R47 says for each point what happens, in which step, and in which transaction. What a comparison has to contain is in
+[Design & contracts](backend.md#what-the-comparison-has-to-show).
 
 1. Authorization before anything about an operation is disclosed.
 2. Authorization of a replay after the resource was deleted.
@@ -124,9 +128,6 @@ Each alternative of R47 says for each point what happens, in which step, and in 
 7. What the inbox can do already, and how its meaning differs from the idempotency of a user's operation.
 8. Explicit results of an operation and tokens for concurrency.
 9. Compatibility with the present users of NEvo.
-
-The Tasks `management-writes` (built, not reviewed) and `reserve-again` (not started) wait **on hold** until the design is revised. The code that is there stays and works.
-The front end depends only on the addresses, fields and codes, which do not change.
 
 ### Visible changes
 
@@ -198,7 +199,7 @@ All are approved by the owner. Nothing else that a user notices may change witho
 | `docs/development`, `.nevo/agents` and the generated skills | Coding conventions, testing strategy, and the instructions for design, implementation and review (R45, R49) |
 | `docs/project/known-issues.md` | Entries that are solved go |
 | `examples/BookingSystem/web` | All features, `app`, `shared`, the architecture tests, lint |
-| `NEvo.Booking.Operations`, `NEvo.Booking.Operations.Api` (new) | The record of operations and its endpoint, shared by both modules |
+| `NEvo.Booking.Operations`, `NEvo.Booking.Operations.Api` (made by `reservation-writes`) | The record of operations and its endpoint, shared by both modules. Whether they stay is [open again](#what-is-open-again) |
 | `NEvo.Booking.Reservations`, `.Domain`, `.Api` | Version in reads and commands, the new command for "Reserve again", the record of operations with its cleaning and migration |
 | `NEvo.Booking.RoomManagement`, `.Domain`, `.Api` | Version in reads and commands of rooms and hotels, the record of operations with its cleaning and migration |
 | `tests/NEvo.Booking.Tests` | Conflicts, repetition and "Reserve again", in the monolith and the services |
@@ -227,7 +228,7 @@ most likely source of regressions. The monolith has never served these screens, 
 ## Acceptance Criteria & Verification
 
 AC1 to AC18 were confirmed by the owner on 2026-12-31. AC5, AC6, AC13, AC15, AC16 and AC17 have the owner's amendments. AC19 to AC22 state what the owner asked
-for in R19, and AC23 to AC34 what the owner decided while this Specification was written. AC35 to AC51 belong to the audit and are confirmed together with R31 to R49. The scenarios behind them are in
+for in R19, and AC23 to AC34 what the owner decided while this Specification was written. AC35 to AC51 belong to the audit and were confirmed with R31 to R49. The scenarios behind them are in
 [Behaviour](behaviour.md#acceptance-scenarios).
 
 | Id | Criterion | Covers | Verified by |
@@ -280,9 +281,9 @@ for in R19, and AC23 to AC34 what the owner decided while this Specification was
 | AC45 | Each example builds and runs by its own instructions, and its README says what it teaches and what not. No example takes source code from another one. | R42 | Each walkthrough, run |
 | AC46 | For each topic of section 12 of the brief, the documentation names one recommended way with its reason, and each difference that stays has one too. | R43 | Review |
 | AC47 | The rules of R45 are in the conventions and in the instructions of designer, implementer and reviewer, as questions with a yes or no. Applied to the write path as it is today, they find its architectural problems (A1 to A9). Each automated rule fails for a wrong example and gives no false alarm in the repository. For each rule that is not automated, the reason is written down. | R45 | The trial with today's code; the tests |
-| AC48 | The **scenarios** for the guarantees of R46 hold in both deployments, on SQL Server too: simultaneous and repeated requests, a stopped host, a right taken away, a deletion that is repeated, audit records. The code of the tests may change. A list names for each guarantee the test before and the test after, and no guarantee lost its test. | R44, R46 | API tests before and after; the list |
+| AC48 | The **scenarios** for the [guarantees](backend.md#guarantees-and-their-tests) of R46 hold in both deployments, on SQL Server too: simultaneous and repeated requests, a stopped host, a right taken away, a deletion that is repeated, and the audit records of [N10](behaviour.md#n10-what-the-audit-records). The code of the tests may change. A list names for each guarantee the test before and the test after, and no guarantee lost its test. | R44, R46 | API tests before and after; the list |
 | AC49 | The design compares at least two real alternatives for the execution of an operation, on all nine [points of attention](#points-of-attention), with the complete paths of a first request, a replay, a refusal and a replay after a deletion, in both deployments. It names what is lost and gained by using only what exists. | R47 | The owner, on the design |
-| AC50 | One new use case that Booking does not have is proposed in the design and built with the final APIs, from configuration to tests. It contains no code copied from the infrastructure of Booking and no workaround. Every step a consumer must know is in the documentation. What was awkward is written down and either repaired or decided by the owner. | R48 | The code of the use case, compiled and tested; review of the complete implementation |
+| AC50 | One new use case that Booking does not have, and that meets the [conditions](backend.md#the-representative-use-case), is proposed in the design and built with the final APIs, from configuration to tests. It contains no code copied from the infrastructure of Booking and no workaround. Every step a consumer must know is in the documentation. What was awkward is written down and either repaired or decided by the owner. | R48 | The code of the use case, compiled and tested; review of the complete implementation |
 | AC51 | The instructions of designer, implementer and reviewer contain the rules of R49. The revised API draft follows them: every type in its code exists or is defined there. Tried on the **old** draft, the review finds the unexplained `access`, the tuple with its delegate and the missing comparison with the pipeline. | R49 | The trial with the old draft; review of the new one |
 
 ## Open questions
@@ -300,7 +301,8 @@ for in R19, and AC23 to AC34 what the owner decided while this Specification was
 | Q14 | Which of the observations [S1 to S8](audit.md#to-be-examined) are findings? |
 | Q15 | In which order are the Tasks done, so that the front-end Tasks that depend on the write path wait as briefly as possible? |
 | Q16 | Can an operation return its result, such as the new version, explicitly and typed ([A7](audit.md#what-the-design-has-to-establish))? |
-| Q17 | Which new use case is representative for AC50, and does it stay in an example or only in tests? |
+| Q17 | Which new use case is representative for AC50, by the [conditions](backend.md#the-representative-use-case), and does it stay in an example or only in tests? |
+| Q18 | Does an audited operation leave a record when its identity is refused, because it is too old or was used for something else ([N10](behaviour.md#n10-what-the-audit-records))? |
 
 The questions Q1 to Q9 are answered. The answers to Q1 and Q2 are [open again](#what-is-open-again) in their form, not in their guarantees:
 

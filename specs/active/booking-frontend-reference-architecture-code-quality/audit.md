@@ -65,6 +65,7 @@ The cause in NEvo and the solution are **not** decided: the design validates the
 | A6 | The caller is turned into a key in two different ways, once as JSON and once with a `BinaryWriter` | `OperationRunner.cs:25`, `ReservationCommands.cs:160-174` | inconsistent, medium | application |
 | A7 | The version an operation made travels through a scoped object that changes (`CurrentOperation.Made`). The contract is implicit: a handler that forgets to report answers `version: null`, and nothing notices it. Handlers also derive the hold from caller and operation and compare versions as text | `ReservationCommands.cs:40-150`, `RoomCommands.cs:29-81`, `HotelCommands.cs:25-62` | architecture, high | open: a command in NEvo returns `Unit`, so today no explicit result is possible |
 | A8 | "Load with the seen version, save, turn a lost race into a refusal" exists three times, and a fourth time by hand in `DeleteHotelHandler`. One code, `"concurrency-conflict"`, stands for two situations that the example tells apart by the type of an exception. It is a literal next to the constant `ConcurrencyConflictException.Code`. Two comments still say that NEvo answers the conflict, above code that no longer lets it | `ReservationPersistence.cs:14-45`, `RoomCommands.cs:83-116`, `HotelCommands.cs:64-119` | architecture, medium | open: NEvo supports a lost race, but not a version sent by a client |
+| A24 | An attempt to change an unknown or hidden room or hotel leaves no audit record any more. Before the write path the request reached the `[Audited]` handler, which returned "not found", and NEvo wrote a failed record. Now it is refused in front of the pipeline, and the helper writes a record only for a missing permission. The approved rule was that a first request writes the same records as before. Found by reading, without a run | `RoomManagementAccess.cs:23-60`, `OperationRunner.cs:28-30`; before: the handlers at the commit before `412cfb0f` | defect, medium | the flow, with A1 and A3 |
 
 ### Errors and HTTP
 
@@ -117,7 +118,7 @@ Nothing in this table is decided. For each row the design compares at least two 
 
 | Finding | What is known | What has to be established |
 |---|---|---|
-| A1, A3, A4 | The pipeline opens its transaction before it enforces the permission of the handler. The runner needs a permission before the record, and a record before the transaction | One [coherent model](overview.md#requirements) (R36, R47), from the existing execution as a whole. A new middleware, stage, API for authorization or framework for idempotency is **not** assumed |
+| A1, A3, A4, A24 | The pipeline opens its transaction before it enforces the permission of the handler. The runner needs a permission before the record, and a record before the transaction | One [coherent model](overview.md#requirements) (R36, R47), from the existing execution as a whole. A new middleware, stage, API for authorization or framework for idempotency is **not** assumed |
 | A7 | `ICommandHandler` and `ICommandDispatcher` return `Either<Exception, Unit>`. Only queries carry a result, and the inbox leaves out messages with a result | Whether an operation can return an explicit, typed result, and what that means for the dispatcher, the inbox, remote dispatch and present users. Another ambient context is no solution |
 | A8 | **Lost race at the store:** supported. `DbUpdateConcurrencyException` becomes `ConcurrencyConflictException`, the audit knows it, HTTP answers 409, and a retry can be switched on (off by default). Event sourcing has the same for a stream. **Version sent by a client:** not supported. Such a refusal must never be retried, and it is judged before the business rules (R11). IAM has a revision too and deliberately does not expose it | Which support each of the two needs from NEvo, if any, how they stay distinct in type and code, and what IAM and event sourcing would use |
 | A13 | `ITransactionalExecutor` documents `IServiceProvider` as one possible service, and a class of one's own is resolved in the same way | Only a trial: both setups with such a class. More generic parameters are not proposed |
@@ -148,8 +149,10 @@ The write path carries guarantees that were expensive to get. No simplification 
 - no record and no hint for a request that is malformed or has no right;
 - a permission that is asked again at a replay, because it may have been taken away;
 - one effect for the same operation, also at two hosts, after a stopped host and after a rollback;
-- the audit records, those of refusals included, and none for a replay;
+- the [audit records](behaviour.md#n10-what-the-audit-records), those of refusals included, and none for a replay that is answered from memory;
 - the addresses, codes and answers that the front end and the demo script already use.
+
+Which test holds which guarantee today is in [Design & contracts](backend.md#guarantees-and-their-tests).
 
 ## Coverage
 

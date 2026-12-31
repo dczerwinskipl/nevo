@@ -1,0 +1,122 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+kind: attempt
+step: specification
+attempt: 2
+sequence: 14
+startedAt: 2026-12-31T21:46:21.429Z
+actor:
+  class: agent
+  details:
+    archetype: spec-writer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f8187b32-cd18-44e8-8114-e19e57684bbd
+hostData:
+  kind: agent-attempt
+  attemptId: 4007b0af-a8eb-4743-a370-5e2b30f5e59d
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: spec-writer
+      title: Spec writer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-spec-writer/SKILL.md
+      sha256: 27624a46328f0cbf54fec306d4976013165cf55ed832eb0fd5ca60af9df76140
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-31T21:50:10.258Z
+finishedBy:
+  class: agent
+  details:
+    archetype: spec-writer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f8187b32-cd18-44e8-8114-e19e57684bbd
+requestDigest: c97f38d78c8308825b3979cf22ffe1da1e6ee2aab7f842d42a33e767671f07af
+outcome:
+  kind: transition
+  transition: written
+  feedback: |-
+    The Specification now says, testably, what the confirmed requirements R31 to R49 mean. Only documents changed. No code was changed, and no build or test was run. The documents validate and
+    their links resolve.
+
+    **What the design gets**
+
+    - `backend.md`, "The execution of an operation is designed again": what a comparison has to contain (code of a consumer, seven paths, nine points of attention, changes in NEvo, what becomes simpler), the two kinds of
+      concurrency, and the conditions for the new use case of AC50. No solution is chosen.
+    - `backend.md`, "How it is built": a status for each part of the earlier design, open again or fixed. `decisions.md` (D-1) and `api-draft.md` carry the same mark.
+    - `backend.md`, "Guarantees and their tests": which test holds which guarantee today, the start of the list of AC48. Two gaps are named.
+    - `behaviour.md`: N10 (what the audit records), the answers of the API that change (own rights and profile 500 to 403, a missing document 500 to 404), and scenarios T37 to T45.
+
+    **New finding A24, defect, medium.** Since the write path was built, an attempt to change an unknown or hidden room or hotel leaves no audit record. Before, it left a failed one. The approved rule was "a first request
+    writes the same records as today". Found by reading the code before and after `412cfb0f`, not by a run. No test covers it. It is repaired with the new design, not separately.
+
+    **Assumptions, settled from approved rules**
+
+    - A replay by a user who has lost the right is audited like a first request without the right (from N1).
+    - A repeated deletion whose record was already removed is "not found", not "too old", because nobody knows the authorized scope any more (from N1; the present test expects it).
+    - Reservations have no audit today, and none is added.
+
+    **Open for the design:** Q10 to Q18. Q18 is new: whether an audited operation leaves a record when its identity is too old or was used for something else.
+
+    **Then to do in the design step:** complete the coverage of the audit first, validate the causes in NEvo, then propose. No refactoring and no change of NEvo before the owner approved the design (AC36).
+    `management-writes` and `reserve-again` stay on hold; no Task decision is proposed. Blocking questions: none.
+  artifacts: []

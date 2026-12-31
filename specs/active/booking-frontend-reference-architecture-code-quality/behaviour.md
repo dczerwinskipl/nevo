@@ -4,7 +4,7 @@ What a user and a caller of the API can notice. The words Version, Conflict, Los
 Addresses and codes are in [Design & contracts](backend.md). What is not named here stays as accepted in the archived Specification
 `ui-for-booking-system-example`.
 
-The rules [N1 to N9](#agreed-rules) say in detail what the requirements mean. Other sections name them by their id.
+The rules [N1 to N10](#agreed-rules) say in detail what the requirements mean. Other sections name them by their id.
 
 ## Scenarios
 
@@ -154,6 +154,7 @@ When the user changes the draft after a lost answer, the next press is a **new**
 ## Agreed rules
 
 Approved by the owner on 2026-12-31, N1, N2 and N8 with amendments that are worked in here. N9 is the owner's decision about drafts.
+N10 puts together what was approved about the audit in several places, and names what is not decided.
 
 ### N1 The order in which a request is judged
 
@@ -233,6 +234,7 @@ After a replay that is answered as done, the UI reads and shows the present stat
   right for that hotel (N1).
 - A **new** deletion or renaming of a deleted hotel is "not found".
 - When a hotel was added again with the same id, the replay is still answered as done and does not touch the new hotel.
+- When the record of the deletion was removed after its time, nobody knows the authorized scope any more. The answer is then "not found", by step 1 of N1, and not "too old".
 
 ### N6 Chosen dates and changes by others
 
@@ -291,6 +293,26 @@ They survive a reload and a sign-in that ended. Today both lose them without a w
 - When the tab cannot keep anything, the forms work as today, without a message.
 - It stays simple: each form says what its own draft is, and one small part of `shared` keeps and removes it. No generic framework for forms.
 
+### N10 What the audit records
+
+For operations that are audited today: rooms, hotels and maintenance. The commands of Reservations have no audit, and this Specification adds none. The record
+names the user in every row.
+
+| Case | Record | Status |
+|---|---|---|
+| Done | One, succeeded, in the transaction of the change | as before the write path |
+| Refused by a rule or a conflict, or failed | One, failed | the same |
+| No permission for the operation at all | One, denied | the same |
+| The entity is unknown, or hidden from the user (404) | One, failed | the same. The present code writes none for rooms and hotels: finding [A24](audit.md#execution-of-an-operation) |
+| Replay that is answered from what is remembered, done or refused | None. The first request has its record | approved |
+| Replay by a user who has lost the right | Like a first request without the right, by the two rows above | follows from N1: it is judged like any other request |
+| Request that cannot be read, or lacks its version or identity | None | approved |
+| Identity that is too old, or was used for something else | Not decided | for the design (Q18) |
+
+- The audit tells nothing to the caller, so a record "failed" for a hidden entity is no hint in the sense of N1.
+- "Nothing is recorded" in N2 is about the memory of operations. It does not forbid the record of the audit that an operation was denied.
+- Simultaneous copies of one operation have together one record of success.
+
 ## Edge cases
 
 | Id | Case | Behaviour |
@@ -310,6 +332,19 @@ They survive a reload and a sign-in that ended. Today both lose them without a w
 | K13 | The page is reloaded on a reservation that was just held and cannot be read | It says that the reservation is held, without the name of the room, which is not kept in the tab. |
 
 K11 to K13 came with the solution design.
+
+### Answers of the API that change with the audit
+
+The requirement is R38. No screen changes, because the UI does not depend on the present answers.
+
+| Endpoint | Case | Today | From now on |
+|---|---|---|---|
+| `my-rights` of the three modules | Access is refused, for example because the identity cannot be established | 500 | 403 |
+| `GET /api/iam/me` | The same | 500 | 403 |
+| The same endpoints | An unexpected failure, for example the source of the grants cannot be read | 500 | 500 |
+| `GET /api/documents/{documentId}` in the EventSourcing example | The document does not exist | 500 | 404 |
+
+Everything else answers as in [Answers](backend.md#answers). When the audit finds another refusal that is answered with 500, it is added here.
 
 ### Create and retry flows
 
@@ -346,7 +381,7 @@ The messages for a conflict of a reservation exist already. The message about a 
 
 ## Acceptance scenarios
 
-Each is tested in the monolith and with the services, unless it says otherwise. The criteria are in the
+Each is tested in the monolith and with the services, unless it says otherwise. T37 to T45 came with the audit. The criteria are in the
 [overview](overview.md#acceptance-criteria--verification).
 
 | Id | Given | When | Then | Criterion |
@@ -381,10 +416,19 @@ Each is tested in the monolith and with the services, unless it says otherwise. 
 | T27 | Availability cannot be reached, later it can | the same operation again | done once | AC29 |
 | T28 | An operation | it arrives twice at the same moment, also at two instances of the host; or the host stops in the middle and it arrives again | done once; never a second reservation. A hold the stopped host left is in the failure table | AC29 |
 | T29 | A malformed request, an unauthorized one | it is sent | nothing is recorded; the identity can still be used | AC29 |
-| T30 | An operation done, and one not done, both older than the backend keeps them, the records removed | the same again | refused as too old; nothing is done | AC32 |
+| T30 | An operation done, and one not done, both older than the backend keeps them, the records removed | the same again | refused as too old, or "not found" for a deletion whose record is gone (N5); nothing is done | AC32 |
 | T31 | Records of every age and outcome, one still running | the cleaning | only what is already refused as too old is removed | AC32 |
 | T32 | Input in each form | the page is reloaded; the sign-in ends, also because of a read in the background | the input is there, nothing was sent, and the form cannot be sent before state and permissions were read | AC33 |
 | T33 | A draft; the entity was changed while the user was away | the draft is restored | the present state is shown next to it; no request carries the new version before the user confirms | AC33 |
 | T34 | A draft or an unfinished operation | signing out; another user signs in; the operation is done; the form is left; 24 hours pass | it is gone from the tab, and nothing of it was shown to the other user | AC33 |
 | T35 | A form with one touched and one untouched field | the right to read is taken away, also between leaving and restoring | the typed value stays with the reason; the untouched value and all data of the entity are gone, also from the tab | AC34 |
 | T36 | Any use of the application | the contents of the tab storage are read | no access token, ID token or password, and nothing that was only read from the backend, except in an unfinished operation | AC33 |
+| T37 | A user whose access is refused | each `my-rights` and the own profile are read | 403. Fails before the repair | AC42 |
+| T38 | The source of the grants fails unexpectedly | the same | 500, never 403 or 404 | AC42 |
+| T39 | EventSourcing, no document with this id | the document is read | 404. Fails before the repair | AC42 |
+| T40 | An unknown room, and one of a hotel the user has no right for; the same for hotels | it is changed, renamed, taken out of use or deleted | the same 404 for both, nothing changes, and one failed audit record each. Fails before the repair | AC48 |
+| T41 | An audited operation: done, refused by a rule, refused as a conflict, denied | it is sent once, and then the same again | the first request leaves the record of N10. The replay of a done or refused one leaves none | AC48 |
+| T42 | A done operation; the user has lost the right since | the same again | T6, and the audit has the record of N10 for a request without the right | AC48 |
+| T43 | A user's command with an outdated version, in a host that repeats lost races by itself | it is sent | refused as a conflict after one try; it is not repeated by the host | AC1, AC48 |
+| T44 | Maintenance, which has no version of the user | two changes at the same moment | one is done, the other gets the conflict it gets today | AC48 |
+| T45 | The new use case of AC50 | a first request, a replay, a conflict, a refusal by its rule, a request without the right | the answers of [Answers](backend.md#answers), without code of its own for the order, the memory, the audit or the errors | AC50 |

@@ -7,7 +7,7 @@ The non-obvious choices of the design, with what was given up. "Owner" marks wha
 
 | Id | Decision | Answers | Approval |
 |---|---|---|---|
-| D-1 | The record of operations is a table of each module, written by a small runner at the endpoint; it belongs to the example | Q1 | Owner: two new example projects, persistence |
+| D-1 | The record of operations is a table of each module, written by a small runner at the endpoint; it belongs to the example | Q1 | Owner: two new example projects, persistence. **Open again** since the [audit](audit.md) |
 | D-2 | Version and identity are fields of the command | Q2 | – |
 | D-3 | The version is a random value in the entity, not a counter | Q2 | Owner: migration |
 | D-4 | The identity is a UUID version 7, so its age is known without a record | Q1 | – |
@@ -21,6 +21,9 @@ The non-obvious choices of the design, with what was given up. "Owner" marks wha
 | D-12 | The scenarios for both deployments are written down and run by hand | Q8 | – |
 
 ## D-1: Record of operations
+
+**Open again** (R36, R47). The owner rejected the runner at the endpoint after they had seen its code. The needs it answers and the results of the trial below stay valid. The reasons in the
+table of rejected ways are examined anew, the inbox and the pipeline first. The revised design replaces this section.
 
 **Chosen.** Before the work, the operation is accepted: a row with user, identity and fingerprint is committed on its own. The work runs in one transaction that first
 locks this row, then dispatches the command, then marks the row as done. A refusal is written after the rollback.
