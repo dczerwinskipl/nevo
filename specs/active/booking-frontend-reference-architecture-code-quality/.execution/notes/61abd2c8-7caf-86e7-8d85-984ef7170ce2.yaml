@@ -1,0 +1,31 @@
+schemaVersion: 1
+id: 61abd2c8-7caf-86e7-8d85-984ef7170ce2
+kind: issue
+title: Move the Booking receiver and senders to the default dispatch path together
+body: |-
+  Task `dispatch` changed the default prefix of NEvo to `/internal/messages`. To keep the example working, it names the old one explicitly in `ServiceDispatch.cs` ("/api/messages"); the senders in `ServiceCalls.cs` still write `/api/messages/` by hand.
+
+  `routes` has to change both sides in the same step:
+
+  - `ServiceDispatch.cs`: remove the explicit prefix and its comment, and correct the path in the XML documentation.
+  - `ServiceCalls.cs`: use `MessagesEndpoint.AddressAt(new Uri(address))` instead of the written path.
+  - `docs/usage/example-app-walkthrough.md`, and the Booking tests that name `/api/messages`: `ServiceAuthorizationTests`, `ServiceDispatchTests`, `ServiceHostTests`, `ServicesRepeatedMessageTests`. `ServiceHostTests` also asserts that the reservations host does *not* contain `/api/messages`; that assertion stays green without meaning anything unless it is moved to the new path.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: ebb26f46-4d2d-4806-9e25-2bc2d782536c
+  sessionId: f767454f-8318-4fe4-8f91-a54db9cbf50b
+  taskId: dispatch
+target:
+  taskId: routes
+refs:
+  - path: examples/BookingSystem/NEvo.Booking.ServiceHosting/ServiceDispatch.cs
+    line: 24
+  - path: examples/BookingSystem/NEvo.Booking.ServiceHosting/ServiceCalls.cs
+    line: 55
+createdAt: 2026-12-31T11:00:57.451Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

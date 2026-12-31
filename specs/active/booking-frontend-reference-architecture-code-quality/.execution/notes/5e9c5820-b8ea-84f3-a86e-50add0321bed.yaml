@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: 5e9c5820-b8ea-84f3-a86e-50add0321bed
+kind: issue
+title: Mark the pull request and the merge commit as breaking (F1)
+body: |-
+  The API draft (F1) requires that the commit and the pull request carry `!` and a `BREAKING CHANGE` note. SpecFlow wrote the commit of the implementation (0fb2abd9) with its own message, without either, and an agent does not commit here.
+
+  So the mark has to be set on the pull request, and on the merge or squash commit: the default prefix of `MapMessagesEndpoints` changed from `/api/messages` to `/internal/messages`. The upgrade text is in `docs/reference/packages/NEvo.Messaging.Web.md`, "Breaking change: the default path of dispatch".
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: ebb26f46-4d2d-4806-9e25-2bc2d782536c
+  sessionId: f767454f-8318-4fe4-8f91-a54db9cbf50b
+  taskId: dispatch
+target: {}
+refs: []
+createdAt: 2026-12-31T11:00:58.234Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus
