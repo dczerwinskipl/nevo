@@ -138,4 +138,11 @@ outcome:
     - specs/active/booking-frontend-reference-architecture-code-quality/tasks/dates-screen/phones-pl.png
     - specs/active/booking-frontend-reference-architecture-code-quality/tasks/dates-screen/dark.png
 confirmation:
-  state: pending
+  state: confirmed
+  at: 2026-12-31T12:47:02.839Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 176cc274412ad035814cde854dad46f08542e124bd267723d85d0bee4c1fb5ff
