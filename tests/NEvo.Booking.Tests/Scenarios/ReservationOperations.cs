@@ -163,4 +163,57 @@ public abstract partial class ReservationScenarios
         await (await Send(id, Later)).ShouldBeRefusedAsync("operation.reused");
         await (await Send(Guid.CreateVersion7(), Stay)).ShouldBeOkAsync();
     }
+
+    [Fact]
+    public async Task Operations_FutureIdentity_AllowsWithinOneDayAndRefusesBeyondOneDayWithoutRecording()
+    {
+        var roomId = await _system.ARoomAsync();
+        var now = _system.Clock.GetUtcNow();
+        var inside = Guid.CreateVersion7(now.AddHours(23));
+        var outside = Guid.CreateVersion7(now.AddDays(1).AddMinutes(1));
+
+        Task<HttpResponseMessage> Send(Guid operationId) => Reception.PostAsJsonAsync("/api/reservations",
+            new { roomId, reservationId = Guid.NewGuid(), hotelId = Hotels.A, operationId, Stay.Start, Stay.End });
+
+        var tooFar = await Send(outside);
+        tooFar.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await tooFar.Content.ReadAsStringAsync()).Should().Contain("operation.malformed");
+
+        await using var scope = _system.ServicesOf(Module.Reservations).CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ReservationsDbContext>();
+        (await db.Set<UserOperation>().AnyAsync(x => x.OperationId == outside)).Should().BeFalse();
+
+        await (await Send(inside)).ShouldBeOkAsync();
+        (await db.Set<UserOperation>().AnyAsync(x => x.OperationId == inside)).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Operations_UnreadableBody_Returns4xxWithoutCode()
+    {
+        var noBody = await Reception.PostAsync("/api/reservations", null);
+        ((int)noBody.StatusCode).Should().BeInRange(400, 499);
+        (await noBody.Content.ReadAsStringAsync()).Should().NotContain("nevoCode").And.NotContain("operation.malformed");
+
+        using var badJson = new StringContent("{", System.Text.Encoding.UTF8, "application/json");
+        var malformedJson = await Reception.PostAsync("/api/reservations/confirm", badJson);
+        malformedJson.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await malformedJson.Content.ReadAsStringAsync()).Should().NotContain("nevoCode").And.NotContain("operation.malformed");
+    }
+
+    [Fact]
+    public async Task Operations_SameIdentityForDifferentKindOfOperation_RefusesAsReused()
+    {
+        var roomId = await _system.ARoomAsync();
+        var reservationId = Guid.NewGuid();
+        var id = Guid.CreateVersion7();
+
+        var created = await Reception.PostAsJsonAsync("/api/reservations",
+            new { roomId, reservationId, hotelId = Hotels.A, operationId = id, Stay.Start, Stay.End });
+        await created.ShouldBeOkAsync();
+        var version = (await created.Content.ReadFromJsonAsync<Answer>())!.Version;
+
+        await (await Reception.PostAsJsonAsync("/api/reservations/confirm",
+            new { reservationId, operationId = id, version })).ShouldBeRefusedAsync("operation.reused");
+        (await ReadAsync(reservationId)).Status.Should().Be("Pending");
+    }
 }

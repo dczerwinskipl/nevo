@@ -1,12 +1,17 @@
 using System.Collections.Concurrent;
 using System.Net;
+using System.Net.Http.Json;
+using System.Security.Claims;
 using System.Text.Json;
 using FluentAssertions;
 using LanguageExt;
 using Microsoft.Extensions.DependencyInjection;
+using NEvo.Authorization;
 using NEvo.Booking.RoomManagement.Contracts;
 using NEvo.Booking.Tests.Scenarios;
+using NEvo.Iam;
 using NEvo.Messaging.Context;
+using NEvo.Messaging.Cqrs.Commands;
 using NEvo.Messaging.Cqrs.Queries;
 using NEvo.Messaging.Events;
 using NEvo.Messaging.Handling;
@@ -96,6 +101,34 @@ public sealed class MonolithHostTests
             .Should().NotContain(p => p.Contains("hold", StringComparison.OrdinalIgnoreCase) || p.Contains("claim", StringComparison.OrdinalIgnoreCase)
                                       || p.Contains("dispatch", StringComparison.OrdinalIgnoreCase));
         system.SqliteTables().Should().BeEquivalentTo("Rooms", "KnownRooms", "Claims", "Maintenances", "Reservations", "UserOperations", "Hotels", "audit_records");
+    }
+
+    [Fact]
+    public async Task Operations_SameUserLosingRightAfterCompletion_GetsForbiddenWithoutLeakingReplay()
+    {
+        await using var system = new MonolithSystem(Users.All);
+        var roomId = await system.ARoomAsync();
+        var reception = system.Reservations(Users.ReceptionOfA);
+        var operationId = Guid.CreateVersion7();
+        var reservationId = Guid.NewGuid();
+        Task<HttpResponseMessage> Send() => reception.PostAsJsonAsync("/api/reservations",
+            new { roomId, reservationId, hotelId = Hotels.A, operationId, Start = new DateOnly(2027, 2, 10), End = new DateOnly(2027, 2, 15) });
+
+        await (await Send()).ShouldBeOkAsync();
+
+        var admin = ExecutionIdentity.For(new Principal(PrincipalKind.User, "admin"), new ClaimsPrincipal(new ClaimsIdentity("test")));
+        await using var scope = system.Services.CreateAsyncScope();
+        using var frame = scope.ServiceProvider.GetRequiredService<IExecutionIdentityScope>().Begin(admin);
+        var queries = scope.ServiceProvider.GetRequiredService<IQueryDispatcher>();
+        var commands = scope.ServiceProvider.GetRequiredService<ICommandDispatcher>();
+        var access = (await queries.DispatchAsync(new GetSubjectAccess(new SubjectRef("user", Users.ReceptionOfA.Name)), CancellationToken.None))
+            .Match(value => value, error => throw error);
+        foreach (var assignment in access.Assignments)
+            (await commands.DispatchAsync(new RevokeAssignment(assignment.AssignmentId), CancellationToken.None)).IfLeft(error => throw error);
+
+        var replay = await Send();
+        replay.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await replay.Content.ReadAsStringAsync()).Should().NotContain("replayed").And.NotContain("version");
     }
 
     private static MonolithSystem Start(Subscriber subscriber) => new(Users.All, services: services =>

@@ -31,7 +31,7 @@ internal sealed class OperationRunner<TContext>(
 
         var now = clock.GetUtcNow();
         var issued = DateTimeOffset.FromUnixTimeMilliseconds(Convert.ToInt64(id.ToString("N")[..12], 16));
-        if (issued > DateTimeOffset.MaxValue - retention.Value.Duration)
+        if (issued > now.AddDays(1) || issued > DateTimeOffset.MaxValue - retention.Value.Duration)
             throw new ArgumentOutOfRangeException(nameof(command.OperationId));
         var expires = record?.ExpiresAt ?? issued + retention.Value.Duration;
         if (now >= expires)
