@@ -13,6 +13,58 @@ documents:
   - id: task
     path: task.md
     type: task
+  - id: ux
+    path: ux.md
+    type: ux
+  - id: mockup
+    path: wide-unknown-en.png
+    type: mockup
+    origin:
+      ref: artifact:f79393ba-8427-4b38-8b34-16b993fed56e@1
+      sessionId: 26727528-9358-4f3c-86a5-59c62b2f7a3e
+      revision: 55111609443d6a8e1ce2260e8454f643691c6014fced41c91a679a856faa00ee
+  - id: mockup-yc2jny
+    path: phone-unknown-pl.png
+    type: mockup
+    origin:
+      ref: artifact:cc183942-decf-404a-b661-6207c73c91ab@1
+      sessionId: 26727528-9358-4f3c-86a5-59c62b2f7a3e
+      revision: e39cd7e25a8d1bf9f8d6a6d4d3fd4be248876c90343c8c25988a17900aa02950
+  - id: mockup-3fivww
+    path: wide-forms-en.png
+    type: mockup
+    origin:
+      ref: artifact:3ee3969e-0fd5-4665-9f0a-8f0874dd7552@1
+      sessionId: 26727528-9358-4f3c-86a5-59c62b2f7a3e
+      revision: 9d5ae34c46f52f0ff70938627aa29ba621d861ecc214eba2caddfaf755fb4a79
+  - id: mockup-jael3z
+    path: phone-forms-pl.png
+    type: mockup
+    origin:
+      ref: artifact:949588bd-d10b-4e15-bbe5-79c09aa8ba66@1
+      sessionId: 26727528-9358-4f3c-86a5-59c62b2f7a3e
+      revision: d818a1b2572b950593c644615eb6fc1d8347955b80b1838b5aef92563f43fed1
+  - id: mockup-h7tij2
+    path: wide-unsavable-en.png
+    type: mockup
+    origin:
+      ref: artifact:cc59f153-4e8f-458a-af76-4cca7b876fec@1
+      sessionId: 26727528-9358-4f3c-86a5-59c62b2f7a3e
+      revision: 69f8c7f3c9982f08cafcf1a69660a28b1b49dd8842f4ac111980bbfcb0e738e3
+  - id: mockup-b5ad7n
+    path: phone-unsavable-pl.png
+    type: mockup
+    origin:
+      ref: artifact:caff5251-ec9c-425c-9c91-3acad1c36efa@1
+      sessionId: 26727528-9358-4f3c-86a5-59c62b2f7a3e
+      revision: 4a53b75ed1a578d4f11647aaed66043aaa5f9a3b30fc2a7f0b7f846e0e91bc35
+  - id: mockup-lcj2yz
+    path: dark.png
+    type: mockup
+    origin:
+      ref: artifact:b5c7aca6-872b-4d92-b67c-9a8bfd6d50bd@1
+      sessionId: 26727528-9358-4f3c-86a5-59c62b2f7a3e
+      revision: a383448ffce931a7c9c14e0c5fd23725382a81b8a3d9b5e9203313baa6bad6d0
 context:
   - kind: specification-document
     id: overview

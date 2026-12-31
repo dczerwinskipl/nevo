@@ -1,8 +1,11 @@
 import { useTranslation } from 'react-i18next';
 
 import { useHotel } from '../../../shared/hotel';
+import { madeUpOtherAction } from '../../../shared/made-up';
 import { ActionBar, type BarAction } from '../../../shared/panel/ActionBar';
 import { PanelBody } from '../../../shared/panel/PanelBody';
+import { RecoveryNotice } from '../../../shared/step/RecoveryNotice';
+import { useRecovery } from '../../../shared/step/useRecovery';
 import { useRoomReservationsState } from '../../reservations/read-model';
 import { useAddedRoom } from '../add/useAddedRoom';
 import { differencesOf } from '../change/differencesOf';
@@ -39,6 +42,11 @@ export function RoomEditForm({
   const saveRoom = useSaveRoom(room, draft, change);
   const deactivate = useDeactivateRoom(room, change, onDeactivated);
   const addedRoom = useAddedRoom(added, draft.clear);
+  const takes = madeUpOtherAction();
+  const recovery = useRecovery({
+    done: t(takes ? 'rooms.taken' : 'rooms.saved', { room: room.name }),
+    settled: draft.clear,
+  });
 
   const canReadReservations = may('reservations.read') !== false;
   const stays = useRoomReservationsState(canReadReservations ? room.hotelId : undefined, room.roomId);
@@ -140,8 +148,13 @@ export function RoomEditForm({
   };
 
   return (
-    <PanelBody bar={<ActionBar actions={actions} busy={change.busy} message={message()} />}>
+    <PanelBody bar={<ActionBar
+          actions={actions}
+          busy={change.busy ?? (recovery.running ? 'recovery' : undefined)}
+          message={message()}
+        />}>
       <div className="grid min-w-0 gap-5">
+        <RecoveryNotice action={t(takes ? 'rooms.take' : 'rooms.save')} of={recovery} />
         <RoomFields
           busy={busy}
           draft={draft}

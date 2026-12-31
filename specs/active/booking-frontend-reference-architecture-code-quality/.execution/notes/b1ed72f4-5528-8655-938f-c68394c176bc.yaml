@@ -1,0 +1,28 @@
+schemaVersion: 1
+id: b1ed72f4-5528-8655-938f-c68394c176bc
+kind: issue
+title: Connect the recovery screens and let a step with an unsavable draft stay
+body: |-
+  From Task `recovery-screen`, step screens. Its recovery screens run on made-up data. When the step store is built:
+
+  - Connect `shared/step/useRecovery.ts` (the message about an unfinished operation, `RecoveryNotice`) and the restored drafts to the store, and delete
+    the recovery part of `shared/made-up.ts`.
+  - A draft that cannot be saved because the right was lost is shown by `shared/step/KeptEntries.tsx` (N8, AC34). Today `redirectFor` in `app/paths.ts`
+    leads to the start page when the right to the whole place is lost, so the panel would not be seen. The step with a draft has to stay.
+source:
+  step: screens
+  stepTitle: Build the screens
+  attempt: 1
+  attemptId: b3d14596-fb97-4b9e-b3cd-2c7763c345a4
+  sessionId: 26727528-9358-4f3c-86a5-59c62b2f7a3e
+  taskId: recovery-screen
+target:
+  taskId: web-core
+refs:
+  - path: examples/BookingSystem/web/shared/step/useRecovery.ts
+  - path: examples/BookingSystem/web/app/paths.ts
+createdAt: 2026-12-31T14:49:20.830Z
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet

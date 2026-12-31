@@ -11,10 +11,13 @@ import { RetryButton } from '../../../shared/panel/RetryButton';
 export function UnreadState({
   onRetry,
   room,
+  held = room !== undefined,
   takesFocus = true,
 }: {
   onRetry: () => void;
   room?: string;
+  /** A new reservation that is held. Without `room` its name is not known, as after a reload. */
+  held?: boolean;
   takesFocus?: boolean;
 }) {
   const { t } = useTranslation();
@@ -39,10 +42,10 @@ export function UnreadState({
         actions={<RetryButton onRetry={onRetry} />}
         role="alert"
         className="break-words"
-        title={room ? t('reservations.held', { room }) : t('done.unread')}
+        title={room ? t('reservations.held', { room }) : t(held ? 'reservations.heldNoRoom' : 'done.unread')}
         tone="attention"
       >
-        {room ? t('reservations.heldHint') : null}
+        {held ? t('reservations.heldHint') : null}
       </Alert>
     </div>
   );

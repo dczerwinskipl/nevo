@@ -6,11 +6,14 @@ import { useTranslation } from 'react-i18next';
 
 import { isForbidden } from '../../../shared/api/refusal';
 import { useHotel } from '../../../shared/hotel';
-import { madeUpTypedFor } from '../../../shared/made-up';
+import { madeUpOtherAction, madeUpRightLost, madeUpRoomDraft, madeUpTypedFor } from '../../../shared/made-up';
 import type { PanelParams } from '../../../shared/panel/panel';
 import { PanelBody } from '../../../shared/panel/PanelBody';
 import { RetryButton } from '../../../shared/panel/RetryButton';
 import { useFocusWhenReplaced } from '../../../shared/panel/useFocusWhenReplaced';
+import { KeptEntries } from '../../../shared/step/KeptEntries';
+import { RecoveryNotice } from '../../../shared/step/RecoveryNotice';
+import { useRecovery } from '../../../shared/step/useRecovery';
 import { useRooms, type Room } from '../read-model';
 import { RoomEditForm } from './RoomEditForm';
 import { useRoomDraft } from './useRoomDraft';
@@ -29,15 +32,36 @@ export function useRoomTitle(params: PanelParams) {
   return useRoom(params).room?.name ?? t('rooms.one');
 }
 
-function RoomOutOfUse({ replacesForm }: { replacesForm: boolean }) {
+function RoomOutOfUse({ replacesForm, name }: { replacesForm: boolean; name: string }) {
   const { t } = useTranslation();
   const ref = useFocusWhenReplaced(replacesForm);
+  const recovery = useRecovery({ done: t('rooms.taken', { room: name }) });
 
   return (
     <PanelBody>
-      <div className="contents" ref={ref}>
+      <div className="grid gap-4" ref={ref}>
+        <RecoveryNotice action={t(madeUpOtherAction() ? 'rooms.take' : 'rooms.save')} of={recovery} />
         <Alert title={t('rooms.gone')} tone="attention" />
       </div>
+    </PanelBody>
+  );
+}
+
+/** MADE-UP: a restored draft whose room may not be read, or is not there: only what was typed stays. */
+function UnsavableRoom({ title }: { title: string }) {
+  const { t } = useTranslation();
+  const typed = madeUpRoomDraft()!;
+
+  return (
+    <PanelBody>
+      <KeptEntries
+        entries={[
+          [t('rooms.name'), typed.name],
+          [t('rooms.capacity'), typed.capacity],
+        ]}
+        hint={t('review.kept')}
+        title={title}
+      />
     </PanelBody>
   );
 }
@@ -48,7 +72,8 @@ function RoomOutOfUse({ replacesForm }: { replacesForm: boolean }) {
  */
 function OpenRoom({ room }: { room: Room }) {
   const [added] = useState(() => madeUpTypedFor(room.roomId));
-  const draft = useRoomDraft(room, added);
+  const [restored] = useState(() => (madeUpOtherAction() ? undefined : madeUpRoomDraft()));
+  const draft = useRoomDraft(room, added ?? restored);
   const [takenHere, setTakenHere] = useState(false);
 
   const form = room.status === 'Active' || takenHere || draft.typed;
@@ -63,7 +88,7 @@ function OpenRoom({ room }: { room: Room }) {
       takenHere={takenHere}
     />
   ) : (
-    <RoomOutOfUse replacesForm={openedWithForm} />
+    <RoomOutOfUse name={room.name} replacesForm={openedWithForm} />
   );
 }
 
@@ -73,6 +98,12 @@ export function RoomPanel({ params }: { params: PanelParams }) {
   const navigate = useNavigate();
   const { rooms, data, room } = useRoom(params);
 
+  if (madeUpRightLost() && madeUpRoomDraft()) {
+    return <UnsavableRoom title={t('noLongerAllowed.title')} />;
+  }
+  if (data && !room && madeUpRoomDraft()) {
+    return <UnsavableRoom title={t('rooms.notHere')} />;
+  }
   if (room) {
     return <OpenRoom key={room.roomId} room={room} />;
   }

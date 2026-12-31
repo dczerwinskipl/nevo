@@ -1,0 +1,141 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: recovery-screen
+kind: attempt
+step: screens
+attempt: 1
+sequence: 1
+startedAt: 2026-12-31T14:13:22.678Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 26727528-9358-4f3c-86a5-59c62b2f7a3e
+hostData:
+  kind: agent-attempt
+  attemptId: b3d14596-fb97-4b9e-b3cd-2c7763c345a4
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 0571416165b3a087c704a1942edc6f07bc09cfa57310615f03ecd51f63eba2b6
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: adcfc2b83b79fcab5097af52400e8986a0766e99b4fe6eb6baed03183c1da7aa
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-31T14:49:30.522Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 26727528-9358-4f3c-86a5-59c62b2f7a3e
+requestDigest: 0570daa80c167866eb1237f5640fa652269d2edbdf7ccc6a5969d5177bc0b400
+outcome:
+  kind: transition
+  transition: accepted
+  result: done
+  feedback: |-
+    ## For the owner to accept
+    The screens, flow and wording in `ux.md` of this Task, with the pictures handed over as mockups. There was no earlier mockup: this is the first time these screens are seen. Please check in particular:
+    1. The title names the button ("We do not know whether “Confirm reservation” was done"), where Behaviour only gives the meaning "your earlier action".
+    2. All new English and Polish wording (table in `ux.md`).
+    3. "Done, changed since" is one line without a button and stays until the panel is left.
+    4. Without the right to read, or without the entity, a draft is shown as a list of the entered values only.
+
+    ## Done
+    - `shared/step/useRecovery.ts`, `RecoveryNotice.tsx`, `KeptEntries.tsx`; texts in `shared/messages.ts` and the reservations messages; wired into the panels of reservation, change dates, new reservation summary, room, add room, hotel, add hotel.
+    - `UnreadState` can say "held" without a room name (K13).
+    - All made-up values are in `shared/made-up.ts`, asked for with `?madeUp=`. A production build contains none of them (searched `dist` for the scenario names and values).
+    - No save, cache or test written. No test removed or changed. No suppression added or removed.
+
+    ## Checks after the last change (examples/BookingSystem/web)
+    - `npm run typecheck`, `npm run lint`, `npm run build`: pass.
+    - `npm test`: 43 test files, 618 passed, 1 expected fail, 0 skipped; passed twice on the final code.
+    - One earlier run, before the last edit of `made-up.ts` (only `import.meta.env.DEV` guards), had 1 failed test of 619. Its name was cut from the output and it did not come back in the later runs. It may be a flaky test; not proven.
+
+    ## Screens checked
+    Headless Edge, made-up identity host and API, dev server on port 7219 (7209 was taken by another program, left alone). 22 states at 1440, 1024, 375, 320 px in EN and PL light; dark EN 1440 and 375, PL 1024 and 320; long names at 320. No sideways overflow, no script errors apart from those of the `about:blank` preload, no write sent. Focus checked for "Close" and a successful "Try again". Current screens were captured before any change.
+    Found and fixed: a lone ghost "Close" looked indented; made-up strings were in the production bundle.
+    Not tried: real backend, screen reader, real phone, a Tab pass through each state.
+
+    ## Assumptions
+    - "Renewed sign-in" looks the same as a reload.
+    - A restored draft that can be saved has no message of its own (V9).
+    - A restored draft changed by somebody else uses the comparison already accepted in `comparison-screen`; not repeated here.
+
+    ## Open
+    - Note to `web-core`: connect the store, and let a step with a draft stay when the right to the whole place is lost (today the redirect goes to the start page).
+    - Existing texts left as they are: "This room was just taken out of use" also after a reload; a hotel that is not listed has the end of its id as heading.
+  artifacts:
+    - specs/active/booking-frontend-reference-architecture-code-quality/tasks/recovery-screen/wide-unknown-en.png
+    - specs/active/booking-frontend-reference-architecture-code-quality/tasks/recovery-screen/phone-unknown-pl.png
+    - specs/active/booking-frontend-reference-architecture-code-quality/tasks/recovery-screen/wide-forms-en.png
+    - specs/active/booking-frontend-reference-architecture-code-quality/tasks/recovery-screen/phone-forms-pl.png
+    - specs/active/booking-frontend-reference-architecture-code-quality/tasks/recovery-screen/wide-unsavable-en.png
+    - specs/active/booking-frontend-reference-architecture-code-quality/tasks/recovery-screen/phone-unsavable-pl.png
+    - specs/active/booking-frontend-reference-architecture-code-quality/tasks/recovery-screen/dark.png
+confirmation:
+  state: pending

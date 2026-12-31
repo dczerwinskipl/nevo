@@ -6,6 +6,8 @@ import { useHotel } from '../../../shared/hotel';
 import { ActionBar } from '../../../shared/panel/ActionBar';
 import { PanelBody } from '../../../shared/panel/PanelBody';
 import { isForbidden } from '../../../shared/api/refusal';
+import { RecoveryNotice } from '../../../shared/step/RecoveryNotice';
+import { useRecovery } from '../../../shared/step/useRecovery';
 import { roomsInUse, useRooms } from '../../rooms/read-model';
 import { useDayText } from '../dayText';
 import { RoomsUnreadable } from './RoomsUnreadable';
@@ -20,6 +22,7 @@ export function Summary() {
   const dayText = useDayText(today);
   const rooms = useRooms(hotelId);
   const request = useReserveRoom();
+  const recovery = useRecovery({ done: t('reservations.waitingDone') });
   // Drawn in another place: it has been left, so there is nothing to show and nothing to do.
   const { status, reserve } = request ?? {};
   const forbidden = status === 'forbidden';
@@ -48,7 +51,7 @@ export function Summary() {
     <PanelBody
       bar={
         <ActionBar
-          busy={status === 'busy' ? 'reserve' : undefined}
+          busy={status === 'busy' ? 'reserve' : recovery.running ? 'recovery' : undefined}
           message={forbidden || status === 'failed' ? {
             action: 'reserve',
             content: (
@@ -78,6 +81,7 @@ export function Summary() {
       {room ? (
         // A column that may shrink, so that a long name without spaces breaks.
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+          <RecoveryNotice action={t('reservations.reserve')} of={recovery} />
           <Typography as="h3" className="m-0 break-words text-content-primary" variant="title-lg">
             {room.name}
           </Typography>

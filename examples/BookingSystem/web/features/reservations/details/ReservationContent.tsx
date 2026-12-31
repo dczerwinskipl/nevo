@@ -6,10 +6,13 @@ import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { localeOf } from '../../../shared/i18n';
+import { madeUpOtherAction } from '../../../shared/made-up';
 import { useHotel } from '../../../shared/hotel';
 import { ActionBar } from '../../../shared/panel/ActionBar';
 import { PanelBody } from '../../../shared/panel/PanelBody';
 import { mayReserve } from '../../../shared/rights';
+import { RecoveryNotice } from '../../../shared/step/RecoveryNotice';
+import { useRecovery } from '../../../shared/step/useRecovery';
 import { useRooms } from '../../rooms/read-model';
 import { StayView } from '../calendar/StayView';
 import { firstArrival } from '../arrivalDays';
@@ -50,6 +53,8 @@ export function ReservationContent({
   useArrivalFocus(takesFocus ? arrived : undefined, stateBlock);
   const action = useReservationActions(reservation, readAt, arrived);
   const clock = useClock(confirmByOf(reservation));
+  const cancels = madeUpOtherAction();
+  const recovery = useRecovery({ done: t(cancels ? 'reservation.cancelledDone' : 'reservation.confirmedDone') });
   // A countdown that the server says is over is over, also when the clock here is behind.
   const now = action.expiredAt === undefined ? clock : Math.max(clock, confirmByOf(reservation) ?? 0);
   const localToday = todayIn(getLocalTimeZone());
@@ -123,7 +128,8 @@ export function ReservationContent({
       bar={
         <ActionBar
           actions={bar}
-          busy={action.busy}
+          // One operation of a step at a time.
+          busy={action.busy ?? (recovery.running ? 'recovery' : undefined)}
           message={
             action.failed
               ? {
@@ -145,6 +151,7 @@ export function ReservationContent({
       }
     >
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+        <RecoveryNotice action={t(cancels ? 'reservation.cancel' : 'reservation.confirm')} of={recovery} />
         {action.notice === 'changed' ? (
           <Alert role="alert" title={t('reservation.changed')} tone="attention">
             {t('reservation.changedHint')}

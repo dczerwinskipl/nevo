@@ -5,10 +5,13 @@ import { useTranslation } from 'react-i18next';
 
 import { isForbidden, isNotFound } from '../../../shared/api/refusal';
 import { useHotel } from '../../../shared/hotel';
+import { madeUpHeldUnread, madeUpOtherAction } from '../../../shared/made-up';
 import { searchWithout, type PanelParams } from '../../../shared/panel/panel';
 import { PanelBody } from '../../../shared/panel/PanelBody';
 import { RetryButton } from '../../../shared/panel/RetryButton';
 import { useContentHotel } from '../../../shared/panel/useContentHotel';
+import { RecoveryNotice } from '../../../shared/step/RecoveryNotice';
+import { useRecovery } from '../../../shared/step/useRecovery';
 import { useReservation } from '../read-model';
 import { ChangeDates } from '../change-dates/ChangeDates';
 import { OldKeptAlert } from './OldKeptAlert';
@@ -27,6 +30,8 @@ export function ReservationDetails({ params, dates }: { params: PanelParams; dat
   // After "Try again" its button says where the focus goes: what is drawn anew does not take it by itself.
   const [retried, setRetried] = useState<typeof justHeld>();
   const takesFocus = justHeld !== retried;
+  // Also for a reservation that is not there any more.
+  const goneRecovery = useRecovery({ done: t('reservation.cancelledDone') });
   const readAgain = () => {
     setRetried(justHeld);
     retry();
@@ -35,6 +40,7 @@ export function ReservationDetails({ params, dates }: { params: PanelParams; dat
   if (isNotFound(error) || hotel === 'not-here') {
     return (
       <PanelBody>
+        <RecoveryNotice action={t(madeUpOtherAction() ? 'reservation.cancel' : 'reservation.confirm')} of={goneRecovery} />
         <EmptyState
           actions={
             <Button
@@ -53,6 +59,14 @@ export function ReservationDetails({ params, dates }: { params: PanelParams; dat
           title={t('reservation.notHere')}
           variant="pane"
         />
+      </PanelBody>
+    );
+  }
+  // MADE-UP: the page was reloaded on a reservation that was just held and cannot be read.
+  if (madeUpHeldUnread()) {
+    return (
+      <PanelBody>
+        <UnreadState held onRetry={retry} />
       </PanelBody>
     );
   }
