@@ -7,7 +7,7 @@ import type { HotelChange } from './useHotelChange';
 import type { NameDraft } from './useNameDraft';
 
 /** "Save name" of a hotel of the list. One without a name is added to the list of hotels, with the id it has. */
-export function useSaveName(hotel: ManagedHotel, draft: NameDraft, change: HotelChange) {
+export function useSaveName(hotel: ManagedHotel, draft: NameDraft, change: HotelChange, onSaved: () => void) {
   const { t } = useTranslation();
   const notify = useNotify();
   const { hotelId } = hotel;
@@ -33,18 +33,24 @@ export function useSaveName(hotel: ManagedHotel, draft: NameDraft, change: Hotel
       return;
     }
     if (answer !== 'done') {
-      // What the user compares with is the name as it is now. Unread, it is only a save that failed.
-      if (answer === 'changed' && !(await change.readAgain())) {
-        answer = 'failed';
-      }
       if (answer === 'gone') {
         void change.readAgain();
+      }
+      // What the user compares with is the name as it is now. Unread, it is only a save that failed.
+      if (answer === 'changed') {
+        if (!(await change.readAgain())) {
+          answer = 'failed';
+        } else if (hotel.name && change.hotelNamed(hotelId) === undefined) {
+          // Deleted meanwhile: saving again would add it, and a change never creates.
+          answer = 'gone';
+        }
       }
       change.answered({ action: 'save', kind: answer });
       return;
     }
     change.show((hotels) => [...hotels.filter((one) => one.hotelId !== hotelId), { hotelId, name }]);
     draft.clear();
+    onSaved();
     change.answered();
     notify(t('hotels.saved', { name }));
     await change.read('save');

@@ -10,6 +10,7 @@ import { madeUpTypedFor } from '../../../shared/made-up';
 import type { PanelParams } from '../../../shared/panel/panel';
 import { PanelBody } from '../../../shared/panel/PanelBody';
 import { RetryButton } from '../../../shared/panel/RetryButton';
+import { useFocusWhenReplaced } from '../../../shared/panel/useFocusWhenReplaced';
 import { useRooms, type Room } from '../read-model';
 import { RoomEditForm } from './RoomEditForm';
 import { useRoomDraft } from './useRoomDraft';
@@ -28,17 +29,32 @@ export function useRoomTitle(params: PanelParams) {
   return useRoom(params).room?.name ?? t('rooms.one');
 }
 
+function RoomOutOfUse({ replacesForm }: { replacesForm: boolean }) {
+  const { t } = useTranslation();
+  const ref = useFocusWhenReplaced(replacesForm);
+
+  return (
+    <PanelBody>
+      <div className="contents" ref={ref}>
+        <Alert title={t('rooms.gone')} tone="attention" />
+      </div>
+    </PanelBody>
+  );
+}
+
 /**
  * A room of the panel with what is typed for it. The form stays for a room that is out of use when something was typed,
  * so that it can still be read, or when the room was taken out of use from here and the panel is about to close.
  */
 function OpenRoom({ room }: { room: Room }) {
-  const { t } = useTranslation();
   const [added] = useState(() => madeUpTypedFor(room.roomId));
   const draft = useRoomDraft(room, added);
   const [takenHere, setTakenHere] = useState(false);
 
-  return room.status === 'Active' || takenHere || draft.typed ? (
+  const form = room.status === 'Active' || takenHere || draft.typed;
+  const [openedWithForm] = useState(form);
+
+  return form ? (
     <RoomEditForm
       added={added !== undefined}
       draft={draft}
@@ -47,9 +63,7 @@ function OpenRoom({ room }: { room: Room }) {
       takenHere={takenHere}
     />
   ) : (
-    <PanelBody>
-      <Alert title={t('rooms.gone')} tone="attention" />
-    </PanelBody>
+    <RoomOutOfUse replacesForm={openedWithForm} />
   );
 }
 

@@ -5,13 +5,8 @@ import { Translated } from '../../../shared/panel/failures';
 import { useStepAnswer, type Press } from '../../../shared/panel/useStepAnswer';
 import { roomsKey } from '../../rooms/read-model';
 import { HOTELS_KEY, type Hotel } from '../read-model';
-import { refusalOf, type Refusal } from './hotelRefusal';
-
-export interface Failure {
-  /** The button the message stands above. */
-  action: string;
-  kind: Refusal | 'unread';
-}
+import type { HotelReview } from './hotelNotice';
+import { refusalOf, type Failure, type Refusal } from './hotelRefusal';
 
 interface Answer {
   failed?: Failure;
@@ -30,11 +25,17 @@ export function useHotelChange() {
   const [busy, setBusy] = useState<string>();
   const [failure, setFailure] = useState<Failure>();
   const [conflicts, setConflicts] = useState(0);
+  const [reviewing, setReviewing] = useState<HotelReview>();
   // Also for a second press before the next rendering.
   const sending = useRef(false);
   const press = useStepAnswer<Answer>('hotel', ({ failed, atField }, rebuilt) => {
     if (failed?.kind === 'changed') {
       setConflicts((count) => count + 1);
+    }
+    if (failed?.kind === 'changed' || failed?.kind === 'named') {
+      setReviewing(failed.kind);
+    } else if (!failed || failed.kind === 'unread') {
+      setReviewing(undefined);
     }
     // A panel that was built again has not what was typed, so there the failure stands above the button.
     if (atField && !rebuilt) {
@@ -58,8 +59,13 @@ export function useHotelChange() {
     failure,
     /** How often somebody else's change refused an action here: a question asked before the latest one closes. */
     conflicts,
-    /** Takes the message away: the user has settled it. */
-    dismiss: () => setFailure(undefined),
+    /** Somebody else changed or named the hotel: until an action is done or `dismiss`. */
+    reviewing,
+    /** Takes the message and the comparison away: the user has settled it. */
+    dismiss: () => {
+      setFailure(undefined);
+      setReviewing(undefined);
+    },
     readAgain,
     /** The number of rooms is not what the screen shows. */
     readRooms: (hotelId: string) => void queries.invalidateQueries({ queryKey: roomsKey(hotelId) }),

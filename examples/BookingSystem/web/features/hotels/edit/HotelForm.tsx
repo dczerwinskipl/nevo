@@ -1,13 +1,13 @@
-import { useNavigate, useRouterState } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useHotel, type ManagedHotel } from '../../../shared/hotel';
 import { ActionBar, type BarAction } from '../../../shared/panel/ActionBar';
 import { PanelBody } from '../../../shared/panel/PanelBody';
+import type { useAddedHotel } from '../add/useAddedHotel';
 import { HotelReviewNotice } from '../name/HotelReviewNotice';
 import { useRoomCount } from '../useRoomCount';
 import { HotelFailure } from './HotelFailure';
+import { hotelNoticeOf } from './hotelNotice';
 import { NameField } from './NameField';
 import { isTaken } from './nameRules';
 import { useDeleteHotel } from './useDeleteHotel';
@@ -20,51 +20,40 @@ export function HotelForm({
   hotel,
   draft,
   listed,
+  added,
 }: {
   hotel: ManagedHotel;
   draft: NameDraft;
   /** False for a hotel that left the list while something was typed for it. */
   listed: boolean;
+  added: ReturnType<typeof useAddedHotel>;
 }) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const { managed, managesAll } = useHotel();
-  const initialDraft = useRouterState({ select: ({ location }) => location.state.draftName });
-  // The panel was opened by "Add hotel" for a hotel that exists.
-  const [added, setAdded] = useState(initialDraft !== undefined);
-  useEffect(() => {
-    if (initialDraft !== undefined) {
-      void navigate({
-        to: '/hotels/$hotelId',
-        params: { hotelId: hotel.hotelId },
-        search: true,
-        replace: true,
-        resetScroll: false,
-        state: {},
-      });
-    }
-  }, [hotel.hotelId, initialDraft, navigate]);
   const rooms = useRoomCount(hotel);
   const change = useHotelChange();
-  const save = useSaveName(hotel, draft, change);
-  const { remove, refusedForRooms } = useDeleteHotel(hotel, change, draft.clear);
+  const save = useSaveName(hotel, draft, change, added.dismiss);
+  const { remove, refusedForRooms } = useDeleteHotel(hotel, change, () => {
+    draft.clear();
+    added.dismiss();
+  });
 
-  const gone = !listed || change.failure?.kind === 'gone';
+  const notice = hotelNoticeOf({
+    listed,
+    present: hotel.name,
+    failure: change.failure,
+    reviewing: change.reviewing,
+    added: added.added,
+    busy: change.busy !== undefined,
+  });
+  const gone = notice.kind === 'gone';
+  const compare = notice.kind !== 'gone' && notice.compare;
   const differs = draft.name !== (hotel.name ?? '');
-  // Somebody else changed or named the hotel, and it was read since.
-  const changed =
-    !gone && (change.failure?.kind === 'changed' || (change.failure?.kind === 'named' && hotel.name !== undefined))
-      ? change.failure
-      : undefined;
-  const compared = changed !== undefined || (added && !gone && !change.failure);
 
-  const submit = () => {
-    setAdded(false);
-    void save();
-  };
+  const submit = () => void save();
   const discard = () => {
     draft.clear();
-    setAdded(false);
+    added.dismiss();
     change.dismiss();
     draft.fieldRef.current?.focus();
   };
@@ -102,34 +91,40 @@ export function HotelForm({
 
   const onRead = () => void change.readOnly();
   const message = () => {
-    if (!listed) {
-      const failure = { action: 'save', kind: 'gone' } as const;
+    switch (notice.kind) {
+      case 'none':
+        return undefined;
+      case 'gone': {
+        const failure = { action: 'save', kind: 'gone' } as const;
 
-      return { action: 'save', content: <HotelFailure failure={failure} kept={draft.typed} onRead={onRead} /> };
-    }
-    if (compared) {
-      const action = changed?.action === 'delete' ? 'delete' : 'save';
-
-      return {
-        action,
-        content: (
-          <HotelReviewNotice
-            action={action}
-            differs={differs}
-            kind={changed ? (changed.kind === 'named' ? 'named' : 'changed') : 'added'}
-            onDiscard={discard}
-            typed={draft.typed}
-          />
-        ),
-      };
-    }
-
-    return (
-      change.failure && {
-        action: change.failure.action,
-        content: <HotelFailure failure={change.failure} kept={draft.typed} onRead={onRead} />,
+        return { action: 'save', content: <HotelFailure failure={failure} kept={draft.typed} onRead={onRead} /> };
       }
-    );
+      case 'failure':
+        return {
+          action: notice.failure.action,
+          content: (
+            <HotelFailure
+              failure={notice.failure}
+              kept={draft.typed}
+              onDiscard={compare && draft.typed && differs ? discard : undefined}
+              onRead={onRead}
+            />
+          ),
+        };
+      default:
+        return {
+          action: notice.action,
+          content: (
+            <HotelReviewNotice
+              action={notice.action}
+              differs={differs}
+              kind={notice.kind}
+              onDiscard={discard}
+              typed={draft.typed}
+            />
+          ),
+        };
+    }
   };
 
   return (
@@ -141,7 +136,7 @@ export function HotelForm({
         draft={draft}
         note={t('hotels.seenBy')}
         onSubmit={() => void (!gone && submit())}
-        present={compared && differs ? hotel.name : undefined}
+        present={compare && differs ? hotel.name : undefined}
         taken={draft.name !== hotel.name && isTaken(draft.name, managed, hotel.hotelId)}
       />
     </PanelBody>

@@ -505,6 +505,34 @@ describe('a room that somebody else changed', () => {
     expect(writes).toHaveLength(1);
   });
 
+  it('keeps the comparison after a save that failed, until the present values are taken', async () => {
+    answers = [conflict({ name: 'Theirs' }), refusal(500)];
+    await open(`/rooms/${R1}`, createBookingRouter);
+    type('Mine');
+    await press('Save changes');
+    await press('Save changes');
+
+    expect(within(panel()).getByText('Could not save the room')).toBeTruthy();
+    expect(within(panel()).getByText('Present value: Theirs')).toBeTruthy();
+
+    await press('Use present values');
+
+    expect(name().value).toBe('Theirs');
+    expect(within(panel()).queryByText('Present value: Theirs')).toBeNull();
+    expect(within(panel()).queryByText('Could not save the room')).toBeNull();
+  });
+
+  it('gives the focus to the heading when the form goes with a room taken out of use', async () => {
+    answers = [conflict({ status: 'Inactive' })];
+    await open(`/rooms/${R1}`, createBookingRouter);
+    await press('Take out of use');
+    within(panel()).getByRole('button', { name: 'Take room out of use' }).focus();
+    await press('Take room out of use');
+
+    expect(within(panel()).queryByRole('button', { name: 'Save changes' })).toBeNull();
+    expect(document.activeElement?.hasAttribute('data-workspace-header-title')).toBe(true);
+  });
+
   it('closes the question of taking out of use, which has to be asked again', async () => {
     answers = [conflict({ capacity: 3 })];
     await open(`/rooms/${R1}`, createBookingRouter);

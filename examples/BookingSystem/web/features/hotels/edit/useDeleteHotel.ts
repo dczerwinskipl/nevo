@@ -11,7 +11,7 @@ import type { HotelChange } from './useHotelChange';
  * "Delete hotel", after its question. With a right for all hotels the hotel leaves the list and its panel closes,
  * otherwise it loses its name and stays.
  */
-export function useDeleteHotel(hotel: ManagedHotel, change: HotelChange, clearName: () => void) {
+export function useDeleteHotel(hotel: ManagedHotel, change: HotelChange, onDeleted: () => void) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const notify = useNotify();
@@ -30,14 +30,19 @@ export function useDeleteHotel(hotel: ManagedHotel, change: HotelChange, clearNa
     if (answer === undefined) {
       return;
     }
+    // The new question is about the hotel as it is now. Unread, it is only a deletion that failed.
+    if (answer === 'changed') {
+      if (!(await change.readAgain())) {
+        answer = 'failed';
+      } else if (change.hotelNamed(hotelId) === undefined) {
+        // Somebody else deleted it, or took its name.
+        answer = 'done';
+      }
+    }
     if (answer !== 'done') {
       if (answer === 'has-rooms') {
         setRefusedForRooms(true);
         change.readRooms(hotelId);
-      }
-      // The new question is about the hotel as it is now. Unread, it is only a deletion that failed.
-      if (answer === 'changed' && !(await change.readAgain())) {
-        answer = 'failed';
       }
       if (answer === 'has-rooms') {
         void change.readAgain();
@@ -50,7 +55,7 @@ export function useDeleteHotel(hotel: ManagedHotel, change: HotelChange, clearNa
       await navigate({ to: '/hotels', search: true, resetScroll: false });
     }
     change.show((hotels) => hotels.filter((one) => one.hotelId !== hotelId));
-    clearName();
+    onDeleted();
     change.answered();
     notify(t(managesAll ? 'hotels.deleted' : 'hotels.nameRemoved', { name: former }));
     await change.read('delete');

@@ -24,8 +24,8 @@ export function useAddedRoom(handed: boolean, onSaved: () => void) {
       if (!handed) {
         return false;
       }
-      setAdded(false);
       if (action === 'save') {
+        setAdded(false);
         onSaved();
         notify(t('rooms.saved', { room: name }));
       }

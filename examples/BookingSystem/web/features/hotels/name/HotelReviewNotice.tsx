@@ -27,9 +27,10 @@ export function HotelReviewNotice({
   const { t } = useTranslation();
   const title = t(TITLES[kind]);
 
+  const discard = typed && differs ? onDiscard : undefined;
   // Without an entry there is nothing to compare: also a panel that was built again has none.
   if (action === 'delete' || !typed) {
-    return <ReviewAlert hint={t('review.confirmAgain')} title={title} />;
+    return <ReviewAlert hint={t('review.confirmAgain')} onDiscard={discard} title={title} />;
   }
   const hint = !differs
     ? t('review.same')
@@ -37,5 +38,5 @@ export function HotelReviewNotice({
       ? t('review.added', { action: t('hotels.save') })
       : t('review.compare');
 
-  return <ReviewAlert hint={hint} onDiscard={differs ? onDiscard : undefined} title={title} />;
+  return <ReviewAlert hint={hint} onDiscard={discard} title={title} />;
 }

@@ -1,6 +1,13 @@
 /** `changed`: somebody else renamed or deleted the hotel at the same moment. */
 export type Refusal = 'named' | 'has-rooms' | 'empty' | 'long' | 'changed' | 'gone' | 'forbidden' | 'failed';
 
+/** An action on a hotel that did not happen, or whose result could not be read. */
+export interface Failure {
+  /** The button the message stands above. */
+  action: string;
+  kind: Refusal | 'unread';
+}
+
 const BY_CODE: Partial<Record<string, Refusal>> = {
   'hotel.already-added': 'named',
   'hotel.has-rooms': 'has-rooms',

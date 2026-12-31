@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type RefObject } from 'react';
 
 import { useSlow } from '../useSlow';
+import { focusState } from './focusState';
 import { HELD_BACK, repeatsPlace } from './presses';
 
 /**
@@ -21,8 +22,6 @@ function useDoubleClickGuard(meaning: string) {
     }
   };
 }
-
-const panelOf = (element: Element | null) => element?.closest('[data-panel]') ?? undefined;
 
 /** Whether the focus is still in the bar, or nowhere since what had it has gone. */
 const hasFocus = (bar: HTMLElement) =>
@@ -50,18 +49,6 @@ function usePressed(barRef: RefObject<HTMLElement | null>) {
   }, [barRef]);
 
   return pressedRef;
-}
-
-/** The state the panel shows, or its heading when it shows none. */
-function focusState(bar: HTMLElement) {
-  const panel = panelOf(bar);
-  const target =
-    panel?.querySelector<HTMLElement>('[data-panel-state]') ??
-    bar.closest('[data-workspace-surface]')?.querySelector<HTMLElement>('[data-workspace-header-title]');
-  if (target) {
-    target.tabIndex = -1;
-    target.focus();
-  }
 }
 
 type Action = { id: string; label: string; disabled?: boolean; question?: { about?: string } };

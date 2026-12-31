@@ -12,6 +12,7 @@ import { CurrentStays } from './CurrentStays';
 import { deactivateQuestion } from './deactivateQuestion';
 import { RoomFailure } from './RoomFailure';
 import { RoomFields } from './RoomFields';
+import { roomNoticeOf } from './roomNotice';
 import { useDeactivateRoom } from './useDeactivateRoom';
 import { useRoomChange } from './useRoomChange';
 import type { RoomDraft } from './useRoomDraft';
@@ -42,13 +43,19 @@ export function RoomEditForm({
   const canReadReservations = may('reservations.read') !== false;
   const stays = useRoomReservationsState(canReadReservations ? room.hotelId : undefined, room.roomId);
   const deactivatedUnread = change.failure?.action === 'take' && change.failure.kind === 'unread';
-  // Somebody else took it out of use: said by a refusal, or by a later reading of the rooms.
-  const inactive = change.failure?.kind === 'inactive' || (room.status === 'Inactive' && !takenHere);
+  const busy = change.busy !== undefined;
+  const notice = roomNoticeOf({
+    status: room.status,
+    takenHere,
+    failure: change.failure,
+    reviewing: change.reviewing,
+    added: addedRoom.added,
+    busy,
+  });
+  const inactive = notice.kind === 'inactive';
   const gone = inactive || change.failure?.kind === 'gone';
   const locked = gone || deactivatedUnread;
-  const busy = change.busy !== undefined;
-  const changed = change.failure?.kind === 'changed' && !inactive ? change.failure : undefined;
-  const differences = changed || inactive || addedRoom.added ? differencesOf(draft, room) : undefined;
+  const differences = notice.compare ? differencesOf(draft, room) : undefined;
   const differs = differences?.name !== undefined || differences?.capacity !== undefined;
 
   const save = () => {
@@ -96,34 +103,40 @@ export function RoomEditForm({
   };
 
   const message = () => {
-    if (inactive) {
-      const failure = { action: 'save', kind: 'inactive' } as const;
+    switch (notice.kind) {
+      case 'none':
+        return undefined;
+      case 'inactive': {
+        const failure = { action: 'save', kind: 'inactive' } as const;
 
-      return { action: 'save', content: <RoomFailure failure={failure} kept={draft.typed} onRead={onRead} /> };
-    }
-    if (changed || (addedRoom.added && !change.failure)) {
-      const action = changed?.action ?? 'save';
-
-      return {
-        action,
-        content: (
-          <RoomReviewNotice
-            action={action}
-            differs={differs}
-            kind={changed ? 'changed' : 'added'}
-            onDiscard={discard}
-            typed={draft.typed}
-          />
-        ),
-      };
-    }
-
-    return (
-      change.failure && {
-        action: change.failure.action,
-        content: <RoomFailure failure={change.failure} kept={draft.typed} onRead={onRead} />,
+        return { action: 'save', content: <RoomFailure failure={failure} kept={draft.typed} onRead={onRead} /> };
       }
-    );
+      case 'failure':
+        return {
+          action: notice.failure.action,
+          content: (
+            <RoomFailure
+              failure={notice.failure}
+              kept={draft.typed}
+              onDiscard={notice.compare && draft.typed && differs ? discard : undefined}
+              onRead={onRead}
+            />
+          ),
+        };
+      default:
+        return {
+          action: notice.action,
+          content: (
+            <RoomReviewNotice
+              action={notice.action}
+              differs={differs}
+              kind={notice.kind}
+              onDiscard={discard}
+              typed={draft.typed}
+            />
+          ),
+        };
+    }
   };
 
   return (

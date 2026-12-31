@@ -27,6 +27,9 @@ not refused until management-ui connects versions.
 - Under a field whose content is not the present value: "Present value: …". A field the user did not touch shows the present value itself, without a note.
 - The message stands above the button it is about, where a failure stands today.
 - "Use present values" drops what was typed; the focus goes to the name field. It is offered only while a field differs.
+- The comparison lasts until a save or another action is done, "Use present values" is pressed, or the panel is left. A later failure (added after the
+  acceptance, after its review) says so in its own message, which then carries "Use present values".
+- A hotel that has no name after a refused save was deleted meanwhile and is shown as in state 8; after a refused "Delete hotel" it counts as done.
 - After a refused "Take out of use" or "Delete hotel" the question is closed, and only a new question and confirmation act.
 - Out of use or deleted: what was typed stays, read only, and can be selected. "Save" cannot be used; "Take out of use" and "Delete hotel" are not there.
   A deleted hotel has no present value to show.

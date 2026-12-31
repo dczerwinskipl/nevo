@@ -715,6 +715,120 @@ describe('a question about a hotel that somebody else changed', () => {
   });
 });
 
+describe('a comparison of a hotel, after a later action that did not happen', () => {
+  const conflict = () => {
+    names.set(A, 'Theirs');
+    return refusal(409, 'concurrency-conflict');
+  };
+  const addedAlready = async () => {
+    forAll = true;
+    answers.push(
+      ({ hotelId }) => {
+        names.set(hotelId, 'Chestnuts');
+        return { status: 0, body: '' };
+      },
+      refusal(409, 'hotel.already-added'),
+    );
+    await application('/hotels/new');
+    type('Chestnuts');
+    await press('Add hotel');
+    type('Maples');
+    await press('Add hotel');
+  };
+
+  it('stays after a save that failed, and the typed name can still be dropped', async () => {
+    answers.push(conflict, refusal(500));
+    await application(`/hotels/${A}`);
+    type('Baltic');
+    await press('Save name');
+    await press('Save name');
+
+    expect(shows('Could not save the name')).toBe(true);
+    expect(shows('Present value: Theirs')).toBe(true);
+
+    await press('Use present values');
+
+    expect(field().value).toBe('Theirs');
+    expect(shows('Could not save the name')).toBe(false);
+    expect(shows('Present value: Theirs')).toBe(false);
+  });
+
+  it('of a hotel added already stays with an empty name', async () => {
+    await addedAlready();
+    type('');
+    await press('Save name');
+
+    expect(shows('Enter the name of the hotel.')).toBe(true);
+    expect(shows('This hotel was already added')).toBe(true);
+    expect(shows('Present value: Chestnuts')).toBe(true);
+    expect(panel().getByRole('button', { name: 'Use present values' })).toBeTruthy();
+    expect(writes).toHaveLength(2);
+  });
+
+  it('of a hotel added already stays after a save that failed, until a save is done', async () => {
+    await addedAlready();
+    answers.push(refusal(500));
+    await press('Save name');
+
+    expect(shows('Could not save the name')).toBe(true);
+    expect(shows('Present value: Chestnuts')).toBe(true);
+    expect(panel().getByRole('button', { name: 'Use present values' })).toBeTruthy();
+
+    await press('Save name');
+
+    expect(shows('Present value: Chestnuts')).toBe(false);
+    expect(panel().queryByRole('button', { name: 'Use present values' })).toBeNull();
+  });
+});
+
+describe('a hotel that somebody else deleted', () => {
+  const deleted = (id: string) => () => {
+    names.delete(id);
+    return refusal(409, 'concurrency-conflict');
+  };
+
+  it.each([
+    [false, 'Name of the hotel removed: Hotel B'],
+    [true, 'Hotel deleted: Hotel B'],
+  ])('counts as deleted by "Delete hotel" (right for all hotels: %s)', async (all, told) => {
+    forAll = all;
+    answers.push(deleted(B));
+    await application(`/hotels/${B}`);
+    await remove();
+
+    expect(shows(told)).toBe(true);
+    expect(writes).toHaveLength(1);
+  });
+
+  it('is not added again by "Save name", and the typed name stays readable', async () => {
+    answers.push(deleted(A));
+    await application(`/hotels/${A}`);
+    type('Baltic');
+    await press('Save name');
+
+    expect(shows('This hotel is no longer in the list')).toBe(true);
+    expect(shows('It cannot be saved. What you typed is still here.')).toBe(true);
+    expect(field().value).toBe('Baltic');
+    expect(disabled('Save name')).toBe(true);
+    fireEvent.submit(field().closest('form')!);
+    await settle();
+    expect(writes).toHaveLength(1);
+  });
+
+  it('gives the focus to the heading when the form goes', async () => {
+    forAll = true;
+    answers.push(() => {
+      names.delete(B);
+      return refusal(409, 'hotel.has-rooms');
+    });
+    await application(`/hotels/${B}`);
+    await remove();
+
+    expect(shows('This hotel is no longer in the list')).toBe(true);
+    expect(document.activeElement?.hasAttribute('data-workspace-header-title')).toBe(true);
+  });
+});
+
 describe('a failed action on a hotel that was left', () => {
   it('tells a save above the list, with the name the hotel had', async () => {
     const { router } = await application(`/hotels/${A}`);
