@@ -93,6 +93,30 @@ Checking the IAM console needs no repair there with these rules. The last four r
 - `dotnet build` and `dotnet test` do not build the front end today. CI builds the image of the UI in the job `web`.
 - The monolith and the services differ on purpose when something fails (D7), so the screens can show different results in the same failure.
 
+### Create and retry flows
+
+Added while the Specification was written, because the owner asked for an audit. What each flow does from now on is in
+[Behaviour](behaviour.md#create-and-retry-flows).
+
+| Flow | Finding | Place |
+|---|---|---|
+| Add a room | When the room exists already and other values were typed, a change of the room is sent without asking. A test expects this today | `features/rooms/edit/useAddRoom.ts`, `roomActions.test.ts` |
+| Reserve again | When the new reservation was cancelled meanwhile, a repetition makes another one | `features/reservations/details/performAction.ts` |
+| Change dates | After a lost answer, a press with other days is reported as done, although only the first days are held | `features/reservations/change-dates/proposeDates.ts` |
+| Add a hotel, name a hotel, reserve | Nothing is changed or made without the user | `useAddHotel.ts`, `useSaveName.ts`, `useReserveRoom.tsx` |
+
+### Addresses
+
+- The business paths are written in the three `*.Api` projects and used by the UI, the .NET tests (most uses), the demo script, the proxies and the
+  documents. Rooms and hotels share a module but not a prefix, and maintenance is outside `/api/availability`.
+- `MapMessagesEndpoints`, `MapNevoIam` and `MapNevoIamIdentity` take a prefix. The path of the profile, `/iam/me`, is fixed in the identity project of
+  Booking, which the host of `examples/IamConsole` uses too.
+- The IAM console builds its address from `config.json` and a fixed `/iam` in one place (`web/iam/admin/shared/api/http.ts`). The package
+  `NEvo.Iam.AdminUi` answers `config.json` with two values and has no option for a path.
+- The outbox counts a 404 of a receiver as "not reached" and keeps the event.
+- The sender of messages has no default path. `BaseAddress` is the whole address up to `dispatch`, and applications write `/api/messages/` into it by hand.
+- Swagger is on in every environment, and the client `web` is registered with redirects at the root of each host.
+
 ### Defects found on the way
 
 | Id | Defect | Place |
@@ -101,6 +125,13 @@ Checking the IAM console needs no repair there with these rules. The last four r
 | E2 | When "Add room" is repeated with other values, the second request is sent outside a mutation. An expired sign-in is then shown as a failure instead of signing in again | `features/rooms/edit/useAddRoom.ts:62` |
 | E3 | When the answer of "Reserve again" is lost and the page is reloaded, nothing connects the two reservations any more. The new one holds the room, so the former one says that the room is not free, and it is not cancelled. Once the new hold has ended too, "Reserve again" makes one more reservation | O5 |
 | E4 | The code of a refusal is read by hand in four places with an unchecked type | `writeOutcome.ts`, `holdRefusal.ts`, `roomRefusal.ts`, `hotelRefusal.ts` |
+| E5 | "Reserve again" is repeated after a lost answer, and the new reservation was cancelled meanwhile: the browser silently makes another one | `reservations/details/performAction.ts`, `makeNew` |
+| E6 | New dates are sent, the answer is lost, and other days are chosen and sent: the UI reports them as held, although only the first ones are | `reservations/change-dates/proposeDates.ts` |
+
+### Input that is lost
+
+Typed values and chosen days are only in the state of the components. A 401 of any request, a read in the background included, leaves the page for the
+identity host and comes back (`app/queries.ts`, `shared/session.ts`). The address is restored, the input is not. A reload loses it too.
 
 ### What is already good and stays
 
