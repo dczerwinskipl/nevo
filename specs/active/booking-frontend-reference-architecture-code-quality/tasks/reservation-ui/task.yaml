@@ -2,7 +2,11 @@ schemaVersion: 1
 id: reservation-ui
 title: Connect reservation operations and retained dates to real answers
 type: ui-implementation
-status: ready
+status: cancelled
+statusChange:
+  source: decision
+  at: 2026-12-31T23:37:27.598Z
+  reason: Superseded by stay-ui under the revised backend order. Approved dependencies cannot be edited. Preserve existing code and accepted screens. The replacement retains the scope and waits for the revised prerequisites.
 dependsOn:
   - web-core
   - reserve-again

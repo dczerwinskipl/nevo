@@ -112,7 +112,7 @@ outcome:
     - No build, product tests or walkthroughs run in this planning step.
   artifacts: []
 confirmation:
-  state: pending
+  state: confirmed
   hostData:
     kind: owner-decisions
     taskDecisions:
@@ -139,3 +139,10 @@ confirmation:
         status: cancelled
         reason: Superseded by management-pipeline under the revised backend order. Approved dependencies cannot be edited. Preserve existing code and accepted screens. The replacement reviews and migrates the built work instead of approving the retired runner.
         hold: 1
+  at: 2026-12-31T23:37:27.598Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 20fb597576177941e7c3175c322015d82313cf8001499fd18637e3a90cc9bd18

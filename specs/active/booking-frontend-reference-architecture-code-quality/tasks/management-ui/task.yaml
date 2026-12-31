@@ -2,7 +2,11 @@ schemaVersion: 1
 id: management-ui
 title: Connect room and hotel drafts to versioned operations
 type: ui-implementation
-status: ready
+status: cancelled
+statusChange:
+  source: decision
+  at: 2026-12-31T23:37:27.598Z
+  reason: Superseded by room-hotel-ui under the revised backend order. Approved dependencies cannot be edited. Preserve existing code and accepted screens. The replacement retains the scope and waits for the revised prerequisites.
 dependsOn:
   - web-core
   - comparison-screen
