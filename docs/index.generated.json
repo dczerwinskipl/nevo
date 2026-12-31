@@ -883,6 +883,19 @@
       "related": []
     },
     {
+      "id": "packages.nevo-iam-admin-ui",
+      "type": "reference",
+      "title": "NEvo.Iam.AdminUi",
+      "status": "draft",
+      "file": "docs/reference/packages/NEvo.Iam.AdminUi.md",
+      "read_when": [
+        "hosting the admin console (MapNevoIamAdminUi)",
+        "mapping the IAM management API under another path than /iam"
+      ],
+      "summary": "The admin console of IAM embedded in a .NET library: MapNevoIamAdminUi serves the compiled files and config.json, and AdminUiOptions tells the console where IAM and its management API are.",
+      "related": []
+    },
+    {
       "id": "packages.nevo-iam-identity",
       "type": "reference",
       "title": "NEvo.Iam.Identity",

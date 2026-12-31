@@ -104,6 +104,11 @@ When the test refuses an import:
 3. If the new direction would close a cycle, one of the two features has code that belongs to the other. Move it. Never add an exception to
    the rules for a single file.
 
+The HTTP client of `admin/shared/api/http.ts` has `apiAddress` of the configuration as its base: the identity host and the path of the
+management API, `apiBasePath` in `config.json`, `/iam` when the file has none. A request names only what follows, such as `/roles`; no other code
+writes the path. The embedded package takes it from `AdminUiOptions.ApiBasePath`
+([`NEvo.Iam.AdminUi`](../reference/packages/NEvo.Iam.AdminUi.md)), the image of the standalone console from `IAM_API_PATH`.
+
 A feature sends requests only from its `api.ts` files, so the addresses of the API are easy to find. The one of the signed-in user, `/me`, is in
 `admin/shared/profile.ts`, and `readAll` in `admin/shared/api/pages.ts` reads a list that the API gives in pages. `api.ts` has functions with
 typed arguments and nothing else; a layer of services or repositories on top would only repeat it.

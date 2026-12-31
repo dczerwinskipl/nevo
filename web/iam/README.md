@@ -26,7 +26,8 @@ How a feature is built, what it may use of another one and how state and saves w
 [IAM front end](../../docs/development/iam-frontend.md). `npm test` checks the directions of imports (`architecture`).
 
 [`src/NEvo.Iam.AdminUi`](../../src/NEvo.Iam.AdminUi) embeds the compiled console in a .NET library: `app.MapNevoIamAdminUi("/admin")`. Any web
-server can serve it too: it needs `config.json` with `authority` and `clientId` next to the page, `index.html` for every unknown address, and the
+server can serve it too: it needs `config.json` with `authority` and `clientId` next to the page, and `apiBasePath` when the management API is not at
+`/iam`; `index.html` for every unknown address; and the
 header `Content-Security-Policy: frame-ancestors 'self'` ([an example for nginx](../../examples/IamConsole/docker/console.inc)).
 
 ## Working on it

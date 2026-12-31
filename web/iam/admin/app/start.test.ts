@@ -39,7 +39,11 @@ it('takes the address of IAM from the configuration', async () => {
   answer(Response.json({ authority: 'https://iam.example/', clientId: 'console' }));
   await start();
 
-  expect(currentConfig()).toEqual({ authority: 'https://iam.example', clientId: 'console' });
+  expect(currentConfig()).toEqual({
+    authority: 'https://iam.example',
+    clientId: 'console',
+    apiAddress: 'https://iam.example/iam',
+  });
   expect(ensureSession).toHaveBeenCalledOnce();
 });
 

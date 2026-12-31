@@ -32,5 +32,7 @@ ENTRYPOINT ["dotnet", "NEvo.IamConsole.Host.dll"]
 FROM nginx:1.29-alpine AS admin
 COPY --from=web /web/dist/admin /usr/share/nginx/html
 ENV IAM_URL="https://\$host:7443"
+# Where that IAM has mapped its management API.
+ENV IAM_API_PATH="/iam"
 COPY examples/IamConsole/docker/console.conf /etc/nginx/templates/default.conf.template
 COPY examples/IamConsole/docker/console.inc /etc/nginx/console.inc
