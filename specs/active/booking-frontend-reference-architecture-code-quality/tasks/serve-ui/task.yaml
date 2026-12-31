@@ -1,0 +1,30 @@
+schemaVersion: 1
+id: serve-ui
+title: Serve the shared Booking build from the monolith
+type: implementation
+status: draft
+dependsOn:
+  - routes
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    required: true
+  - kind: specification-document
+    id: backend
+    section: the-ui-in-the-monolith
+    required: true
+  - kind: specification-document
+    id: behaviour
+    section: b5-one-application-two-deployments
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true

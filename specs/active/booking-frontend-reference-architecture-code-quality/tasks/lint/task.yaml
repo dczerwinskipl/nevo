@@ -1,0 +1,34 @@
+schemaVersion: 1
+id: lint
+title: Enforce React Hooks lint in Booking and IAM
+type: ui-implementation
+status: draft
+dependsOn: []
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: lint
+    required: true
+  - kind: project-document
+    id: development.iam-frontend
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
+  - kind: project-document
+    id: development.booking-frontend
+    required: true
+  - kind: project-document
+    id: development.react-code
+    required: true

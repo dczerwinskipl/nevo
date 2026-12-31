@@ -1,0 +1,38 @@
+schemaVersion: 1
+id: guides
+title: Publish the reference architecture and repeatable acceptance walkthrough
+type: documentation
+status: draft
+dependsOn:
+  - web-audit
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    required: true
+  - kind: specification-document
+    id: architecture
+    required: true
+  - kind: specification-document
+    id: backend
+    section: documentation-impact
+    required: true
+  - kind: specification-document
+    id: behaviour
+    required: true
+  - kind: specification-document
+    id: note
+    required: true
+  - kind: project-document
+    id: development.react-code
+    required: true
+  - kind: project-document
+    id: development.booking-frontend
+    required: true

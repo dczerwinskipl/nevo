@@ -1,0 +1,47 @@
+schemaVersion: 1
+id: web-core
+title: Centralize typed navigation, panel control and step state
+type: ui-implementation
+status: draft
+dependsOn:
+  - management-writes
+  - recovery-screen
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    required: true
+  - kind: specification-document
+    id: architecture
+    required: true
+  - kind: specification-document
+    id: behaviour
+    required: true
+  - kind: specification-document
+    id: research
+    required: true
+  - kind: specification-document
+    id: note
+    required: true
+  - kind: project-document
+    id: development.nevo-ui
+    required: true
+  - kind: instructions
+    text: Read-recovery-screen-mockup.md
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
+  - kind: project-document
+    id: development.booking-frontend
+    required: true
+  - kind: project-document
+    id: development.react-code
+    required: true

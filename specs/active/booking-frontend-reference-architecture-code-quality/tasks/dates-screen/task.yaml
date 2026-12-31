@@ -1,0 +1,37 @@
+schemaVersion: 1
+id: dates-screen
+title: Review chosen dates after a reservation changes
+type: ui-screens
+status: draft
+dependsOn:
+  - lint
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    required: true
+  - kind: specification-document
+    id: behaviour
+    required: true
+  - kind: instructions
+    text: Produce-dates-screen-mockup.md
+    required: true
+  - kind: project-document
+    id: development.nevo-ui
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
+  - kind: project-document
+    id: development.booking-frontend
+    required: true
+  - kind: project-document
+    id: development.react-code
+    required: true

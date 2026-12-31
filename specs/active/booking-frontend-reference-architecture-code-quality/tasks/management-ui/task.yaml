@@ -1,0 +1,41 @@
+schemaVersion: 1
+id: management-ui
+title: Connect room and hotel drafts to versioned operations
+type: ui-implementation
+status: draft
+dependsOn:
+  - web-core
+  - comparison-screen
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    required: true
+  - kind: specification-document
+    id: architecture
+    required: true
+  - kind: specification-document
+    id: behaviour
+    required: true
+  - kind: specification-document
+    id: research
+    required: true
+  - kind: instructions
+    text: Read-comparison-screen-and-recovery-screen-mockups
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
+  - kind: project-document
+    id: development.booking-frontend
+    required: true
+  - kind: project-document
+    id: development.react-code
+    required: true

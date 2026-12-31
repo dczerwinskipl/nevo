@@ -1,0 +1,18 @@
+schemaVersion: 1
+tasks:
+  - id: lint
+  - id: dispatch
+  - id: iam-path
+  - id: routes
+  - id: serve-ui
+  - id: reservation-writes
+  - id: management-writes
+  - id: reserve-again
+  - id: recovery-screen
+  - id: dates-screen
+  - id: comparison-screen
+  - id: web-core
+  - id: reservation-ui
+  - id: management-ui
+  - id: web-audit
+  - id: guides
