@@ -18,9 +18,10 @@ using NEvo.Booking.Availability;
 using NEvo.Booking.Hosting;
 using NEvo.Booking.RoomManagement;
 using NEvo.Booking.RoomManagement.Contracts;
+using NEvo.Booking.RoomManagement.Persistence;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Transporting;
-using CallRoomManagement = RoomManagementService::NEvo.Booking.RoomManagement.Service.CallRoomManagement;
+using CallRoomManagement = RoomManagementService::NEvo.Booking.RoomManagement.Service.Authorization.CallRoomManagement;
 
 namespace NEvo.Booking.Tests.Monolith;
 
@@ -85,6 +86,7 @@ public sealed class HybridHostTests
         services.AddBookingDatabase();
         services.AddBookingDbContext<RoomManagementDbContext>(RoomManagementDbContext.Schema);
         services.AddBookingDbContext<AvailabilityDbContext>(AvailabilityDbContext.Schema);
+        services.AddBookingOperations();
         services.AddBookingAudit("booking-hybrid", log => log
             .TrackChangesIn<RoomManagementDbContext>()
             .TrackChangesIn<AvailabilityDbContext>());

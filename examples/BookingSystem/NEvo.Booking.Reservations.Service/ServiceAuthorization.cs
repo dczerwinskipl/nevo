@@ -1,5 +1,7 @@
 using NEvo.Authorization;
 using NEvo.Authorization.EntityFramework;
+using NEvo.Booking.Reservations;
+using NEvo.Booking.Reservations.Authorization;
 
 namespace NEvo.Booking.Reservations.Service;
 

@@ -144,7 +144,7 @@ between modules use an integration event or a command. A `*Service` that loads a
   loads two wallets and calls the domain service
   [`MoneyTransfer`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/MoneyTransfer.cs), which asks
   `ITransferFeePolicy` for the fee.
-- **Bad, as a domain service:** [`RoomHolds`](../../examples/BookingSystem/NEvo.Booking.Reservations/RoomHolds.cs) looks
+- **Bad, as a domain service:** [`RoomHolds`](../../examples/BookingSystem/NEvo.Booking.Reservations/UseCases/RoomHolds.cs) looks
   like one and is none, because it asks Availability. It belongs in `UseCases/`, not in `Domain/Services/`.
 
 ## Reviewing .NET reference examples

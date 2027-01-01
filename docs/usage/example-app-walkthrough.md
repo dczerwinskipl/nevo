@@ -46,14 +46,14 @@ Only the modules with rules have a domain model ([when to use one](domain-driven
 - **Reservations** changes its aggregate
   [`Reservation`](../../examples/BookingSystem/NEvo.Booking.Reservations.Domain/Reservation.cs), saves and dispatches. Two
   domain events become the events for others, in
-  [`ReservationIntegrationEvents.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/ReservationIntegrationEvents.cs):
+  [`ReservationIntegrationEvents.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/Integration/ReservationIntegrationEvents.cs):
   `HoldGivenUp` becomes `PeriodGivenUp`, and `Cancelled` becomes `ReservationCancelled`.
 - **Availability** changes its aggregate [`Room`](../../examples/BookingSystem/NEvo.Booking.Availability.Domain/Room.cs).
   Its maintenance events are not announced, because no other module has anything to do. A domain event handler,
   [`MaintenanceAuditTrail`](../../examples/BookingSystem/NEvo.Booking.Availability/MaintenanceAuditTrail.cs), writes the
   audit entries in the transaction of the command.
 - **RoomManagement** only keeps data. It references no DDD package, and its
-  [handlers](../../examples/BookingSystem/NEvo.Booking.RoomManagement/RoomCommands.cs) publish `RoomRegistered` and
+  [handlers](../../examples/BookingSystem/NEvo.Booking.RoomManagement/UseCases/RegisterRoom.cs) publish `RoomRegistered` and
   `RoomDeactivated` with `IEventPublisher`.
 
 Ids are typed inside Reservations and Availability. Commands, events and HTTP keep `Guid`.

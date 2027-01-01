@@ -7,8 +7,8 @@ using Microsoft.Extensions.DependencyInjection;
 using NEvo.Audit;
 using NEvo.Booking.Availability;
 using NEvo.Booking.Hosting;
-using NEvo.Booking.Reservations;
-using NEvo.Booking.RoomManagement;
+using NEvo.Booking.Reservations.Persistence;
+using NEvo.Booking.RoomManagement.Persistence;
 using NEvo.Booking.Tests.Scenarios;
 using NEvo.Iam.Tests;
 

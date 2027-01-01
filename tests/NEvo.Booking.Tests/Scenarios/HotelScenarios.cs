@@ -125,7 +125,7 @@ public abstract partial class HotelScenarios : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Hotel_OfAnotherHotelsManager_IsForbiddenToAddAndNotFoundToChange()
+    public async Task Hotel_OfAnotherHotelsManager_IsForbiddenForAddRenameAndDeleteWithoutDisclosingExistence()
     {
         // Arrange
         await (await ManagerOfA.AddHotelAsync(Hotels.A, "Hotel A")).ShouldBeOkAsync();
@@ -142,10 +142,9 @@ public abstract partial class HotelScenarios : IAsyncLifetime
                      (await ManagerOfB.DeleteHotelAsync(Hotels.A), await ManagerOfB.DeleteHotelAsync(absent))
                  })
         {
-            foreign.StatusCode.Should().Be(HttpStatusCode.NotFound);
-            unknown.StatusCode.Should().Be(HttpStatusCode.NotFound);
-            (await foreign.ProblemDetailAsync()).Replace(Hotels.A.ToString(), "{id}")
-                .Should().Be((await unknown.ProblemDetailAsync()).Replace(absent.ToString(), "{id}"));
+            foreign.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+            unknown.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+            (await foreign.Content.ReadAsByteArrayAsync()).Should().Equal(await unknown.Content.ReadAsByteArrayAsync());
         }
 
         (await ManagerOfA.HotelsAsync()).Items.Should().ContainSingle()

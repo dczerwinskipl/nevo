@@ -48,7 +48,7 @@ internal sealed class EventRaceScenario
             var manager = _system.RoomManagement(Users.ManagerOfA);
             _version ??= (await manager.RoomsAsync()).Items.Single(room => room.RoomId == _roomId).Version;
             return await manager.PostAsJsonAsync("/api/room-management/rooms/deactivate",
-                new { roomId = _roomId, operationId = _operationId, version = _version });
+                new { hotelId = Hotels.A, roomId = _roomId, operationId = _operationId, version = _version });
         }
 
         var reception = _system.Reservations(Users.ReceptionOfA);

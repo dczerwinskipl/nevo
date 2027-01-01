@@ -62,7 +62,7 @@ export function useAddRoom(hotelId: string | undefined, draft: RoomDraft, change
         alreadyRead = true;
       } else {
         try {
-          await changeRoom({ operationId: operationId(), version: existing.version, roomId, ...values });
+          await changeRoom({ operationId: operationId(), version: existing.version, hotelId: existing.hotelId, roomId, ...values });
           answer = 'done';
         } catch (error) {
           answer = refusalOf(error);

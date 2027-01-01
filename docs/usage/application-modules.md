@@ -439,12 +439,8 @@ its stages in the `Dockerfile` and service in `compose.yaml`, one rule for the p
 
 - The addresses are in [`HostAddressTests`](../../tests/NEvo.Booking.Tests/HostAddressTests.cs) for both deployments.
 - [`ModuleReferenceTests`](../../tests/NEvo.Booking.Tests/ModuleReferenceTests.cs) sees the module: it finds one by its
-  `<Module>.Domain` project. Two of its tests need a look:
-  - `ContractsProject_OfEveryModule_HasNoDomainEvent` loads `<Module>.Contracts` of every module and fails for a module
-    without that project. Until the test skips such a module itself, change its loop to
-    `foreach (var module in Modules.Where(m => Project.Of($"NEvo.Booking.{m}.Contracts") is not null))`.
-  - `ServiceProject_OfAModule_SeesOnlyTheContractsOfOthers` names the modules one by one: add the new one only when it
-    has a service. A module that is in the monolith alone would fail it.
+  `<Module>.Domain` project. `ServiceProject_OfAModule_SeesOnlyTheContractsOfOthers` names the modules one by one: add
+  the new one only when it has a service. A module that is in the monolith alone would fail it.
 - A check says that every handler is registered, as
   [`ReservationsArchitectureTests`](../../tests/NEvo.Booking.Tests/ReservationsArchitectureTests.cs) does for
   Reservations. It covers that module only, so write one for the new module.
@@ -908,10 +904,10 @@ For a module `<Module>` with a record `<Record>`:
 | `NEvo.Booking.<Module>.Domain`: project, `<Record>.cs`, `Refusal.cs`, `Refusals.cs` | the entity and its refusals. The project references `LanguageExt.Core` only |
 | `NEvo.Booking.<Module>`: project, `<Module>Module.cs` | `Add<Module>()`, `Add<Module>Permissions()`. It references its `.Domain`, `NEvo.Audit`, `NEvo.Authorization`, `NEvo.EntityFramework`, `NEvo.Messaging`, `NEvo.Messaging.Cqrs`, the provider of EF Core and, with `PrivateAssets` `all`, `Microsoft.EntityFrameworkCore.Design` |
 | `Authorization/<Module>Permissions.cs`, `<Module>Scopes.cs`, `<Module>Bindings.cs` | scopes and bindings only when a permission is scoped |
-| `UseCases/Get<Record>s.cs`, `Add<Record>.cs`, `Rename<Record>.cs`, `Delete<Record>.cs`, `GetMy<Module>Rights.cs` | one operation in each; `GetMy<Module>Rights` answers what the caller may do, as [`MyRoomRights.cs`](../../examples/BookingSystem/NEvo.Booking.RoomManagement/MyRoomRights.cs) |
+| `UseCases/Get<Record>s.cs`, `Add<Record>.cs`, `Rename<Record>.cs`, `Delete<Record>.cs`, `GetMy<Module>Rights.cs` | one operation in each; `GetMy<Module>Rights` answers what the caller may do, as [`GetMyRoomRights.cs`](../../examples/BookingSystem/NEvo.Booking.RoomManagement/UseCases/GetMyRoomRights.cs) |
 | `Persistence/<Module>DbContext.cs`, `<Module>DesignTimeFactory.cs`, `Migrations/` | the design-time factory is for `dotnet ef migrations add` |
 | `NEvo.Booking.<Module>.Api`: project, `<Module>Endpoints.cs` | the addresses. It references the module and `NEvo.Messaging.Web` |
-| `NEvo.Booking.<Module>.Contracts` | only when other modules use something of it; without it change one test, see [When it is done](#when-it-is-done) |
+| `NEvo.Booking.<Module>.Contracts` | only when other modules use something of it |
 | **Change** `NEvo.sln`, the tests under [When it is done](#when-it-is-done) | the new projects and addresses |
 | **Change** the monolith | the six lines of [Connection](#connection) |
 

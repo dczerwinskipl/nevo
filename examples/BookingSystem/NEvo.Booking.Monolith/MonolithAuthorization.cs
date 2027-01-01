@@ -3,7 +3,9 @@ using NEvo.Authorization.EntityFramework;
 using NEvo.Booking.Availability;
 using NEvo.Booking.Monolith.Iam;
 using NEvo.Booking.Reservations;
+using NEvo.Booking.Reservations.Authorization;
 using NEvo.Booking.RoomManagement;
+using NEvo.Booking.RoomManagement.Authorization;
 
 namespace NEvo.Booking.Monolith;
 

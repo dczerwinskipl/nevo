@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 00b0c986-589e-8907-9404-4816c73ec82b
+noteId: a95d70e0-62ad-8d50-a4ea-01a4e032994c
+previous: null
+at: 2027-01-01T16:52:42.609Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 3
+  attemptId: a552beee-4f17-4fe3-b573-02e9c3b8bba6
+  sessionId: 7b7818ec-2da2-44de-82c5-4c4aed52b510
+  taskId: management-pipeline
+actor:
+  archetype: implementer
+  provider: antigravity
+  model: gemini-4-neon-medium
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Updated RoomManagementOperationSqlTests so ExerciseHotelsAsync targets a separate EmptyHotel without rooms while preserving two-host and killed-transaction assertions against OperationsDbContext.
+  refs:
+    - path: tests/NEvo.Booking.Tests/RoomManagementOperationSqlTests.cs

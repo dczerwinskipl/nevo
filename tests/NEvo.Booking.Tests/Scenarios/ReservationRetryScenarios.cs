@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using NEvo.Booking.Hosting;
-using NEvo.Booking.Reservations;
+using NEvo.Booking.Reservations.Persistence;
 using static NEvo.Booking.Tests.Scenarios.FailureSteps;
 
 namespace NEvo.Booking.Tests.Scenarios;

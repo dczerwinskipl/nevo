@@ -20,7 +20,7 @@ export function useSaveRoom(room: Room, draft: RoomDraft, change: RoomChange) {
     }
     const { roomId, hotelId, version } = room;
     let answer = await change.send('save', room, () =>
-      changeRoom({ operationId: operationId(), version, roomId, ...values }),
+      changeRoom({ operationId: operationId(), version, hotelId, roomId, ...values }),
     );
     if (answer === undefined) {
       return;

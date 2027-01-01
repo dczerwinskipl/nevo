@@ -5,7 +5,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NEvo.Booking.Availability.Contracts;
-using NEvo.Booking.Reservations;
+using NEvo.Booking.Reservations.Persistence;
 using NEvo.Booking.Tests.Scenarios;
 using static NEvo.Booking.Tests.Scenarios.FailureSteps;
 

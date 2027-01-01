@@ -2,7 +2,9 @@ using NEvo.Booking.Availability;
 using NEvo.Booking.Monolith;
 using NEvo.Booking.Monolith.Iam;
 using NEvo.Booking.Reservations;
+using NEvo.Booking.Reservations.Persistence;
 using NEvo.Booking.RoomManagement;
+using NEvo.Booking.RoomManagement.Persistence;
 
 // All modules in one host: their data shares one database and one transaction, so there is no outbox and no inbox. Roles and
 // grants are managed by embedded IAM, which has a database of its own.
@@ -49,7 +51,7 @@ app.UseAuthorization();
 
 app.MapRoomManagementEndpoints();
 app.MapAvailabilityEndpoints();
-app.MapReservationEndpoints();
+app.MapReservationsEndpoints();
 app.MapNevoIam("/api/iam");
 app.UseBookingSwagger(redirectRoot: false);
 app.UseBookingUi();

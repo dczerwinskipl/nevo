@@ -46,7 +46,7 @@ The [booking system](example-app-walkthrough.md) has both:
 |---|---|---|
 | [Reservations](../../examples/BookingSystem/NEvo.Booking.Reservations.Domain/Reservation.cs) | A reservation is pending, confirmed or cancelled, with a proposed period and holds to give up | Aggregate, domain events, mappings, typed ids |
 | [Availability](../../examples/BookingSystem/NEvo.Booking.Availability.Domain/Room.cs) | Two claims on a room never overlap; maintenance has its own life | Aggregate, domain events, typed ids |
-| [RoomManagement](../../examples/BookingSystem/NEvo.Booking.RoomManagement/RoomCommands.cs) | Keeps hotels and rooms | No DDD package. Its handlers publish integration events with `IEventPublisher` |
+| [RoomManagement](../../examples/BookingSystem/NEvo.Booking.RoomManagement/UseCases/RegisterRoom.cs) | Keeps hotels and rooms | No DDD package. Its handlers publish integration events with `IEventPublisher` |
 
 A CRUD module can still tell others what happened: an integration event needs no domain event.
 
@@ -102,7 +102,7 @@ You can test it without a host: call the method and compare `DomainEvents`.
 ### 4. Dispatch in the command handler
 
 Change, save, dispatch. Saving first finds an own error or a lost race before anything reaches another module
-([`WithdrawPeriodChange.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/WithdrawPeriodChange.cs)):
+([`WithdrawPeriodChange.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/UseCases/WithdrawPeriodChange.cs)):
 
 ```csharp
 public Task<Either<Exception, SavedReservation>> HandleAsync(
@@ -167,7 +167,7 @@ that reason as a comment.
 #### One event becomes one
 
 One line that reads "from, to"
-([`ReservationIntegrationEvents.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/ReservationIntegrationEvents.cs)):
+([`ReservationIntegrationEvents.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/Integration/ReservationIntegrationEvents.cs)):
 
 ```csharp
 /// <summary>What other modules hear of a reservation.</summary>
@@ -371,7 +371,7 @@ protected override void ConfigureConventions(ModelConfigurationBuilder configura
 | Override `ToString()` with `Value.ToString()` | Otherwise audit targets and `"hotel " + id` read `HotelId { Value = … }` |
 | Bind a permission scope with a cast: `reservation => (Guid)reservation.HotelId` | The cast works in queries, object checks and bulk updates |
 | Compare ids in `Where`; never `id.Value` | `Id.Value` inside an EF Core `Where` fails at run time |
-| Sort **in memory** by `.Value` | `ITypedId` is not `IComparable`. `OrderBy(x => x.Id)` translates in an EF Core query but throws `InvalidOperationException` on a list, as in [`WaitingPageAsync`](../../examples/BookingSystem/NEvo.Booking.Reservations/FindReservations.cs) |
+| Sort **in memory** by `.Value` | `ITypedId` is not `IComparable`. `OrderBy(x => x.Id)` translates in an EF Core query but throws `InvalidOperationException` on a list, as in [`WaitingPageAsync`](../../examples/BookingSystem/NEvo.Booking.Reservations/UseCases/FindReservations.cs) |
 
 The column is the same as for a `Guid`, so typed ids need no migration.
 
@@ -452,7 +452,7 @@ services.AddCustomDomainEventCheck<RoomFilesCheck>();
 | Domain service | Application code: a plain class | For a rule of two aggregates that belongs to neither | [`MoneyTransfer`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/MoneyTransfer.cs) |
 | Domain policy | Application code: an interface of your own | For a rule that varies; the host picks one | [`TransferFeePolicy`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/TransferFeePolicy.cs) |
 | Factory | Application code: a static method | A class is worth it only when making the object needs services or other data | [`Wallet.Open`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/Wallet.cs), [`Reservation.Reserve`](../../examples/BookingSystem/NEvo.Booking.Reservations.Domain/Reservation.cs) |
-| Repository | Application code: extension methods on the `DbContext`. A generic repository is not recommended | The `DbContext` already is one. Load with the claimed scope so no caller forgets it | [`WalletPersistence.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/WalletPersistence.cs), [`ReservationLookup.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/ReservationLookup.cs) |
+| Repository | Application code: extension methods on the `DbContext`. A generic repository is not recommended | The `DbContext` already is one. Load with the claimed scope so no caller forgets it | [`WalletPersistence.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/WalletPersistence.cs), [`ReservationLookup.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/Persistence/ReservationLookup.cs) |
 | Specification | Application code: a named expression. A base class is not recommended | An expression translates to SQL as it is | [`WalletSpecifications`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/WalletSpecifications.cs) |
 
 #### Where a domain service and a policy stand
@@ -468,7 +468,7 @@ handler of [`TransferMoney`](../../examples/Concepts/NEvo.Examples.Concepts/Patt
 and calls it.
 
 A domain service loads nothing, saves nothing and calls nobody, and it knows no permission, clock or setting.
-[`RoomHolds`](../../examples/BookingSystem/NEvo.Booking.Reservations/RoomHolds.cs) is the counterexample: it looks like a
+[`RoomHolds`](../../examples/BookingSystem/NEvo.Booking.Reservations/UseCases/RoomHolds.cs) is the counterexample: it looks like a
 domain service, but it asks Availability and releases a hold after a failure. That is application code, beside the use
 cases.
 

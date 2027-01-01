@@ -1,6 +1,7 @@
 using FluentAssertions;
 using LanguageExt;
 using Microsoft.Extensions.DependencyInjection;
+using NEvo.Booking.Reservations;
 using NEvo.Booking.Reservations.Contracts;
 using NEvo.Booking.Reservations.Domain;
 using NEvo.Ddd;

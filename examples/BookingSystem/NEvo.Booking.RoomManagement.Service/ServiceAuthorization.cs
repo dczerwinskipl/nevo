@@ -1,14 +1,10 @@
 using NEvo.Authorization;
 using NEvo.Authorization.EntityFramework;
+using NEvo.Booking.RoomManagement;
+using NEvo.Booking.RoomManagement.Authorization;
+using NEvo.Booking.RoomManagement.Service.Authorization;
 
 namespace NEvo.Booking.RoomManagement.Service;
-
-/// <summary>What another service needs to use <c>/dispatch</c> of this one. No user role grants it.</summary>
-public sealed class CallRoomManagement : IPermissionDefinition
-{
-    public static PermissionDescriptor Descriptor { get; } =
-        Permission.Define("rooms.call", "Call RoomManagement from another service").InGroup("services");
-}
 
 /// <summary>
 /// What the caller may do. The roles of users come from their token or from configuration (<c>Authorization:Mode</c>); other

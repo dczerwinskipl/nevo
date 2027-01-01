@@ -1,6 +1,7 @@
 using NEvo.Booking.Availability.Contracts;
 using NEvo.Booking.Reservations;
 using NEvo.Booking.Reservations.Contracts;
+using NEvo.Booking.Reservations.Persistence;
 using NEvo.Booking.Reservations.Service;
 using NEvo.Booking.RoomManagement.Contracts;
 using NEvo.Booking.ServiceHosting;
@@ -49,7 +50,7 @@ app.MapDefaultEndpoints();
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapReservationEndpoints();
+app.MapReservationsEndpoints();
 app.UseBookingSwagger();
 
 await app.MigrateBookingDatabaseAsync(); // before the host starts

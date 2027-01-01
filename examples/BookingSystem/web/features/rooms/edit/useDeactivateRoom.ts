@@ -19,7 +19,7 @@ export function useDeactivateRoom(room: Room, change: RoomChange, onDeactivated?
 
   async function remove() {
     let answer = await change.send('take', room, () =>
-      deactivateRoom({ operationId: operationId(), version, roomId }),
+      deactivateRoom({ operationId: operationId(), version, hotelId, roomId }),
     );
     if (answer === undefined) {
       return;

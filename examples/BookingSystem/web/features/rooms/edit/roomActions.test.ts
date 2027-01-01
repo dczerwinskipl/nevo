@@ -296,7 +296,7 @@ describe('adding a room', () => {
     });
     expect(writes[2]!).toEqual({
       path: '/room-management/rooms/change',
-      body: { operationId: expect.any(String), version: 'v-b1', roomId: firstId, name: 'B 2', capacity: 3 },
+      body: { operationId: expect.any(String), version: 'v-b1', hotelId: A, roomId: firstId, name: 'B 2', capacity: 3 },
     });
     expect(router.latestLocation.pathname).toBe(`/rooms/${firstId}`);
     expect(screen.getByText('Room added: B 2. It can be reserved in a moment.')).toBeTruthy();
@@ -331,7 +331,7 @@ describe('adding a room', () => {
     expect(writes).toHaveLength(3);
     expect(writes[1]!.path).toBe('/room-management/rooms');
     expect(writes[2]!.path).toBe('/room-management/rooms/change');
-    expect(writes[2]!.body).toMatchObject({ version: 'v-b1', roomId: firstId, name: 'B 2', capacity: 2 });
+    expect(writes[2]!.body).toMatchObject({ version: 'v-b1', hotelId: A, roomId: firstId, name: 'B 2', capacity: 2 });
     expect(signIn).not.toHaveBeenCalled();
     expect(within(panel()).getByText('Could not save the room')).toBeTruthy();
     expect(router.latestLocation.pathname).toBe('/rooms/new');
@@ -389,7 +389,7 @@ describe('changing a room', () => {
     expect(writes).toEqual([
       {
         path: '/room-management/rooms/change',
-        body: { operationId: expect.any(String), version: 'v-r1', roomId: R1, name: 'A 101 bis', capacity: 2 },
+        body: { operationId: expect.any(String), version: 'v-r1', hotelId: A, roomId: R1, name: 'A 101 bis', capacity: 2 },
       },
     ]);
     expect(screen.getByText('Changes saved: A 101 bis')).toBeTruthy();
@@ -452,7 +452,7 @@ describe('changing a room', () => {
     expect(writes).toEqual([
       {
         path: '/room-management/rooms/change',
-        body: { operationId: expect.any(String), version: 'v-r1', roomId: R1, name: 'A 101', capacity: 5 },
+        body: { operationId: expect.any(String), version: 'v-r1', hotelId: A, roomId: R1, name: 'A 101', capacity: 5 },
       },
     ]);
   });
@@ -468,7 +468,7 @@ describe('changing a room', () => {
     expect(writes).toEqual([
       {
         path: '/room-management/rooms/change',
-        body: { operationId: expect.any(String), version: 'v-r1', roomId: R1, name: 'A 101 enter', capacity: 2 },
+        body: { operationId: expect.any(String), version: 'v-r1', hotelId: A, roomId: R1, name: 'A 101 enter', capacity: 2 },
       },
     ]);
   });
@@ -674,7 +674,7 @@ describe('taking a room out of use', () => {
     await settle();
 
     expect(writes).toEqual([
-      { path: '/room-management/rooms/deactivate', body: { operationId: expect.any(String), version: 'v-r1', roomId: R1 } },
+      { path: '/room-management/rooms/deactivate', body: { operationId: expect.any(String), version: 'v-r1', hotelId: A, roomId: R1 } },
     ]);
     expect(router.latestLocation.pathname).toBe('/rooms');
     expect(screen.getByText('Room taken out of use: A 101')).toBeTruthy();

@@ -22,21 +22,30 @@ public static class RoomApi
         return roomId;
     }
 
-    public static async Task<HttpResponseMessage> ChangeAsync(this HttpClient client, Guid roomId, string name, int capacity = 2) =>
-        await client.PostAsJsonAsync("/api/room-management/rooms/change",
-            new { operationId = ReservationApi.NewOperation(client), version = await RoomVersionAsync(client, roomId), roomId, name, capacity });
+    public static async Task<HttpResponseMessage> ChangeAsync(
+        this HttpClient client, Guid roomId, string name, int capacity = 2, Guid? hotelId = null)
+    {
+        var (resolvedHotel, version) = await RoomTargetAsync(client, roomId, hotelId);
+        return await client.PostAsJsonAsync("/api/room-management/rooms/change",
+            new { operationId = ReservationApi.NewOperation(client), hotelId = resolvedHotel, version, roomId, name, capacity });
+    }
 
-    public static async Task<HttpResponseMessage> DeactivateAsync(this HttpClient client, Guid roomId) =>
-        await client.PostAsJsonAsync("/api/room-management/rooms/deactivate",
-            new { operationId = ReservationApi.NewOperation(client), version = await RoomVersionAsync(client, roomId), roomId });
+    public static async Task<HttpResponseMessage> DeactivateAsync(
+        this HttpClient client, Guid roomId, Guid? hotelId = null)
+    {
+        var (resolvedHotel, version) = await RoomTargetAsync(client, roomId, hotelId);
+        return await client.PostAsJsonAsync("/api/room-management/rooms/deactivate",
+            new { operationId = ReservationApi.NewOperation(client), hotelId = resolvedHotel, version, roomId });
+    }
 
-    private static async Task<string> RoomVersionAsync(HttpClient client, Guid roomId)
+    private static async Task<(Guid HotelId, string Version)> RoomTargetAsync(HttpClient client, Guid roomId, Guid? hotelId)
     {
         var response = await client.GetAsync("/api/room-management/rooms?take=100");
         if (!response.IsSuccessStatusCode)
-            return Guid.Empty.ToString("N");
+            return (hotelId ?? Hotels.A, Guid.Empty.ToString());
         var page = (await response.Content.ReadFromJsonAsync<RoomList>())!;
-        return page.Items.SingleOrDefault(r => r.RoomId == roomId)?.Version ?? Guid.Empty.ToString("N");
+        var room = page.Items.SingleOrDefault(r => r.RoomId == roomId);
+        return (hotelId ?? room?.HotelId ?? Hotels.A, room?.Version ?? Guid.Empty.ToString());
     }
 
     public static async Task<RoomList> RoomsAsync(this HttpClient client, string query = "")

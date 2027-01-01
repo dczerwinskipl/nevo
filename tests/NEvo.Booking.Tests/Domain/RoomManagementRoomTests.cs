@@ -93,46 +93,6 @@ public class RoomManagementRoomTests
     }
 
     [Fact]
-    public void Version_EveryChange_IsReplaced()
-    {
-        // Arrange
-        var room = ARoom();
-        var version = room.Version;
-        version.Should().NotBe(Guid.Empty);
-
-        // Act & Assert
-        room.Change("Suite", 2).ShouldSucceed();
-        room.Version.Should().NotBe(version).And.NotBe(Guid.Empty);
-        version = room.Version;
-        room.Change("Suite", 3).ShouldSucceed();
-        room.Version.Should().NotBe(version).And.NotBe(Guid.Empty);
-        version = room.Version;
-        room.Deactivate().ShouldSucceed();
-        room.Version.Should().NotBe(version).And.NotBe(Guid.Empty);
-    }
-
-    [Fact]
-    public void Version_RefusedOrEmptyChange_IsNotRaised()
-    {
-        // Arrange
-        var room = ARoom();
-        var version = room.Version;
-
-        // Act & Assert
-        room.Change("101", 2).ShouldSucceed();
-        room.Change("", 2).ShouldBeRefused();
-        room.Change("101", 0).ShouldBeRefused();
-        room.Version.Should().Be(version);
-
-        room.Deactivate().ShouldSucceed();
-        version = room.Version;
-        room.Change("Suite", 3).ShouldBeRefused();
-        room.Deactivate().ShouldBeRefused();
-
-        room.Version.Should().Be(version);
-    }
-
-    [Fact]
     public void Deactivate_Twice_IsRefused()
     {
         // Arrange

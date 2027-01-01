@@ -1,9 +1,13 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NEvo.Authorization;
-using NEvo.Booking.Reservations;
+using NEvo.Booking.Reservations.Authorization;
+using NEvo.Booking.Reservations.Integration;
+using NEvo.Booking.Reservations.Persistence;
+using NEvo.Booking.Reservations.UseCases;
 using NEvo.Messaging.Handling;
 
-namespace Microsoft.Extensions.DependencyInjection;
+namespace NEvo.Booking.Reservations;
 
 public static class ReservationsModule
 {

@@ -102,7 +102,7 @@ public sealed class MonolithHostTests
                                       || p.Contains("dispatch", StringComparison.OrdinalIgnoreCase));
         system.SqliteTables().Should().BeEquivalentTo(
             "Rooms", "KnownRooms", "Claims", "Maintenances", "Reservations",
-            "rooms_UserOperations", "Operations", "Hotels", "audit_records");
+            "Operations", "Hotels", "audit_records");
     }
 
     [Fact]
@@ -146,7 +146,7 @@ public sealed class MonolithHostTests
         var roomVersion = (await client.RoomsAsync()).Items.Single(r => r.RoomId == roomId).Version;
         var changeOpId = Guid.CreateVersion7();
         Task<HttpResponseMessage> ChangeRoom() => client.PostAsJsonAsync("/api/room-management/rooms/change",
-            new { roomId, name = "Suite", capacity = 3, operationId = changeOpId, version = roomVersion });
+            new { hotelId = Hotels.A, roomId, name = "Suite", capacity = 3, operationId = changeOpId, version = roomVersion });
         await (await ChangeRoom()).ShouldBeOkAsync();
 
         await (await client.AddHotelAsync(Hotels.A, "Hotel A")).ShouldBeOkAsync();
@@ -164,15 +164,19 @@ public sealed class MonolithHostTests
         // Revoke all assignments for Hotel A and emptyHotel, leaving only Hotel B so the user still has ManageHotels/ManageRooms in B.
         await RevokeAllRolesAsync(system, managerOfBoth.Name);
         await AssignHotelManagerAsync(system, managerOfBoth.Name, Hotels.B);
+        var deniedAuditBefore = (await system.RoomManagementAuditAsync()).Count(r => r.Outcome == NEvo.Audit.AuditOutcome.Denied);
 
-        // Replaying either completed operation in lost scope returns 404 (same as unknown) without leaking replay or version.
+        // Replaying either completed operation in lost scope returns 403 without leaking replay or version, and writes Denied audit records (T42).
         var changeReplay = await ChangeRoom();
-        changeReplay.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        changeReplay.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await changeReplay.Content.ReadAsStringAsync()).Should().NotContain("replayed").And.NotContain("version");
 
         var deleteReplay = await DeleteHotel();
-        deleteReplay.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        deleteReplay.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await deleteReplay.Content.ReadAsStringAsync()).Should().NotContain("replayed").And.NotContain("version");
+
+        var deniedAfter = (await system.RoomManagementAuditAsync()).Where(r => r.Outcome == NEvo.Audit.AuditOutcome.Denied).ToList();
+        deniedAfter.Count.Should().Be(deniedAuditBefore + 2);
     }
 
     private static async Task AssignHotelManagerAsync(MonolithSystem system, string userName, Guid hotelId)

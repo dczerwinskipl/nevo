@@ -198,7 +198,7 @@ public abstract class AuthorizationScenarios : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ChangeRoom_ReadableButNotChangeable_IsNotFound()
+    public async Task ChangeRoom_ReadableButNotChangeable_IsForbiddenForItsHotelAndNotFoundInOwnHotel()
     {
         // Arrange
         var user = System.RoomManagement(ReceptionInA);
@@ -207,8 +207,10 @@ public abstract class AuthorizationScenarios : IAsyncLifetime
 
         // Act & Assert
         (await user.RoomsAsync()).Total.Should().Be(2);
-        (await user.ChangeAsync(ofA, "Suite")).StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await user.DeactivateAsync(ofA)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await user.ChangeAsync(ofA, "Suite", hotelId: Hotels.A)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await user.DeactivateAsync(ofA, hotelId: Hotels.A)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await user.ChangeAsync(ofA, "Suite", hotelId: Hotels.B)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await user.DeactivateAsync(ofA, hotelId: Hotels.B)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await user.RegisterAsync(Guid.NewGuid(), Hotels.A, "102")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
         (await user.RoomsAsync($"?hotelId={Hotels.A}")).Items.Should().ContainSingle()

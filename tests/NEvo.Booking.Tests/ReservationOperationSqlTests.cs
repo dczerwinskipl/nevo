@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using NEvo.Booking.Availability.Contracts;
 using NEvo.Booking.Hosting;
-using NEvo.Booking.Reservations;
+using NEvo.Booking.Reservations.Persistence;
 using NEvo.Booking.Tests.Monolith;
 using NEvo.Booking.Tests.Scenarios;
 using NEvo.Booking.Tests.Services;

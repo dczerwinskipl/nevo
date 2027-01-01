@@ -30,7 +30,7 @@ operation fails afterwards. An event is stored in the outbox with your change an
 needs the [inbox](inbox-outbox.md) and reacts with a delay.
 
 An event between services is an **integration event**. A domain event never leaves its service. In the booking system,
-[`ReservationIntegrationEvents.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/ReservationIntegrationEvents.cs)
+[`ReservationIntegrationEvents.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/Integration/ReservationIntegrationEvents.cs)
 says which domain events of a reservation become events for others
 ([Domain-driven design](domain-driven-design.md#6-announce-integration-events)).
 
@@ -39,7 +39,7 @@ says which domain events of a reservation become events for others
 No transaction spans two services, so a command can be done at the receiver although your operation fails: the answer can be
 lost, or your own next step can fail. Where a command reserves something, undo it yourself and let the reservation also end
 by itself. The handlers of the [booking system](example-app-walkthrough.md) hold a room like this
-([`RoomHolds.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/RoomHolds.cs)):
+([`RoomHolds.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/UseCases/RoomHolds.cs)):
 
 ```csharp
 public static async Task<Either<Exception, TResult>> ReleaseOnFailureAsync<TResult>(
@@ -57,7 +57,7 @@ public static async Task<Either<Exception, TResult>> ReleaseOnFailureAsync<TResu
 ```
 
 The changed period of a reservation uses it around the hold and the dispatch of its domain events, so a failure of either
-releases the new hold ([`ChangeReservationPeriod.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/ChangeReservationPeriod.cs)):
+releases the new hold ([`ChangeReservationPeriod.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/UseCases/ChangeReservationPeriod.cs)):
 
 ```csharp
 commands.DispatchAsync(hold, cancellationToken)

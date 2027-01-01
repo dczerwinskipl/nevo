@@ -24,9 +24,9 @@ public static class HotelApi
     {
         var response = await client.GetAsync("/api/room-management/hotels?take=100");
         if (!response.IsSuccessStatusCode)
-            return Guid.Empty.ToString("N");
+            return Guid.Empty.ToString();
         var page = (await response.Content.ReadFromJsonAsync<HotelList>())!;
-        return page.Items.SingleOrDefault(h => h.HotelId == hotelId)?.Version ?? Guid.Empty.ToString("N");
+        return page.Items.SingleOrDefault(h => h.HotelId == hotelId)?.Version ?? Guid.Empty.ToString();
     }
 
     public static async Task<HotelList> HotelsAsync(this HttpClient client, string query = "")

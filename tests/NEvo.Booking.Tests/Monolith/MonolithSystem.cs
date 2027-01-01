@@ -118,7 +118,7 @@ internal sealed class MonolithSystem : WebApplicationFactory<Monolith::Program>,
 
         builder.ConfigureTestServices(services =>
         {
-            TestBookingDatabase.Use(services, _sqlServer is null ? _sqlite : null, sharedSqlite: true, _interceptors);
+            TestBookingDatabase.Use(services, _sqlServer is null ? _sqlite : null, _interceptors);
             services.AddSingleton<TimeProvider>(Clock);
             // A test process starts many hosts, each with its own EF service provider.
             var iam = (Monolith::NEvo.Booking.Monolith.Iam.IamDatabase)services

@@ -11,6 +11,7 @@ export interface NewRoom {
 export interface RoomUpdate {
   operationId: string;
   version: string;
+  hotelId: string;
   roomId: string;
   name: string;
   capacity: number;
@@ -19,6 +20,7 @@ export interface RoomUpdate {
 export interface RoomDeactivation {
   operationId: string;
   version: string;
+  hotelId: string;
   roomId: string;
 }
 

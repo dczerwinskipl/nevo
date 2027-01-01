@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: 335ff9f0-1598-8b73-b3ac-a6a33ad81c37
+noteId: d986a87e-5615-8720-8daa-c438d6d0969d
+previous: null
+at: 2027-01-01T16:52:43.515Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 3
+  attemptId: a552beee-4f17-4fe3-b573-02e9c3b8bba6
+  sessionId: 7b7818ec-2da2-44de-82c5-4c4aed52b510
+  taskId: management-pipeline
+actor:
+  archetype: implementer
+  provider: antigravity
+  model: gemini-4-neon-medium
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Applied D-18 layout to RoomManagement, Reservations, and CallRoomManagement after module-layout completed; preserved migration IDs with HasPendingModelChanges=false; added type checks with failing controls; updated all docs/ links (docs check OK).
+  refs:
+    - path: examples/BookingSystem/NEvo.Booking.RoomManagement/RoomManagementModule.cs
+    - path: examples/BookingSystem/NEvo.Booking.Reservations/ReservationsModule.cs
+    - path: tests/NEvo.Booking.Tests/RoomManagementArchitectureTests.cs
+    - path: tests/NEvo.Booking.Tests/ReservationsArchitectureTests.cs

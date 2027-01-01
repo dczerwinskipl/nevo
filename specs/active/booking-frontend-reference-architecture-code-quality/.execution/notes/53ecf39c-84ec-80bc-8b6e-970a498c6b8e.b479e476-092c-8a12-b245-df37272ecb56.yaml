@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: b479e476-092c-8a12-b245-df37272ecb56
+noteId: 53ecf39c-84ec-80bc-8b6e-970a498c6b8e
+previous: null
+at: 2027-01-01T16:52:44.430Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 3
+  attemptId: a552beee-4f17-4fe3-b573-02e9c3b8bba6
+  sessionId: 7b7818ec-2da2-44de-82c5-4c4aed52b510
+  taskId: management-pipeline
+actor:
+  archetype: implementer
+  provider: antigravity
+  model: gemini-4-neon-medium
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Implemented GetHotels, AddHotel, RenameHotel, and DeleteHotel in RoomManagement/UseCases/ following D-20 (Command<SavedHotel>, RequireVersion, HasVersion, Guid Version in list, no generic handler/repository/DDD). Noted two minor differences from the guide snippet (Hotel.Add factory and IAuditLog event recording) in finish feedback.
+  refs:
+    - path: examples/BookingSystem/NEvo.Booking.RoomManagement/UseCases/RenameHotel.cs
+    - path: examples/BookingSystem/NEvo.Booking.RoomManagement/UseCases/GetHotels.cs

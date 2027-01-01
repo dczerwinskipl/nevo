@@ -32,7 +32,7 @@ public abstract partial class RoomScenarios : IAsyncLifetime
         {
             var room = (await _system.RoomManagement(user).RoomsAsync()).Items.Should().ContainSingle().Subject;
             room.Should().BeEquivalentTo(expected, o => o.Excluding(r => r.Version));
-            Guid.TryParseExact(room.Version, "N", out _).Should().BeTrue();
+            Guid.TryParse(room.Version, out _).Should().BeTrue();
         }
     }
 
@@ -118,12 +118,15 @@ public abstract partial class RoomScenarios : IAsyncLifetime
         // Act & Assert
         (await ManagerOfB.RegisterAsync(Guid.NewGuid(), Hotels.A, "102")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
-        // A room of another hotel and a room that does not exist give the same answer.
+        // Naming hotel A without the right is 403; naming hotel B for a room of hotel A is 404, same as an absent room.
+        (await ManagerOfB.ChangeAsync(roomId, "102", hotelId: Hotels.A)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await ManagerOfB.DeactivateAsync(roomId, hotelId: Hotels.A)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
         var absent = Guid.NewGuid();
         foreach (var (foreign, unknown) in new[]
                  {
-                     (await ManagerOfB.ChangeAsync(roomId, "102"), await ManagerOfB.ChangeAsync(absent, "102")),
-                     (await ManagerOfB.DeactivateAsync(roomId), await ManagerOfB.DeactivateAsync(absent))
+                     (await ManagerOfB.ChangeAsync(roomId, "102", hotelId: Hotels.B), await ManagerOfB.ChangeAsync(absent, "102", hotelId: Hotels.B)),
+                     (await ManagerOfB.DeactivateAsync(roomId, hotelId: Hotels.B), await ManagerOfB.DeactivateAsync(absent, hotelId: Hotels.B))
                  })
         {
             foreign.StatusCode.Should().Be(HttpStatusCode.NotFound);
