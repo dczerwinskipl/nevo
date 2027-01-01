@@ -117,6 +117,7 @@ public sealed class CommandResultAndHttpResultsTests : IAsyncLifetime
         { new ResourceNotFoundException("missing"), HttpStatusCode.NotFound, "not-found", null },
         { new MessageRefusedException("thing.taken", "already exists"), HttpStatusCode.Conflict, "refused", "thing.taken" },
         { new ConcurrencyConflictException("changed"), HttpStatusCode.Conflict, "refused", ConcurrencyConflictException.Code },
+        { new OutdatedVersionException("stale"), HttpStatusCode.Conflict, "refused", ConcurrencyConflictException.Code },
         { new InvalidOperationException("unexpected"), HttpStatusCode.InternalServerError, "failed", null }
     };
 

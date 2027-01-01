@@ -33,6 +33,7 @@ Services without EF persistence can omit this package.
 - Coordinate enlisted contexts on a single connection and local transaction.
 - Implement `ITransactionProvider` for `NEvo.Transactions` (`EfTransactionProvider`),
   so direct execution and Messaging share one EF provider.
+- Maintain opt-in shadow concurrency tokens (`EntityVersions`) for client-seen version checks.
 - Run pending EF Core migrations on application startup, with retry
   (`MigrationBackgroundService<TDbContext>`).
 - Provide a DI registration helper for the migration worker
@@ -65,6 +66,48 @@ It does not look below any other exception, so a wrapper of your own stays what 
 `SaveChangesAsync`, `IEfTransactionCoordinator` and `IEfTransaction` keep EF Core exceptions.
 With `RetryOnConcurrencyConflict` on, the general conflict is retried like the EF Core one.
 See [what changes for existing code](NEvo.Transactions.md#what-changes-for-existing-code).
+
+## Entity versions
+
+`NEvo.EntityFramework.EntityVersions` provides an opt-in shadow concurrency token so domain
+entities do not need a persistence-only `Version` property:
+
+```csharp
+// Mapping (opt-in per entity)
+modelBuilder.Entity<Room>(entity => entity.HasVersion());
+
+// Read projection
+var dto = await db.Rooms
+    .AsNoTracking()
+    .Select(room => new RoomDto(room.Id, room.Name, EF.Property<Guid>(room, "Version")))
+    .SingleAsync(ct);
+
+// Write handler
+var room = await db.Rooms.SingleAsync(r => r.Id == command.RoomId, ct);
+return await db.RequireVersion(room, command.Version).BindAsync(async current =>
+{
+    current.Rename(command.Name);
+    await db.SaveChangesAsync(ct);
+    return Either<Exception, Guid>.Right(db.VersionOf(current));
+});
+```
+
+- `HasVersion<TEntity>` configures a `Guid` shadow property named `"Version"` as a
+  non-database-generated concurrency token.
+- An interceptor registered by `AddTransactionalDbContext` (and `AddEntityFrameworkTransactions`)
+  assigns a new random `Guid` whenever a configured entity is inserted or modified.
+- Unchanged saves do not advance the version. Deleting and recreating an entity with the same
+  key assigns a new random version, so a stale version from before the deletion is rejected.
+- `VersionOf<TEntity>` reads the current tracked shadow version; `RequireVersion<TEntity>`
+  returns `Right(entity)` when it matches `seen`, or `Left(OutdatedVersionException)` otherwise.
+  Both throw `InvalidOperationException` if the entity is detached or did not opt in with `HasVersion()`.
+- If another writer commits between `RequireVersion` and `SaveChangesAsync`, EF Core throws
+  `DbUpdateConcurrencyException`, which `EfTransactionProvider` translates to
+  `ConcurrencyConflictException`. With `RetryOnConcurrencyConflict` enabled, the transaction
+  engine retries the lost database race in a fresh scope, where `RequireVersion` sees the new
+  version and returns `OutdatedVersionException` without retrying again.
+- **Compatibility:** purely additive. Entities without `HasVersion()` — including entities that
+  declare their own CLR `Version` property — are untouched.
 
 ```csharp
 public class MigrationBackgroundService<TDbContext>(

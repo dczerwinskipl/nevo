@@ -1,0 +1,28 @@
+schemaVersion: 1
+id: a95d70e0-62ad-8d50-a4ea-01a4e032994c
+kind: issue
+title: Pre-existing hotel.has-rooms failure in RoomManagementOperationSqlTests
+body: |-
+  During the root `dotnet test` run against SQL Server 2022, `NEvo.Booking.Tests.RoomManagementOperationSqlTests.RoomOperations_OnTwoHosts_SurviveDuplicateRequestsAndKilledTransactions` failed for both `split: true` and `split: false` with `409 Conflict` (`hotel.has-rooms`).
+
+  Cause (pre-existing from cancelled Task `management-writes`): `ExerciseRoomsAsync` registers, changes, and deactivates rooms in `Hotels.A` without deleting them, and `ExerciseHotelsAsync` immediately afterwards attempts to delete `Hotels.A` (`POST /api/room-management/hotels/delete`), which is refused because rooms still exist in `Hotels.A`.
+
+  When `management-pipeline` migrates RoomManagement writes and updates its SQL Server tests, use a separate hotel without rooms (or clean up the rooms first) before exercising hotel deletion.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: b2f5e2e5-a576-46e3-9c54-0e5d1a252ecf
+  sessionId: afcad5e5-05cd-453d-8e8d-7edf4013e7d0
+  taskId: entity-versions
+target:
+  taskId: management-pipeline
+refs:
+  - path: tests/NEvo.Booking.Tests/RoomManagementOperationSqlTests.cs
+    line: 34
+    endLine: 43
+createdAt: 2027-01-01T09:19:14.023Z
+actor:
+  archetype: implementer
+  provider: antigravity
+  model: gemini-4-neon-medium
