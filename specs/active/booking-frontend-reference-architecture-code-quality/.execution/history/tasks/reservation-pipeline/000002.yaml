@@ -1,0 +1,208 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: reservation-pipeline
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2027-01-01T14:32:02.570Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 3674fb88-85c3-4524-8989-268f1fa26b11
+hostData:
+  kind: agent-attempt
+  attemptId: 6915dae9-691e-445d-b9dd-1714759535b4
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: da7d6f898f9ac5aeec0164d0593b149d3de2603708bffe51228b30c1a4f51815
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: a90110b7540cfa93c43f10b6296f81f65c1f86bce274e271e21d793e57fa8a66
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2027-01-01T14:39:40.490Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 3674fb88-85c3-4524-8989-268f1fa26b11
+requestDigest: bb0bf0346fdf87d7d786628d8ca5aab50967d96a67ea8c155b29d8269948f7dc
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    ## Verdict
+    Changes requested. The design is followed and I found no blocking defect in the behaviour of the product. What blocks: 11 new SQL Server failures, two missing cases, documents that contradict the code, and one rule with four owners.
+
+    ## Reviewed
+    The whole commit 0a9ba6ca: host store and retry, migrations, the five commands and five queries, bindings, routes, web requests, demo, README, documents and tests.
+
+    ## Run by me
+    - `Category=SqlServer` of NEvo.Booking.Tests on LocalDB, which the implementer could not run, in three parallel parts: 43 tests, 30 passed, 13 failed, 0 skipped. Two failures are the known A25 (`RoomOperations_OnTwoHosts_...`), planned in management-pipeline. The other 11 are new and in the findings.
+    - Probes in a throwaway copy of the test project, now deleted, on SQL Server in both deployments:
+      - ReservationOperationSqlTests with working fault hooks, the warning ignored, and columns and indexes compared: 13 passed. In the kill test I logged the first answer instead of requiring 5xx.
+      - T48 for Change period with the first try failing: the second one waits, is done with its own days and can be confirmed.
+      - T44: each change is done or gets the real refusal `maintenance.not-planned`.
+      - Two operations with one new reservation id: one 200, one 500 (minor finding).
+    - `dotnet build tests/NEvo.Booking.Tests`: 0 errors. `git diff --check` for the commit: clean.
+
+    ## Accepted from the implementer, not run again
+    Root build, 2,968 tests without SqlServer, the web checks (typecheck, test, lint, build) and `docs check`.
+
+    ## Review questions
+    - 1 to 4: answered by the approved design; the code follows it.
+    - 5 and 12: no, for the lookup of a reservation in its hotel. Otherwise yes.
+    - 6 to 9 and 11: yes.
+    - 10: yes. The one comparison of a code, in RoomHolds, has a sound reason: between services the conflict arrives as a refusal with that code.
+    - 13: no. Eight SQL Server cases never injected their fault, and the implementer had not seen them run.
+
+    ## Accepted reading
+    "Up to three tries" is built as one try and three repetitions, the default of NEvo. D-6 says "tries again, up to three times", so I accept it.
+
+    ## Not covered
+    The screens in a browser, the demo script and the walkthrough commands against running hosts, and the hourly cleaning timer.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: tests/NEvo.Booking.Tests/ReservationOperationSqlTests.cs:390-465
+        severity: blocking
+        text: |-
+          Eight SQL Server cases fail because their fault hooks never fire. The required evidence for killed connections, lost commit acknowledgements and simultaneous T48 therefore does not exist.
+          (a) KillConnection and PauseAfterOperationClaim override only NonQueryExecutedAsync, but on SQL Server SaveChanges runs the INSERT and UPDATE of operations.Operations through a reader. Operations_OnTwoHosts_... (2 cases) gets 200 with nothing killed. Operations_SimultaneousDifferentDaysWhileFirstFails... (2 cases) times out after 20 s waiting for the claim.
+          (b) LoseCommitAcknowledgement is an EF DbTransactionInterceptor, but the shared store commits a raw DbTransaction (EfTransactionCoordinator.CommitAsync, r.DbTx), so EF never calls it. All 4 cases get 200.
+          Expected fix: hook ReaderExecutedAsync in both command interceptors. Inject the lost acknowledgement where the shared transaction commits; throwing from the SqlClient diagnostic events WriteTransactionCommitBefore and WriteTransactionCommitAfter worked in my probe. Assert in each test that the fault fired. Do not require 5xx after every kill: a kill after the claim is repaired by the host retry and answers 200, a kill after the result answers 500 or 200. Assert one effect and equal answers instead.
+          With these hooks in a throwaway copy all 13 tests of the class passed in both deployments, so I see no product defect here.
+      - id: F2
+        change: raised
+        place: tests/NEvo.Booking.Tests/ReservationOperationSqlTests.cs:229-280
+        severity: blocking
+        text: |-
+          ReservationsDatabase_UpgradedFromUserOperations_... fails before it tests anything: the DbContext built by hand turns ManyServiceProvidersCreatedWarning into an error. The comparison of the upgraded with the empty database, which the Task requires, has no passing test.
+          The test is also weaker than its name. It compares table names only, and its second "lost answer" uses a random version with a new operation id, not a request that was done before the upgrade.
+          Expected fix: ignore the warning as TestBookingDatabase does. Compare columns and indexes too. Repeat a real pre-upgrade request with its own operation id and the version it had seen. In my probe columns and indexes were equal.
+      - id: F3
+        change: raised
+        place: tests/NEvo.Booking.Tests/Monolith/MonolithSqlServerReservationTests.cs:110-128
+        severity: blocking
+        text: |-
+          Operation_WhoseEventLosesARace_RetriesAndSucceeds("deactivate") fails with 503 operation.try-again. Deactivating a room still goes through OperationRunner, which opens its transaction with a closure, and the engine never retries a closure. So the host retry does not reach room and hotel writes before management-pipeline. The product behaves as before; the changed expectation is wrong for this row.
+          Expected fix: keep the old expectation (503, nothing stored, the repetition succeeds) for "deactivate" in a test of its own until management-pipeline, and say so there. The other three rows pass.
+      - id: F4
+        change: raised
+        place: tests/NEvo.Booking.Tests/Services/ServicesSqlServerTests.cs:122
+        severity: blocking
+        text: |-
+          Services_OnSqlServer_MigrateTheirDatabasesAndDeliverAnEvent fails: it still expects 2 applied migrations of ReservationsDbContext, and there are 3 now. MonolithSqlServerTests was updated, this one was not. It also does not check OperationsDbContext of the Reservations service.
+          Expected fix: expect 3, and include OperationsDbContext for the Reservations host.
+      - id: F5
+        change: raised
+        place: tests/NEvo.Booking.Tests (T44; T48 for change-period)
+        severity: blocking
+        text: |-
+          Two cases the Task names have no test. T44, two changes of one maintenance at the same moment: only maintenance against a hold is covered. T48 for Change period at two hosts, with other contents after the rollback of the first try: both two-host tests only reserve.
+          Expected fix: add both on SQL Server for both deployments. My probes of both behaved as designed, so only the tests are missing.
+      - id: F6
+        change: raised
+        place: docs/usage/example-app-walkthrough.md:399-408
+        severity: blocking
+        text: |-
+          The walkthrough contradicts the new behaviour and itself. Lines 402-403 still say that a reservation write answers 503 operation.try-again when Availability loses a race; line 408 says the same of a reservation write in the monolith. The host now retries, and the caller gets "done" or room.not-available (D-6, AC55), as line 135 says. Line 135 also dropped the answer of room and hotel writes, which keep `replayed` and `version` until management-pipeline.
+          Expected fix: describe the retry, with 503 only when every try loses. Keep 503 for a room deactivation in the monolith. Put the answer of room and hotel writes back.
+      - id: F7
+        change: raised
+        place: docs/usage/domain-driven-design.md:100-112 and docs/usage/cross-service-messaging.md:39-69
+        severity: blocking
+        text: |-
+          Only the links were changed. The code under them is no longer in the linked files. The sample of WithdrawPeriodChange.cs calls LoadForChangeAsync and SaveReservationAsync, which this change deleted, and returns Unit. The samples of RoomHolds.cs and of the changed period show the old Unit signature and no result. A reader copies an API that does not exist. The Repository row of domain-driven-design.md now links ReservationReadModel.cs, which only reads, for "load through the permission".
+          Expected fix: replace the samples with the present code, and correct the text of the Repository row or its example.
+      - id: F8
+        change: raised
+        place: examples/BookingSystem/NEvo.Booking.Reservations/{ConfirmReservation,CancelReservation,ChangeReservationPeriod,WithdrawPeriodChange}.cs
+        severity: blocking
+        text: |-
+          Review questions 5 and 12: the rule "the hotel of a command is only a claim, so read the entity by id and hotel, else 404" (R50) is written out four times, about eight equal lines each, and no comment gives its reason. ReserveAgain will be the fifth. A copy that forgets the hotel opens another hotel's reservation. The approved consumer code has one owner for this rule (RoomLookup.FindRoomAsync in execution-comparison.md). The implementer's answer to question 5 does not mention the repetition.
+          Expected fix: one small lookup beside RoomHolds.cs, named for what it is, with the reason in a comment. Keep RequireVersion and the rest in each handler.
+      - id: F9
+        change: raised
+        place: examples/BookingSystem/NEvo.Booking.Reservations/ReserveRoom.cs:50-54
+        severity: minor
+        text: |-
+          Two different operations that create the same reservation id at the same moment: the later one gets 500, because the duplicate key surfaces as DbUpdateException. The design says reservation.already-made. Seen in all 16 rounds on SQL Server, in both deployments. There is one effect only, and from the code it was 500 before this change too.
+          Expected fix: answer this duplicate key as reservation.already-made, or let the host judge it anew, with a test.
+      - id: F10
+        change: raised
+        place: tests/NEvo.Booking.Tests/Monolith/MonolithFailureTests.cs:269-360 and Services/ServicesFailureTests.cs:753-871
+        severity: minor
+        text: |-
+          The stale-version and exhausted-retries tests and their two interceptors are copied almost word for word into both classes. Some new tests also show several behaviours or act again after the assertions (Reserve_ExhaustedConcurrencyRetries_..., Operations_AfterExpiry_..., NoOp_CurrentAndStale_...), against R44.
+          Expected fix: share the interceptors and the scenario, and split the second behaviour into a test of its own.
