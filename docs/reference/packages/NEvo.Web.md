@@ -161,7 +161,9 @@ refresh-token support.
 
 `AddClientCredentials` keeps one strategy singleton per client name so the token is shared
 across scopes and calls. If you construct `OAuthAuthenticationStrategy` manually, create
-one instance per client and reuse it.
+one instance per client and reuse it, and give it a token client name of its own, never
+the name of the client it authenticates, or the first call waits for itself;
+`AddClientCredentials` does this for you.
 
 **Changes for existing applications.** `AddClientCredentials` is additive; setting a
 strategy manually continues to work. One instance that serves several calls no longer asks

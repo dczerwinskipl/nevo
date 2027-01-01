@@ -18,6 +18,11 @@ internal sealed class ConsoleSmtpOptions
     public string? UserName { get; set; }
     public string? Password { get; set; }
     public string From { get; set; } = "no-reply@example.test";
+
+    /// <summary>
+    /// The public address of this host, for the link; by default <c>Iam:Identity:Issuer</c>. It is a setting and not the host name of
+    /// the request, because a caller chooses that name and could send somebody a link to another site.
+    /// </summary>
     public string? PublicUrl { get; set; }
 }
 
@@ -44,6 +49,10 @@ internal static class ConsolePasswordMailExtensions
     }
 }
 
+/// <summary>
+/// <b>Development only:</b> writes the reset link to the log when no mail server is configured. A production sender must queue the
+/// message instead of sending it inside the request, so that the response time does not tell which accounts exist.
+/// </summary>
 internal sealed class LogPasswordResetSender(ILogger<LogPasswordResetSender> logger) : IEmailSender<IamUser>
 {
     public Task SendPasswordResetCodeAsync(IamUser user, string email, string resetCode)
@@ -57,7 +66,11 @@ internal sealed class LogPasswordResetSender(ILogger<LogPasswordResetSender> log
     public Task SendConfirmationLinkAsync(IamUser user, string email, string confirmationLink) => throw new NotSupportedException();
 }
 
-internal sealed class SmtpPasswordResetSender(IOptions<ConsoleSmtpOptions> smtp, ILogger<SmtpPasswordResetSender> logger)
+/// <summary>
+/// Sends password links by SMTP. The request only queues the message, so that the response time does not tell which accounts exist.
+/// </summary>
+internal sealed class SmtpPasswordResetSender(
+    IOptions<ConsoleSmtpOptions> smtp, IOptions<IamIdentityOptions> identity, ILogger<SmtpPasswordResetSender> logger)
     : BackgroundService, IEmailSender<IamUser>
 {
     private readonly Channel<Message> _queue = Channel.CreateUnbounded<Message>(new() { SingleReader = true });
@@ -66,7 +79,15 @@ internal sealed class SmtpPasswordResetSender(IOptions<ConsoleSmtpOptions> smtp,
     {
         var link = new Uri(new Uri(smtp.Value.PublicUrl!),
             $"{IamLoginPaths.ResetPassword}?userId={Uri.EscapeDataString(user.Id)}&token={Uri.EscapeDataString(resetCode)}");
-        return _queue.Writer.WriteAsync(new(user.Id, email, "Set your password", $"Set your password for {user.UserName}:\n\n{link.AbsoluteUri}")).AsTask();
+        var minutes = identity.Value.PasswordResetTokenLifetime.TotalMinutes;
+        var body = $"""
+            Set your password for {user.UserName}:
+
+            {link.AbsoluteUri}
+
+            The link works once, for {minutes:0} minutes. If you did not expect this message, ignore it.
+            """;
+        return _queue.Writer.WriteAsync(new(user.Id, email, "Set your password", body)).AsTask();
     }
 
     public Task SendPasswordResetLinkAsync(IamUser user, string email, string resetLink) => throw new NotSupportedException();
@@ -82,7 +103,10 @@ internal sealed class SmtpPasswordResetSender(IOptions<ConsoleSmtpOptions> smtp,
                 using var client = new SmtpClient(options.Host, options.Port) { EnableSsl = options.EnableSsl };
                 if (options.UserName is { Length: > 0 })
                     client.Credentials = new NetworkCredential(options.UserName, options.Password);
-                using var mail = new MailMessage(new MailAddress(options.From), new MailAddress(message.To))
+                // The parser also takes "name address"; the account must hold the address alone.
+                if (!MailAddress.TryCreate(message.To, out var to) || to.Address != message.To)
+                    throw new FormatException("The account has no valid email address.");
+                using var mail = new MailMessage(new MailAddress(options.From), to)
                 {
                     Subject = message.Subject, SubjectEncoding = Encoding.UTF8, Body = message.Body, BodyEncoding = Encoding.UTF8
                 };

@@ -124,6 +124,7 @@ public sealed class OwnProfileTests
         var response = await host.SendAsync(HttpMethod.Get, "/iam/me", token);
 
         // Assert
+        interceptor.GrantQueriesFailed.Should().BeGreaterThan(0);
         response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
     }
 
@@ -167,12 +168,34 @@ public sealed class OwnProfileTests
     {
         public bool Fail { get; set; }
 
+        public int GrantQueriesFailed { get; private set; }
+
         public override InterceptionResult<DbDataReader> ReaderExecuting(
             DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result)
-            => Fail ? throw new InvalidOperationException("Grant store unavailable.") : result;
+        {
+            if (ShouldFail(command))
+            {
+                GrantQueriesFailed++;
+                throw new InvalidOperationException("Grant store unavailable.");
+            }
+
+            return result;
+        }
 
         public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
             DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
-            => Fail ? throw new InvalidOperationException("Grant store unavailable.") : ValueTask.FromResult(result);
+        {
+            if (ShouldFail(command))
+            {
+                GrantQueriesFailed++;
+                throw new InvalidOperationException("Grant store unavailable.");
+            }
+
+            return ValueTask.FromResult(result);
+        }
+
+        private bool ShouldFail(DbCommand command)
+            => Fail && (command.CommandText.Contains("RoleAssignments", StringComparison.OrdinalIgnoreCase)
+                        || command.CommandText.Contains("DirectGrants", StringComparison.OrdinalIgnoreCase));
     }
 }

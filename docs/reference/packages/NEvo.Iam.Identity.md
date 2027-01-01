@@ -344,7 +344,7 @@ operation in a transaction on `"nevo-iam"`. There are no default credentials and
 
 - **Redirect URIs** (also post-logout) are absolute, without a fragment. Custom schemes of native applications are allowed;
   `javascript:`, `data:` and `vbscript:` are not. Each must also be [trusted by the host](#trusted-redirect-destinations).
-- **Breaking change (`GET {prefix}/me`).** `MapNevoIamIdentity(prefix)` now maps `GET {prefix}/me` for the signed-in user's profile and effective permissions. A host that mapped `{prefix}/me` itself (such as a custom `OwnProfile` endpoint) must remove its own mapping, otherwise ASP.NET Core refuses the duplicate route.
+- **Breaking change (`GET {prefix}/me`).** `MapNevoIamIdentity(prefix)` now maps `GET {prefix}/me` for the signed-in user's profile and effective permissions. A host that mapped `{prefix}/me` itself (such as a custom `OwnProfile` endpoint) starts, and every `GET {prefix}/me` request then fails as ambiguous (`AmbiguousMatchException`) until the custom mapping is removed.
 - **HTTP.** Every endpoint requires an authenticated request by the host's **default authorization policy**: configure it
   as above (or another one), or the requests fail. Statuses follow `NEvo.Messaging.Web`: 401, 403, 404 for an unknown
   account or client, 409 for a concurrency conflict (including `IamConcurrencyConflictException`), and 500 for every

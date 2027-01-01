@@ -16,7 +16,7 @@ The front end of IAM: React and Nevo UI, one npm project with two applications.
 | `login` | the default login pages. One folder for each part of the flow (`sign-in`, `password`, `mfa`, `sign-out`), `layout` for the card around them, `contract.ts` for the screen model of .NET |
 | `admin/features` | the console, one folder for each area: `users`, `access` (the roles and permissions of a user), `roles`, `applications`, `events`, `profile` |
 | `admin/app` | the entry, routes, navigation and account menu |
-| `admin/shared` | what several features use: the HTTP client and the session, `page` with the layout of all screens, `form` with their dialogs and fields |
+| `admin/shared` | what several features use: the HTTP client and the session, `profile.ts` (reads `GET <apiBasePath>/me` mapped by `MapNevoIamIdentity`), `rights.ts` (turns permissions into what the console shows), `page` with the layout of all screens, `form` with their dialogs and fields |
 | `admin/made-up.ts` | everything the screens show and the API does not have |
 | `admin/test-support` | IAM and the surroundings of a page for tests |
 | `architecture` | which code may import which, and the test of it |
@@ -57,8 +57,6 @@ the screens is real:
 
 **The API needs:**
 
-- what the signed-in user may do. `GET <apiBasePath>/me` with the name, e-mail, MFA and permissions is in the example host (`OwnProfile.cs`), not
-  in the library, and the console does not start without it. `admin/shared/rights.ts` turns permissions into what the console shows
 - filters for `/audit`, and the users of a role with their number. The console reads the oldest 20,000 events; beyond that statuses are out of date.
   To say who has a role it asks for the access of each user, which is slow with thousands of them
 - codes for refusals: the reason is an English sentence, and a refused value is a 500. The console knows the common ones by their text
