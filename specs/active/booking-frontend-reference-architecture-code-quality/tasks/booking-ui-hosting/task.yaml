@@ -2,7 +2,11 @@ schemaVersion: 1
 id: booking-ui-hosting
 title: Give the Booking UI one name and start it in both setups
 type: implementation
-status: draft
+status: cancelled
+statusChange:
+  source: decision
+  at: 2027-01-01T14:58:49.965Z
+  reason: Replaced by booking-ui-name-and-start, which has the same scope and the missing dependency on module-layout. This draft was created outside the step, so the step may not edit it.
 dependsOn:
   - room-hotel-ui
   - stay-ui

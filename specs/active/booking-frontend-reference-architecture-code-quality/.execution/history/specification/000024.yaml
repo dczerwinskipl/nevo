@@ -130,10 +130,17 @@ outcome:
         change: addressed
         text: "overview.md: the non-goal is removed, and the neighbouring one says that Aspire starts the UI of the services too, beside Compose and Vite (D-20). Affected Areas name the rename to NEvo.Booking.Ui, and the AppHost, Dockerfile and ui.inc. The constraint on CI and the row of the workflow file said 'no other change' and now name the changed path. backend.md, The UI in the monolith, mentions the rename."
 confirmation:
-  state: pending
+  state: confirmed
   hostData:
     kind: owner-decisions
     taskDecisions:
       - taskId: booking-ui-hosting
         status: cancelled
         reason: Replaced by booking-ui-name-and-start, which has the same scope and the missing dependency on module-layout. This draft was created outside the step, so the step may not edit it.
+  at: 2027-01-01T14:58:49.965Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 8da900604d8f8368ccbb82f8e2b85eb0abb27d631a6896d6fa989be4d5d505ea
