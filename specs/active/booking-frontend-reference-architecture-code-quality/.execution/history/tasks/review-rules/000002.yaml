@@ -1,0 +1,135 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: review-rules
+kind: attempt
+step: implement
+attempt: 2
+sequence: 2
+startedAt: 2027-01-01T00:06:42.027Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 15978c16-658b-4df4-850b-b52a35112fd6
+hostData:
+  kind: agent-attempt
+  attemptId: 21395377-cdd0-4fd7-ae83-253317f41555
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: f3d59175e5e0419fffa45dcd56e792f2384864f4fe20dacce5a91f689bad14f7
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: a40ee4b40e4f02f25bac6d8f71097010b056e0d08cc9ed53765cd0c66883251b
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2027-01-01T00:08:45.871Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 15978c16-658b-4df4-850b-b52a35112fd6
+requestDigest: 541899a675e299b7258176fbe855a05627af00a0724b133db538d51694b65c64
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done
+    - Attempt 1 (rules, already committed in 4526234e): 13 questions with evidence examples and limits of automation in docs/development/coding-conventions.md; guidance in testing-strategy.md (the exemption for older tests stays, A22 not enabled); the questions in the canonical implementer, reviewer and solution-designer instructions; regenerated skills (implementer-ui gets them through the shared fragment).
+    - Attempt 2: two wording fixes in coding-conventions.md: a self-reference ("Follow the examples in development.coding-conventions") is now a link to the examples section; the Q9 example says what to answer while NEvo cannot carry a result of a command (that arrives with F4). The role instructions are unchanged. The blind trial was NOT repeated after these two edits: neither changes a question.
+
+    ## Checks (attempt 2)
+    - nevo-specflow docs check: OK, 76 documents, corpus valid, index current (run after the last edit).
+    - npm --prefix tools/agents run agents:build: OK. agents:check: OK, projections current. Neither changed a file.
+    - git diff --check: clean.
+    - dotnet build / test: not run, no code or code project changed (0 test projects).
+
+    ## Blind trial (AC47, AC51): evidence from attempt 1, not rerun
+    Taken from attempt 1's record (Git-ignored: .nevo/local/scratch/review-rules-finish.md, review-rules-trial.md, blind-answers.md). I read the answers and the record; I could not verify the exact prompt the reviewer got.
+    Inputs as recorded: fresh ephemeral read-only Codex sessions; generated reviewer skill, conventions, package boundaries, the old draft (git show 3977aca8:.../api-draft.md), BookingSystem Operations, Reservations and RoomManagement sources, RoutesExtensions.cs. No audit, paper trial or expected answers. The first trial did not establish the framework mapping gap; Q6 was strengthened, RoutesExtensions.cs added and the trial repeated.
+    Independent answers (verdict changes-requested, all 13 "no", Q2 and Q13 insufficient evidence), condensed:
+    1. MapUserOperation and the type of `access` undeclared; the real callback is Func<IServiceProvider, T, CancellationToken, Task<(Guid? Hotel, Func<Guid, CancellationToken, Task<bool>> Allowed)>>; OperationResult undocumented.
+    2. Only cancellation is shown; no complete create path, registrations or infrastructure costs.
+    3. No comparison with the pipeline; the reviewer built the table (public typed success result, replay authorization, durable refusal, internal HTTP mapper).
+    4. No alternatives.
+    5. Load/version/conflict repeated in three helpers; caller key and UUID time built twice; audit names repeated.
+    6. Permission before the pipeline and again in it; AuditDeniedAsync by hand; binding and HTTP mapping duplicated.
+    7. Service location in MapUserOperation and both access classes, captured providers.
+    8. Left turned into throws, null and Guid.Empty signs, throwing Match.
+    9. Handlers return Unit; CurrentOperation.Made is a side channel.
+    10. Stale version and lost race collapsed into one code; code compared as text.
+    11. Domain classes carry Version.
+    12. Five and three operations per file.
+    13. No tests or observed failures were supplied.
+    Comparison with the audit, made after recording: A1, A2: Q1, Q6-8. A3: Q5, Q6. A4: Q5-10. A5, A6: Q5. A7: Q9. A8: Q5, Q10. A9: Q3, Q6. Untyped access, hidden tuple and delegate, missing pipeline comparison: Q1, Q3. Nothing undetected. These are static observations, not verified runtime defects.
+
+    ## API draft type check
+    One undefined type: ReceiveMessages in F1 usage (api-draft.md:36). So AC51's "every type exists or is defined" is not yet fully met; the document is outside this Task. Open note c2f0edb6-841b-88ce-89e2-f7e8c5bd53a5 holds the fix (use CallAvailability or define it). The usage guide cross-service-messaging.md uses the same name and says it stands for a permission of the host, so one such sentence in the draft would also do. I checked the other existing types by search; none other is missing.
+
+    ## Assumption
+    Checking the draft does not allow editing it.
+  artifacts: []

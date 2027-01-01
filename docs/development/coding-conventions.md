@@ -76,7 +76,7 @@ decoding it?", not "which rule does it break?". Code that already reads well sta
 
 ## Reviewing .NET reference examples
 
-For .NET reference examples and the APIs they teach, answer each applicable question yes or no with evidence. An unanswered question or a no without a written reason blocks approval. Explain exceptions by the guarantee or teaching goal they serve. Follow the examples in development.coding-conventions.
+For .NET reference examples and the APIs they teach, answer each applicable question yes or no with evidence. An unanswered question or a no without a written reason blocks approval. Explain exceptions by the guarantee or teaching goal they serve. Follow the [examples below](#evidence-for-the-answers).
 
 1. Does every type exist or have a definition in the draft, with real dependency, parameter and return types, including callbacks and nested results?
 2. Can a consumer reproduce a complete representative path from registration and endpoint through dispatch, handler and persistence to success and refusal? Show helper bodies and infrastructure costs.
@@ -103,7 +103,8 @@ For .NET reference examples and the APIs they teach, answer each applicable ques
 - **5–6.** Follow two related writes. Mark who builds each identity, authorizes each attempt and records each outcome. Give a repeated formula one owner. Remove a wrapper that merely renames dispatch. A test of a wrapper cannot justify it.
   Use NEvo command and query endpoints. ASP.NET checks request shape. Put `[RequirePermission]` on a message with a bound scope and filter reads with `authorizer.For<T>().Query(…)`. Explain deviations such as checking a permission in a handler when only loading the resource reveals its scope.
 - **7–8.** Register with `AddTransactionalDbContext` and inject the concrete context into the handler. Avoid a repository that just forwards calls. Propagate a refused operation as `Left` through composition. A missing required startup setting can fail host startup.
-- **9–10.** Return the created id as the command result. Distinguish stale edits from retryable races by type so the endpoint can ask for a refresh only for the former.
+- **9–10.** Return the created id as the command result. Where NEvo cannot carry a result of a command yet, answer no and name
+  that gap as the reason instead of passing the value through another object. Distinguish stale edits from retryable races by type so the endpoint can ask for a refresh only for the former.
 - **11–12.** Keep a reservation's state transitions and business validation on its aggregate. Map internal domain events to integration events at the module boundary. Use a plain entity for simple room data. Keep client version checks in persistence and replay identity in application infrastructure. Put the message, handler and operation-specific logic together in `ConfirmReservation.cs`.
 - **13.** Test an invalid transition on the aggregate and an HTTP refusal through the host. See [testing conventions](testing-strategy.md#conventions).
 
