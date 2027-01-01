@@ -117,4 +117,11 @@ outcome:
         change: verified
         text: Inspected git show 8967825ed0e58837ac17e87129f0c098f9121cf6 -- overview.md backend.md and ran specs documents validate. overview.md removed the superseded Non-goal excluding Aspire UI for services, now states that Aspire starts the UI of the services beside Compose and Vite (D-20), updates Affected Areas and the CI constraint/workflow row to cover the NEvo.Booking.Ui rename and AppHost/Dockerfile/ui.inc updates, and backend.md (The UI in the monolith) aligns with the rename.
 confirmation:
-  state: pending
+  state: confirmed
+  at: 2027-01-01T15:11:19.779Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 56c61e59a3f0f4b99285623522b289f5fb9cad0337d6e3b026bc9c8980825b2b

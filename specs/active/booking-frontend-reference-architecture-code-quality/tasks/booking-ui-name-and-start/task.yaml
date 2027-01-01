@@ -2,7 +2,7 @@ schemaVersion: 1
 id: booking-ui-name-and-start
 title: Give the Booking UI one name and start it in both setups
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - module-layout
   - room-hotel-ui

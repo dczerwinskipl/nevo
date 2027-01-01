@@ -2,7 +2,7 @@ schemaVersion: 1
 id: module-layout
 title: Publish one way to lay out, host and connect a module
 type: documentation
-status: draft
+status: ready
 dependsOn:
   - review-rules
 origin:
