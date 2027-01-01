@@ -22,12 +22,13 @@ internal sealed class OperationExecutionFeature
 internal sealed class OperationsMarker;
 
 /// <summary>
-/// Inheritable depth counter maintained by <see cref="Handling.MessageProcessor"/> so operation middleware
-/// distinguishes a nested message dispatched by a handler from a top-level dispatch inside an external transaction.
+/// Immutable inheritable feature recording the transaction id opened by a message boundary, so operation middleware
+/// distinguishes a nested message inside another message's transaction from a dispatch inside an external transaction
+/// (such as <see cref="NEvo.Transactions.ITransactionalExecutor"/>) without shared mutable state.
 /// </summary>
-internal sealed class MessageProcessingDepthFeature
+internal sealed class MessageOwnedTransactionFeature
 {
-    public int Depth { get; set; }
+    public Guid TransactionId { get; init; }
 }
 
 /// <summary>

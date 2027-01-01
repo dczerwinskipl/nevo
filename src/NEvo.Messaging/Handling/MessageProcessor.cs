@@ -31,31 +31,15 @@ public class MessageProcessor(
             return configurationError;
         }
 
-        var depth = context?.GetFeature<MessageProcessingDepthFeature>();
-        if (depth is not null)
-        {
-            depth.Depth++;
-        }
-
-        try
-        {
-            var result = await _messageProcessingMiddleware.ExecuteAsync(
-                async (input, cancellationToken) => (await _messageProcessingStrategyFactory
-                                                                .CreateForMessage(message, context!)
-                                                                .ProcessMessageAsync(message, context!, cancellationToken))
-                                                                .Map(unit => (object)unit),
-                (message, context!),
-                cancellationToken
-            );
-            return result.Map(_ => Unit.Default);
-        }
-        finally
-        {
-            if (depth is not null)
-            {
-                depth.Depth--;
-            }
-        }
+        var result = await _messageProcessingMiddleware.ExecuteAsync(
+            async (input, cancellationToken) => (await _messageProcessingStrategyFactory
+                                                            .CreateForMessage(message, context)
+                                                            .ProcessMessageAsync(message, context, cancellationToken))
+                                                            .Map(unit => (object)unit),
+            (message, context),
+            cancellationToken
+        );
+        return result.Map(_ => Unit.Default);
     }
 
     public async Task<Either<Exception, TResult>> ProcessMessageAsync<TResult>(IMessage<TResult> message, IMessageContext context, CancellationToken cancellationToken)
@@ -65,31 +49,15 @@ public class MessageProcessor(
             return configurationError;
         }
 
-        var depth = context?.GetFeature<MessageProcessingDepthFeature>();
-        if (depth is not null)
-        {
-            depth.Depth++;
-        }
-
-        try
-        {
-            var result = await _messageProcessingMiddleware.ExecuteAsync(
-                async (input, cancellationToken) => (await _messageProcessingStrategyFactory
-                                                                .CreateForMessageWithResult(message, context!)
-                                                                .ProcessMessageWithResultAsync(message, context!, cancellationToken))
-                                                                .Map(value => (object)value!),
-                (message, context!),
-                cancellationToken
-            );
-            return result.Map(o => (TResult)o);
-        }
-        finally
-        {
-            if (depth is not null)
-            {
-                depth.Depth--;
-            }
-        }
+        var result = await _messageProcessingMiddleware.ExecuteAsync(
+            async (input, cancellationToken) => (await _messageProcessingStrategyFactory
+                                                            .CreateForMessageWithResult(message, context)
+                                                            .ProcessMessageWithResultAsync(message, context, cancellationToken))
+                                                            .Map(value => (object)value!),
+            (message, context),
+            cancellationToken
+        );
+        return result.Map(o => (TResult)o);
     }
 
     // A message demanding a transaction or repeatable-operation tracking must not silently run without its registration.

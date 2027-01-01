@@ -1,5 +1,9 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Numerics;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using FluentAssertions;
 using LanguageExt;
 using Microsoft.Extensions.DependencyInjection;
@@ -41,6 +45,37 @@ public sealed class RepeatableOperationsTests
 
     [Transactional(TransactionPropagation.Required)]
     public sealed record TupleRepeatable(Guid OperationId, (int Count, string Label) Pair) : Message<string>, IRepeatableMessage;
+
+    [Transactional(TransactionPropagation.Suppress)]
+    public sealed record SuppressedOuterMessage(RepeatableWithResult Inner) : Message<string>;
+
+    [JsonConverter(typeof(OpaqueCodeConverter))]
+    public sealed class OpaqueCode(string raw)
+    {
+        private readonly string _raw = raw;
+        internal string Raw => _raw;
+    }
+
+    private sealed class OpaqueCodeConverter : JsonConverter<OpaqueCode>
+    {
+        public override OpaqueCode Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+            => new(reader.GetString()!);
+
+        public override void Write(Utf8JsonWriter writer, OpaqueCode value, JsonSerializerOptions options)
+            => writer.WriteStringValue(value.Raw);
+    }
+
+    public sealed class UnserializableOpaque(string hidden)
+    {
+        private readonly string _hidden = hidden;
+        public override string ToString() => _hidden;
+    }
+
+    public sealed record JsonElementRepeatable(Guid OperationId, JsonElement Payload) : Message<string>, IRepeatableMessage;
+    public sealed record JsonObjectRepeatable(Guid OperationId, JsonObject Payload) : Message<string>, IRepeatableMessage;
+    public sealed record ConverterRepeatable(Guid OperationId, OpaqueCode Code) : Message<string>, IRepeatableMessage;
+    public sealed record ScalarsRepeatable(Guid OperationId, Int128 Large, Half Small, ReadOnlyMemory<byte> Bytes, BigInteger Big) : Message<string>, IRepeatableMessage;
+    public sealed record UnserializableRepeatable(Guid OperationId, UnserializableOpaque Secret) : Message<string>, IRepeatableMessage;
 
     private sealed class ManualTimeProvider(DateTimeOffset initial) : TimeProvider
     {
@@ -298,6 +333,15 @@ public sealed class RepeatableOperationsTests
                     var processor = ctx.ServiceProvider.GetRequiredService<IMessageProcessor>();
                     var inner = await processor.ProcessMessageAsync(msg.Inner, ctx, ct);
                     return inner.Map(_ => (object)"outer-done");
+                }),
+                new DelegateHandler<SuppressedOuterMessage>(async (msg, ctx, ct) =>
+                {
+                    var executor = ctx.ServiceProvider.GetRequiredService<ITransactionalExecutor>();
+                    var processor = ctx.ServiceProvider.GetRequiredService<IMessageProcessor>();
+                    var inner = await executor.ExecuteAsync(
+                        txCt => processor.ProcessMessageAsync(msg.Inner, ctx, txCt),
+                        ct);
+                    return inner.Map(v => (object)v.Value);
                 })));
 
             Provider = services.BuildServiceProvider();
@@ -697,6 +741,7 @@ public sealed class RepeatableOperationsTests
         fpCircle.Should().NotBe(fpOtherCircle);
         fpCircle.Should().NotBe(fpSquare);
         fpOtherCircle.Should().NotBe(fpSquare);
+        OperationFingerprint.Compute(new PolymorphicRepeatable(id, new CirclePayload(5))).Should().Be(fpCircle);
     }
 
     [Fact]
@@ -706,13 +751,118 @@ public sealed class RepeatableOperationsTests
         var id = Guid.CreateVersion7();
         var first = new TupleRepeatable(id, (1, "alpha"));
         var second = new TupleRepeatable(id, (2, "beta"));
+        var same = new TupleRepeatable(id, (1, "alpha"));
 
         // Act
         var fpFirst = OperationFingerprint.Compute(first);
         var fpSecond = OperationFingerprint.Compute(second);
+        var fpSame = OperationFingerprint.Compute(same);
 
         // Assert
         fpFirst.Should().NotBe(fpSecond);
+        fpFirst.Should().Be(fpSame);
+    }
+
+    [Fact]
+    public void Fingerprint_JsonElementProperty_DistinguishesDifferentJsonAndMatchesEqualJson()
+    {
+        // Arrange
+        var id = Guid.CreateVersion7();
+        using var doc1 = JsonDocument.Parse("""{"amount":1}""");
+        using var doc2 = JsonDocument.Parse("""{"amount":2}""");
+        using var docSame = JsonDocument.Parse("""{"amount":1}""");
+
+        // Act
+        var fp1 = OperationFingerprint.Compute(new JsonElementRepeatable(id, doc1.RootElement.Clone()));
+        var fp2 = OperationFingerprint.Compute(new JsonElementRepeatable(id, doc2.RootElement.Clone()));
+        var fpSame = OperationFingerprint.Compute(new JsonElementRepeatable(id, docSame.RootElement.Clone()));
+
+        // Assert
+        fp1.Should().NotBe(fp2);
+        fp1.Should().Be(fpSame);
+    }
+
+    [Fact]
+    public void Fingerprint_JsonObjectProperty_DistinguishesDifferentJsonAndMatchesEqualJson()
+    {
+        // Arrange
+        var id = Guid.CreateVersion7();
+        var obj1 = new JsonObject { ["amount"] = 1 };
+        var obj2 = new JsonObject { ["amount"] = 2 };
+        var objSame = new JsonObject { ["amount"] = 1 };
+
+        // Act
+        var fp1 = OperationFingerprint.Compute(new JsonObjectRepeatable(id, obj1));
+        var fp2 = OperationFingerprint.Compute(new JsonObjectRepeatable(id, obj2));
+        var fpSame = OperationFingerprint.Compute(new JsonObjectRepeatable(id, objSame));
+
+        // Assert
+        fp1.Should().NotBe(fp2);
+        fp1.Should().Be(fpSame);
+    }
+
+    [Fact]
+    public void Fingerprint_CustomJsonConverterValueObject_DistinguishesDifferentValuesAndMatchesEqualValues()
+    {
+        // Arrange
+        var id = Guid.CreateVersion7();
+
+        // Act
+        var fp1 = OperationFingerprint.Compute(new ConverterRepeatable(id, new OpaqueCode("A-1")));
+        var fp2 = OperationFingerprint.Compute(new ConverterRepeatable(id, new OpaqueCode("B-2")));
+        var fpSame = OperationFingerprint.Compute(new ConverterRepeatable(id, new OpaqueCode("A-1")));
+
+        // Assert
+        fp1.Should().NotBe(fp2);
+        fp1.Should().Be(fpSame);
+    }
+
+    [Fact]
+    public void Fingerprint_BuiltInScalarsInt128HalfReadOnlyMemoryBigInteger_DistinguishesDifferentValuesAndMatchesEqualValues()
+    {
+        // Arrange
+        var id = Guid.CreateVersion7();
+        var first = new ScalarsRepeatable(id, (Int128)10, (Half)1.5f, new byte[] { 1, 2 }, new BigInteger(10));
+        var diff = new ScalarsRepeatable(id, (Int128)20, (Half)2.5f, new byte[] { 3, 4 }, new BigInteger(20));
+        var same = new ScalarsRepeatable(id, (Int128)10, (Half)1.5f, new byte[] { 1, 2 }, new BigInteger(10));
+
+        // Act
+        var fp1 = OperationFingerprint.Compute(first);
+        var fpDiff = OperationFingerprint.Compute(diff);
+        var fpSame = OperationFingerprint.Compute(same);
+
+        // Assert
+        fp1.Should().NotBe(fpDiff);
+        fp1.Should().Be(fpSame);
+    }
+
+    [Fact]
+    public void Fingerprint_OpaqueTypeWithPrivateStateAndNoConverter_ReturnsNotSupportedException()
+    {
+        // Arrange
+        var id = Guid.CreateVersion7();
+        var msg = new UnserializableRepeatable(id, new UnserializableOpaque("hidden"));
+
+        // Act
+        var result = OperationFingerprint.TryCompute(msg);
+
+        // Assert
+        LeftError(result).Should().BeOfType<NotSupportedException>();
+    }
+
+    [Fact]
+    public async Task ProcessMessageAsync_SuppressedHandlerOpeningTransactionalExecutorForRepeatable_ReturnsTransactionGuaranteeException()
+    {
+        // Arrange
+        await using var rig = new TestRig();
+        var inner = new RepeatableWithResult(Guid.NewGuid(), "invalid-v4-inside-suppress-exec", 1);
+
+        // Act
+        var result = await rig.ProcessAsync(new SuppressedOuterMessage(inner));
+
+        // Assert
+        LeftError(result).Should().BeOfType<TransactionGuaranteeException>();
+        rig.Probe.Invocations.Should().Be(0);
     }
 
     [Fact]

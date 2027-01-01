@@ -195,11 +195,11 @@ internal sealed class OperationMessageProcessingMiddleware(
         var previous = context.GetFeature<OperationExecutionFeature>();
 
         // Only a message sent by a handler inside another message's transaction passes through as an ordinary message.
-        // A top-level repeatable message dispatched inside an external transaction (e.g. ITransactionalExecutor) cannot
-        // own its transaction or record refusals separately, so it is refused.
-        if (context.GetActiveTransaction() is not null)
+        // A repeatable message dispatched inside an external transaction (e.g. ITransactionalExecutor, even from a
+        // [Transactional(Suppress)] handler) cannot own its transaction or record refusals separately, so it is refused.
+        if (context.GetActiveTransaction() is { } active)
         {
-            if (context.GetFeature<MessageProcessingDepthFeature>().Depth <= 1)
+            if (context.GetFeature<MessageOwnedTransactionFeature>().TransactionId != active.TransactionId)
             {
                 return new TransactionGuaranteeException(
                     $"Repeatable message '{message.GetType().Name}' cannot run inside an external transaction; it must own its transaction.");
@@ -368,7 +368,13 @@ internal sealed class OperationHandlerMiddleware(
         }
 
         var callerKey = identified.Match(Right: c => c, Left: _ => string.Empty);
-        var fingerprint = OperationFingerprint.Compute(message);
+        var computedFingerprint = OperationFingerprint.TryCompute(message);
+        if (computedFingerprint.IsLeft)
+        {
+            return computedFingerprint.Map(object (_) => Unit.Default);
+        }
+
+        var fingerprint = computedFingerprint.Match(Right: fp => fp, Left: _ => string.Empty);
         var expiresAt = (state.IdTimestamp > now ? state.IdTimestamp : now) + _options.Retention;
         var key = new OperationKey(callerKey, repeatable.OperationId);
 

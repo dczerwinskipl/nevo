@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NEvo.Core;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Handling;
+using NEvo.Messaging.Operations;
 using NEvo.Transactions.Engine;
 
 namespace NEvo.Messaging.Transactions;
@@ -29,19 +30,22 @@ internal sealed class MessagingExecutionHost : ExecutionHost<object>
     private readonly Func<IServiceProvider, IMessageContext, CancellationToken, Task<Either<Exception, object>>> _continueIn;
     private readonly IMessageContextAccessor _accessor;
     private readonly Action<IMessageContext>? _prepareChild;
+    private readonly Guid? _outerTransactionId;
 
     private MessagingExecutionHost(
         IMessageContext context,
         Func<Task<Either<Exception, object>>>? next,
         Func<IServiceProvider, IMessageContext, CancellationToken, Task<Either<Exception, object>>> continueIn,
         IMessageContextAccessor accessor,
-        Action<IMessageContext>? prepareChild)
+        Action<IMessageContext>? prepareChild,
+        Guid? outerTransactionId = null)
     {
         _context = Check.Null(context);
         _next = next;
         _continueIn = continueIn;
         _accessor = Check.Null(accessor);
         _prepareChild = prepareChild;
+        _outerTransactionId = outerTransactionId;
     }
 
     /// <summary>A message-level host continuing the pipeline after <paramref name="stage"/> in a fresh scope.</summary>
@@ -51,10 +55,11 @@ internal sealed class MessagingExecutionHost : ExecutionHost<object>
         Func<Task<Either<Exception, object>>> next,
         int stage,
         IMessageContextAccessor accessor,
-        Action<IMessageContext>? prepareChild = null)
+        Action<IMessageContext>? prepareChild = null,
+        Guid? outerTransactionId = null)
         => new(context, next,
             (services, child, ct) => services.GetRequiredService<IMessagePipelineExecutor>().ExecuteAsync(message, child, stage, ct),
-            accessor, prepareChild);
+            accessor, prepareChild, outerTransactionId);
 
     /// <summary>A handler-level host continuing the handler pipeline after the transaction stage in a fresh scope.</summary>
     public static MessagingExecutionHost ForHandler(
@@ -62,16 +67,35 @@ internal sealed class MessagingExecutionHost : ExecutionHost<object>
         IMessage message,
         IMessageContext context,
         Func<Task<Either<Exception, object>>> next,
-        IMessageContextAccessor accessor)
+        IMessageContextAccessor accessor,
+        Guid? outerTransactionId = null)
         => new(context, next,
             (services, child, ct) => services.GetRequiredService<IMessageHandlerPipelineExecutor>()
                 .ExecuteAsync(handler, message, child, MessageProcessingHandlerStage.Transaction, ct),
-            accessor, prepareChild: null);
+            accessor, prepareChild: null, outerTransactionId);
 
     public override IServiceProvider Services => _context.ServiceProvider;
 
-    public override Task<Either<Exception, object>> RunAsync(CancellationToken cancellationToken)
-        => _next is not null ? _next() : _continueIn(_context.ServiceProvider, _context, cancellationToken);
+    public override async Task<Either<Exception, object>> RunAsync(CancellationToken cancellationToken)
+    {
+        var currentId = TransactionEngine.FindActiveIn(_context.ServiceProvider)?.Boundary.TransactionId;
+        var openedByMessage = currentId is { } id && id != _outerTransactionId;
+        if (!openedByMessage)
+        {
+            return await (_next is not null ? _next() : _continueIn(_context.ServiceProvider, _context, cancellationToken));
+        }
+
+        var previous = _context.GetFeature<MessageOwnedTransactionFeature>();
+        _context.SetFeature(new MessageOwnedTransactionFeature { TransactionId = currentId!.Value });
+        try
+        {
+            return await (_next is not null ? _next() : _continueIn(_context.ServiceProvider, _context, cancellationToken));
+        }
+        finally
+        {
+            _context.SetFeature(previous);
+        }
+    }
 
     public override async Task<Either<Exception, object>> RunInNewScopeAsync(
         Func<ExecutionHost<object>, Task<Either<Exception, object>>> body,
@@ -82,7 +106,7 @@ internal sealed class MessagingExecutionHost : ExecutionHost<object>
         _prepareChild?.Invoke(childContext);
         using var binding = _accessor.BeginScope(childContext);
 
-        return await body(new MessagingExecutionHost(childContext, next: null, _continueIn, _accessor, _prepareChild));
+        return await body(new MessagingExecutionHost(childContext, next: null, _continueIn, _accessor, _prepareChild, _outerTransactionId));
     }
 }
 

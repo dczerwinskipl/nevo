@@ -19,6 +19,7 @@ public sealed class RepeatableOperationHttpTests : IAsyncLifetime
 {
     public sealed record SavedItem(Guid Version);
     public sealed record RepeatableItemCommand(string Name, Guid OperationId) : Command<SavedItem>, IRepeatableMessage;
+    public sealed record RepeatableJsonCommand(JsonElement Payload, Guid OperationId) : Command<SavedItem>, IRepeatableMessage;
     public sealed record OrdinaryItemCommand(string Name) : Command<SavedItem>;
 
     private sealed class Behavior
@@ -40,6 +41,12 @@ public sealed class RepeatableOperationHttpTests : IAsyncLifetime
 
             return Task.FromResult(result);
         }
+    }
+
+    private sealed class RepeatableJsonHandler(Behavior behavior) : ICommandHandler<RepeatableJsonCommand, SavedItem>
+    {
+        public Task<Either<Exception, SavedItem>> HandleAsync(RepeatableJsonCommand command, IMessageContext context, CancellationToken cancellationToken)
+            => Task.FromResult(behavior.OnRepeatable());
     }
 
     private sealed class OrdinaryItemHandler(Behavior behavior) : ICommandHandler<OrdinaryItemCommand, SavedItem>
@@ -101,11 +108,13 @@ public sealed class RepeatableOperationHttpTests : IAsyncLifetime
         builder.Services.Configure<MessageHandlerExtractorConfiguration>(o =>
         {
             o.Handlers.Add(typeof(RepeatableItemHandler));
+            o.Handlers.Add(typeof(RepeatableJsonHandler));
             o.Handlers.Add(typeof(OrdinaryItemHandler));
         });
 
         _app = builder.Build();
         _app.MapCommandEndpoint<RepeatableItemCommand, SavedItem>("/repeatable");
+        _app.MapCommandEndpoint<RepeatableJsonCommand, SavedItem>("/repeatable-json");
         _app.MapCommandEndpoint<OrdinaryItemCommand, SavedItem>("/ordinary");
         await _app.StartAsync();
         _http = new HttpClient { BaseAddress = new Uri(_app.Urls.First()) };
@@ -203,5 +212,24 @@ public sealed class RepeatableOperationHttpTests : IAsyncLifetime
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
         body.RootElement.GetProperty("nevoCode").GetString().Should().Be("concurrency-conflict");
+    }
+
+    [Fact]
+    public async Task MapCommandEndpoint_JsonElementPayloadWithDifferentJsonSameId_Returns409OperationReused()
+    {
+        // Arrange
+        var version = Guid.NewGuid();
+        _behavior.OnRepeatable = () => new SavedItem(version);
+        var opId = Guid.CreateVersion7();
+
+        // Act
+        var first = await _http.PostAsJsonAsync("/repeatable-json", new { payload = new { amount = 1 }, operationId = opId });
+        var second = await _http.PostAsJsonAsync("/repeatable-json", new { payload = new { amount = 2 }, operationId = opId });
+        using var secondBody = JsonDocument.Parse(await second.Content.ReadAsStringAsync());
+
+        // Assert
+        first.StatusCode.Should().Be(HttpStatusCode.OK);
+        second.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        secondBody.RootElement.GetProperty("nevoCode").GetString().Should().Be("operation.reused");
     }
 }
