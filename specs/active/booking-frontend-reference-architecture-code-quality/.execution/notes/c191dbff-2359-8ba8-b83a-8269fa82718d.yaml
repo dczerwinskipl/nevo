@@ -1,0 +1,74 @@
+schemaVersion: 1
+id: c191dbff-2359-8ba8-b83a-8269fa82718d
+kind: issue
+title: One fixed layout of folders for every example module
+body: |-
+  ## What the owner asked for
+  Every project and module looks the same, so that a reader knows where to look: for example an authorization folder with the definitions of the permissions. Asked for in a conversation on 2027-01-01, after the review of `refund-example`.
+
+  ## What it is today
+  The same thing stands in a different place in almost every example:
+
+  | Example | Permissions, scope, bindings |
+  |---|---|
+  | Reservations | `ReservationPermissions.cs`, in the root |
+  | Availability, RoomManagement | `Permissions.cs`, in the root |
+  | EventSourcing | `Authorization/DocumentPermissions.cs`, with its own namespace |
+  | Concepts, Refunds | inside `RefundsModule.cs` |
+  | Concepts, Wallets | inside `WalletPersistence.cs`, with the repository |
+  | Concepts, Invoicing | inside `Domain.cs`, with the entity and the `DbContext` |
+  | IamConsole | inside `ExampleApplication.cs` |
+
+  The registration is `ReservationsModule.cs` in one module and `ServiceCollectionExtensions.cs` in others.
+
+  ## What it changes
+  D-18 and "By use case" in backend.md: files lie flat, a folder comes only with the second file of an operation, and permissions, scope and bindings share one file. One file for each operation stays. R40 and R43 support the change.
+
+  ## Proposed layout
+  ```
+  <Module>/
+    <Module>Module.cs         Add<Module>(): registration only
+    <Module>Endpoints.cs      Map<Module>(): addresses only
+    Authorization/            <Module>Permissions.cs, <Module>Scopes.cs, <Module>Bindings.cs
+    Domain/                   aggregates and entities, ids, refusals, domain events
+    UseCases/                 one file for each operation: message, result, handler; what several share stands beside them
+    Integration/              mappings to integration events, handlers of the events of other modules
+    Contracts/                integration events that others may use
+    Persistence/              DbContext, mapping, migrations
+  ```
+  Rules:
+  1. The names are fixed. A module leaves out a folder it does not need, and never names it differently.
+  2. A folder is used also for one file. That is the difference from D-18.
+  3. The namespace follows the folder.
+  4. `Domain`, `Contracts` and the endpoints may be projects of their own, as in Booking (`.Domain`, `.Contracts`, `.Api`). The part keeps its name and its contents.
+  5. The composition of a host stands in the host, never in a module.
+  6. `Domain/` takes nothing from messaging, persistence or authorization.
+
+  ## Where it would apply
+  - **Rule:** `development.coding-conventions`, and a question for the reviewer next to question 12. An architecture test can check by types that permissions, scopes and bindings are in `*.Authorization`, and that the domain does not reference messaging.
+  - **Booking:** reservation-pipeline (in its work now, flat as the design says), management-pipeline, booking-queries, reserve-again-command.
+  - **Other examples:** example-independence, with note c6f2d5eb about the refund example.
+  - **Guides:** reference-guides.
+
+  Moving files changes no behaviour, address or code. Moved migrations keep their ids.
+
+  ## Open for the owner
+  - The names of the folders, above all `UseCases` and `Integration`.
+  - Whether `src/` follows the same rule. The proposal covers `examples/` only: in the packages a namespace is public API.
+source:
+  kind: session
+  sessionId: 46bbb435-f686-40fc-813c-6ef16d129368
+target: {}
+refs:
+  - path: specs/active/booking-frontend-reference-architecture-code-quality/decisions.md
+    line: 182
+  - path: specs/active/booking-frontend-reference-architecture-code-quality/backend.md
+    line: 322
+  - path: docs/development/coding-conventions.md
+    line: 92
+  - path: examples/BookingSystem/NEvo.Booking.Reservations/ReservationPermissions.cs
+  - path: examples/Concepts/NEvo.Examples.Concepts/Refunds/RefundsModule.cs
+createdAt: 2027-01-01T13:03:46.473Z
+actor:
+  provider: claude
+  model: opus
