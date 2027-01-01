@@ -7,6 +7,8 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using NEvo.Booking.Availability.Contracts;
+using NEvo.Booking.Availability.Domain;
+using NEvo.Booking.Availability;
 using NEvo.Booking.Hosting;
 using NEvo.Booking.Reservations.Persistence;
 using NEvo.Booking.Tests.Monolith;
@@ -415,6 +417,92 @@ public sealed class ReservationOperationSqlTests
             await responses.Single(r => r != winner).ShouldBeRefusedAsync("concurrency-conflict");
             (await first.ReservationsAsync()).Total.Should().Be(2);
         });
+    }
+
+    [SqlServerTheory]
+    [Trait("Category", "SqlServer")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ReserveAgain_TwoReservationsOfOneRoomAtTheSameMoment_OneWinsAndOtherFindsTheRoomTaken(bool split)
+    {
+        // Arrange: both have asked Availability and read the room before either writes its hold.
+        var barrier = new BothAtSave(db => db is AvailabilityDbContext && db.ChangeTracker.Entries<Claim>()
+            .Any(claim => claim.State == EntityState.Added));
+        await OnTwoHostsAtSaveAsync(split, barrier, atAvailability: true, async (system, other) =>
+        {
+            var first = system.Reservations(Users.ReceptionOfA);
+            var roomId = await system.ARoomAsync("R-room");
+            var a = (await system.RanOutAsync(roomId, Stay))[0];
+            var b = (await system.RanOutAsync(roomId, Stay))[0];
+            barrier.Armed = true;
+
+            // Act
+            var responses = await Task.WhenAll(first.ReserveAgainAsync(a), other.ReserveAgainAsync(b));
+
+            // Assert
+            barrier.Met.Should().BeTrue("both must write the room at the same moment");
+            var winner = responses.Single(r => r.StatusCode == HttpStatusCode.OK);
+            await responses.Single(r => r != winner).ShouldBeRefusedAsync("room.not-available");
+            var (won, lost) = winner == responses[0] ? (a, b) : (b, a);
+            await system.ShouldBeAsync(lost.ReservationId, "Pending", Stay);
+            await system.ShouldBeAsync(won.ReservationId, "Cancelled", Stay);
+            await (await first.ConfirmAsync(won.NewReservationId)).ShouldBeOkAsync();
+        });
+    }
+
+    [SqlServerTheory]
+    [Trait("Category", "SqlServer")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ReserveAgain_SimultaneousCommandsWithSameNewId_OneWinsAndOtherRefusesAsAlreadyMade(bool split)
+    {
+        // Arrange: both have found the new id free before either inserts it.
+        var barrier = new BothAtSave(db => db is ReservationsDbContext && db.ChangeTracker.Entries<Reservations.Domain.Reservation>()
+            .Any(reservation => reservation.State == EntityState.Added));
+        await OnTwoHostsAtSaveAsync(split, barrier, atAvailability: false, async (system, other) =>
+        {
+            var first = system.Reservations(Users.ReceptionOfA);
+            var requests = await system.RanOutAsync(await system.ARoomAsync("R-id"), Stay, Later);
+            var second = requests[1] with { NewReservationId = requests[0].NewReservationId };
+            barrier.Armed = true;
+
+            // Act
+            var responses = await Task.WhenAll(first.ReserveAgainAsync(requests[0]), other.ReserveAgainAsync(second));
+
+            // Assert
+            barrier.Met.Should().BeTrue("both must insert at the same moment");
+            var winner = responses.Single(r => r.StatusCode == HttpStatusCode.OK);
+            await responses.Single(r => r != winner).ShouldBeRefusedAsync("reservation.already-made");
+            var (lost, days) = winner == responses[0] ? (second, Later) : (requests[0], Stay);
+            await system.ShouldBeAsync(lost.ReservationId, "Pending", days);
+            (await first.ReservationsAsync()).Total.Should().Be(3);
+        });
+    }
+
+    /// <summary>Two hosts of Reservations that both stop at <paramref name="barrier"/>, in Availability or in Reservations.</summary>
+    private static async Task OnTwoHostsAtSaveAsync(
+        bool split, BothAtSave barrier, bool atAvailability, Func<IBookingSystem, HttpClient, Task> exercise)
+    {
+        await using var reservations = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
+        if (split)
+        {
+            await using var availability = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
+            await using var system = await ServicesSystem.StartAsync(new(Users.All)
+            {
+                SqlServerForReservations = reservations.ConnectionString,
+                SqlServerForAvailability = availability.ConnectionString,
+                Configure = (_, settings) => settings.Interceptors = atAvailability ? [.. settings.Interceptors, barrier] : settings.Interceptors,
+                ConfigureReservations = settings => settings.Interceptors = atAvailability ? [] : [barrier]
+            });
+            await using var other = system.AnotherReservationsHost(atAvailability ? [] : [barrier]);
+            await exercise(system, other.Client(system.Token(Module.Reservations, Users.ReceptionOfA)));
+        }
+        else
+        {
+            await using var system = new MonolithSystem(Users.All, reservations.ConnectionString, null, barrier);
+            await using var other = new MonolithSystem(Users.All, reservations.ConnectionString, null, barrier) { Clock = system.Clock };
+            await exercise(system, other.Reservations(Users.ReceptionOfA));
+        }
     }
 
     /// <summary>T48: one identity, the contents of two reservations with different days.</summary>

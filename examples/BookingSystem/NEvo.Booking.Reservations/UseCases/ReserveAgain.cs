@@ -51,30 +51,16 @@ public sealed class ReserveAgainHandler(
 
     // One save for both reservations. The event of the former one comes after the hold, so that both hosts do the same in the
     // same order, and a former hold that is still valid refuses the new one.
-    private async Task<Either<Exception, SavedReservation>> SaveAndHoldAsync(
-        Reservation former, Reservation next, TimeSpan timeToConfirm, CancellationToken cancellationToken)
-    {
-        var added = db.Reservations.Add(next);
-        try
-        {
-            await db.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateException)
-        {
-            added.State = EntityState.Detached;
-            if (await db.Reservations.AsNoTracking().AnyAsync(x => x.Id == next.Id, cancellationToken))
+    private Task<Either<Exception, SavedReservation>> SaveAndHoldAsync(
+        Reservation former, Reservation next, TimeSpan timeToConfirm, CancellationToken cancellationToken) =>
+        db.SaveNewAsync(next, cancellationToken)
+            .BindAsync(_ =>
             {
-                return Refusals.ReservationAlreadyMade.ToException();
-            }
-
-            throw;
-        }
-
-        // The other module is asked last.
-        var hold = next.AskToHold(next.HoldId, next.Period, timeToConfirm);
-        return await commands.DispatchAsync(hold, cancellationToken)
-            .BindAsync(_ => domainEvents.DispatchAsync(former, cancellationToken))
-            .MapAsync(_ => new SavedReservation(db.VersionOf(next)))
-            .ReleaseOnFailureAsync(hold, commands);
-    }
+                // The other module is asked last.
+                var hold = next.AskToHold(next.HoldId, next.Period, timeToConfirm);
+                return commands.DispatchAsync(hold, cancellationToken)
+                    .BindAsync(_ => domainEvents.DispatchAsync(former, cancellationToken))
+                    .MapAsync(_ => new SavedReservation(db.VersionOf(next)))
+                    .ReleaseOnFailureAsync(hold, commands);
+            });
 }

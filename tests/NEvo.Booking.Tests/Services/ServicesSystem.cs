@@ -4,6 +4,7 @@ extern alias RoomManagementService;
 
 using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using NEvo.Audit.EntityFramework;
 using NEvo.Booking.Hosting;
@@ -90,9 +91,12 @@ internal sealed class ServicesSystem : IBookingSystem
         return system;
     }
 
-    internal ServiceHost<ReservationsService::Program> AnotherReservationsHost()
+    internal ServiceHost<ReservationsService::Program> AnotherReservationsHost(params IInterceptor[] interceptors)
     {
-        var settings = new ServiceSettings(Identity) { Mode = Mode, Clock = Clock, Sqlite = ReservationsSettings.Sqlite };
+        var settings = new ServiceSettings(Identity)
+        {
+            Mode = Mode, Clock = Clock, Sqlite = ReservationsSettings.Sqlite, Interceptors = interceptors
+        };
         foreach (var pair in ReservationsSettings.Values)
             settings.Values.Add(pair.Key, pair.Value);
         return new(settings);

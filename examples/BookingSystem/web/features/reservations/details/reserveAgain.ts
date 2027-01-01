@@ -4,8 +4,8 @@ import { answerOf } from '../writeOutcome';
 
 /**
  * The commands that have no answer yet, by the former reservation. They outlive the panel, so that pressing again sends the
- * same command and the server does it once. A reload loses them, and needs none: the former reservation is cancelled by the
- * command that made the new one, so its state shows what happened.
+ * same command and the server does it once. A reload loses them. The version of the former reservation still keeps a new
+ * command from making a second reservation. Recovery after a reload comes with `stay-ui`.
  */
 const unanswered = new Map<string, ReserveAgain>();
 

@@ -276,9 +276,75 @@ public class ReservationTests
         reservation.Confirm().ShouldBeRefused().Should().Be(Refusals.ReservationCancelled);
         reservation.ProposePeriod(Days(22, 28), NewHold(), TimeToConfirm, Now)
             .ShouldBeRefused().Should().Be(Refusals.ReservationCancelled);
+        reservation.ReserveAgain(new ReservationId(Guid.NewGuid()), NewHold(), TimeToConfirm, Now)
+            .ShouldBeRefused().Should().Be(Refusals.ReservationNotWaiting);
         reservation.Status.Should().Be(ReservationStatus.Cancelled);
         reservation.Period.Should().Be(Days(20, 25));
         reservation.DomainEvents.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ReserveAgain_Waiting_MakesAWaitingOneOfTheSameStayAndCancelsTheFormer()
+    {
+        // Arrange
+        var former = AReservation();
+        var newId = new ReservationId(Guid.NewGuid());
+        var holdId = NewHold();
+        var later = Now.AddMinutes(20);
+
+        // Act
+        var next = former.ReserveAgain(newId, holdId, TimeToConfirm, later).ShouldSucceed();
+
+        // Assert
+        (next.Id, next.HotelId, next.RoomId, next.Period).Should().Be((newId, former.HotelId, former.RoomId, former.Period));
+        (next.Status, next.HoldId, next.ConfirmBy).Should().Be((ReservationStatus.Pending, holdId, later + TimeToConfirm));
+        next.DomainEvents.Should().BeEmpty();
+        former.Status.Should().Be(ReservationStatus.Cancelled);
+        former.DomainEvents.Should().Equal(new Cancelled(former.Id));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ReserveAgain_NotWaiting_IsRefusedAndChangesNothing(bool confirmed)
+    {
+        // Arrange
+        var former = AReservation();
+        if (confirmed)
+        {
+            former.Confirm().ShouldSucceed();
+        }
+        else
+        {
+            Propose(former);
+        }
+
+        Dispatched(former);
+        var (status, proposal) = (former.Status, former.Proposal);
+
+        // Act
+        var result = former.ReserveAgain(new ReservationId(Guid.NewGuid()), NewHold(), TimeToConfirm, Now);
+
+        // Assert
+        result.ShouldBeRefused().Should().Be(Refusals.ReservationNotWaiting);
+        (former.Status, former.Proposal).Should().Be((status, proposal));
+        former.DomainEvents.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ReserveAgain_FirstDayPassed_IsRefusedAndChangesNothing()
+    {
+        // Arrange
+        var former = AReservation();
+        var firstDay = new DateTimeOffset(2027, 1, 20, 12, 0, 0, TimeSpan.Zero);
+
+        // Act
+        var result = former.ReserveAgain(new ReservationId(Guid.NewGuid()), NewHold(), TimeToConfirm, firstDay);
+
+        // Assert
+        result.ShouldBeRefused().Should().Be(Refusals.PeriodNotInFuture);
+        former.Status.Should().Be(ReservationStatus.Pending);
+        former.DomainEvents.Should().BeEmpty();
     }
 
     [Fact]

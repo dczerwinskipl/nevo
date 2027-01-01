@@ -2,7 +2,10 @@ using System.Net;
 using System.Text;
 using FluentAssertions;
 using NEvo.Booking.Availability.Contracts;
+using NEvo.Booking.Availability.Domain;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using NEvo.Booking.Availability;
 using NEvo.Booking.ServiceHosting;
 using NEvo.Booking.Tests.Scenarios;
 using static NEvo.Booking.Tests.Scenarios.FailureSteps;
@@ -222,8 +225,17 @@ public sealed class ServicesReserveAgainTests
         await system.ShouldBeTakenAsync(roomId, Stay);
         await (await broken.Reception.ConfirmAsync(request.NewReservationId)).ShouldBeOkAsync();
         pause.Release();
+        await Eventually.HoldsAsync(async () => (await ClaimsOfAsync(system, request.ReservationId)).Should().Be(0));
         system.Clock.Advance(MoreThanTheTimeToConfirm);
         await system.ShouldBeTakenAsync(roomId, Stay);
+    }
+
+    private static async Task<int> ClaimsOfAsync(ServicesSystem system, Guid reservationId)
+    {
+        await using var scope = system.AvailabilityHost.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AvailabilityDbContext>();
+        var id = new ReservationId(reservationId);
+        return await db.Rooms.SelectMany(room => room.Claims).CountAsync(claim => claim.ReservationId == id);
     }
 
     /// <summary>K9: Availability has confirmed the former one, and Reservations never learned it.</summary>

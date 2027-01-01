@@ -1,5 +1,6 @@
 using System.Data.Common;
 using System.Net.Http.Json;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using NEvo.Booking.Hosting;
 using NEvo.Booking.Tests.Scenarios;
@@ -36,6 +37,41 @@ internal static class ReserveAgainSteps
 
     public static Task<HttpResponseMessage> ReserveAgainAsync(this HttpClient client, ReserveAgainRequest request) =>
         client.PostAsJsonAsync("/api/reservations/reserve-again", request);
+}
+
+/// <summary>
+/// Holds the first two saves that match until both are there, so that two requests have read the same state before either of
+/// them writes. Both hosts get the same one.
+/// </summary>
+internal sealed class BothAtSave(Func<DbContext, bool> save) : SaveChangesInterceptor
+{
+    private readonly TaskCompletionSource _both = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private int _arrived;
+
+    public bool Armed { get; set; }
+
+    /// <summary>True when two saves were held at the same moment.</summary>
+    public bool Met => _both.Task.IsCompletedSuccessfully;
+
+    public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+        DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+    {
+        if (Armed && save(eventData.Context!))
+        {
+            var arrived = Interlocked.Increment(ref _arrived);
+            if (arrived == 2)
+            {
+                _both.SetResult();
+            }
+
+            if (arrived <= 2)
+            {
+                await _both.Task.WaitAsync(TimeSpan.FromSeconds(20), cancellationToken);
+            }
+        }
+
+        return result;
+    }
 }
 
 /// <summary>Fails the host when it writes the result of an operation: after the handler, before the commit.</summary>

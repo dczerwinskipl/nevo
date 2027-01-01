@@ -47,29 +47,15 @@ public sealed class ReserveRoomHandler(
             .BindAsync(reservation => SaveAndHoldAsync(reservation, timeToConfirm, cancellationToken));
     }
 
-    private async Task<Either<Exception, SavedReservation>> SaveAndHoldAsync(
-        Reservation reservation, TimeSpan timeToConfirm, CancellationToken cancellationToken)
-    {
-        var added = db.Reservations.Add(reservation);
-        try
-        {
-            await db.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateException)
-        {
-            added.State = EntityState.Detached;
-            if (await db.Reservations.AsNoTracking().AnyAsync(x => x.Id == reservation.Id, cancellationToken))
+    private Task<Either<Exception, SavedReservation>> SaveAndHoldAsync(
+        Reservation reservation, TimeSpan timeToConfirm, CancellationToken cancellationToken) =>
+        db.SaveNewAsync(reservation, cancellationToken)
+            .BindAsync(_ =>
             {
-                return Refusals.ReservationAlreadyMade.ToException();
-            }
-
-            throw;
-        }
-
-        // The other module is asked last.
-        var hold = reservation.AskToHold(reservation.HoldId, reservation.Period, timeToConfirm);
-        return await commands.DispatchAsync(hold, cancellationToken)
-            .MapAsync(_ => new SavedReservation(db.VersionOf(reservation)))
-            .ReleaseOnFailureAsync(hold, commands);
-    }
+                // The other module is asked last.
+                var hold = reservation.AskToHold(reservation.HoldId, reservation.Period, timeToConfirm);
+                return commands.DispatchAsync(hold, cancellationToken)
+                    .MapAsync(_ => new SavedReservation(db.VersionOf(reservation)))
+                    .ReleaseOnFailureAsync(hold, commands);
+            });
 }

@@ -370,7 +370,7 @@ What a failure leaves behind is in the [table of the Booking README](../../examp
 
 | Entry | Claim in Availability | What helps |
 |---|---|---|
-| `Pending` reservation | Ended | Cancel. Confirming is refused as `hold.expired` |
+| `Pending` reservation | Ended | Reserve again, or cancel. Confirming is refused as `hold.expired` |
 | `Pending` reservation | Firm, because both answers were lost | Confirm again, or cancel |
 | Changed period | Ended | Withdraw the change. Confirming is refused as `hold.expired`; the reservation keeps its period |
 | Changed period | Firm, because both answers were lost | Confirm again, or withdraw the change: that deletes a firm claim too |
