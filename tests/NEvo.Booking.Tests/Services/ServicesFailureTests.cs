@@ -10,8 +10,6 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NEvo.Booking.Availability.Contracts;
-using NEvo.Booking.Operations;
-using NEvo.Booking.Reservations;
 using NEvo.Booking.ServiceHosting;
 using NEvo.Booking.Tests.Scenarios;
 using static NEvo.Booking.Tests.Scenarios.FailureSteps;
@@ -84,7 +82,7 @@ public sealed class ServicesFailureTests
             .StatusCode.Should().Be(HttpStatusCode.InternalServerError);
         if (!sameDays)
         {
-            await RemoveOpenOperationAsync(system, operationId);
+            await system.RemoveOpenOperationAsync(operationId);
         }
 
         (broken.Commands.FailAfter, broken.Commands.SkipRelease) = (null, false);
@@ -126,7 +124,7 @@ public sealed class ServicesFailureTests
             .StatusCode.Should().Be(HttpStatusCode.InternalServerError);
         if (!sameDays)
         {
-            await RemoveOpenOperationAsync(system, operationId);
+            await system.RemoveOpenOperationAsync(operationId);
         }
 
         (broken.Commands.FailAfter, broken.Commands.SkipRelease) = (null, false);
@@ -180,7 +178,7 @@ public sealed class ServicesFailureTests
         var firstHoldId = ExtractHoldId(firstHoldEnvelope);
         if (!sameDays)
         {
-            await RemoveOpenOperationAsync(system, operationId);
+            await system.RemoveOpenOperationAsync(operationId);
         }
 
         (broken.Commands.FailAfter, broken.Commands.SkipRelease) = (null, false);
@@ -739,13 +737,6 @@ public sealed class ServicesFailureTests
 #pragma warning disable EF1002 // the names are written in this file
         await database.ExecuteSqlRawAsync($"ALTER TABLE {table} RENAME TO {to}");
 #pragma warning restore EF1002
-    }
-
-    private static async Task RemoveOpenOperationAsync(ServicesSystem system, Guid operationId)
-    {
-        await using var scope = system.ReservationsHost.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<ReservationsDbContext>();
-        await db.Set<UserOperation>().Where(x => x.OperationId == operationId && x.State == Outcome.Open).ExecuteDeleteAsync();
     }
 
     private static Guid ExtractHoldId(string envelopeJson)

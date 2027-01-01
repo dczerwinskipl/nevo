@@ -1,4 +1,8 @@
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using NEvo.Booking.Operations;
+using NEvo.Booking.Reservations;
 
 namespace NEvo.Booking.Tests.Scenarios;
 
@@ -52,4 +56,15 @@ internal static class FailureSteps
 
     public static async Task<IEnumerable<Guid>> OverdueIdsAsync(this IBookingSystem system) =>
         (await system.Reservations(Users.ReceptionOfA).OverdueAsync()).Items.Select(r => r.ReservationId);
+
+    /// <summary>
+    /// Temporary stand-in for D-14 until row 6 stops recording an open operation before dispatch, so tests can exercise changed
+    /// contents at the hold boundary after a failed try.
+    /// </summary>
+    public static async Task RemoveOpenOperationAsync(this IBookingSystem system, Guid operationId)
+    {
+        await using var scope = system.ServicesOf(Module.Reservations).CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ReservationsDbContext>();
+        await db.Set<UserOperation>().Where(x => x.OperationId == operationId && x.State == Outcome.Open).ExecuteDeleteAsync();
+    }
 }

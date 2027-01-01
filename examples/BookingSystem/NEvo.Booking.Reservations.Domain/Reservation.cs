@@ -10,7 +10,7 @@ public enum ReservationStatus
 }
 
 /// <summary>A changed period that is not confirmed yet, with its own hold on the room.</summary>
-/// <param name="ConfirmBy">For display and for the list of overdue ones: only Availability decides whether a hold is valid.</param>
+/// <param name="ConfirmBy">For display, the list of overdue ones, and rejecting a proposal of the same days while its hold may still be valid; Availability remains authoritative on expiry.</param>
 public sealed record ProposedPeriod(Period Period, HoldId HoldId, DateTimeOffset ConfirmBy)
 {
     // For persistence, which cannot pass a period to a constructor.
@@ -48,7 +48,7 @@ public sealed class Reservation : AggregateRoot<ReservationId>
     /// <summary>The hold of <see cref="Period"/>.</summary>
     public HoldId HoldId { get; private set; }
 
-    /// <summary>Until when a pending reservation waits for its confirmation. For display.</summary>
+    /// <summary>Until when a pending reservation waits for its confirmation. Used for display, overdue checks, and rejecting a proposal of the same days while its hold may still be valid.</summary>
     public DateTimeOffset ConfirmBy { get; private set; }
 
     public ReservationStatus Status { get; private set; } = ReservationStatus.Pending;
@@ -77,7 +77,7 @@ public sealed class Reservation : AggregateRoot<ReservationId>
             return Refusals.PeriodNotInFuture;
         }
 
-        if (period == Period || Proposal?.Period == period)
+        if (IsHeld(period, now))
         {
             return Refusals.RoomNotAvailable;
         }
@@ -158,4 +158,8 @@ public sealed class Reservation : AggregateRoot<ReservationId>
     public bool IsOverdue(DateTimeOffset now) =>
         (Status == ReservationStatus.Pending && ConfirmBy <= now)
         || (Proposal is { } proposal && proposal.ConfirmBy <= now);
+
+    private bool IsHeld(Period period, DateTimeOffset now) =>
+        (period == Period && (Status == ReservationStatus.Confirmed || ConfirmBy > now))
+        || (Proposal is { } proposal && proposal.Period == period && proposal.ConfirmBy > now);
 }

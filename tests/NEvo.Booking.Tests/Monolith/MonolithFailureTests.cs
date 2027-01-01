@@ -5,7 +5,6 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NEvo.Booking.Availability.Contracts;
-using NEvo.Booking.Operations;
 using NEvo.Booking.Reservations;
 using NEvo.Booking.Tests.Scenarios;
 using static NEvo.Booking.Tests.Scenarios.FailureSteps;
@@ -200,7 +199,7 @@ public sealed class MonolithFailureTests
             .StatusCode.Should().Be(HttpStatusCode.InternalServerError);
         if (!sameDays)
         {
-            await RemoveOpenOperationAsync(system, operationId);
+            await system.RemoveOpenOperationAsync(operationId);
         }
 
         (_commands.FailAfter, _commands.SkipRelease) = (null, false);
@@ -242,7 +241,7 @@ public sealed class MonolithFailureTests
             .StatusCode.Should().Be(HttpStatusCode.InternalServerError);
         if (!sameDays)
         {
-            await RemoveOpenOperationAsync(system, operationId);
+            await system.RemoveOpenOperationAsync(operationId);
         }
 
         (_commands.FailAfter, _commands.SkipRelease) = (null, false);
@@ -273,12 +272,5 @@ public sealed class MonolithFailureTests
 #pragma warning disable EF1002 // the names are written in this file
         await database.ExecuteSqlRawAsync($"ALTER TABLE {table} RENAME TO {to}");
 #pragma warning restore EF1002
-    }
-
-    private static async Task RemoveOpenOperationAsync(MonolithSystem system, Guid operationId)
-    {
-        await using var scope = system.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<ReservationsDbContext>();
-        await db.Set<UserOperation>().Where(x => x.OperationId == operationId && x.State == Outcome.Open).ExecuteDeleteAsync();
     }
 }

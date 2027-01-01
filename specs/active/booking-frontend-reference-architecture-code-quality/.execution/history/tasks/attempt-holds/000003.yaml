@@ -1,0 +1,136 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: attempt-holds
+kind: attempt
+step: implement
+attempt: 2
+sequence: 3
+startedAt: 2027-01-01T00:42:55.199Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-medium
+    modelTitle: Gemini Neon (Medium)
+    sessionId: aed7a2ef-ac94-42e6-8f97-98e46cc79d4a
+hostData:
+  kind: agent-attempt
+  attemptId: 38f463c1-c73b-449a-b813-37f4e53a4b07
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 8958a6e4ba26433bee45dee80a0b383c3e5540fb27491ceeb6632920f8491c6f
+  launch:
+    session: reuse
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: a40ee4b40e4f02f25bac6d8f71097010b056e0d08cc9ed53765cd0c66883251b
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Unrestricted (local host)
+  reportedModel: gemini-4-neon-medium
+endedAt: 2027-01-01T00:53:00.571Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-medium
+    modelTitle: Gemini Neon (Medium)
+    sessionId: aed7a2ef-ac94-42e6-8f97-98e46cc79d4a
+requestDigest: b36c55c40c3e6f0224aeda5d242a84964fe6e7f1f7fa09f34b63671316951f51
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Attempt 2 — Addressed Review Findings F1, F2, F3
+
+    ### Changes
+    - **F1 (blocking — expired hold refusal in `Reservation.ProposePeriod`)**:
+      - Updated `examples/BookingSystem/NEvo.Booking.Reservations.Domain/Reservation.cs` (`IsHeld(period, now)`) so same-days proposals are refused only while the days may still be held (`Status == Confirmed || ConfirmBy > now` for `Period`, `proposal.ConfirmBy > now` for `Proposal.Period`).
+      - Updated `ConfirmBy` XML comments on `ProposedPeriod` and `Reservation` so they reflect display, overdue checks, and same-days proposal checks.
+      - Added domain boundary tests in `tests/NEvo.Booking.Tests/Domain/ReservationTests.cs` (`ProposePeriod_SameDaysAsCurrentPeriodBeforeExpiry_IsRefusedAsNotAvailable`, `ProposePeriod_SameDaysAsExpiredPendingPeriod_IsAccepted`, `ProposePeriod_SameDaysAsExistingProposalBeforeExpiry_IsRefusedAsNotAvailable`, `ProposePeriod_SameDaysAsExpiredProposal_IsAcceptedAndGivesUpEarlierHold`).
+      - Added cross-deployment scenario tests in `tests/NEvo.Booking.Tests/Scenarios/ReservationScenarios.cs` (`ChangePeriod_SameDaysAsExpiredProposal_IsAcceptedAndConfirmable`, `ChangePeriod_SameDaysAsExpiredPendingReservation_IsAcceptedAndConfirmable`), exercising monolith, services with local roles, and services with claims roles.
+    - **F2 (minor — R44 test separation)**:
+      - Split `ChangePeriod_SameDaysAsHeldOrProposed_IsRefusedAsNotAvailable` into `ChangePeriod_SameDaysAsHeldPeriod_IsRefusedAsNotAvailable` and `ChangePeriod_SameDaysAsActiveProposal_IsRefusedAsNotAvailable`.
+      - Split `AvailabilityRoomTests` into single-behaviour tests (`Hold_SameReservationAndIdenticalDaysWithOpenHold_Coexists`, `ReleaseHold_WithCoexistingOpenHold_LeavesOtherHoldConfirmable`, `PlanMaintenance_WithCoexistingOpenHolds_IsRefused`, `Hold_OtherReservationWithCoexistingOpenHolds_IsRefused`, `IsFree_AfterCoexistingOpenHoldsExpire_ReturnsTrue`).
+      - Moved the failing first request and open-operation cleanup into `// Arrange` in `ReservationOperationSqlTests.RetryDifferentDaysAfterFailedHoldAsync`.
+    - **F3 (minor — deduplicate `RemoveOpenOperationAsync`)**:
+      - Added `FailureSteps.RemoveOpenOperationAsync(this IBookingSystem system, Guid operationId)` in `tests/NEvo.Booking.Tests/Scenarios/FailureSteps.cs` with a doc comment noting it is a temporary stand-in for D-14 until row 6.
+      - Updated `ServicesFailureTests.cs`, `MonolithFailureTests.cs`, and `ReservationOperationSqlTests.cs` to use it and removed the local duplicates.
+
+    ### Verification
+    - `dotnet build` (root): **succeeded**, 0 errors.
+    - `dotnet test --no-build --filter "Category!=SqlServer"` (root): **passed**, all 27 test projects green, 0 failed, 0 skipped (`NEvo.Booking.Tests`: 567 passed, 0 failed, 0 skipped; includes `TestNamingTests`, `RefusalCodeTests`, and all new F1/F2/F3 tests).
+    - `git diff --check`: **clean**.
+
+    ### Not run
+    - `Category=SqlServer`: not run in this environment (LocalDB `MAX_PATH` under session `%LOCALAPPDATA%`); only `Reservation.cs` and tests changed (no SQL/Availability/handler changes since review#1's LocalDB run).
+    - `nevo-specflow docs check`: no docs changed since attempt 1.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: addressed
+        text: Updated Reservation.ProposePeriod via IsHeld(period, now) to refuse the reservation's own Period only while Status == Confirmed or ConfirmBy > now, and to refuse Proposal.Period only while Proposal.ConfirmBy > now. Updated ConfirmBy XML comments on ProposedPeriod and Reservation. Added boundary domain tests in ReservationTests.cs (one tick before expiry refused, at expiry accepted, earlier expired proposal hold given up) and end-to-end scenario tests in ReservationScenarios.cs (monolith, services with local roles, services with claims roles) proposing and confirming the same days after proposal or pending hold expiry.
+      - id: F2
+        change: addressed
+        text: "Split multi-behaviour tests into single-behaviour R44 tests with clear Arrange/Act/Assert phases: ReservationScenarios (ChangePeriod_SameDaysAsHeldPeriod_IsRefusedAsNotAvailable and ChangePeriod_SameDaysAsActiveProposal_IsRefusedAsNotAvailable), AvailabilityRoomTests (Hold_SameReservationAndIdenticalDaysWithOpenHold_Coexists, ReleaseHold_WithCoexistingOpenHold_LeavesOtherHoldConfirmable, PlanMaintenance_WithCoexistingOpenHolds_IsRefused, Hold_OtherReservationWithCoexistingOpenHolds_IsRefused, and IsFree_AfterCoexistingOpenHoldsExpire_ReturnsTrue), and moved the failing first request and open-operation removal into Arrange in ReservationOperationSqlTests.RetryDifferentDaysAfterFailedHoldAsync."
+      - id: F3
+        change: addressed
+        text: Consolidated open UserOperation removal into FailureSteps.RemoveOpenOperationAsync(this IBookingSystem, Guid) with an XML comment explaining it is a temporary stand-in for D-14 until row 6, and replaced all three call sites in ServicesFailureTests.cs, MonolithFailureTests.cs, and ReservationOperationSqlTests.cs.

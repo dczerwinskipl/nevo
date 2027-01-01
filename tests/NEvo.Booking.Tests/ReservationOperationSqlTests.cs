@@ -3,11 +3,8 @@ using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using Microsoft.Data.SqlClient;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
-using Microsoft.Extensions.DependencyInjection;
 using NEvo.Booking.Availability.Contracts;
-using NEvo.Booking.Operations;
 using NEvo.Booking.Reservations;
 using NEvo.Booking.Tests.Monolith;
 using NEvo.Booking.Tests.Scenarios;
@@ -163,22 +160,17 @@ public sealed class ReservationOperationSqlTests
 
     private static async Task RetryDifferentDaysAfterFailedHoldAsync(IBookingSystem system, HttpClient other)
     {
+        // Arrange
         var first = system.Reservations(Users.ReceptionOfA);
         var roomId = await system.ARoomAsync("R-fail");
         var reservationId = Guid.NewGuid();
         var operationId = Guid.CreateVersion7();
-
-        // Act
         (await first.PostAsJsonAsync("/api/reservations",
             new { reservationId, hotelId = Hotels.A, roomId, Stay.Start, Stay.End, operationId }))
             .StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+        await system.RemoveOpenOperationAsync(operationId);
 
-        await using (var scope = system.ServicesOf(Module.Reservations).CreateAsyncScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<ReservationsDbContext>();
-            await db.Set<UserOperation>().Where(x => x.OperationId == operationId && x.State == Outcome.Open).ExecuteDeleteAsync();
-        }
-
+        // Act
         await (await other.PostAsJsonAsync("/api/reservations",
             new { reservationId, hotelId = Hotels.A, roomId, Later.Start, Later.End, operationId }))
             .ShouldBeOkAsync();
