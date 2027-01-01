@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 7f7c17eb-29f9-8855-bbdb-3e27b0859d29
+kind: issue
+title: ModuleReferenceTests fails for a module without a Contracts project
+body: '`ContractsProject_OfEveryModule_HasNoDomainEvent` calls `Assembly.Load` of `.Contracts` for every module that has a `.Domain` project, so a module without contracts fails it (found by reading, not run). The sibling test already skips a missing project. The guide `application-modules.md`, "When it is done", tells the reader to change the loop; if the test is changed here, remove that instruction and the remark in the row of `.Contracts`.'
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 2
+  attemptId: 0f2aa246-d5d2-4e2e-8728-82adb0056f42
+  sessionId: 46b76733-ca7c-46bd-84f1-250bc6552243
+  taskId: module-layout
+target:
+  taskId: management-pipeline
+refs:
+  - path: tests/NEvo.Booking.Tests/ModuleReferenceTests.cs
+    line: 63
+  - path: docs/usage/application-modules.md
+createdAt: 2027-01-01T16:09:10.087Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

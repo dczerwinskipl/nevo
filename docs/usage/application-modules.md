@@ -410,12 +410,26 @@ The module gets a host `<Module>.Service` with the same calls for this one modul
 [Reservations](../../examples/BookingSystem/NEvo.Booking.Reservations.Service/Program.cs)), `AddBookingOperations()` when
 its commands are repeatable, and only what a split needs:
 
-| What | Line |
+| What | Line in `Program.cs` of the service |
 |---|---|
 | Outbox and inbox | `AddBookingServiceMessaging()`, `AddBookingDbContext<MessagingDbContext>(…)` |
-| Events from other services, if it handles any | `AddBookingServiceEventReceiver(…)` |
-| Messages that others send to it | `MapBookingServiceDispatch<CallX>(…)` at `/internal/messages/dispatch`, with a permission `CallX` for the callers |
+| Commands and queries it **sends** to another module | `AddBookingServiceDispatcher(configuration, "<service>", typeof(…))`, once for each service it asks |
+| Events it **publishes** that another service handles | `AddBookingServiceEventReceiver(configuration, "<service>", typeof(…))`, once for each receiving service: it delivers them from the outbox to that service |
+| Messages that others send to it, the events it handles among them | `MapBookingServiceDispatch<CallX>(…)` at `/internal/messages/dispatch`, with a permission `CallX` for the callers |
 | Who may do what | its own authorization with the roles of the users, as in [`ServiceAuthorization.cs`](../../examples/BookingSystem/NEvo.Booking.RoomManagement.Service/ServiceAuthorization.cs) |
+
+To handle the events of another service, a service maps the dispatch endpoint, and the **publishing** host names it with
+`AddBookingServiceEventReceiver`. It does not call that method for what it handles.
+
+A service that sends, commands, queries or events, calls as itself
+([`ServiceCalls`](../../examples/BookingSystem/NEvo.Booking.ServiceHosting/ServiceCalls.cs)):
+
+| What | Where |
+|---|---|
+| `ServiceCalls:ClientId`, `TokenEndpoint` and `Addresses:<service>` of the sender | its [`appsettings.Development.json`](../../examples/BookingSystem/NEvo.Booking.Reservations.Service/appsettings.Development.json); the AppHost sets the addresses and the token endpoint again |
+| The client of the sender at the identity host | `Example:Setup:Clients` in [its settings](../../examples/BookingSystem/NEvo.Booking.Identity.Api/appsettings.Development.json) |
+| The secret, for the sender and for the identity host | `CallsAs` in the [AppHost](../../examples/BookingSystem/NEvo.Booking.AppHost/Program.cs); `compose.yaml`, with `demo/prepare-compose.mjs`, which makes it |
+| The permission `CallX` for `service:<ClientId>` | `Authorization:LocalRoles:Grants` of the **receiver**, as in [Availability](../../examples/BookingSystem/NEvo.Booking.Availability.Service/appsettings.Development.json) |
 
 Around the host: its database and resource in the [AppHost](../../examples/BookingSystem/NEvo.Booking.AppHost/Program.cs),
 its stages in the `Dockerfile` and service in `compose.yaml`, one rule for the prefix in `docker/ui.inc` and one in
@@ -425,7 +439,12 @@ its stages in the `Dockerfile` and service in `compose.yaml`, one rule for the p
 
 - The addresses are in [`HostAddressTests`](../../tests/NEvo.Booking.Tests/HostAddressTests.cs) for both deployments.
 - [`ModuleReferenceTests`](../../tests/NEvo.Booking.Tests/ModuleReferenceTests.cs) sees the module: it finds one by its
-  `<Module>.Domain` project. Its test of the service projects names the modules one by one: add the new one.
+  `<Module>.Domain` project. Two of its tests need a look:
+  - `ContractsProject_OfEveryModule_HasNoDomainEvent` loads `<Module>.Contracts` of every module and fails for a module
+    without that project. Until the test skips such a module itself, change its loop to
+    `foreach (var module in Modules.Where(m => Project.Of($"NEvo.Booking.{m}.Contracts") is not null))`.
+  - `ServiceProject_OfAModule_SeesOnlyTheContractsOfOthers` names the modules one by one: add the new one only when it
+    has a service. A module that is in the monolith alone would fail it.
 - A check says that every handler is registered, as
   [`ReservationsArchitectureTests`](../../tests/NEvo.Booking.Tests/ReservationsArchitectureTests.cs) does for
   Reservations. It covers that module only, so write one for the new module.
@@ -463,6 +482,25 @@ the hotels will be the example in
 [`NEvo.Booking.RoomManagement`](../../examples/BookingSystem/NEvo.Booking.RoomManagement). Only renaming and the list are
 shown.
 
+`RoomManagement.Domain/Refusal.cs` and `Refusals.cs`, a business "no" as a value:
+
+```csharp
+namespace NEvo.Booking.RoomManagement.Domain;
+
+public sealed record Refusal(string Code, string Message);
+```
+
+```csharp
+namespace NEvo.Booking.RoomManagement.Domain;
+
+public static class Refusals
+{
+    public static Refusal HotelInvalidName { get; } = new("hotel.invalid-name", "A hotel needs a name.");
+
+    public static Refusal HotelNameTooLong { get; } = new("hotel.name-too-long", "The name of a hotel is at most 100 characters.");
+}
+```
+
 `RoomManagement.Domain/Hotel.cs`: a plain class with a private setter and one method for each change. The method checks
 the values and answers with a refusal. ASP.NET checks only that the fields are there.
 
@@ -471,8 +509,6 @@ using LanguageExt;
 using static LanguageExt.Prelude;
 
 namespace NEvo.Booking.RoomManagement.Domain;
-
-public sealed record Refusal(string Code, string Message);
 
 public sealed class Hotel(Guid id, string name)
 {
@@ -486,12 +522,12 @@ public sealed class Hotel(Guid id, string name)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
-            return new Refusal("hotel.invalid-name", "A hotel needs a name.");
+            return Refusals.HotelInvalidName;
         }
 
         if (name.Length > MaxNameLength)
         {
-            return new Refusal("hotel.name-too-long", "The name of a hotel is at most 100 characters.");
+            return Refusals.HotelNameTooLong;
         }
 
         Name = name;
@@ -814,6 +850,7 @@ application the button stands in its [bar of actions](../development/booking-fro
 import { Button, Field, TextInput } from '@nevo/ui';
 import { useTranslation } from 'react-i18next';
 
+import { PresentValue } from '../../../shared/panel/PresentValue';
 import type { Hotel } from '../read-model';
 import { useRenameHotel } from './useRenameHotel';
 
@@ -846,13 +883,16 @@ export function RenameHotelForm({ hotel }: { hotel: Hotel }) {
         {rename.failure ? (
           <Field.Error>{t(REFUSALS[rename.failure.data?.nevoCode ?? ''] ?? 'hotels.saveFailed')}</Field.Error>
         ) : null}
-        {rename.present ? <p>{rename.present}</p> : null}
+        <PresentValue value={rename.present} />
       </Field>
       <Button type="submit">{t('hotels.save')}</Button>
     </form>
   );
 }
 ```
+
+The draft belongs to one hotel: mount the form with `key={hotel.hotelId}`, as in
+`<RenameHotelForm hotel={hotel} key={hotel.hotelId} />`, so that a name typed for one hotel is never saved for another.
 
 The rest of the screen of hotels is today in [`features/hotels`](../../examples/BookingSystem/web/features/hotels). In the
 front end the five operations are `list/` with the rows, `details/` as the panel, `add/`, `change/` or `name/`, and
@@ -865,13 +905,13 @@ For a module `<Module>` with a record `<Record>`:
 
 | Backend: add | Contents |
 |---|---|
-| `NEvo.Booking.<Module>.Domain`: project, `<Record>.cs`, `Refusals.cs` | the entity and its refusals. The project references `LanguageExt.Core` only |
-| `NEvo.Booking.<Module>`: project, `<Module>Module.cs` | `Add<Module>()`, `Add<Module>Permissions()`. It references its `.Domain`, `NEvo.Audit`, `NEvo.Authorization`, `NEvo.EntityFramework`, `NEvo.Messaging`, `NEvo.Messaging.Cqrs` and the provider of EF Core |
+| `NEvo.Booking.<Module>.Domain`: project, `<Record>.cs`, `Refusal.cs`, `Refusals.cs` | the entity and its refusals. The project references `LanguageExt.Core` only |
+| `NEvo.Booking.<Module>`: project, `<Module>Module.cs` | `Add<Module>()`, `Add<Module>Permissions()`. It references its `.Domain`, `NEvo.Audit`, `NEvo.Authorization`, `NEvo.EntityFramework`, `NEvo.Messaging`, `NEvo.Messaging.Cqrs`, the provider of EF Core and, with `PrivateAssets` `all`, `Microsoft.EntityFrameworkCore.Design` |
 | `Authorization/<Module>Permissions.cs`, `<Module>Scopes.cs`, `<Module>Bindings.cs` | scopes and bindings only when a permission is scoped |
 | `UseCases/Get<Record>s.cs`, `Add<Record>.cs`, `Rename<Record>.cs`, `Delete<Record>.cs`, `GetMy<Module>Rights.cs` | one operation in each; `GetMy<Module>Rights` answers what the caller may do, as [`MyRoomRights.cs`](../../examples/BookingSystem/NEvo.Booking.RoomManagement/MyRoomRights.cs) |
 | `Persistence/<Module>DbContext.cs`, `<Module>DesignTimeFactory.cs`, `Migrations/` | the design-time factory is for `dotnet ef migrations add` |
 | `NEvo.Booking.<Module>.Api`: project, `<Module>Endpoints.cs` | the addresses. It references the module and `NEvo.Messaging.Web` |
-| `NEvo.Booking.<Module>.Contracts` | only when other modules use something of it |
+| `NEvo.Booking.<Module>.Contracts` | only when other modules use something of it; without it change one test, see [When it is done](#when-it-is-done) |
 | **Change** `NEvo.sln`, the tests under [When it is done](#when-it-is-done) | the new projects and addresses |
 | **Change** the monolith | the six lines of [Connection](#connection) |
 
@@ -887,6 +927,7 @@ For a module `<Module>` with a record `<Record>`:
 | `shared/rights.ts` | the module in `Module`, its permissions in `Permission` and `moduleOf` |
 | `app/api.ts` | its address in `ADDRESSES` |
 | `app/useApplication.ts` | the module in `MODULES`, so that its rights are read |
+| `app/applicationState.ts` | the module in `unknown`, so that rights that could not be read are not shown as no access |
 | `app/places.ts` | the place in `PLACES`, and in `placesFor` who sees it |
 | `app/paths.ts` | its path in `PATHS`, and in `redirectFor` who may open a panel |
 | `app/router.tsx` | the route of the list and of its panel |
