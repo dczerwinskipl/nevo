@@ -1,0 +1,134 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: identity-services
+kind: attempt
+step: review
+attempt: 2
+sequence: 4
+startedAt: 2027-01-01T10:10:54.331Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 3492d136-7389-44b2-89b3-8a7773240841
+hostData:
+  kind: agent-attempt
+  attemptId: 6a955546-8b9d-4cf2-a009-428f35943bf1
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 64daf1a8ddd2089a165e134df2d52cd59133223794596cf90ffcc40b34813755
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: a90110b7540cfa93c43f10b6296f81f65c1f86bce274e271e21d793e57fa8a66
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2027-01-01T10:12:21.348Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 3492d136-7389-44b2-89b3-8a7773240841
+requestDigest: e5a71ce6c1050f46649972aaa9c5ca3521c681308fa4c5e55619b7283c671590
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    ## Verdict
+    Approved. All five findings are solved and there are no new ones. I reviewed the corrections and what they could affect, not the whole Task again; `src` is unchanged since attempt 1.
+
+    ## Checks
+    - **Accepted from the implementer, not run again:** the build of the solution, `nevo-specflow docs check`, the failure of the corrected test with the changed handler, and from attempt 1 the full test run without `Category=SqlServer`, `NEvo.Iam.AdminUi.Tests`, the commands in `web/iam` and the Docker image. The corrections do not touch what these cover, except `PasswordMail.cs` in the image, which I built and ran on its own.
+    - **Run by me in attempt 1 and still valid:** both IAM suites with `Category=SqlServer` (14 and 33 pass), the console host on an empty database, and the actual console in a browser.
+    - **Run by me now:** the 7 `OwnProfileTests`, all pass. A test host with its own `/iam/me`: it starts and the request is ambiguous. The console host with a test mail server: one message with link and lifetime, and none for an address of the form `name <address>`. Build of the console host: 0 errors. `git diff --check`: clean.
+
+    ## For the pull request
+    The open note for `reference-guides` (f3100c8e) has the earlier footer. I added a note with the corrected one.
+
+    ## Not covered
+    - The console host outside Development, and a mail server with STARTTLS and a password.
+    - The console at the prefix `/api/iam` in a browser. The endpoint is tested at both prefixes.
+    - No automated test holds the setup and the mail sender of the console host.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: verified
+        text: The interceptor now fails only commands that name RoleAssignments or DirectGrants, and the test asserts that one was reached. My probe of attempt 1, built the same way, failed with the "continue;" change, and the implementer reports the same for this test (200 instead of 500). I ran the 7 OwnProfileTests on this commit, all pass.
+      - id: F2
+        change: verified
+        text: The obsolete point is gone from the list, and the folder table names profile.ts with MapNevoIamIdentity as the source, and rights.ts.
+      - id: F3
+        change: verified
+        text: Read, and run against a test mail server. An invited account gets the link with "works once, for 60 minutes". An account with the address "Named <victim@example.test>" gets no message, and the log has the FormatException. The reasons for the queue and for PublicUrl are back.
+      - id: F4
+        change: verified
+        text: The warning is next to the advice about manual strategies and names the cause and the way out.
+      - id: F5
+        change: verified
+        text: "Page and footer say what happens. I confirmed it with a test host that maps /iam/me itself: it starts, and the request fails with AmbiguousMatchException."

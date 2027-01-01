@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: 8dbea9fd-1f55-82e7-b27f-794ac4c2d315
+kind: issue
+title: Use the corrected F10 footer for the breaking change
+body: |-
+  The footer in note f3100c8e-bc6c-8108-b846-5afb61209976 speaks of "duplicate route registration errors". That is wrong: the host starts, and only the requests fail. The review of `identity-services` confirmed it with a test host. Keep the title of that note and use this footer, which says the same as the package page:
+
+  `BREAKING CHANGE: MapNevoIamIdentity(prefix) now maps GET {prefix}/me for the signed-in user's profile and effective permissions. A host that mapped {prefix}/me itself (such as a custom OwnProfile endpoint) starts, and every GET {prefix}/me request then fails as ambiguous (AmbiguousMatchException) until the custom mapping is removed.`
+source:
+  step: review
+  stepTitle: Review
+  attempt: 2
+  attemptId: 6a955546-8b9d-4cf2-a009-428f35943bf1
+  sessionId: 3492d136-7389-44b2-89b3-8a7773240841
+  taskId: identity-services
+target:
+  taskId: reference-guides
+refs:
+  - path: docs/reference/packages/NEvo.Iam.Identity.md
+    line: 347
+createdAt: 2027-01-01T10:12:15.360Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus
