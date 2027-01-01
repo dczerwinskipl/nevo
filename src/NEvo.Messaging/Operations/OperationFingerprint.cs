@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Numerics;
 using System.Reflection;
@@ -13,12 +14,18 @@ namespace NEvo.Messaging.Operations;
 
 internal static class OperationFingerprint
 {
-    private static readonly DefaultJsonTypeInfoResolver BaseResolver = new()
+    private static readonly DefaultJsonTypeInfoResolver MetadataResolver = new()
     {
         Modifiers = { SortAndValidateObjectType }
     };
 
-    private static readonly JsonSerializerOptions JsonOptions = CreateOptions();
+    // Options without RuntimeTypeConverterFactory, used to inspect System.Text.Json's own Kind and Properties
+    // without triggering RuntimeTypeConverterFactory (which would yield Kind.None and zero properties).
+    private static readonly JsonSerializerOptions MetadataOptions = CreateMetadataOptions();
+
+    private static readonly JsonSerializerOptions JsonOptions = CreateJsonOptions();
+
+    private static readonly ConcurrentDictionary<Type, MemberInfo[]> MessageMembersCache = new();
 
     public static Either<Exception, string> TryCompute(IMessage message)
     {
@@ -35,7 +42,7 @@ internal static class OperationFingerprint
     public static string Compute(IMessage message)
     {
         var type = message.GetType();
-        var typeInfo = BaseResolver.GetTypeInfo(type, JsonOptions);
+        var members = MessageMembersCache.GetOrAdd(type, GetMessageMembers);
 
         using var buffer = new MemoryStream();
         using (var writer = new Utf8JsonWriter(buffer))
@@ -45,22 +52,11 @@ internal static class OperationFingerprint
             writer.WritePropertyName("properties");
             writer.WriteStartObject();
 
-            foreach (var property in typeInfo.Properties)
+            foreach (var member in members)
             {
-                if (string.Equals(property.Name, nameof(IMessage.Id), StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(property.Name, nameof(IMessage.CreatedAt), StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
-
-                if (property.Get is null)
-                {
-                    continue;
-                }
-
-                writer.WritePropertyName(property.Name);
-                var value = property.Get(message);
-                JsonSerializer.Serialize(writer, value, property.PropertyType, JsonOptions);
+                writer.WritePropertyName(member.Name);
+                var (value, memberType) = GetMemberValueAndType(member, message);
+                JsonSerializer.Serialize(writer, value, memberType, JsonOptions);
             }
 
             writer.WriteEndObject();
@@ -71,17 +67,52 @@ internal static class OperationFingerprint
         return Convert.ToHexStringLower(hash);
     }
 
-    private static JsonSerializerOptions CreateOptions()
+    private static JsonSerializerOptions CreateMetadataOptions()
     {
         var options = new JsonSerializerOptions(JsonSerializerDefaults.Web)
         {
             IncludeFields = true,
-            TypeInfoResolver = BaseResolver
+            TypeInfoResolver = MetadataResolver
+        };
+        options.Converters.Add(new BigIntegerConverter());
+        return options;
+    }
+
+    private static JsonSerializerOptions CreateJsonOptions()
+    {
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web)
+        {
+            IncludeFields = true,
+            TypeInfoResolver = MetadataResolver
         };
         options.Converters.Add(new BigIntegerConverter());
         options.Converters.Add(new RuntimeTypeConverterFactory());
         return options;
     }
+
+    private static MemberInfo[] GetMessageMembers(Type type)
+    {
+        var properties = type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .Where(p => p.CanRead
+                && p.GetIndexParameters().Length == 0
+                && !string.Equals(p.Name, nameof(IMessage.Id), StringComparison.Ordinal)
+                && !string.Equals(p.Name, nameof(IMessage.CreatedAt), StringComparison.Ordinal))
+            .Cast<MemberInfo>();
+
+        var fields = type.GetFields(BindingFlags.Public | BindingFlags.Instance)
+            .Cast<MemberInfo>();
+
+        return properties.Concat(fields)
+            .OrderBy(m => m.Name, StringComparer.Ordinal)
+            .ToArray();
+    }
+
+    private static (object? Value, Type MemberType) GetMemberValueAndType(MemberInfo member, object instance) => member switch
+    {
+        PropertyInfo property => (property.GetValue(instance), property.PropertyType),
+        FieldInfo field => (field.GetValue(instance), field.FieldType),
+        _ => throw new NotSupportedException($"Unsupported member '{member.Name}'.")
+    };
 
     private static void SortAndValidateObjectType(JsonTypeInfo typeInfo)
     {
@@ -129,18 +160,32 @@ internal static class OperationFingerprint
     }
 
     /// <summary>
-    /// Preserves the runtime type and derived members for abstract, interface, object, and non-sealed base-class
-    /// values while letting System.Text.Json handle its own JSON DOM types, collections, converters, and sealed types natively.
+    /// Preserves the runtime type and derived members for abstract, interface, object, and non-sealed object types
+    /// while letting System.Text.Json handle types with its own converter (Kind != Object, such as Uri, JsonNode,
+    /// collections, custom [JsonConverter] types, and scalars) natively.
     /// </summary>
     private sealed class RuntimeTypeConverterFactory : JsonConverterFactory
     {
-        public override bool CanConvert(Type typeToConvert) =>
-            !typeToConvert.IsSealed
-            && !typeToConvert.IsValueType
-            && typeToConvert != typeof(string)
-            && !typeof(JsonNode).IsAssignableFrom(typeToConvert)
-            && !typeof(IEnumerable).IsAssignableFrom(typeToConvert)
-            && typeToConvert.GetCustomAttribute<JsonConverterAttribute>() is null;
+        public override bool CanConvert(Type typeToConvert)
+        {
+            if (typeToConvert.IsSealed
+                || typeToConvert.IsValueType
+                || typeToConvert == typeof(string)
+                || typeof(JsonNode).IsAssignableFrom(typeToConvert)
+                || typeof(IEnumerable).IsAssignableFrom(typeToConvert)
+                || typeToConvert.GetCustomAttribute<JsonConverterAttribute>() is not null)
+            {
+                return false;
+            }
+
+            if (typeToConvert.IsAbstract || typeToConvert.IsInterface || typeToConvert == typeof(object))
+            {
+                return true;
+            }
+
+            // Only intercept non-sealed concrete types that System.Text.Json treats as Objects (not built-in converters like Uri).
+            return MetadataOptions.GetTypeInfo(typeToConvert).Kind == JsonTypeInfoKind.Object;
+        }
 
         public override JsonConverter CreateConverter(Type typeToConvert, JsonSerializerOptions options) =>
             (JsonConverter)Activator.CreateInstance(typeof(RuntimeTypeConverter<>).MakeGenericType(typeToConvert))!;
@@ -169,7 +214,7 @@ internal static class OperationFingerprint
                 }
                 else
                 {
-                    var typeInfo = BaseResolver.GetTypeInfo(runtimeType, options);
+                    var typeInfo = MetadataOptions.GetTypeInfo(runtimeType);
                     foreach (var prop in typeInfo.Properties)
                     {
                         if (prop.Get is null)

@@ -77,6 +77,29 @@ public sealed class RepeatableOperationsTests
     public sealed record ScalarsRepeatable(Guid OperationId, Int128 Large, Half Small, ReadOnlyMemory<byte> Bytes, BigInteger Big) : Message<string>, IRepeatableMessage;
     public sealed record UnserializableRepeatable(Guid OperationId, UnserializableOpaque Secret) : Message<string>, IRepeatableMessage;
 
+    // Non-sealed types for F9 verification
+    public interface INamedPayload { string Name { get; } }
+    public record UnsealedPayload(string Name) : INamedPayload;
+    public record UnsealedRepeatableMessage(Guid OperationId, string Name) : Message<string>, IRepeatableMessage;
+    public sealed record UnsealedMembersRepeatable(
+        Guid OperationId,
+        UnsealedPayload Direct,
+        INamedPayload ViaInterface,
+        List<UnsealedPayload> InList,
+        Tuple<int, string> ClassicTuple,
+        Uri Endpoint) : Message<string>, IRepeatableMessage;
+
+    public class UnsealedOpaque(string hidden)
+    {
+        private readonly string _hidden = hidden;
+        public override string ToString() => _hidden;
+    }
+
+    public sealed record UnsealedOpaqueRepeatable(Guid OperationId, UnsealedOpaque Secret) : Message<string>, IRepeatableMessage;
+
+    public sealed record JsonIgnoredPropertyRepeatable(Guid OperationId, string Name, [property: JsonIgnore] Guid HotelId)
+        : Message<string>, IRepeatableMessage;
+
     private sealed class ManualTimeProvider(DateTimeOffset initial) : TimeProvider
     {
         private DateTimeOffset _now = initial;
@@ -848,6 +871,85 @@ public sealed class RepeatableOperationsTests
 
         // Assert
         LeftError(result).Should().BeOfType<NotSupportedException>();
+    }
+
+    [Fact]
+    public void Fingerprint_UnsealedMessageType_DistinguishesDifferentContentsAndMatchesEqualContents()
+    {
+        // Arrange
+        var id = Guid.CreateVersion7();
+
+        // Act
+        var fp1 = OperationFingerprint.Compute(new UnsealedRepeatableMessage(id, "oak"));
+        var fp2 = OperationFingerprint.Compute(new UnsealedRepeatableMessage(id, "pine"));
+        var fpSame = OperationFingerprint.Compute(new UnsealedRepeatableMessage(id, "oak"));
+
+        // Assert
+        fp1.Should().NotBe(fp2);
+        fp1.Should().Be(fpSame);
+    }
+
+    [Fact]
+    public void Fingerprint_UnsealedPropertyInterfaceListTupleAndUri_DistinguishesEveryDifference()
+    {
+        // Arrange
+        var id = Guid.CreateVersion7();
+        var baseline = new UnsealedMembersRepeatable(
+            id,
+            new UnsealedPayload("a"),
+            new UnsealedPayload("b"),
+            [new UnsealedPayload("c")],
+            Tuple.Create(1, "d"),
+            new Uri("https://example.test/one"));
+
+        // Act
+        var fpBase = OperationFingerprint.Compute(baseline);
+        var fpSame = OperationFingerprint.Compute(baseline with { });
+        var fpDirect = OperationFingerprint.Compute(baseline with { Direct = new UnsealedPayload("x") });
+        var fpInterface = OperationFingerprint.Compute(baseline with { ViaInterface = new UnsealedPayload("x") });
+        var fpList = OperationFingerprint.Compute(baseline with { InList = [new UnsealedPayload("x")] });
+        var fpTuple = OperationFingerprint.Compute(baseline with { ClassicTuple = Tuple.Create(2, "d") });
+        var fpUri = OperationFingerprint.Compute(baseline with { Endpoint = new Uri("https://example.test/two") });
+
+        // Assert
+        fpBase.Should().Be(fpSame);
+        fpBase.Should().NotBe(fpDirect);
+        fpBase.Should().NotBe(fpInterface);
+        fpBase.Should().NotBe(fpList);
+        fpBase.Should().NotBe(fpTuple);
+        fpBase.Should().NotBe(fpUri);
+    }
+
+    [Fact]
+    public void Fingerprint_UnsealedClassWithOnlyPrivateState_ReturnsNotSupportedException()
+    {
+        // Arrange
+        var id = Guid.CreateVersion7();
+        var msg = new UnsealedOpaqueRepeatable(id, new UnsealedOpaque("secret"));
+
+        // Act
+        var result = OperationFingerprint.TryCompute(msg);
+
+        // Assert
+        LeftError(result).Should().BeOfType<NotSupportedException>();
+    }
+
+    [Fact]
+    public void Fingerprint_MessagePropertyWithJsonIgnore_CountsTowardFingerprint()
+    {
+        // Arrange
+        var id = Guid.CreateVersion7();
+        var hotelA = Guid.NewGuid();
+        var hotelB = Guid.NewGuid();
+
+        // Act
+        var fpA = OperationFingerprint.Compute(new JsonIgnoredPropertyRepeatable(id, "oak", hotelA));
+        var fpB = OperationFingerprint.Compute(new JsonIgnoredPropertyRepeatable(id, "oak", hotelB));
+        var fpSame = OperationFingerprint.Compute(new JsonIgnoredPropertyRepeatable(id, "oak", hotelA));
+
+        // Assert
+        fpA.Should().NotBe(fpB);
+        fpA.Should().Be(fpSame);
     }
 
     [Fact]
