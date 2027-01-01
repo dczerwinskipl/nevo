@@ -1,8 +1,12 @@
+extern alias Monolith;
+
+using System.Data.Common;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using FluentAssertions;
 using LanguageExt;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NEvo.Authorization;
@@ -52,11 +56,22 @@ public sealed class MyRightsFailureTests
     public async Task MyRights_WhenGrantSourceFailsUnexpectedlyInMonolith_Returns500(Module module, string path)
     {
         // Arrange
+        var interceptor = new FailingGrantStoreInterceptor();
         await using var system = new MonolithSystem(
             [Users.ManagerOfA],
-            services: services => FailMyRightsWith(services, () => new AccessResolutionException(
-                AccessResolutionFailure.ProviderUnavailable, "Grant store failed.")));
+            services: services =>
+            {
+                var iam = (Monolith::NEvo.Booking.Monolith.Iam.IamDatabase)services
+                    .Single(d => d.ServiceType == typeof(Monolith::NEvo.Booking.Monolith.Iam.IamDatabase)).ImplementationInstance!;
+                var previous = iam.Additionally;
+                iam.Additionally = options =>
+                {
+                    previous?.Invoke(options);
+                    options.AddInterceptors(interceptor);
+                };
+            });
         var client = system.Client(module, system.Token(module, Users.ManagerOfA));
+        interceptor.Fail = true;
 
         // Act
         var response = await client.GetAsync(path);
@@ -140,6 +155,19 @@ public sealed class MyRightsFailureTests
             => message is GetMyRoomRights or GetMyAvailabilityRights or GetMyReservationRights
                 ? Task.FromResult<Either<Exception, object>>(failure.Create())
                 : next();
+    }
+
+    private sealed class FailingGrantStoreInterceptor : DbCommandInterceptor
+    {
+        public bool Fail { get; set; }
+
+        public override InterceptionResult<DbDataReader> ReaderExecuting(
+            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result)
+            => Fail ? throw new InvalidOperationException("Grant store failed.") : result;
+
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+            => Fail ? throw new InvalidOperationException("Grant store failed.") : ValueTask.FromResult(result);
     }
 
     private sealed class StubAccessProvider(Func<Exception> failure) : IAccessProvider

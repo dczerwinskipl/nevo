@@ -38,7 +38,7 @@ public class MessageProcessor(
             (message, context),
             cancellationToken
         );
-        return result.Map(o => (Unit)o);
+        return result.Map(_ => Unit.Default);
     }
 
     public async Task<Either<Exception, TResult>> ProcessMessageAsync<TResult>(IMessage<TResult> message, IMessageContext context, CancellationToken cancellationToken)

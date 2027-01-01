@@ -373,7 +373,7 @@ authorization layers above (it answers "who," not "are they allowed").
 (`src/NEvo.Authorization/Exceptions/Exceptions.cs`) derives from the BCL's
 `UnauthorizedAccessException` specifically so `NEvo.Messaging.Web` can recognize and map
 it without a new project reference in either direction.
-`RoutesExtensions.ToHttpResult` (`src/NEvo.Messaging.Web/RoutesExtensions.cs`)
+`HttpResults.ToHttpResult` (`src/NEvo.Messaging.Web/HttpResults.cs`)
 matches on the base `UnauthorizedAccessException` type, so a `Left` of it or of a derived type is 403; a concurrency
 conflict, such as `AggregateConcurrencyException`, is [409](../reference/packages/NEvo.Messaging.Web.md#concurrency-conflicts);
 the other statuses are in the

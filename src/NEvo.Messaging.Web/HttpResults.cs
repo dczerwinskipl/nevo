@@ -15,6 +15,12 @@ public static class HttpResults
             Left: ex => ToProblem(ex)
         );
 
+    // Shared Right→200/Left→Problem mapping for the command and query endpoints, and for custom endpoints; /dispatch builds on
+    // it. A concurrency conflict, also inside a wrapper, is 409 (ConcurrencyConflictException.Find). Otherwise it matches on
+    // the BCL UnauthorizedAccessException (403) and NEvo.Messaging's MessageRefusedException (409) and
+    // ResourceNotFoundException (404), not on NEvo.Messaging.Authorization's derived types —
+    // this file has, and gains, no project reference to that package. Everything else,
+    // including KeyNotFoundException, stays a 500.
     internal static IResult ToProblem(Exception exception, string otherOutcome = Failed)
         => ConcurrencyConflictException.Find(exception) is { } conflict
             ? Problem(conflict, StatusCodes.Status409Conflict, "refused", ConcurrencyConflictException.Code)
