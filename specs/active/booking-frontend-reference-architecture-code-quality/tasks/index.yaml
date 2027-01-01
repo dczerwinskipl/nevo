@@ -34,3 +34,4 @@ tasks:
   - id: acceptance-runs
   - id: reference-guides
   - id: module-layout
+  - id: booking-ui-hosting

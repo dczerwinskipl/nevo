@@ -1,7 +1,7 @@
 # Decisions
 
 The non-obvious choices of the design, with what was given up. "Owner" marks what the owner approves by confirming this step. The designs are in
-[Design & contracts](backend.md), [Front-end architecture](architecture.md) and [Public API draft](api-draft.md). D-1, D-5 and D-6 were revised after the [audit](audit.md); D-13 to D-19 are new.
+[Design & contracts](backend.md), [Front-end architecture](architecture.md) and [Public API draft](api-draft.md). D-1, D-5 and D-6 were revised after the [audit](audit.md); D-13 to D-19 are new. D-20 was added with the layout of D-18.
 
 ## Summary
 
@@ -26,6 +26,7 @@ The non-obvious choices of the design, with what was given up. "Owner" marks wha
 | D-17 | An identity that is refused leaves one failed record of the audit | Q18 | **Owner, with this design** |
 | D-18 | Every module of the examples has the same folders, and one file for each operation | – | Owner, 2027-01-01 |
 | D-19 | What the modules share about own rights stays in the modules | Q14 | – |
+| D-20 | One way to add a module, its screens and plain data to an application. The screens are `NEvo.Booking.Ui`, and both setups of Aspire start them | – | Name and Aspire: approved on 2027-01-01. The rest: **Owner, with this breakdown** |
 
 ## D-1: Record of operations
 
@@ -236,12 +237,13 @@ keeps its id.
 
 | Task | Its part |
 |---|---|
-| `module-layout` | The rule in the coding conventions, the guide and the questions of the review. It comes before the Tasks below |
+| `module-layout` | The rule in the coding conventions, the guides and the questions of the review, with [D-20](#d-20-a-module-from-the-table-to-the-screen). It comes before the Tasks below |
 | `reservation-pipeline` | Finishes with the flat files it was designed with |
 | `management-pipeline` | RoomManagement, and the files of Reservations |
 | `reserve-again-command` | The new operation, in the folders of Reservations |
 | `booking-queries` | Availability |
 | `example-independence` | Concepts, EventSourcing and the permissions in the host of IamConsole. The model of `Refunds` is corrected at the same time |
+| `booking-ui-hosting` | The name of the screens and both setups of Aspire ([D-20](#d-20-a-module-from-the-table-to-the-screen)) |
 | `reference-guides` | The walkthrough, the guides and the READMEs show the layout as it was built |
 
 ## D-19: Own rights stay in the modules
@@ -249,6 +251,212 @@ keeps its id.
 The three queries `my-rights` share about ten lines, which turn grants into "all hotels or these". It looks general, but it is right only for a permission with **one** dimension: with two, the values of
 each one say nothing alone. A helper in NEvo would invite that mistake. A shared project of Booking would couple modules that are independent on purpose. `OwnProfile` returns the grants unchanged and is another
 contract. After F8 each module keeps one query with a public contract of its own, and one line for the endpoint.
+
+## D-20: A module from the table to the screen
+
+The owner asked on 2027-01-01 for the rest of the picture: where the screens go, how they are hosted and connected, and how to do a module that only keeps data. Two things are changed for it, both decided
+by the owner on that day: the screens get [a name like the projects](#one-name-for-the-screens), and both setups of Aspire start them. The rest puts together what D-11, the convention for addresses and the front-end architecture say, and names one way for plain data.
+
+### Where the screens go
+
+**One application has one front end, next to its hosts and not in a module:** `NEvo.<System>.Ui`, as in `examples/BookingSystem/NEvo.Booking.Ui`. The same built files are served by the monolith and by the web server in
+front of the services.
+
+| Backend | Front end |
+|---|---|
+| A module, `RoomManagement` | No folder of its own. A feature is what the user works with: `features/rooms` and `features/hotels` both use this module |
+| `UseCases/RenameHotel.cs` | `features/hotels/name/`: the operation with its hook, its rules, its texts and their tests. The request is in `features/hotels/api.ts` |
+| `UseCases/GetHotels.cs` | `features/hotels/read-model/`: types, request, query. Other features may read only this |
+| `my-rights` of the module | what the screens show and offer. The backend decides all the same |
+| code of a refusal | the text for it, in the operation that can get it |
+
+Inside the front end the folders and the directions are those of the [front-end architecture](architecture.md#folders). The browser knows addresses and never a host: every request goes to
+`/api/<module>/…` of its own origin, so nothing changes when a module becomes a service.
+
+| Rejected | Why |
+|---|---|
+| A folder `Ui/` in each module | A screen often needs several modules: a room shows its present stay. The .NET build would need Node |
+| One front end for each module | Sign-in, navigation, rights and the chosen hotel would exist three times |
+
+A package that is published with screens of its own, such as `NEvo.Iam.AdminUi`, embeds its files. That is a product for other applications, not a module of one.
+
+### One name for the screens
+
+The projects are called `NEvo.Booking.*`, but the screens were in `web`, in a package `nevo-booking-web`, while their image, the class of the host and the setting already said `ui`. Now it is `Ui` everywhere:
+
+| Part | Name |
+|---|---|
+| Folder with the sources, beside the projects | `NEvo.Booking.Ui` |
+| Package of npm | `nevo-booking-ui` |
+| Built files | `NEvo.Booking.Ui/dist`; in a published host the folder `ui` |
+| Host | `BookingUi.cs`, `UseBookingUi()`, setting `Ui:Path` |
+| Docker | stage `ui-build`, target and service `ui`, image `nevo-booking-ui`, `docker/ui.conf`, `docker/ui.inc` |
+| Aspire | resource `Ui` |
+
+`NEvo.Booking.Web` was rejected: `.Web` is the name of packages with endpoints of ASP.NET (`NEvo.Messaging.Web`, `NEvo.Iam.Web`). `web/iam` keeps its name: it is the source of packages of the framework
+(`NEvo.Iam.AdminUi` and the login pages) and no application of an example.
+
+The folder is renamed by `booking-ui-hosting`, after the last Task that changes screens. **Until then the folder is `web`**, and the other documents and Tasks that say so are right.
+
+### How the screens are hosted
+
+Four ways, each with a complete example here. The built files are the same in the first two: only `/config.json` and what answers `/api` differ.
+
+| Way | When | Example | Address |
+|---|---|---|---|
+| A. By the host of the modules | a monolith | `NEvo.Booking.Monolith` | 7210 |
+| B. By a web server in front of the services | several services | target `ui` of the `Dockerfile`, with Docker Compose and with Aspire | 7209 |
+| C. From a package | screens that other applications take over | `NEvo.Iam.AdminUi` in `NEvo.IamConsole.Host` | 7443, `/admin` |
+| D. By the development server | while you write screens | `npm run dev` | 7209 |
+
+**A. By the host of the modules.** Three places, and the host stays an ordinary .NET application:
+
+```xml
+<!-- NEvo.Booking.Monolith.csproj: a published host takes the built files along -->
+<Content Include="../NEvo.Booking.Ui/dist/**/*" Link="ui/%(RecursiveDir)%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
+```
+
+```json
+// appsettings.Development.json: without publishing, read them where npm puts them
+"Ui": { "Path": "../NEvo.Booking.Ui/dist" }
+```
+
+```csharp
+// Program.cs: endpoints first, the screens last
+app.MapRoomManagementEndpoints();
+app.MapAvailabilityEndpoints();
+app.MapReservationsEndpoints();
+app.MapNevoIam("/api/iam");
+app.UseBookingSwagger(redirectRoot: false);
+app.UseBookingUi();
+```
+
+```bash
+# in examples/BookingSystem/NEvo.Booking.Ui, then in the root of the repository
+npm ci && npm run build
+dotnet run --project examples/BookingSystem/NEvo.Booking.AppHost --launch-profile monolith     # http://localhost:7210
+```
+
+**B. By a web server in front of the services.** One address for the browser. The web server serves the files, makes `/config.json`, and sends each prefix to its service:
+
+```nginx
+location ~ ^/api/room-management(/|$) {
+  set $upstream ${ROOM_MANAGEMENT_URL};
+  proxy_pass $upstream;
+}
+```
+
+```csharp
+// NEvo.Booking.AppHost: the same image as in Docker Compose, as the admin console is started already
+builder.AddDockerfile("Ui", "../../..", "examples/BookingSystem/Dockerfile", "ui")
+    .WithHttpEndpoint(port: 7209, targetPort: 80)
+    .WithEnvironment("IDENTITY_URL", "https://localhost:7204")
+    .WithEnvironment("ROOM_MANAGEMENT_URL", roomManagement.GetEndpoint("http"))
+    .WithEnvironment("AVAILABILITY_URL", availability.GetEndpoint("http"))
+    .WithEnvironment("RESERVATIONS_URL", reservations.GetEndpoint("http"))
+    .WithHttpHealthCheck("/config.json")
+    .WaitFor(identity);
+```
+
+`docker compose up --build --wait` or the profile `microservices` of Aspire starts it. The rest under `/api` and everything under `/internal` is 404 there. These two snippets are the intended form; the Task
+runs them and corrects them here if they have to differ.
+
+**C. From a package.** The files are embedded in the assembly, so a host needs one line, `app.MapNevoIamAdminUi("/admin")`, and no Node. It is right for screens that are a product of their own. An application
+does not need it for its own screens (D-11).
+
+**D. By the development server.** Changes are seen at once. It takes the place of B at the same address, so stop the resource `Ui` in the dashboard of Aspire first. It talks to the services, not to the
+monolith.
+
+### How a module is connected
+
+The host is the only place that knows all modules. A new module needs these lines there, and none in another module:
+
+| # | In the monolith | Where |
+|---|---|---|
+| 1 | Reference to `<Module>` and `<Module>.Api` | the project file |
+| 2 | `AddBookingDbContext<XDbContext>(XDbContext.Schema)`: the same connection and transaction, a schema and a history of migrations of its own. The migrations run before the host starts | `Program.cs`, data |
+| 3 | `.TrackChangesIn<XDbContext>()` when its changes are audited | `Program.cs`, audit |
+| 4 | `AddX()`, and its options from the configuration | `Program.cs`, modules |
+| 5 | `AddXPermissions()`, and the permissions in the roles that need them | `MonolithAuthorization.cs` |
+| 6 | `MapXEndpoints()`, at `/api/<module>`, **before** `UseBookingUi()` | `Program.cs` |
+
+`AddBookingOperations()` is there once for the host. A module needs nothing for it: its commands implement `IRepeatableMessage` when they may be repeated.
+
+**The screens** need one line in the whole host, `app.UseBookingUi()`, after all endpoints:
+
+1. `npm ci` and `npm run build` in `NEvo.Booking.Ui` make its `dist`. In Development the host reads it from there (`Ui:Path`), in a published host from the folder `ui` beside it. Publishing copies it.
+2. The order of an answer: an endpoint, a file, 404 for what is left under `/api`, `/internal`, `/iam`, `/health` and `/alive`, and for everything else the page. So an address of a panel can be opened
+   directly, and a wrong address of the API is never answered with a page.
+3. `/config.json` tells the browser where to sign in. The identity host has to know the address of the monolith for `/callback` and `/signed-out`.
+4. Without a build the host starts, and `/` says how to make one. Reloading while you write works with `npm run dev` and the services; for the monolith build again.
+
+**As a service of its own** the module gets a host with the same calls for this one module, and what only a split needs: inbox and outbox, `/internal/messages/dispatch`, and a permission for its callers. The
+front end gets one rule for the prefix in `docker/ui.inc` and one in `vite.config.ts`. Module, endpoints and screens stay as they are.
+
+It is done when: the addresses are in `HostAddressTests` for both deployments, `ModuleReferenceTests` and the check of the handlers see the module, a user without a right gets 403 and sees no action, and the
+screen does the operation in the monolith from the built files.
+
+### Plain data
+
+A module is plain when it creates, reads, changes and deletes, and its rules look at one record or at whether others still use it. RoomManagement is the model, and its hotels are the shortest example.
+
+**What stays away:** aggregates, domain events, typed ids, the packages of DDD, a repository. **What stays:** permission, version, audit, one file for each operation, `Either` to the border. They are not
+there for the rules but for two people who work at the same time.
+
+| Operation | File and address | What it has to do |
+|---|---|---|
+| List | `GetHotels.cs`, `GET /api/room-management/hotels` | through `authorizer.For<T>().Query(…)`, in a fixed order, with a limit, in the database. Each item has its version |
+| Add | `AddHotel.cs`, `POST …/hotels` | the browser chooses the id. An id that is there is refused and never becomes a change |
+| Change | `RenameHotel.cs`, `POST …/hotels/rename` | load by id and scope, `RequireVersion`, change, save, return the new version |
+| Delete | `DeleteHotel.cs`, `POST …/hotels/delete` | the same, and refuse while something still uses it: `hotel.has-rooms` |
+| Take out of use | `DeactivateRoom.cs`, `POST …/rooms/deactivate` | instead of deleting when other modules point to it. It publishes an integration event |
+
+```csharp
+[RequirePermission<ManageHotels>]
+public sealed record RenameHotel(
+    [property: JsonRequired] Guid HotelId,
+    [property: JsonRequired] string Name,
+    [property: JsonRequired] Guid Version,
+    [property: JsonRequired] Guid OperationId) : Command<SavedHotel>, IRepeatableMessage;
+
+[Audited("hotels.rename")]
+public sealed class RenameHotelHandler(RoomManagementDbContext db) : ICommandHandler<RenameHotel, SavedHotel>
+{
+    public async Task<Either<Exception, SavedHotel>> HandleAsync(
+        RenameHotel command, IMessageContext context, CancellationToken cancellationToken)
+    {
+        var hotel = await db.Hotels.SingleOrDefaultAsync(x => x.Id == command.HotelId, cancellationToken);
+        if (hotel is null)
+        {
+            return new HotelNotFoundException(command.HotelId);
+        }
+
+        return await db.RequireVersion(hotel, command.Version)
+            .Bind(current => current.Rename(command.Name).MapLeft(RefusalTranslation.ToException))
+            .BindAsync(async _ =>
+            {
+                await db.SaveChangesAsync(cancellationToken);
+                return Right<Exception, SavedHotel>(new SavedHotel(db.VersionOf(hotel)));
+            });
+    }
+}
+```
+
+- The entity is a plain class in `Domain/` with a private setter and one method for each change. The method checks the values and answers with a refusal. ASP.NET checks only that the fields are there.
+- **Version** wherever two people can edit the same record. **`OperationId`** wherever the screen offers "Try again". A command with neither need has neither, such as `RenameShop` in Concepts.
+- One command says what the user does. There is no `UpdateHotel` with every field: a form with two fields that are saved together is one command, and "take out of use" is another.
+
+| Rejected | Why |
+|---|---|
+| A generic handler or endpoint for create, read, update and delete | Permission, refusals, audit and events differ for each operation, so it would be a set of switches (R40) |
+| A generic form or table in the front end | The owner decided against it with N9. What is really the same is there already: `useOperation`, the drafts and the list with a panel |
+| `PUT`, `PATCH` and `DELETE` | The command endpoint of NEvo takes `POST`, and an operation with a name of its own says more than a method |
+
+**In the front end** the same five are: `list/` with the rows, `details/` as the panel, `add/`, `change/` or `name/`, and `delete/` or `take-out-of-use/`. A draft has only what was typed, and the version
+the user has seen. After a conflict it stays, next to the present values.
+
+**When plain is no longer enough:** a refusal depends on the state the record is in, the same rule stands in two handlers, or a change must have a consequence in the same module. Then the entity
+becomes an aggregate. Folders, files and addresses stay.
 
 ## Consequences
 

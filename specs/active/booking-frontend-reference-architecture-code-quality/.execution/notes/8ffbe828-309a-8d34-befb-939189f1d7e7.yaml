@@ -1,0 +1,36 @@
+schemaVersion: 1
+id: 8ffbe828-309a-8d34-befb-939189f1d7e7
+kind: issue
+title: "Add a guide: screens, connection to the monolith, and plain data (D-20)"
+body: |-
+  The owner asked for this on 2027-01-01, after this Task was drafted: say where the screens go and how, how everything is connected to the monolith, and how to do a module that only keeps data (CRUD). The decisions are in `decisions.md`, D-20, with the code of one complete change. Read it with `specs documents read <spec> decisions#d-20-a-module-from-the-table-to-the-screen`.
+
+  It belongs to this Task and is not in its task.md yet, because a Task cannot be edited outside its step. Bring it in with `tasks propose-change` before you begin.
+
+  ## To add to the scope
+  A new guide, `docs/usage/application-modules.md` (`guides.application-modules`), for somebody who adds a module and wants to see it on the screen. Link it from `docs/usage/README.md`, step 1 of the DDD guide, the address convention, `development.react-code` and `development.booking-frontend`. Do not copy what those say.
+
+  - **Screens:** one front end for each application, in `<System>/web/`; what of the backend belongs where in it; why a module has no `Ui/`.
+  - **Connection:** the six steps in the monolith in their order, `UseBookingUi()` after all endpoints and what it answers, the same module as a service, and when it is done.
+  - **Plain data:** when a module is plain, the five operations with file, address and duty, one change from the endpoint to the table with its screen, and when plain is no longer enough.
+
+  ## Not in it
+  No change of a host, the front end or RoomManagement. The hotels become the model in `management-pipeline` and `room-hotel-ui`; until then the guide shows its own snippet, and `reference-guides` puts the final code there.
+
+  ## Acceptance
+  - The C# of the guide is compiled under `.nevo/local/scratch`, against the packages of this repository.
+  - Each step of "Connection" is compared with `Program.cs`, `MonolithAuthorization.cs`, `BookingUi.cs`, `docker/ui.inc`, `vite.config.ts` and the `Program.cs` of one service. A step that does not match is a finding, not a reason to change code here.
+  - Tried on paper with an invented plain module, such as guests: a reader who has only the guide can name every file to add and every line to change, in backend, monolith and front end.
+
+  Also useful as context: `architecture.md#folders`, `guides.api-addresses`, `development.react-code`, `development.booking-frontend`.
+source:
+  kind: session
+  sessionId: f8187b32-cd18-44e8-8114-e19e57684bbd
+target:
+  taskId: module-layout
+refs:
+  - path: specs/active/booking-frontend-reference-architecture-code-quality/decisions.md
+createdAt: 2027-01-01T14:49:26.802Z
+actor:
+  provider: claude
+  model: opus

@@ -530,6 +530,7 @@ hotels. The last Task replaces the right column by the names of the tests.
 | `docs/development/inbox-outbox.md` | The new path; that the inbox does not remember operations of users, with the difference in one table |
 | `development.coding-conventions`, `development.testing-strategy`, the instructions of the agents | The rules of R44, R45 and R49, as [questions with a yes or no](audit.md#guidance-that-can-be-checked) |
 | `development.coding-conventions`, `docs/usage/domain-driven-design.md`, the instructions of the agents | The layout of a module, and the border between the domain and a handler ([D-18](decisions.md#d-18-one-layout-for-every-example-module)) |
+| `docs/usage/application-modules.md`, new | [A module from the table to the screen](decisions.md#d-20-a-module-from-the-table-to-the-screen): where the screens go, how a module and the screens are connected to the monolith and to a service, and plain data |
 | `docs/usage/repeatable-operations.md` | The refund as it is after the correction of its model |
 | `docs/usage/event-sourcing.md`, the walkthrough of EventSourcing | A document that does not exist is 404 |
 | `docs/project/known-issues.md` | Entries that are solved go |
@@ -544,7 +545,7 @@ common need can be done at the same time.
 | # | Part | Repairs | Needs |
 |---|---|---|---|
 | 1 | Guidance: the [questions](audit.md#guidance-that-can-be-checked) for designer, implementer and reviewer, tried on the old draft and the present write path | A20, R45, R49 | – |
-| 1a | The [layout of a module](decisions.md#d-18-one-layout-for-every-example-module): the convention, the guide and the questions of the review. Before row 7 | R40, R43 | 1 |
+| 1a | The [layout of a module](decisions.md#d-18-one-layout-for-every-example-module): the convention, the guides and the questions of the review, with [screens, connection and plain data](decisions.md#d-20-a-module-from-the-table-to-the-screen). Before row 7 | R40, R43 | 1 |
 | 2 | NEvo: results of commands, `ToHttpResult`, queries without parameters (F4, F7, F8); `my-rights` uses them | A7, A9, A10 | – |
 | 3 | NEvo: the version of an entity (F6) | A8 | – |
 | 4 | NEvo: repeatable operations (F5), with cleaning, guide and tests of the package | A1 to A6, A24 | 2, 3 |
@@ -556,6 +557,7 @@ common need can be done at the same time.
 | 10 | The representative use case, written from the documentation alone | R48 | 4 |
 | 11 | NEvo: client credentials and `me` (F9, F10); Booking and the host of the console use them | A11, A14, A16, A26 | 2 |
 | 12 | The other examples: EventSourcing, Concepts, the setups, Availability by use case, the overdue list | A12, A13, A16, A18, A19, A22, A23, S1 to S3, S6, S7 | 1a, 2, 11 |
+| 12a | The Booking UI: its [name](decisions.md#one-name-for-the-screens) and its start in both setups of Aspire. After the last Task that changes screens | R43 | 9 |
 | 13 | Documents, scenarios in both deployments, comparison of the screens, the lists of AC37 and AC48 | | all |
 
 The front end waits for the rows 2 to 8 only. Its Tasks change in one thing: every command sends `hotelId`, and an answer has no `replayed`.

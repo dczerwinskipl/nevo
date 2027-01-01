@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: 53ecf39c-84ec-80bc-8b6e-970a498c6b8e
+kind: issue
+title: Hotels are the model of a plain module (D-20)
+body: |-
+  The new guide `docs/usage/application-modules.md` (Task `module-layout`, D-20 in `decisions.md`) names the hotels of RoomManagement as the model of a plain module (CRUD). When you migrate them, give them the form D-20 shows:
+
+  - `GetHotels`, `AddHotel`, `RenameHotel`, `DeleteHotel`, each in its own file in `UseCases/`, with `Command<SavedHotel>`, `RequireVersion` and the version in each item of the list.
+  - No generic handler or base class for create, change and delete, no repository, no package of DDD.
+  - If the code has to differ from D-20, say where and why in your result, so that the guide can follow.
+source:
+  kind: session
+  sessionId: f8187b32-cd18-44e8-8114-e19e57684bbd
+target:
+  taskId: management-pipeline
+refs: []
+createdAt: 2027-01-01T14:49:04.754Z
+actor:
+  provider: claude
+  model: opus

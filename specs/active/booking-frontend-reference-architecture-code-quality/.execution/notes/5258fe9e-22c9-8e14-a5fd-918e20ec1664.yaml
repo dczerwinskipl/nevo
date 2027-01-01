@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: 5258fe9e-22c9-8e14-a5fd-918e20ec1664
+kind: issue
+title: Finish the guide for a module with the final code (D-20)
+body: |-
+  Finish the guide `docs/usage/application-modules.md` (Task `module-layout`, D-20 in `decisions.md`): it was written before the hotels were rewritten.
+
+  - Replace its own snippets by the code of the hotels as it is now, backend and front end, and link the files.
+  - Follow the part "Connection" once in the monolith and once in the services, and correct what does not match.
+  - The walkthrough and the README of Booking link to it instead of repeating it.
+
+  D-20 is not in the context of this Task: read it with `specs documents read <spec> decisions#d-20-a-module-from-the-table-to-the-screen`. Bring this into task.md with `tasks propose-change`, together with the note about the layout.
+source:
+  kind: session
+  sessionId: f8187b32-cd18-44e8-8114-e19e57684bbd
+target:
+  taskId: reference-guides
+refs: []
+createdAt: 2027-01-01T14:49:06.808Z
+actor:
+  provider: claude
+  model: opus

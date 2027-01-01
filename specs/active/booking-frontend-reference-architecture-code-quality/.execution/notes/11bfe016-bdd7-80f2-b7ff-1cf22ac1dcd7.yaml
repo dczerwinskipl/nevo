@@ -1,0 +1,18 @@
+schemaVersion: 1
+id: 11bfe016-bdd7-80f2-b7ff-1cf22ac1dcd7
+kind: issue
+title: Hotels are the model of the screens for plain data (D-20)
+body: |-
+  The new guide `docs/usage/application-modules.md` (Task `module-layout`, D-20 in `decisions.md`) names hotels as the model of the screens for plain data (CRUD): `list/`, `details/`, `add/`, `name/` and `delete/` over `read-model/` and `api.ts`, as `architecture.md` has the folders.
+
+  Keep this feature the shortest complete example: no generic form, no generic table. Check the operation once in the monolith from the built files too, not only with the development server.
+source:
+  kind: session
+  sessionId: f8187b32-cd18-44e8-8114-e19e57684bbd
+target:
+  taskId: room-hotel-ui
+refs: []
+createdAt: 2027-01-01T14:49:05.765Z
+actor:
+  provider: claude
+  model: opus
