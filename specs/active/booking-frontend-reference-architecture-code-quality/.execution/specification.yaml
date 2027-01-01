@@ -12,12 +12,6 @@ run:
     version: 1
     revision: 72f65aae321b046b1228e6560c426be26a3199f2a72e855925181e54cf15e0b6
   position:
-    state: active
-    step: implementation
-    attempt: 3
-  lastEntry: 19
-  active:
-    step: implementation
-    attempt: 3
-    sequence: 20
-    startedAt: 2026-12-31T23:53:09.665Z
+    state: ready
+    step: solution
+  lastEntry: 20

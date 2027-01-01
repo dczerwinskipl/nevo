@@ -1,0 +1,12 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+kind: attempt
+step: implementation
+attempt: 3
+sequence: 20
+startedAt: 2026-12-31T23:53:09.665Z
+endedAt: 2027-01-01T14:40:29.433Z
+outcome:
+  kind: returned
+  to: solution
+  feedback: 'Owner decision on note c191dbff-2359-8ba8-b83a-8269fa82718d "One fixed layout of folders for every example module": Adopt the proposed layout for all modules under examples, replacing the flat layout of D-18. Write it into the coding conventions and the review questions first, and add it to the scope of management-pipeline, booking-queries, reserve-again-command, example-independence and reference-guides. Let reservation-pipeline finish as designed and move its files in management-pipeline. Leave src as it is.'
