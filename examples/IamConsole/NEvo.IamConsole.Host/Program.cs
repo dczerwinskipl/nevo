@@ -1,7 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using NEvo.Booking.Identity.Api;
 using NEvo.Iam;
 using NEvo.Iam.AdminUi;
 using NEvo.Iam.Identity;
@@ -41,11 +39,8 @@ builder.Services.AddOpenIddict().AddValidation(validation =>
 });
 builder.Services.AddAuthorization(options => options.DefaultPolicy =
     new AuthorizationPolicyBuilder(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme).RequireAuthenticatedUser().Build());
-builder.Services.AddPasswordMail(configuration, builder.Environment);
-builder.Services.AddOptions<IdentitySetupOptions>().BindConfiguration(IdentitySetupOptions.SectionName);
-builder.Services.AddHostedService<IdentitySetup>();
-if (builder.Environment.IsDevelopment())
-    builder.Services.AddHostedService<ExampleSetup>();
+builder.Services.AddConsolePasswordMail(configuration, builder.Environment);
+builder.Services.AddConsoleSetup();
 
 // Only a panel on another origin needs CORS.
 var origins = configuration.GetSection("Example:AllowedOrigins").Get<string[]>() ?? [];
@@ -57,7 +52,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapNevoIam();
 app.MapNevoIamIdentity();
-app.MapOwnProfile();
 app.MapNevoIamLogin(); // their look: Iam:Identity:Login
 app.MapNevoIamAdminUi("/admin"); // the console served by IAM itself, next to the one that runs on its own
 

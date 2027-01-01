@@ -33,6 +33,8 @@ internal static class IamIdentityManagementEndpoints
         Command<ChangeClientRedirectUris>(group, "/clients/redirect-uris");
         Command<DeleteClient>(group, "/clients/delete");
 
+        group.MapGet("/me", ([FromServices] IQueryDispatcher queries, CancellationToken cancellationToken)
+            => Dispatch(queries, new GetOwnProfile(), cancellationToken));
         group.MapGet("/accounts", (int? skip, int? take, [FromServices] IQueryDispatcher queries, CancellationToken cancellationToken)
             => Dispatch(queries, new ListAccounts(skip ?? 0, take ?? 100), cancellationToken));
         // Ids are in the query string or the body: they may contain '/'.

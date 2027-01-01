@@ -136,18 +136,6 @@ code-fix backlog.
 - **Source:** `NEvo.EntityFramework`.
 - **Related spec/task:** First documented by the archived `nevo-documentation-foundation` change.
 
-## Client-credentials authentication configured through options hangs the client
-
-- **Affected feature:** `NEvo.Web`'s `HttpClientServiceConfiguration.AuthenticationStrategy` with
-  `OAuthAuthenticationStrategy`.
-- **Current behavior:** Setting the strategy in an options configuration that resolves `IHttpClientServiceFactory` makes
-  the factory wait for itself, so the first command of the host hangs without an error. The strategy also sends no scope.
-- **Practical consequence:** Create the strategy when the first message is sent and reuse it, so that it keeps its token,
-  as `examples/BookingSystem/NEvo.Booking.ServiceHosting/ServiceCalls.cs` does.
-- **Intended behavior:** A registration method for client credentials.
-- **Severity / usage recommendation:** Follow the example's shape.
-- **Source:** `NEvo.Web`.
-
 ## `/dispatch` accepts messages marked `[PrivateMessage]`
 
 - **Affected feature:** `NEvo.Messaging.Web`'s `/dispatch` endpoint.

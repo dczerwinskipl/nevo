@@ -62,6 +62,8 @@ public static class IdentityHosting
 
         // After AddNevoIam: hosted services start in this order, so the bootstrap administrator already has the role.
         builder.Services.AddOptions<IdentitySetupOptions>().BindConfiguration(IdentitySetupOptions.SectionName);
+        builder.Services.AddScoped<FirstAdministrator>();
+        builder.Services.AddScoped<FirstPartyClient>();
         builder.Services.AddHostedService<IdentitySetup>();
         return builder;
     }
@@ -75,7 +77,6 @@ public static class IdentityHosting
 
         app.MapNevoIam(ManagementApi); // roles, permissions and the audit log, for the admin console
         app.MapNevoIamIdentity(ManagementApi);
-        app.MapOwnProfile(ManagementApi);
         app.MapNevoIamLogin();
         if (app.Configuration[ConsoleKey] is { Length: > 0 } console)
             app.MapGet("/", () => Results.Redirect(console)).ExcludeFromDescription();

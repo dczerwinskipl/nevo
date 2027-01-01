@@ -39,14 +39,13 @@ app.MapNevoIamAdminUi("/admin", options =>   // the console
 | --- | --- | --- |
 | `Authority` | `null` | the identity host; `null` when it is the host that serves the console |
 | `ClientId` | `iam-admin` | a public client with the redirect URI `{console}/callback` |
-| `ApiBasePath` | `/iam` | where the identity host has the management API. [`MapNevoIam`](NEvo.Iam.Web.md), [`MapNevoIamIdentity`](NEvo.Iam.Identity.md) and the host's own `me` must have this same prefix. It belongs to `Authority` |
+| `ApiBasePath` | `/iam` | where the identity host has the management API. [`MapNevoIam`](NEvo.Iam.Web.md) and [`MapNevoIamIdentity`](NEvo.Iam.Identity.md) must have this same prefix. It belongs to `Authority` |
 
 `ApiBasePath` must begin with `/` and contain no `?`, `#` or `//`. Otherwise `MapNevoIamAdminUi` throws `ArgumentException`
 when the host starts. A slash at the end is removed. The option does not map anything and does not change the addresses for
 signing in (`/connect/…`, `/Account/…`).
 
-The console also asks for the signed-in user at `{ApiBasePath}/me`. The management API has no such endpoint: the host maps it,
-as the example's [`OwnProfile.cs`](../../../examples/BookingSystem/NEvo.Booking.Identity.Api/OwnProfile.cs) does.
+The console also asks for the signed-in user at `{ApiBasePath}/me`. [`MapNevoIamIdentity`](NEvo.Iam.Identity.md) maps `GET {prefix}/me` automatically; if your host previously mapped a custom `me` endpoint, remove it.
 
 ## The configuration of the console
 

@@ -50,43 +50,55 @@ public sealed class IdentitySetupOptions
 /// exists already is never changed. Everything else (accounts, clients, secrets) is managed through <c>/api/iam</c>.
 /// </summary>
 internal sealed class IdentitySetup(
-    IServiceProvider services, IOptions<IdentitySetupOptions> options, IOptions<IamOptions> iam, ILogger<IdentitySetup> logger) : IHostedService
+    IServiceProvider services, IOptions<IdentitySetupOptions> options, ILogger<IdentitySetup> logger) : IHostedService
 {
     private const string Operation = "example.identity-setup";
+    private static readonly TransactionPolicy Policy = new(StoreKey: IamPersistence.StoreKey);
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         await using var scope = services.CreateAsyncScope();
-        using var identity = scope.ServiceProvider.GetRequiredService<IExecutionIdentityScope>().Begin(ExecutionIdentity.System("example-identity-setup"));
+        using var identity = scope.ServiceProvider.GetRequiredService<IExecutionIdentityScope>()
+            .Begin(ExecutionIdentity.System("example-identity-setup"));
+        var audited = scope.ServiceProvider.GetRequiredService<IAuditedExecutor>();
 
         if (options.Value.Administrator.UserName is { Length: > 0 })
-            await RunAsync(scope.ServiceProvider, CreateAdministratorAsync, cancellationToken);
+        {
+            var adminResult = await audited.ExecuteAsync<FirstAdministrator, Unit>(
+                Operation, Policy, (first, token) => first.CreateAsync(token), cancellationToken);
+            EnsureSucceeded(adminResult);
+        }
 
         foreach (var (clientId, client) in options.Value.Clients)
         {
             if (client.Secret is not { Length: > 0 } && client.RedirectUris.Length == 0)
+            {
                 logger.LogInformation("Client {ClientId} is not registered: configure {Section}:Clients:{ClientId}:Secret.",
                     clientId, IdentitySetupOptions.SectionName, clientId);
+            }
             else
-                await RunAsync(scope.ServiceProvider, (inner, token) => RegisterClientAsync(inner, clientId, client, token), cancellationToken);
+            {
+                var clientResult = await audited.ExecuteAsync<FirstPartyClient, Unit>(
+                    Operation, Policy, (registration, token) => registration.RegisterAsync(clientId, client, token), cancellationToken);
+                EnsureSucceeded(clientResult);
+            }
         }
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
-    // Every IAM write needs an audited operation; the change and its record commit together.
-    private static async Task RunAsync(IServiceProvider scoped, Func<IServiceProvider, CancellationToken, Task> work, CancellationToken cancellationToken)
-    {
-        var result = await scoped.GetRequiredService<IAuditedExecutor>().ExecuteAsync<IServiceProvider, Unit>(
-            Operation, new TransactionPolicy(StoreKey: IamPersistence.StoreKey), async (inner, token) =>
-            {
-                await work(inner, token);
-                return Unit.Default;
-            }, cancellationToken);
-        result.IfLeft(error => throw new InvalidOperationException("The identity setup failed; the host does not start.", error));
-    }
+    private static void EnsureSucceeded(Either<Exception, Unit> result)
+        => result.IfLeft(error => throw new InvalidOperationException("The identity setup failed; the host does not start.", error));
+}
 
-    private async Task CreateAdministratorAsync(IServiceProvider scoped, CancellationToken cancellationToken)
+internal sealed class FirstAdministrator(
+    UserManager<IamUser> users,
+    IAuditLog audit,
+    IOptions<IdentitySetupOptions> options,
+    IOptions<IamOptions> iam,
+    ILogger<FirstAdministrator> logger)
+{
+    public async Task<Either<Exception, Unit>> CreateAsync(CancellationToken cancellationToken)
     {
         var setup = options.Value.Administrator;
         var subject = Principal.ParseKey(iam.Value.BootstrapAdministratorSubject
@@ -94,24 +106,26 @@ internal sealed class IdentitySetup(
         if (subject.Kind != PrincipalKind.User)
             throw new InvalidOperationException("Iam:Bootstrap:AdministratorSubject must be a user (user:<account id>).");
 
-        var users = scoped.GetRequiredService<UserManager<IamUser>>();
         if (await users.FindByIdAsync(subject.Id) is not null)
-            return;
+            return Unit.Default;
 
         var created = await users.CreateAsync(new IamUser(setup.UserName!) { Id = subject.Id, Email = setup.Email });
         if (!created.Succeeded)
             throw new InvalidOperationException($"The administrator account was not created: {string.Join(", ", created.Errors.Select(e => e.Code))}.");
 
-        scoped.GetRequiredService<IAuditLog>().Record(new AuditEvent("example.administrator-account-created", subject.ToKey()));
+        audit.Record(new AuditEvent("example.administrator-account-created", subject.ToKey()));
         logger.LogInformation("Created the account {UserName} without a password; set one at {Page}.", setup.UserName, IamLoginPaths.ForgotPassword);
+        return Unit.Default;
     }
+}
 
-    private static async Task RegisterClientAsync(
-        IServiceProvider scoped, string clientId, IdentitySetupOptions.ClientSetup setup, CancellationToken cancellationToken)
+internal sealed class FirstPartyClient(IOpenIddictApplicationManager applications, IAuditLog audit)
+{
+    public async Task<Either<Exception, Unit>> RegisterAsync(
+        string clientId, IdentitySetupOptions.ClientSetup setup, CancellationToken cancellationToken)
     {
-        var applications = scoped.GetRequiredService<IOpenIddictApplicationManager>();
         if (await applications.FindByClientIdAsync(clientId, cancellationToken) is not null)
-            return;
+            return Unit.Default;
 
         var confidential = setup.Secret is { Length: > 0 };
         if (confidential && setup.RedirectUris.Length > 0)
@@ -142,6 +156,7 @@ internal sealed class IdentitySetup(
         }
 
         await applications.CreateAsync(client, cancellationToken);
-        scoped.GetRequiredService<IAuditLog>().Record(new AuditEvent("example.client-registered", clientId));
+        audit.Record(new AuditEvent("example.client-registered", clientId));
+        return Unit.Default;
     }
 }

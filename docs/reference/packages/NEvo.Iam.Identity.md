@@ -333,6 +333,7 @@ operation in a transaction on `"nevo-iam"`. There are no default credentials and
 | `ResetAccountMfa(AccountId)` | `POST /accounts/reset-mfa` | Removes the authenticator and recovery codes; revokes sessions and tokens | `account.mfa-reset` |
 | `IssueMfaEnrollmentCode(AccountId, Code)` | `POST /accounts/mfa-enrollment-code` (`accountId` only) | One code for one MFA enrollment, see [Recovering a lost second factor](#recovering-a-lost-second-factor) | `mfa.enrollment-authorized` |
 | `RevokeAccountSessions(AccountId)` | `POST /accounts/revoke-sessions` | New security stamp; revokes authorizations and tokens | `account.sessions-revoked` |
+| `GetOwnProfile` (internal) | `GET /me` | Signed-in user's own account and effective permissions (`userName`, `email`, `mfaEnabled`, `permissions`). Needs authentication, no extra permission; 404 for an application or missing account, 403 on refusal, 500 on unexpected failure | none |
 | `ListAccounts(Skip, Take)` | `GET /accounts?skip=&take=` | `AccountDto(AccountId, UserName, Email, IsDeactivated, IsLockedOut, MfaEnabled)`, at most 500 | none |
 | `GetAccount(AccountId)` | `GET /accounts/details?accountId=` | `AccountDto` | none |
 | `RegisterClient(ClientId, DisplayName, Secret, GrantTypes, RedirectUris, PostLogoutRedirectUris, Scopes)` | `POST /clients` (`confidential` instead of `secret`) | Client with implicit consent; confidential with a secret, public without | `client.registered` |
@@ -343,6 +344,7 @@ operation in a transaction on `"nevo-iam"`. There are no default credentials and
 
 - **Redirect URIs** (also post-logout) are absolute, without a fragment. Custom schemes of native applications are allowed;
   `javascript:`, `data:` and `vbscript:` are not. Each must also be [trusted by the host](#trusted-redirect-destinations).
+- **Breaking change (`GET {prefix}/me`).** `MapNevoIamIdentity(prefix)` now maps `GET {prefix}/me` for the signed-in user's profile and effective permissions. A host that mapped `{prefix}/me` itself (such as a custom `OwnProfile` endpoint) must remove its own mapping, otherwise ASP.NET Core refuses the duplicate route.
 - **HTTP.** Every endpoint requires an authenticated request by the host's **default authorization policy**: configure it
   as above (or another one), or the requests fail. Statuses follow `NEvo.Messaging.Web`: 401, 403, 404 for an unknown
   account or client, 409 for a concurrency conflict (including `IamConcurrencyConflictException`), and 500 for every
@@ -493,7 +495,7 @@ GHSA-jhxf-6qff-p2jg).
 `tests/NEvo.Iam.Identity.Tests/` runs a test server with the real OpenIddict server: `ProtocolTests` (flows, claims,
 keys, rate limit, deactivation), `SignInTests` and `AccountSelfServiceTests` (sign-in commit contract, login pages, MFA
 and self-service), `LoginAppearanceTests` (brand settings and templates), `MfaRecoveryTests` (lockout across sign-in steps, enrollment codes and recovery), `MfaEnforcementTests` (password-only sessions and tokens get no management access), `RedirectTrustTests` (trusted
-redirect destinations), `ManagementTests` and `ManagementUpgradeTests` (account and client management, the system role upgrade),
+redirect destinations), `ManagementTests`, `ManagementUpgradeTests` and `OwnProfileTests` (account and client management, the system role upgrade, and `GET {prefix}/me`),
 `PermissionRegistrationTests` (the permissions need `AddNevoIamIdentity`), `PersistenceTests` (audited operations, rollback, the protocol scope, rejected
 configurations) and `RevocationTests` (both providers). `ExampleHostTests` in `tests/NEvo.Booking.Tests/` signs in at the
 example host (`Category=SqlServer`).
