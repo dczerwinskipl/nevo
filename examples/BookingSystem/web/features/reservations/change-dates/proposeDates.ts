@@ -1,6 +1,8 @@
-import { proposeReservationDates, type Change } from '../api';
+import { failureAnswer } from '../../../shared/api/answer';
+import { runOperation } from '../../../shared/step/operation';
 import { getReservation, type Reservation } from '../read-model';
 import { contentOf, outcomeOf, type ActionOutcome } from '../writeOutcome';
+import { holdDatesOperation } from './operations';
 
 export interface ProposedPeriod {
   start: string;
@@ -33,26 +35,25 @@ export function matchesOwnProposal(
 
 /**
  * Proposes new dates for a reservation: reads the present state first, and sends nothing if somebody changed it
- * meanwhile. A retry sends the saved request unchanged.
+ * meanwhile. An unfinished one is repeated unchanged, without a reading. `undefined`: another operation is running.
  */
 export async function proposeDates(
+  step: string,
   shown: Reservation,
-  request: ProposedPeriod & Change,
+  period: ProposedPeriod,
   retry: boolean,
-): Promise<ActionOutcome> {
-  let sending = false;
+): Promise<ActionOutcome | undefined> {
   try {
     if (!retry) {
       const present = await getReservation(shown.reservationId);
       if (contentOf(present) !== contentOf(shown)) return { kind: 'changed', present };
     }
-    sending = true;
-    await proposeReservationDates(request);
+    const { hotelId, reservationId, version } = shown;
+    const settled = await runOperation(step, holdDatesOperation, { ...period, hotelId, reservationId, version });
 
-    return { kind: 'done' };
+    return settled && outcomeOf(settled.answer);
   } catch (error) {
-    const outcome = outcomeOf(error);
-
-    return outcome.kind === 'failed' ? { ...outcome, unanswered: sending } : outcome;
+    // Only the reading throws, and an ended sign-in goes to who signs in again.
+    return outcomeOf(failureAnswer(error));
   }
 }

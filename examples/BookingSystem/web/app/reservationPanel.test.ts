@@ -864,7 +864,8 @@ describe('reserving again', () => {
     expect(requests()[1]).toEqual(requests()[0]);
   });
 
-  it('sends the same command again after the panel was closed', async () => {
+  // Leaving the panel gives the operation up (N9, dismissing): the next press is a new one, on the reservation as read.
+  it('makes a new command after the panel was closed', async () => {
     const { router } = await again();
     instead.set(`POST ${PATH}`, () => failure(0));
     await press('Reserve again');
@@ -878,7 +879,8 @@ describe('reserving again', () => {
     await press('Reserve again');
 
     await seesState('Unconfirmed');
-    expect(requests()[1]).toEqual(requests()[0]);
+    expect(requests()[1]!.operationId).not.toBe(requests()[0]!.operationId);
+    expect(requests()[1]!.newReservationId).not.toBe(requests()[0]!.newReservationId);
   });
 
   it('makes a new command after a refusal', async () => {

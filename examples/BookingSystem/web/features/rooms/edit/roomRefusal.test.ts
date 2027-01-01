@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { fieldOf, MAX_ROOM_NAME, refusalOf, roomDraftError } from './roomRefusal';
+import { failureAnswer } from '../../../shared/api/answer';
+import { fieldOf, MAX_ROOM_NAME, refusalOf as refusalOfAnswer, roomDraftError } from './roomRefusal';
+
+const refusalOf = (error: unknown) => refusalOfAnswer(failureAnswer(error));
 
 describe('refusalOf and fieldOf', () => {
   it('maps room refusal codes to typed refusals and fields', () => {

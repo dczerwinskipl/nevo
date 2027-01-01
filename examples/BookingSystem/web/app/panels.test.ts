@@ -145,12 +145,12 @@ it('goes back from a step that was opened directly to the first one', async () =
 });
 
 it('drops the parameters of a new reservation when its panel is closed', async () => {
-  await application(`/reservations/new/summary?stayRoom=${ROOM_1}&people=3&view=kept`);
+  await application(`/reservations/new/summary?stayRoom=${ROOM_1}&people=3&view=past`);
 
   await press('Close');
 
   expect(at()).toBe('/reservations');
-  expect(window.location.search).toBe('?view=kept');
+  expect(window.location.search).toBe('?view=past');
 });
 
 it('goes from one panel to another, also in place of the address it leaves', async () => {

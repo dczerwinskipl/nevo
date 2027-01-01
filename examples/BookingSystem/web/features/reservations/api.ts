@@ -1,7 +1,5 @@
 import { http } from '../../shared/api/http';
 
-export { operationId } from '../../shared/api/operation';
-
 export interface NewReservation {
   operationId: string;
   reservationId: string;

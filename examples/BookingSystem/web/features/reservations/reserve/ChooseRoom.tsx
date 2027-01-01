@@ -17,10 +17,7 @@ export function ChooseRoom() {
   const { stay, first, today, change, chooseRoom } = useStay();
   const [pending, setPending] = useState<CalendarDate | null>(null);
   const dayText = useDayText(today);
-  const { refusal, room } = useRouterState({ select: (router) => router.location.state }) as {
-    refusal?: 'arrival' | 'taken';
-    room?: string;
-  };
+  const { refusal, room } = useRouterState({ select: (router) => router.location.state });
 
   return (
     <PanelBody bar={refusal === 'taken' ? (

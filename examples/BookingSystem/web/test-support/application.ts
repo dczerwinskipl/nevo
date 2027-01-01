@@ -10,6 +10,7 @@ import { I18nextProvider } from 'react-i18next';
 import { it as vitestIt, onTestFinished, vi } from 'vitest';
 
 import { createI18n } from '../shared/i18n';
+import { startSteps } from '../shared/step/steps';
 import { messages } from '../app/messages';
 import { createQueries } from '../app/queries';
 
@@ -235,6 +236,8 @@ function followed<A extends unknown[]>(body: (...args: A) => unknown) {
       focusManager.setFocused(undefined);
       vi.restoreAllMocks();
       vi.unstubAllGlobals();
+      // What one test left in the tab is not the next one's.
+      window.sessionStorage.clear();
       test = 'none';
     }, 30_000);
     const result = body(...args);
@@ -272,6 +275,8 @@ export async function open(address: string, router: () => AnyRouter) {
     document.head.append(Object.assign(document.createElement('base'), { href: '/' }));
   }
   window.history.replaceState(null, '', address);
+  // As after the sign-in; opening the application again is a reload, which keeps what the tab holds.
+  startSteps('test-owner');
   const created = router();
   const i18n = createI18n(messages);
   await i18n.changeLanguage('en');

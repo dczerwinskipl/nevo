@@ -1,22 +1,26 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useRouterState } from '@tanstack/react-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { useNavigate, useRouterState, useSearch } from '@tanstack/react-router';
 import { createContext, useContext, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import type { Answer } from '../../../shared/api/answer';
 import { useHotel, useHotelLabel } from '../../../shared/hotel';
 import { useNotify } from '../../../shared/notify';
 import { Translated, useFailures } from '../../../shared/panel/failures';
 import { searchWithout, withoutSlash } from '../../../shared/panel/panel';
+import { runOperation } from '../../../shared/step/operation';
+import { stepStore } from '../../../shared/step/steps';
 import { freeRoomsKey } from '../../rooms/read-model';
-import { makeReservation, operationId, type NewReservation } from '../api';
 import { readListsAgain } from '../read-model';
 import { StaySubject } from '../StaySubject';
 import { holdRefusal } from './holdRefusal';
+import { reserveOperation } from './operations';
 import type { Stay } from './stayDays';
 import { CHOOSE, NEW_RESERVATION_SEARCH, SUMMARY } from './useStay';
 
+const STEP = 'new-reservation/summary';
+
 interface Attempt {
-  request: NewReservation;
   status: 'busy' | 'failed' | 'forbidden';
 }
 
@@ -29,18 +33,10 @@ export function useReservationRequest() {
   const notify = useNotify();
   const queries = useQueryClient();
   const navigate = useNavigate();
-  const { mutateAsync } = useMutation({
-    mutationFn: (request: NewReservation) => makeReservation(request),
-    networkMode: 'always',
-  });
   // A list filter can change while the summary stays open. Only leaving or changing the choice ends this attempt.
-  const choice = useRouterState({
-    select: ({ location }) => {
-      if (withoutSlash(location.pathname) !== SUMMARY) return undefined;
-      const { stayRoom, arrival, departure } = location.search as Partial<Record<string, unknown>>;
-      return JSON.stringify([hotelId, stayRoom, arrival, departure]);
-    },
-  });
+  const onSummary = useRouterState({ select: ({ location }) => withoutSlash(location.pathname) === SUMMARY });
+  const { stayRoom, arrival, departure } = useSearch({ strict: false });
+  const choice = onSummary ? JSON.stringify([hotelId, stayRoom, arrival, departure]) : undefined;
   const attemptRef = useRef<Attempt>(undefined);
   const [status, setStatus] = useState<Attempt['status']>();
   const [previousChoice, setPreviousChoice] = useState(choice);
@@ -56,19 +52,24 @@ export function useReservationRequest() {
 
   async function reserve(room: { roomId: string; name: string }, stay: Stay) {
     if (!hotelId || !choice || attemptRef.current?.status === 'busy') return;
-    const request = attemptRef.current?.request ?? {
-      operationId: operationId(),
+    const attempt: Attempt = { status: 'busy' };
+    attemptRef.current = attempt;
+    setStatus('busy');
+    const hotel = { id: hotelId, name: hotelLabel(hotelId, hotelName) };
+    const settled = await runOperation(STEP, reserveOperation, {
       reservationId: crypto.randomUUID(),
       hotelId,
       roomId: room.roomId,
       start: stay.arrival.toString(),
       end: stay.departure.toString(),
-    };
-    const attempt: Attempt = { request, status: 'busy' };
-    attemptRef.current = attempt;
-    setStatus('busy');
-    const hotel = { id: request.hotelId, name: hotelLabel(request.hotelId, hotelName) };
-    const result = await mutateAsync(request).then(() => 'held' as const, holdRefusal);
+    });
+    if (!settled) {
+      attemptRef.current = undefined;
+      setStatus(undefined);
+      return;
+    }
+    const { answer, contents } = settled;
+    const result = answer.kind === 'done' ? ('held' as const) : holdRefusal(answer);
     if (result === 'forbidden' && may('reservations.manage') === undefined) {
       void queries.invalidateQueries({ queryKey: ['my-rights', 'reservations'] });
     }
@@ -88,7 +89,7 @@ export function useReservationRequest() {
       } else {
         tell({
           title: <Translated id="reservation.reserveFailed" values={{ room: room.name }} />,
-          subject: <StaySubject end={request.end} room={room.name} start={request.start} />,
+          subject: <StaySubject end={contents.end} room={room.name} start={contents.start} />,
           hotel,
         });
       }
@@ -100,26 +101,47 @@ export function useReservationRequest() {
       return;
     }
     if (result !== 'held') {
-      void navigate({
-        to: CHOOSE,
-        replace: true,
-        resetScroll: false,
-        search: true,
-        state: { refusal: result, room: room.name },
-      });
+      backToRooms(result, room.name);
       return;
     }
-    void navigate({
-      to: '/reservations/$reservationId',
-      params: { reservationId: request.reservationId },
-      replace: true,
-      resetScroll: false,
-      search: ((search: object) => searchWithout(search, NEW_RESERVATION_SEARCH)),
-      state: { justHeld: { id: request.reservationId, room: room.name } },
-    });
+    open(contents.reservationId, room.name);
   }
 
-  return { status, reserve };
+  /** The room was refused: to the first step, which says why. */
+  const backToRooms = (refusal: 'taken' | 'arrival', room: string) =>
+    void navigate({
+      to: CHOOSE,
+      replace: true,
+      resetScroll: false,
+      search: true,
+      state: { refusal, room },
+    });
+
+  /** The reservation that is now held, in its own panel. */
+  const open = (reservationId: string, room: string) => {
+    stepStore().setNote(`reservation:${reservationId}/details`, 'held');
+    void navigate({
+      to: '/reservations/$reservationId',
+      params: { reservationId },
+      replace: true,
+      resetScroll: false,
+      search: (search: object) => searchWithout(search, NEW_RESERVATION_SEARCH),
+      state: { justHeld: { id: reservationId, room } },
+    });
+  };
+
+  /** Says a refusal that "Try again" was answered with, as after a press of the button. */
+  function report(answer: Exclude<Answer, { kind: 'done' }>, room: string) {
+    const result = holdRefusal(answer);
+    if (result === 'failed' || result === 'forbidden') {
+      attemptRef.current = { status: result };
+      setStatus(result);
+    } else {
+      backToRooms(result, room);
+    }
+  }
+
+  return { status, reserve, open, report };
 }
 
 export const ReserveRoom = createContext<ReturnType<typeof useReservationRequest> | undefined>(undefined);

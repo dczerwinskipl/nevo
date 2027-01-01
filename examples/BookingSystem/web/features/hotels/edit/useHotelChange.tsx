@@ -1,14 +1,16 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 
+import type { Answer } from '../../../shared/api/answer';
 import { Translated } from '../../../shared/panel/failures';
 import { useStepAnswer, type Press } from '../../../shared/panel/useStepAnswer';
+import type { Settled } from '../../../shared/step/operation';
 import { roomsKey } from '../../rooms/read-model';
 import { HOTELS_KEY, type Hotel } from '../read-model';
 import type { HotelReview } from './hotelNotice';
 import { refusalOf, type Failure, type Refusal } from './hotelRefusal';
 
-interface Answer {
+interface Refused {
   failed?: Failure;
   /** Says a refused field at the field. */
   atField?: () => void;
@@ -18,17 +20,16 @@ interface Answer {
  * One action on a hotel at a time: what is under way, why it did not happen, and the list read again afterwards, so
  * that a name is at once everywhere. `busy` ends with the answer, not with the reading.
  */
-export function useHotelChange() {
+export function useHotelChange({ changedSinceSeen = false }: { changedSinceSeen?: boolean } = {}) {
   const queries = useQueryClient();
-  // A mutation, so that an ended sign-in starts again. It does not wait for the browser to say it is online.
-  const { mutateAsync } = useMutation({ mutationFn: (write: () => Promise<void>) => write(), networkMode: 'always' });
   const [busy, setBusy] = useState<string>();
   const [failure, setFailure] = useState<Failure>();
   const [conflicts, setConflicts] = useState(0);
-  const [reviewing, setReviewing] = useState<HotelReview>();
+  // A restored draft of a name that was changed meanwhile is compared like after a conflict (N9).
+  const [reviewing, setReviewing] = useState<HotelReview | undefined>(changedSinceSeen ? 'changed' : undefined);
   // Also for a second press before the next rendering.
   const sending = useRef(false);
-  const press = useStepAnswer<Answer>('hotel', ({ failed, atField }, rebuilt) => {
+  const press = useStepAnswer<Refused>('hotel', ({ failed, atField }, rebuilt) => {
     if (failed?.kind === 'changed') {
       setConflicts((count) => count + 1);
     }
@@ -45,7 +46,7 @@ export function useHotelChange() {
       setFailure(failed);
     }
   });
-  const under = useRef<{ pressed: Press<Answer>; hotel: string }>(undefined);
+  const under = useRef<{ pressed: Press<Refused>; hotel: string }>(undefined);
 
   /** Whether the list could be read. */
   const readAgain = () =>
@@ -67,11 +68,27 @@ export function useHotelChange() {
       setReviewing(undefined);
     },
     readAgain,
+    /** Says a refusal that "Try again" was answered with, and reads what it is about. */
+    report(action: string, answer: Answer) {
+      const kind = refusalOf(answer);
+      if (kind === 'done') {
+        return;
+      }
+      if (kind === 'changed') {
+        setConflicts((count) => count + 1);
+        setReviewing('changed');
+      }
+      setFailure({ action, kind });
+      void readAgain();
+    },
     /** The number of rooms is not what the screen shows. */
     readRooms: (hotelId: string) => void queries.invalidateQueries({ queryKey: roomsKey(hotelId) }),
     /** The name of the hotel in the cached list, if it is there. */
     hotelNamed: (hotelId: string) =>
       queries.getQueryData<readonly Hotel[]>(HOTELS_KEY)?.find((one) => one.hotelId === hotelId)?.name,
+    /** The version of the hotel in the cached list, if it is there. */
+    hotelVersion: (hotelId: string) =>
+      queries.getQueryData<readonly Hotel[]>(HOTELS_KEY)?.find((one) => one.hotelId === hotelId)?.version,
     /** Whether the list, read now, has the hotel with this name. */
     async hasName(hotelId: string, name: string) {
       return (
@@ -88,7 +105,11 @@ export function useHotelChange() {
      * Sends the action, unless another one is under way. The answer: `done` or why not. `hotel`: what the hotel is
      * called now.
      */
-    async send(action: string, hotel: string, write: () => Promise<void>): Promise<Refusal | 'done' | undefined> {
+    async send(
+      action: string,
+      hotel: string,
+      write: () => Promise<Settled<unknown> | undefined>,
+    ): Promise<Refusal | 'done' | undefined> {
       if (sending.current) {
         return undefined;
       }
@@ -96,12 +117,15 @@ export function useHotelChange() {
       under.current = { pressed: press(), hotel };
       setBusy(action);
       setFailure(undefined);
-      try {
-        await mutateAsync(write);
-        return 'done';
-      } catch (error) {
-        return refusalOf(error);
+      const settled = await write();
+      if (!settled) {
+        sending.current = false;
+        setBusy(undefined);
+
+        return undefined;
       }
+
+      return refusalOf(settled.answer);
     },
     /**
      * The answer is here, with a message when there is something to say. `atField`: says a refused field there instead

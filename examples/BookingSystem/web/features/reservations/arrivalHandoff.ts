@@ -1,15 +1,12 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 
+import type { JustHeld } from '../../shared/history';
+
 /**
  * State carried into the panel of a reservation after holding it from the summary, from "Reserve again", or from
  * "Change dates". Only a first hold has `room`.
  */
-export interface JustHeld {
-  id: string;
-  room?: string;
-  /** New dates were held, but the reading after it failed. */
-  unreadSince?: number;
-}
+export type { JustHeld };
 
 export interface ArrivalHandoffValue {
   arrival: JustHeld | undefined;

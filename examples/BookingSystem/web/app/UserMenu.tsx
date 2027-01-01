@@ -2,6 +2,7 @@ import { AccountMenu, LanguageMenuItems, MenuSeparator, ThemeMenuItems } from '@
 import { useTranslation } from 'react-i18next';
 
 import { currentUserName, signOut } from '../shared/session';
+import { stepStore } from '../shared/step/steps';
 import { useLanguageChoice } from '../shared/useLanguageChoice';
 
 export function UserMenu() {
@@ -16,7 +17,10 @@ export function UserMenu() {
         signOut: t('account.signOut'),
       }}
       userName={userName}
-      onSignOut={signOut}
+      onSignOut={() => {
+        stepStore().clear();
+        signOut();
+      }}
     >
       <LanguageMenuItems {...useLanguageChoice()} />
       <MenuSeparator />

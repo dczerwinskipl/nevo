@@ -529,9 +529,10 @@ describe('changing a room', () => {
       expect.objectContaining({
         to: '/reservations/$reservationId',
         params: { reservationId: 's1' },
-        reloadDocument: true,
       }),
     );
+    // The application goes there itself: what it holds, and what is being typed, is not built again.
+    expect(navSpy).not.toHaveBeenCalledWith(expect.objectContaining({ reloadDocument: true }));
   });
 });
 

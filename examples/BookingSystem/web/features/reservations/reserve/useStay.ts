@@ -1,10 +1,10 @@
 import { getLocalTimeZone, today } from '@internationalized/date';
-import { useNavigate, useRouterState } from '@tanstack/react-router';
+import { useNavigate, useRouterState, useSearch } from '@tanstack/react-router';
 import { useState } from 'react';
 
 import { withoutSlash } from '../../../shared/panel/panel';
 import { firstArrival } from '../arrivalDays';
-import { stayOf, type Stay } from './stayDays';
+import { stayOf, type Stay, type StaySearch } from './stayDays';
 
 export const CHOOSE = '/reservations/new';
 export const SUMMARY = '/reservations/new/summary';
@@ -19,11 +19,12 @@ export function useStay() {
   const location = useRouterState({ select: (state) => state.location });
   const pathname = withoutSlash(location.pathname);
   const here = pathname === CHOOSE || pathname === SUMMARY;
-  const [kept, setKept] = useState(location.search);
-  if (here && kept !== location.search) {
-    setKept(location.search);
+  const present = useSearch({ strict: false });
+  const [kept, setKept] = useState(present);
+  if (here && kept !== present) {
+    setKept(present);
   }
-  const search = (here ? location.search : kept) as { stayRoom?: unknown };
+  const search = here ? present : kept;
 
   const localToday = today(getLocalTimeZone());
   const first = firstArrival(localToday, today('UTC'));
@@ -35,10 +36,10 @@ export function useStay() {
     ...(departure && { departure: departure.toString() }),
     ...(people !== undefined && { people }),
   });
-  const go = (to: string, changes: object, replace = false) =>
+  const go = (to: typeof CHOOSE | typeof SUMMARY, changes: StaySearch, replace = false) =>
     void navigate({
       to,
-      search: ((previous: object) => ({ ...previous, ...changes })) as never,
+      search: (previous: object) => ({ ...previous, ...changes }),
       replace,
       resetScroll: false,
     });
@@ -47,7 +48,7 @@ export function useStay() {
     stay,
     first,
     today: localToday,
-    roomId: typeof search.stayRoom === 'string' ? search.stayRoom : undefined,
+    roomId: search.stayRoom,
     onSummary: pathname === SUMMARY,
     change: (changes: Partial<Stay>) => go(CHOOSE, inAddress(changes), true),
     /**
@@ -55,8 +56,10 @@ export function useStay() {
      * and leads back to choose others when they have passed. Any earlier refusal on this entry ends when going on.
      */
     chooseRoom: (roomId: string) => {
-      if ((location.state as { refusal?: unknown }).refusal && typeof window !== 'undefined') {
-        const { refusal: _, room: __, ...rest } = (window.history.state ?? {}) as Record<string, unknown>;
+      if (location.state.refusal && typeof window !== 'undefined') {
+        const rest: Record<string, unknown> = { ...window.history.state };
+        delete rest.refusal;
+        delete rest.room;
         window.history.replaceState(rest, '', location.href);
       }
       go(SUMMARY, { ...inAddress(stay), stayRoom: roomId });

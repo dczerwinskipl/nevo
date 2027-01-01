@@ -1,4 +1,4 @@
-import { useRouterState } from '@tanstack/react-router';
+import { useSearch } from '@tanstack/react-router';
 import { InlineNote, Skeleton, Typography } from '@nevo/ui';
 import { useTranslation } from 'react-i18next';
 
@@ -35,7 +35,7 @@ export function FreeRooms({ stay, onChoose }: { stay: Stay; onChoose: (roomId: s
   const { t } = useTranslation();
   const { hotelId } = useHotel();
   const rooms = useOfferedRooms(hotelId, stay);
-  const sameId = useRouterState({ select: (router) => (router.location.search as { sameRoom?: string }).sameRoom });
+  const { sameRoom: sameId } = useSearch({ strict: false });
   const split = rooms.known && rooms.offered ? withSameRoom(rooms.known, rooms.offered, sameId) : undefined;
   const same = split?.same;
   const available = split?.available;

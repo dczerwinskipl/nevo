@@ -1,3 +1,5 @@
+import type { Answer } from '../../../shared/api/answer';
+
 export const MAX_ROOM_NAME = 100;
 
 export type RoomFieldError = 'empty' | 'long' | 'invalid';
@@ -11,15 +13,22 @@ const BY_CODE: Partial<Record<string, RoomRefusal>> = {
   'room.invalid-capacity': 'invalid',
   'room.already-registered': 'registered',
   'room.inactive': 'inactive',
-  'concurrency-conflict': 'changed',
 };
 
 /** Why an action on a room did not happen. A lost answer and a service that is down are `failed`. */
-export function refusalOf(error: unknown): RoomRefusal {
-  const { status, data } = (error ?? {}) as { status?: number; data?: { nevoCode?: string } };
-  const byCode = data?.nevoCode ? BY_CODE[data.nevoCode] : undefined;
-
-  return byCode ?? (status === 404 ? 'gone' : status === 403 ? 'forbidden' : 'failed');
+export function refusalOf(answer: Answer): RoomRefusal | 'done' {
+  switch (answer.kind) {
+    case 'done':
+    case 'gone':
+    case 'forbidden':
+      return answer.kind;
+    case 'conflict':
+      return 'changed';
+    case 'refused':
+      return BY_CODE[answer.code] ?? 'failed';
+    default:
+      return 'failed';
+  }
 }
 
 /** Which field a refusal belongs to, or `undefined` when it stands above the button. */

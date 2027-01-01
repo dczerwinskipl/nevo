@@ -1,26 +1,20 @@
 import { useNavigate } from '@tanstack/react-router';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { operationId } from '../../../shared/api/operation';
 import { useNotify } from '../../../shared/notify';
-import { addHotel } from '../api';
+import { useOperation } from '../../../shared/step/useOperation';
+import { addHotelOperation } from './operations';
 import type { HotelChange } from './useHotelChange';
 import type { NameDraft } from './useNameDraft';
-
-declare module '@tanstack/react-router' {
-  interface HistoryState {
-    /** What "Add hotel" hands to the panel of a hotel that was added already. */
-    draftName?: string;
-  }
-}
 
 /** "Add hotel". Every try of one panel has the same id, so a repetition does not add a second hotel. */
 export function useAddHotel(draft: NameDraft, change: HotelChange) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const notify = useNotify();
-  const [hotelId] = useState(() => crypto.randomUUID());
+  const operation = useOperation(addHotelOperation);
+  // The id of the new hotel is part of the draft, so that a try after a reload adds the same one.
+  const { hotelId } = draft;
   /** To the panel of the new hotel. Only while the panel in which the button was pressed was not left. */
   const openNew = (draftName?: string) =>
     void navigate({
@@ -37,7 +31,7 @@ export function useAddHotel(draft: NameDraft, change: HotelChange) {
     if (name === undefined) {
       return;
     }
-    let answer = await change.send('add', name, () => addHotel({ operationId: operationId(), hotelId, name }));
+    let answer = await change.send('add', name, () => operation.run({ hotelId, name }));
     if (answer === 'named' && (await change.readAgain())) {
       const existing = change.hotelNamed(hotelId);
       if (existing === name) {

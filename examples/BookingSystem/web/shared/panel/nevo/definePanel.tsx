@@ -1,8 +1,8 @@
 import { defineSecondaryStack } from '@nevo/ui';
 import type { ComponentType } from 'react';
 
-import type { PanelDefinition, PanelParams } from './panel';
-import { PanelHeading } from './PanelHeading';
+import type { PanelDefinition, PanelParams } from '../panel';
+import { PanelHeading } from '../PanelHeading';
 import { PanelStep } from './PanelStep';
 
 export interface StepDefinition {

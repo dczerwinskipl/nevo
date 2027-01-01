@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next';
 
-import { operationId } from '../../../shared/api/operation';
 import { useHotelLabel, type ManagedHotel } from '../../../shared/hotel';
 import { useNotify } from '../../../shared/notify';
-import { addHotel, renameHotel } from '../api';
+import { useOperation } from '../../../shared/step/useOperation';
+import { addHotelOperation, renameHotelOperation } from './operations';
 import type { HotelChange } from './useHotelChange';
 import type { NameDraft } from './useNameDraft';
 
@@ -13,6 +13,8 @@ export function useSaveName(hotel: ManagedHotel, draft: NameDraft, change: Hotel
   const notify = useNotify();
   const { hotelId } = hotel;
   const label = useHotelLabel();
+  const rename = useOperation(renameHotelOperation);
+  const add = useOperation(addHotelOperation);
 
   return async () => {
     const name = draft.checked();
@@ -20,9 +22,7 @@ export function useSaveName(hotel: ManagedHotel, draft: NameDraft, change: Hotel
       return;
     }
     const write = () =>
-      hotel.name
-        ? renameHotel({ operationId: operationId(), version: hotel.version ?? '', hotelId, name })
-        : addHotel({ operationId: operationId(), hotelId, name });
+      hotel.name ? rename.run({ version: hotel.version ?? '', hotelId, name }) : add.run({ hotelId, name });
     let answer = await change.send('save', label(hotelId, hotel.name), write);
     // Somebody has given it this very name: that is what was wanted.
     if (answer === 'named' && (await change.hasName(hotelId, name))) {

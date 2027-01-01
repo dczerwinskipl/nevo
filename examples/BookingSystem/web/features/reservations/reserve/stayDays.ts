@@ -20,6 +20,32 @@ function dayOf(value: unknown) {
   }
 }
 
+/** The parameters of the address that belong to a new reservation, as the route checks them. */
+export interface StaySearch {
+  arrival?: string;
+  departure?: string;
+  people?: number;
+  stayRoom?: string;
+  /** The room of the reservation that is being made once more. */
+  sameRoom?: string;
+}
+
+const textOf = (value: unknown) => (typeof value === 'string' ? value : undefined);
+
+/** Days that are no days stay as they were said: `stayOf` then says that they cannot be used. */
+export function staySearch(raw: Record<string, unknown>): StaySearch {
+  const { arrival, departure, people, stayRoom, sameRoom } = raw;
+  const said = (value: unknown) => (value === undefined ? undefined : String(value));
+
+  return {
+    ...('arrival' in raw && { arrival: said(arrival) }),
+    ...('departure' in raw && { departure: said(departure) }),
+    ...('people' in raw && { people: typeof people === 'number' ? people : undefined }),
+    ...('stayRoom' in raw && { stayRoom: textOf(stayRoom) }),
+    ...('sameRoom' in raw && { sameRoom: textOf(sameRoom) }),
+  };
+}
+
 /** What the address asks for; days that it does not name or that cannot be reserved are the first night from `first`. */
 export function stayOf(search: object, first: CalendarDate): Stay {
   const { arrival, departure, people } = search as Partial<Record<'arrival' | 'departure' | 'people', unknown>>;

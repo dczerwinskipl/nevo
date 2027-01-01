@@ -1,15 +1,18 @@
 import { Alert, DescriptionList, InlineNote, Skeleton, Typography } from '@nevo/ui';
+import { useQueryClient } from '@tanstack/react-query';
 import { Navigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
 import { useHotel } from '../../../shared/hotel';
 import { ActionBar } from '../../../shared/panel/ActionBar';
 import { PanelBody } from '../../../shared/panel/PanelBody';
-import { isForbidden } from '../../../shared/api/refusal';
+import { isForbidden } from '../../../shared/api/answer';
 import { RecoveryNotice } from '../../../shared/step/RecoveryNotice';
 import { useRecovery } from '../../../shared/step/useRecovery';
 import { roomsInUse, useRooms } from '../../rooms/read-model';
 import { useDayText } from '../dayText';
+import { getReservation, readListsAgain } from '../read-model';
+import { reserveOperation } from './operations';
 import { RoomsUnreadable } from './RoomsUnreadable';
 import { nightsOf } from './stayDays';
 import { useReserveRoom } from './useReserveRoom';
@@ -22,13 +25,33 @@ export function Summary() {
   const dayText = useDayText(today);
   const rooms = useRooms(hotelId);
   const request = useReserveRoom();
-  const recovery = useRecovery({
-    first: { action: t('reservations.reserve'), done: () => t('reservations.waitingDone') },
-  });
+  const queries = useQueryClient();
   // Drawn in another place: it has been left, so there is nothing to show and nothing to do.
   const { status, reserve } = request ?? {};
   const forbidden = status === 'forbidden';
   const room = rooms.data && roomsInUse(rooms.data).find((one) => one.roomId === roomId);
+
+  const recovery = useRecovery(
+    [
+      {
+        operation: reserveOperation,
+        action: t('reservations.reserve'),
+        offered: Boolean(room),
+        done: () => t('reservations.waitingDone'),
+        read: async ({ hotelId: of, reservationId }: { hotelId: string; reservationId: string }) => {
+          void readListsAgain(queries, of);
+
+          return getReservation(reservationId).then(
+            (made) => made.version,
+            () => undefined,
+          );
+        },
+        settled: ({ reservationId }: { reservationId: string }) => request?.open(reservationId, room?.name ?? ''),
+        failed: (answer) => answer.kind !== 'done' && request?.report(answer, room?.name ?? ''),
+      },
+    ],
+    'new-reservation/summary',
+  );
 
   // Days that can no longer be reserved, a room of another hotel or one that is out of use: back to the first step
   // with the same address.

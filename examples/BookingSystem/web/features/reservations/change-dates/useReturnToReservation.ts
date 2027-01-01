@@ -2,7 +2,6 @@ import { useNavigate, useRouter, useRouterState } from '@tanstack/react-router';
 import { useCallback, useRef } from 'react';
 
 import { useArrivalHandoff } from '../arrivalHandoff';
-import '../history';
 
 /** Goes from "Change dates" back to the panel of the reservation, once. */
 export function useReturnToReservation(reservationId: string) {

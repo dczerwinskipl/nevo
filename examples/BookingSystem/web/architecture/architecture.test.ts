@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 
+import { ESLint } from 'eslint';
 import { describe, expect, it } from 'vitest';
 
 import { cyclesOf, partsOf, readImports, specifiersOf } from './importGraph';
-import { partOf, violationsOf, writes } from './rules';
+import { namedElsewhere, partOf, violationsOf, writes } from './rules';
 
 const root = `${import.meta.dirname}/..`;
 const graph = readImports(root);
@@ -24,6 +25,12 @@ describe('the code of the front end', () => {
 
     expect(files.length).toBeGreaterThan(5);
     expect(files.filter((file) => writes(readFileSync(`${root}/${file}`, 'utf8')))).toEqual([]);
+  });
+
+  it('names each thing only where it belongs', () => {
+    expect([...graph.keys()].flatMap((file) => namedElsewhere(file, readFileSync(`${root}/${file}`, 'utf8')))).toEqual(
+      [],
+    );
   });
 
   it('has no cycle of files', () => {
@@ -65,6 +72,40 @@ describe('the rules', () => {
   it.each(['widgets/x.ts', 'x.ts', 'features/common.ts', 'shared.ts'])('refuse code in %s', (file) => {
     expect(violationsOf(new Map([[file, []]]))).toHaveLength(1);
   });
+
+  it.each([
+    ['one operation in another', 'features/reservations/reserve/Summary.tsx', 'features/reservations/change-dates/ChangeDates.tsx'],
+    ['the list of the panels in an operation', 'features/rooms/add/useAddedRoom.ts', 'features/rooms/edit/RoomPanel.tsx'],
+    ['an operation in a file of the feature', 'features/reservations/dayText.ts', 'features/reservations/details/reservationPanel.ts'],
+  ])('refuse %s', (_, file, target) => {
+    expect(importing(file, target)).toEqual([expect.stringContaining('between operations')]);
+  });
+
+  it.each([
+    ['the panel of Nevo UI', 'features/rooms/edit/RoomPanel.tsx', "const { open } = useSecondaryNavigation();"],
+    ['the provider of the panel', 'app/AppLayout.tsx', "import { AppWorkspaceProvider } from '@nevo/ui';"],
+    ['the storage of the tab', 'features/rooms/edit/useRoomDraft.ts', "sessionStorage.setItem('draft', name);"],
+    ['the code of an answer', 'features/rooms/edit/roomRefusal.ts', 'return error.data.nevoCode;'],
+    ['the status of an answer', 'app/queries.ts', 'if (error.status === 401) signIn();'],
+    ['a reader of the HTTP client', 'features/reservations/writeOutcome.ts', 'if (isHttpClientError(error)) {}'],
+  ])('refuse %s outside its place', (_, file, code) => {
+    expect(namedElsewhere(file, code)).toHaveLength(1);
+  });
+
+  it('allow a name in its place and in a comment', () => {
+    expect(namedElsewhere('shared/api/answer.ts', 'data.nevoCode')).toEqual([]);
+    expect(namedElsewhere('shared/step/steps.ts', 'window.sessionStorage')).toEqual([]);
+    expect(namedElsewhere('features/rooms/api.ts', '// sessionStorage and nevoCode')).toEqual([]);
+  });
+
+  it.each([
+    ['to `never`', 'export const value = JSON.parse(text) as never;'],
+    ['through `unknown`', 'export const value = text as unknown as number;'],
+  ])('refuse an assertion %s, by lint', async (_, code) => {
+    const [result] = await new ESLint({ cwd: root }).lintText(code, { filePath: `${root}/shared/sample.ts` });
+
+    expect(result!.messages.map(({ ruleId }) => ruleId)).toEqual(['no-restricted-syntax']);
+  }, 30_000);
 
   it('see every way to import', () => {
     const code = `

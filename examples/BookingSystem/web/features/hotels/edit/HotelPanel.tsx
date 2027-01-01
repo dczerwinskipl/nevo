@@ -1,7 +1,7 @@
 import { Button, EmptyState } from '@nevo/ui';
 import { useNavigate } from '@tanstack/react-router';
 import { Hotel } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useHotel, useHotelLabel, type ManagedHotel } from '../../../shared/hotel';
@@ -10,28 +10,17 @@ import { PanelBody } from '../../../shared/panel/PanelBody';
 import { useFocusWhenReplaced } from '../../../shared/panel/useFocusWhenReplaced';
 import { KeptEntries } from '../../../shared/step/KeptEntries';
 import { RecoveryNotice } from '../../../shared/step/RecoveryNotice';
-import { useRestoredDraft } from '../../../shared/step/restored';
-import { useRecovery } from '../../../shared/step/useRecovery';
+import { useStep, useStepStore } from '../../../shared/step/useStep';
 import { useAddedHotel } from '../add/useAddedHotel';
 import { HotelForm } from './HotelForm';
-import { useNameDraft } from './useNameDraft';
+import { useHotelRecovery } from './useHotelRecovery';
+import { keptNameOf, useNameDraft } from './useNameDraft';
 
 function HotelGone({ replacesForm, name }: { replacesForm: boolean; name: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const ref = useFocusWhenReplaced(replacesForm);
-  const { managesAll } = useHotel();
-  const recovery = useRecovery({
-    form: 'hotel',
-    first: {
-      action: t('hotels.save'),
-      done: (sent) => t('hotels.saved', { name: sent ?? name }),
-    },
-    second: {
-      action: t('hotels.delete'),
-      done: () => t(managesAll ? 'hotels.deleted' : 'hotels.nameRemoved', { name }),
-    },
-  });
+  const recovery = useHotelRecovery({ name });
 
   return (
     <PanelBody>
@@ -63,9 +52,8 @@ function OpenHotel({ hotelId, listed }: { hotelId: string; listed?: ManagedHotel
   }
   const hotel = listed ?? last;
   const added = useAddedHotel(hotelId);
-  const restored = useRestoredDraft('hotel').draft;
   const label = useHotelLabel();
-  const draft = useNameDraft(hotel?.name ?? '', added.handed ?? restored);
+  const draft = useNameDraft(hotel?.name ?? '', { hotelId, version: hotel?.version }, added.handed);
   const [openedWithForm] = useState(listed !== undefined);
 
   return hotel && (listed || draft.typed) ? (
@@ -88,16 +76,31 @@ function UnsavableHotel({ title, typed }: { title: string; typed: string }) {
 
 /** The hotel of the address among those the user manages. */
 export function HotelPanel({ params }: { params: PanelParams }) {
+  // Another hotel starts with its own name, not with what was typed for this one.
+  return <HotelOfAddress hotelId={params.id!} key={params.id} />;
+}
+
+function HotelOfAddress({ hotelId }: { hotelId: string }) {
   const { t } = useTranslation();
-  const hotel = useHotel().managed.find((one) => one.hotelId === params.id);
-  const restored = useRestoredDraft('hotel');
+  const { managed, managesAll } = useHotel();
+  const listed = managed.find((one) => one.hotelId === hotelId);
+  const [openedListed] = useState(listed !== undefined);
+  const step = useStep();
+  const store = useStepStore();
+  const kept = keptNameOf(store.draft(step));
+  // With a right for all hotels a hotel that is not managed is gone; otherwise the right to it was lost.
+  const lost = !listed && !managesAll;
+  // What was sent may hold what the user did not type: it goes with the right.
+  useEffect(() => {
+    if (lost) {
+      store.forget(step);
+    }
+  }, [lost, store, step]);
 
-  if (restored.draft && (restored.rightLost || !hotel)) {
-    const title = t(restored.rightLost ? 'noLongerAllowed.title' : 'hotels.gone');
-
-    return <UnsavableHotel title={title} typed={restored.draft} />;
+  // A hotel that was there when the panel opened keeps its form, with the reason.
+  if (kept && (lost || (!listed && !openedListed))) {
+    return <UnsavableHotel title={t(lost ? 'noLongerAllowed.title' : 'hotels.gone')} typed={kept.name} />;
   }
 
-  // Another hotel starts with its own name, not with what was typed for this one.
-  return <OpenHotel hotelId={params.id!} key={params.id} listed={hotel} />;
+  return <OpenHotel hotelId={hotelId} listed={listed} />;
 }

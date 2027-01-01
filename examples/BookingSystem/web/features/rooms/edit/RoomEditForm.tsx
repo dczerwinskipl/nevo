@@ -4,7 +4,6 @@ import { useHotel } from '../../../shared/hotel';
 import { ActionBar, type BarAction } from '../../../shared/panel/ActionBar';
 import { PanelBody } from '../../../shared/panel/PanelBody';
 import { RecoveryNotice } from '../../../shared/step/RecoveryNotice';
-import { useRecovery } from '../../../shared/step/useRecovery';
 import { useRoomReservationsState } from '../../reservations/read-model';
 import { useAddedRoom } from '../add/useAddedRoom';
 import { differencesOf } from '../change/differencesOf';
@@ -17,6 +16,7 @@ import { RoomFields } from './RoomFields';
 import { roomNoticeOf } from './roomNotice';
 import { useDeactivateRoom } from './useDeactivateRoom';
 import { useRoomChange } from './useRoomChange';
+import { useRoomRecovery } from './useRoomRecovery';
 import type { RoomDraft } from './useRoomDraft';
 import { useSaveRoom } from './useSaveRoom';
 
@@ -37,17 +37,12 @@ export function RoomEditForm({
 }) {
   const { t } = useTranslation();
   const { may } = useHotel();
-  const change = useRoomChange();
+  const change = useRoomChange({
+    changedSinceSeen: draft.seen !== undefined && draft.seen !== room.version,
+  });
   const saveRoom = useSaveRoom(room, draft, change);
   const deactivate = useDeactivateRoom(room, change, onDeactivated);
   const addedRoom = useAddedRoom(added, draft.clear);
-  const recovery = useRecovery({
-    form: 'room',
-    first: { action: t('rooms.save'), done: (sent) => t('rooms.saved', { room: sent?.name ?? room.name }) },
-    second: { action: t('rooms.take'), done: () => t('rooms.taken', { room: room.name }) },
-    settled: (sent) => draft.clearSent(sent),
-  });
-
   const canReadReservations = may('reservations.read') !== false;
   const stays = useRoomReservationsState(canReadReservations ? room.hotelId : undefined, room.roomId);
   const deactivatedUnread = change.failure?.action === 'take' && change.failure.kind === 'unread';
@@ -63,6 +58,12 @@ export function RoomEditForm({
   const inactive = notice.kind === 'inactive';
   const gone = inactive || change.failure?.kind === 'gone';
   const locked = gone || deactivatedUnread;
+  const recovery = useRoomRecovery({
+    name: room.name,
+    draft,
+    change,
+    offered: { save: !locked, take: !gone },
+  });
   const differences = notice.compare ? differencesOf(draft, room) : undefined;
   const differs = differences?.name !== undefined || differences?.capacity !== undefined;
 

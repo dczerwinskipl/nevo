@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { mayReserve, type Module, type Permission, type Rights } from '../shared/rights';
 import { applicationState, mayIn } from './applicationState';
-import { redirectFor } from './paths';
+import { matchedBy, redirectFor } from './paths';
 import { placesFor } from './places';
+import { createBookingRouter } from './router';
 
 const A = 'hotel-a';
 const B = 'hotel-b';
@@ -11,6 +12,9 @@ const hotels = [
   { hotelId: A, name: 'Hotel A', version: 'v1' },
   { hotelId: B, name: 'Hotel B', version: 'v2' },
 ];
+
+const router = createBookingRouter();
+const addressed = (address: string) => matchedBy(router, address);
 
 /** `[permission, ...hotels]`, or `[permission]` for all hotels. */
 type Given = [Permission | 'maintenance.manage', ...string[]];
@@ -147,7 +151,7 @@ describe('an address', () => {
   /** Where the address leads for somebody with these rights while the hotel A is chosen; `'shown'` when it stays. */
   function at(address: string, given: Given[], more: { unknown?: Module[]; shown?: string; search?: object } = {}) {
     const known = rights(given, more.unknown);
-    const redirect = redirectFor(address, {
+    const redirect = redirectFor(addressed(address), {
       places: placesFor(known, A),
       rights: known,
       hotelId: A,
@@ -165,7 +169,9 @@ describe('an address', () => {
     (address) => {
       const everywhere = rights(manager());
 
-      expect(redirectFor(address, { places: ['hotels'], rights: everywhere, search: {} })).toEqual({ to: '/hotels' });
+      expect(redirectFor(addressed(address), { places: ['hotels'], rights: everywhere, search: {} })).toEqual({
+        to: '/hotels',
+      });
     },
   );
 

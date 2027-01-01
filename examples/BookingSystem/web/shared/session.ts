@@ -1,3 +1,4 @@
+import { correctClock } from './api/operation';
 import { currentConfig } from './config';
 
 /**
@@ -17,12 +18,22 @@ let idToken: string | undefined;
 
 export const currentToken = () => accessToken;
 
-/** The identity host puts the name into the access token. */
-export function currentUserName(): string {
+function claims(): { name?: string; sub?: string } {
   const payload = accessToken?.split('.')[1]?.replace(/-/g, '+').replace(/_/g, '/') ?? '';
   const bytes = Uint8Array.from(atob(payload), (character) => character.charCodeAt(0));
 
-  return payload ? ((JSON.parse(new TextDecoder().decode(bytes)) as { name?: string }).name ?? '') : '';
+  return payload ? (JSON.parse(new TextDecoder().decode(bytes)) as { name?: string; sub?: string }) : {};
+}
+
+/** The identity host puts the name into the access token. */
+export const currentUserName = (): string => claims().name ?? '';
+
+/** Who is signed in, and in which application: what the tab keeps belongs to exactly this. */
+export function currentOwner(): string | undefined {
+  const { sub } = claims();
+  const { authority, clientId } = currentConfig();
+
+  return sub ? JSON.stringify([document.baseURI, authority, clientId, sub]) : undefined;
 }
 
 const base64Url = (bytes: Uint8Array) =>
@@ -94,6 +105,7 @@ export async function ensureSession(): Promise<void> {
   const tokens = (await response.json()) as { access_token: string; id_token: string };
   accessToken = tokens.access_token;
   idToken = tokens.id_token;
+  correctClock(tokens.access_token);
   history.replaceState(null, '', pending.returnTo);
 }
 

@@ -3,7 +3,7 @@ import { TriangleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { useSlow } from '../../../shared/useSlow';
-import { isForbidden } from '../../../shared/api/refusal';
+import { isForbidden } from '../../../shared/api/answer';
 import type { ReservationView, useReservations } from '../read-model';
 import { NothingToShow } from './NothingToShow';
 import { ReservationTable } from './ReservationTable';

@@ -30,7 +30,7 @@ function Content({ params }: { params: PanelParams }) {
   const [hotelId, setHotelId] = useState<string>();
   useEffect(() => {
     answers.set(params.id!, setHotelId);
-  }, []);
+  }, [params.id]);
   const hotel = useContentHotel(hotelId);
 
   return h(PanelBody, null, hotel === 'shown' ? `content of ${params.id}` : hotel);
@@ -57,7 +57,8 @@ function List() {
 function testRouter() {
   const root = createRootRoute({ component: AppLayout });
   const list = createRoute({ getParentRoute: () => root, path: '/reservations', component: List });
-  const thing = createRoute({ getParentRoute: () => list, path: '$id' });
+  // The address is led by the route that answers it, so the route is named as the application's is.
+  const thing = createRoute({ getParentRoute: () => list, path: '$reservationId' });
   const start = createRoute({ getParentRoute: () => root, path: '/', component: () => null });
 
   return createRouter({ routeTree: root.addChildren([start, list.addChildren([thing])]) });

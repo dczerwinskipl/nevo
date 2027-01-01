@@ -1,0 +1,126 @@
+import { describe, expect, it } from 'vitest';
+
+import { createSteps, KEPT_FOR, type Unfinished } from './steps';
+
+/** The storage of a tab. */
+function tab(first: Record<string, string> = {}): Storage {
+  const held = new Map(Object.entries(first));
+
+  return {
+    get length() {
+      return held.size;
+    },
+    key: (index) => [...held.keys()][index] ?? null,
+    getItem: (key) => held.get(key) ?? null,
+    setItem: (key, value) => void held.set(key, value),
+    removeItem: (key) => void held.delete(key),
+    clear: () => held.clear(),
+  };
+}
+
+const NOW = Date.UTC(2027, 0, 1, 12);
+const STEP = 'room:1/room';
+const sent: Unfinished = { id: 'id-1', operation: 'room.save', contents: { name: 'Oak' }, at: NOW };
+const keys = (storage: Storage) => Array.from({ length: storage.length }, (_, index) => storage.key(index));
+const steps = (storage: Storage, owner = 'anna', now = NOW) => createSteps({ storage, owner, now: () => now });
+
+describe('what the tab keeps of the steps', () => {
+  it('is there again after a reload, and an operation then as one of an earlier visit', () => {
+    const storage = tab();
+    const first = steps(storage);
+    first.setDraft(STEP, { name: 'Oak' });
+    first.keep(STEP, sent);
+    expect(first.restored(STEP)).toBe(false);
+
+    const again = steps(storage);
+
+    expect([again.draft(STEP), again.unfinished(STEP), again.restored(STEP)]).toEqual([{ name: 'Oak' }, sent, true]);
+  });
+
+  it('is for one user of one application: what others left is removed before it can be shown', () => {
+    const storage = tab();
+    steps(storage).setDraft(STEP, { name: 'Oak' });
+
+    const other = steps(storage, 'maria');
+
+    expect(other.draft(STEP)).toBeUndefined();
+    expect(keys(storage)).toEqual([]);
+  });
+
+  it('goes 24 hours after the last change', () => {
+    const storage = tab();
+    steps(storage).setDraft(STEP, { name: 'Oak' });
+
+    expect(steps(storage, 'anna', NOW + KEPT_FOR - 1).draft(STEP)).toEqual({ name: 'Oak' });
+    expect(steps(storage, 'anna', NOW + KEPT_FOR).draft(STEP)).toBeUndefined();
+    expect(keys(storage)).toEqual([]);
+  });
+
+  it('goes with the step that is left, and a late answer for it writes nothing back', () => {
+    const storage = tab();
+    const store = steps(storage);
+    store.open([STEP]);
+    store.setDraft(STEP, { name: 'Oak' });
+    store.keep(STEP, sent);
+
+    store.open([]);
+    store.setDraft(STEP, { name: 'Pine' });
+    store.keep(STEP, sent);
+
+    expect([store.isLeft(STEP), store.draft(STEP), store.unfinished(STEP)]).toEqual([true, undefined, undefined]);
+    expect(keys(storage)).toEqual([]);
+  });
+
+  it('keeps the step that the address still asks for after a reload, and drops the others', () => {
+    const storage = tab();
+    const first = steps(storage);
+    first.setDraft(STEP, { name: 'Oak' });
+    first.setDraft('hotel:1/hotel', { name: 'Grand' });
+
+    const again = steps(storage);
+    again.open([STEP]);
+
+    expect([again.draft(STEP), again.draft('hotel:1/hotel')]).toEqual([{ name: 'Oak' }, undefined]);
+  });
+
+  it('forgets only the operation that is named', () => {
+    const store = steps(tab());
+    store.keep(STEP, sent);
+
+    store.forget(STEP, 'another');
+    expect(store.unfinished(STEP)).toEqual(sent);
+    store.forget(STEP, sent.id);
+    expect(store.unfinished(STEP)).toBeUndefined();
+  });
+
+  it('is empty after signing out', () => {
+    const storage = tab();
+    const store = steps(storage);
+    store.setDraft(STEP, { name: 'Oak' });
+
+    store.clear();
+
+    expect([store.draft(STEP), keys(storage)]).toEqual([undefined, []]);
+  });
+
+  it.each(['not JSON', 'null', '{"room:1/room":null}', '{"room:1/room":{"unfinished":{"id":1},"at":"now"}}'])(
+    'takes %s as nothing',
+    (kept) => {
+      const store = steps(tab({ 'nevo-booking.steps:anna': kept }));
+
+      expect([store.draft(STEP), store.unfinished(STEP)]).toEqual([undefined, undefined]);
+    },
+  );
+
+  it('works in memory when the tab keeps nothing', () => {
+    const storage = tab();
+    storage.setItem = () => {
+      throw new Error('full');
+    };
+    const store = steps(storage);
+
+    store.setDraft(STEP, { name: 'Oak' });
+
+    expect(store.draft(STEP)).toEqual({ name: 'Oak' });
+  });
+});

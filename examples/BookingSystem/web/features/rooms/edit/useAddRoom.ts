@@ -1,12 +1,14 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { doneAnswer, failureAnswer, isSignedOutError } from '../../../shared/api/answer';
 import { operationId } from '../../../shared/api/operation';
 import { useNotify } from '../../../shared/notify';
-import { changeRoom, registerRoom } from '../api';
+import { useOperation } from '../../../shared/step/useOperation';
+import { changeRoom } from '../api';
 import { roomsKey, type Room } from '../read-model';
+import { addRoomOperation } from './operations';
 import { fieldOf, refusalOf } from './roomRefusal';
 import type { RoomChange } from './useRoomChange';
 import type { RoomDraft } from './useRoomDraft';
@@ -17,7 +19,9 @@ export function useAddRoom(hotelId: string | undefined, draft: RoomDraft, change
   const navigate = useNavigate();
   const queries = useQueryClient();
   const notify = useNotify();
-  const [roomId] = useState(() => crypto.randomUUID());
+  const operation = useOperation(addRoomOperation);
+  // The id of the new room is part of the draft, so that a try after a reload adds the same one.
+  const { roomId } = draft;
 
   /** Only while the panel in which the button was pressed was not left. */
   const openAfterAdd = (targetHotelId: string) => {
@@ -42,7 +46,7 @@ export function useAddRoom(hotelId: string | undefined, draft: RoomDraft, change
     const targetHotelId = hotelId;
     const about = { hotelId: targetHotelId, name: values.name };
     let answer = await change.send('save', about, () =>
-      registerRoom({ operationId: operationId(), roomId, hotelId: targetHotelId, ...values }),
+      operation.run({ roomId, hotelId: targetHotelId, ...values }),
     );
     if (answer === undefined) {
       return;
@@ -61,12 +65,17 @@ export function useAddRoom(hotelId: string | undefined, draft: RoomDraft, change
         answer = 'done';
         alreadyRead = true;
       } else {
-        try {
-          await changeRoom({ operationId: operationId(), version: existing.version, hotelId: existing.hotelId, roomId, ...values });
-          answer = 'done';
-        } catch (error) {
-          answer = refusalOf(error);
-        }
+        answer = await changeRoom({
+          operationId: operationId(),
+          version: existing.version,
+          hotelId: existing.hotelId,
+          roomId,
+          ...values,
+        }).then(
+          (body) => refusalOf(doneAnswer(body)),
+          // A 401 has no answer to read; this second request does not lead to the sign-in, as before.
+          (error: unknown) => (isSignedOutError(error) ? ('failed' as const) : refusalOf(failureAnswer(error))),
+        );
       }
     }
     if (answer !== 'done') {

@@ -29,7 +29,7 @@ export function ReservationsPage() {
       to: '/reservations/$reservationId',
       params: { reservationId },
       // The days of a reservation that was being made are not taken along.
-      search: ((search: object) => searchWithout(search, NEW_RESERVATION_SEARCH)) as never,
+      search: (search: object) => searchWithout(search, NEW_RESERVATION_SEARCH),
       resetScroll: false,
     });
   const panel = reservationPanelAt(pathname);

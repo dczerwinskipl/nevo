@@ -7,6 +7,7 @@ vi.mock('../shared/config', () => ({ loadConfig: vi.fn() }));
 vi.mock('../shared/session', () => ({
   ensureSession: vi.fn(),
   isSignedOut: () => false,
+  currentOwner: () => 'anna',
   signIn: vi.fn(),
 }));
 

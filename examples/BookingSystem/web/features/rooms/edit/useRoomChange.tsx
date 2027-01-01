@@ -1,9 +1,11 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 
+import type { Answer } from '../../../shared/api/answer';
 import { useHotel, useHotelLabel } from '../../../shared/hotel';
 import { Translated, type LeftFailure } from '../../../shared/panel/failures';
 import { useStepAnswer, type Press } from '../../../shared/panel/useStepAnswer';
+import type { Settled } from '../../../shared/step/operation';
 import { reservationsKey } from '../../reservations/read-model';
 import { freeRoomsKey, roomsKey, type Room } from '../read-model';
 import { refusalOf, type RoomRefusal } from './roomRefusal';
@@ -13,7 +15,7 @@ export interface RoomActionFailure {
   kind: RoomRefusal | 'unread';
 }
 
-interface Answer {
+interface Refused {
   failed?: RoomActionFailure;
   /** Says a refused field at the field. */
   atField?: () => void;
@@ -22,15 +24,15 @@ interface Answer {
 /**
  * One action on a room at a time: what is under way, why it did not happen, and the room list read again afterwards.
  */
-export function useRoomChange() {
+export function useRoomChange({ changedSinceSeen = false }: { changedSinceSeen?: boolean } = {}) {
   const queries = useQueryClient();
-  const { mutateAsync } = useMutation({ mutationFn: (write: () => Promise<void>) => write(), networkMode: 'always' });
   const [busy, setBusy] = useState<'save' | 'take'>();
   const [failure, setFailure] = useState<RoomActionFailure>();
   const [conflicts, setConflicts] = useState(0);
-  const [reviewing, setReviewing] = useState(false);
+  // A restored draft of a room that was changed meanwhile is compared like after a conflict (N9).
+  const [reviewing, setReviewing] = useState(changedSinceSeen);
   const sending = useRef(false);
-  const press = useStepAnswer<Answer>('room', ({ failed, atField }, rebuilt) => {
+  const press = useStepAnswer<Refused>('room', ({ failed, atField }, rebuilt) => {
     if (failed?.kind === 'changed') {
       setConflicts((count) => count + 1);
       setReviewing(true);
@@ -45,7 +47,7 @@ export function useRoomChange() {
       setFailure(failed);
     }
   });
-  const under = useRef<{ pressed: Press<Answer>; about: Omit<LeftFailure, 'title'> }>(undefined);
+  const under = useRef<{ pressed: Press<Refused>; about: Omit<LeftFailure, 'title'> }>(undefined);
   const { name: hotelName } = useHotel();
   const hotelLabel = useHotelLabel();
 
@@ -73,6 +75,19 @@ export function useRoomChange() {
       setReviewing(false);
     },
     readAgain,
+    /** Says a refusal that "Try again" was answered with, and reads what it is about. */
+    report(action: 'save' | 'take', hotelId: string, answer: Answer) {
+      const kind = refusalOf(answer);
+      if (kind === 'done') {
+        return;
+      }
+      if (kind === 'changed') {
+        setConflicts((count) => count + 1);
+        setReviewing(true);
+      }
+      setFailure({ action, kind });
+      void readAgain(hotelId);
+    },
     /** Puts a done change into the cached room list before the refetch finishes, so the former state does not flash. */
     show: (hotelId: string, change: (rooms: readonly Room[]) => readonly Room[]) =>
       queries.setQueryData<readonly Room[]>(roomsKey(hotelId), (rooms) => rooms && change(rooms)),
@@ -82,7 +97,7 @@ export function useRoomChange() {
     async send(
       action: 'save' | 'take',
       room: { hotelId: string; name: string },
-      write: () => Promise<void>,
+      write: () => Promise<Settled<unknown> | undefined>,
     ): Promise<RoomRefusal | 'done' | undefined> {
       if (sending.current) {
         return undefined;
@@ -97,12 +112,15 @@ export function useRoomChange() {
       };
       setBusy(action);
       setFailure(undefined);
-      try {
-        await mutateAsync(write);
-        return 'done';
-      } catch (error) {
-        return refusalOf(error);
+      const settled = await write();
+      if (!settled) {
+        sending.current = false;
+        setBusy(undefined);
+
+        return undefined;
       }
+
+      return refusalOf(settled.answer);
     },
     /** The answer is here. `atField`: says a refused field there instead of above the button. */
     answered(failed?: RoomActionFailure, atField?: () => void) {

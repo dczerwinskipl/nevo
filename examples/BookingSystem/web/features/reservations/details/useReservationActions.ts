@@ -1,5 +1,3 @@
-import { operationId } from '../api';
-import type { Attempt } from './performAction';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
@@ -9,6 +7,8 @@ import { useHotel, useHotelLabel } from '../../../shared/hotel';
 import { useNotify } from '../../../shared/notify';
 import type { LeftFailure } from '../../../shared/panel/failures';
 import { useStepAnswer, type Press } from '../../../shared/panel/useStepAnswer';
+import { stepStore } from '../../../shared/step/steps';
+import { useStep } from '../../../shared/step/useStep';
 import { freeRoomsKey } from '../../rooms/read-model';
 import type { JustHeld } from '../arrivalHandoff';
 import { confirmByOf, readAgain, readListsAgain, readOne, reservationKey, type Reservation } from '../read-model';
@@ -36,8 +36,6 @@ interface Said {
 interface Answer {
   ending?: Ending;
   said?: Said;
-  /** The action that was sent and may have been done. */
-  unanswered?: Attempt;
 }
 
 const endingOfArrival = (arrived?: JustHeld): Ending | undefined =>
@@ -56,9 +54,10 @@ export function useReservationActions(
   const notify = useNotify();
   const navigate = useNavigate();
   const queries = useQueryClient();
+  const step = useStep();
   // A mutation, so that an ended sign-in starts again. It does not wait for the browser to say it is online.
   const { mutateAsync } = useMutation({
-    mutationFn: (write: () => Promise<ActionOutcome>) => write(),
+    mutationFn: (write: () => Promise<ActionOutcome | undefined>) => write(),
     networkMode: 'always',
   });
   const [busy, setBusy] = useState<string>();
@@ -74,10 +73,8 @@ export function useReservationActions(
   const [said, setSaid] = useState<Said>({});
   // Also for a second press before the next rendering.
   const sending = useRef(false);
-  const unanswered = useRef<Attempt>(undefined);
   // An answer that comes after the user went elsewhere changes nothing there.
   const press = useStepAnswer<Answer>('reservation', (answer) => {
-    if (answer.unanswered) unanswered.current = answer.unanswered;
     setEnding(answer.ending);
     setSaid((known) =>
       answer.said?.expired && known.expired?.confirmBy !== answer.said.expired.confirmBy
@@ -102,27 +99,24 @@ export function useReservationActions(
   const answered = async (
     pressed: Press<Answer>,
     button: string,
-    attempt: Attempt,
+    action: ReservationAction,
     outcome: ActionOutcome,
     failure: LeftFailure | undefined,
   ) => {
-    const { action } = attempt;
     if (outcome.kind === 'failed') {
-      // A failed preliminary read says nothing about an earlier unanswered write.
-      pressed.answer(
-        { ending: { kind: 'failed', button }, unanswered: outcome.unanswered ? attempt : undefined },
-        failure,
-      );
+      pressed.answer({ ending: { kind: 'failed', button } }, failure);
       return;
     }
-    unanswered.current = undefined;
     if (outcome.kind === 'forbidden') {
+      // What was sent goes with the right.
+      stepStore().forget(step);
       pressed.answer({ ending: { kind: 'forbidden' } }, failure);
       return;
     }
     if (outcome.kind === 'done' && outcome.newReservationId) {
       readAround();
       const { newReservationId } = outcome;
+      stepStore().setNote(`reservation:${newReservationId}/details`, 'held');
       pressed.answer({});
       void navigate({
         to: '/reservations/$reservationId',
@@ -174,6 +168,9 @@ export function useReservationActions(
     }
   };
 
+  /** As the reservation is called now, not when the answer comes. */
+  const about = () => ({ reservation, hotel: { id: hotelId, name: hotelLabel(hotelId, hotelName) } });
+
   const run = async (button: string, action: ReservationAction) => {
     if (sending.current) {
       return;
@@ -181,26 +178,26 @@ export function useReservationActions(
     sending.current = true;
     setBusy(button);
     setEnding(undefined);
-    const before = unanswered.current;
-    const attempt = before?.action === action && before.shown.reservationId === reservationId
-      ? before
-      : { action, shown: reservation, operationId: operationId() };
     const pressed = press();
-    // As the reservation is called now, not when the answer comes.
-    const about = { reservation, hotel: { id: hotelId, name: hotelLabel(hotelId, hotelName) } };
-    const outcome = await mutateAsync(() => performAction(attempt, attempt === before)).catch(
+    const said = about();
+    const outcome = await mutateAsync(() => performAction(step, action, reservation)).catch(
       (): ActionOutcome => ({ kind: 'failed' }),
     );
-    const failure = failureOf(button, outcome, about);
-    if (pressed.left()) {
+    if (!outcome) {
+      pressed.drop();
+    } else if (pressed.left()) {
       void readAgain(queries, hotelId);
-      pressed.answer({}, failure);
+      pressed.answer({}, failureOf(button, outcome, said));
     } else {
-      await answered(pressed, button, attempt, outcome, failure);
+      await answered(pressed, button, action, outcome, failureOf(button, outcome, said));
     }
     sending.current = false;
     setBusy(undefined);
   };
+
+  /** Says a refusal that "Try again" was answered with, as after a press of the button. */
+  const report = (button: string, action: ReservationAction, outcome: ActionOutcome) =>
+    void answered(press(), button, action, outcome, failureOf(button, outcome, about()));
 
   return {
     busy,
@@ -213,6 +210,7 @@ export function useReservationActions(
     /** The server says the day of arrival is no longer in the future. */
     late: said.late === true,
     run,
+    report,
     /** After an action whose new state could not be read: reads, and does not repeat the action. */
     readAfterAll: () => {
       void readOne(queries, reservationId);

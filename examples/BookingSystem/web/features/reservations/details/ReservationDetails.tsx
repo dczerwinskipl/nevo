@@ -1,28 +1,32 @@
 import { Alert, Button, EmptyState, Skeleton } from '@nevo/ui';
 import { useNavigate } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { isForbidden, isNotFound } from '../../../shared/api/refusal';
+import { isForbidden, isNotFound } from '../../../shared/api/answer';
 import { useHotel } from '../../../shared/hotel';
 import { searchWithout, type PanelParams } from '../../../shared/panel/panel';
 import { PanelBody } from '../../../shared/panel/PanelBody';
 import { RetryButton } from '../../../shared/panel/RetryButton';
 import { useContentHotel } from '../../../shared/panel/useContentHotel';
 import { RecoveryNotice } from '../../../shared/step/RecoveryNotice';
-import { heldAfterReload } from '../../../shared/step/restored';
-import { useRecovery } from '../../../shared/step/useRecovery';
+import { useStep, useStepStore } from '../../../shared/step/useStep';
 import { useReservation } from '../read-model';
 import { ChangeDates } from '../change-dates/ChangeDates';
+import { keptDaysOf } from '../change-dates/keptDays';
+import { UnsavableDates } from '../change-dates/UnsavableDates';
 import { ReservationContent } from './ReservationContent';
 import { UnreadState } from './UnreadState';
 import { useJustHeld } from './useArrivalAfterHold';
+import { useReservationRecovery } from './useReservationRecovery';
 
 /** The panel of one reservation. Nothing of it is shown before its hotel is the chosen one. */
 export function ReservationDetails({ params, dates }: { params: PanelParams; dates?: boolean }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { hotelId } = useHotel();
+  const { hotelId, may } = useHotel();
+  const step = useStep();
+  const store = useStepStore();
   const { reservation, error, readAt, retry } = useReservation(params.id!, hotelId);
   const hotel = useContentHotel(reservation?.hotelId);
   const justHeld = useJustHeld(params.id!, !dates);
@@ -30,19 +34,26 @@ export function ReservationDetails({ params, dates }: { params: PanelParams; dat
   const [retried, setRetried] = useState<typeof justHeld>();
   const takesFocus = justHeld !== retried;
   // Also for a reservation that is not there any more.
-  const goneRecovery = useRecovery(
-    dates
-      ? { first: { action: t('dates.hold') } }
-      : {
-          first: { action: t('reservation.confirm'), done: () => t('reservation.confirmedDone') },
-          second: { action: t('reservation.cancel'), done: () => t('reservation.cancelledDone') },
-        },
-  );
+  const goneRecovery = useReservationRecovery({});
+  const days = dates ? keptDaysOf(store.draft(step)) : undefined;
+  const lost =
+    isForbidden(error) ||
+    may('reservations.read') === false ||
+    (days !== undefined && hotel === 'not-here');
+  // What was sent goes with the right to read.
+  useEffect(() => {
+    if (lost) {
+      store.forget(step);
+    }
+  }, [lost, store, step]);
   const readAgain = () => {
     setRetried(justHeld);
     retry();
   };
 
+  if (days && (lost || isNotFound(error))) {
+    return <UnsavableDates days={days} title={t(lost ? 'noLongerAllowed.title' : 'reservation.notHere')} />;
+  }
   if (isNotFound(error) || hotel === 'not-here') {
     return (
       <PanelBody>
@@ -68,8 +79,8 @@ export function ReservationDetails({ params, dates }: { params: PanelParams; dat
       </PanelBody>
     );
   }
-  // The page was reloaded on a reservation that was just held and cannot be read.
-  if (heldAfterReload()) {
+  // Just held, and it cannot be read after a reload or a sign-in: what the tab noted still says that it is held.
+  if (!dates && !justHeld && error && !reservation && !lost && store.note(step) === 'held') {
     return (
       <PanelBody>
         <UnreadState held onRetry={retry} />

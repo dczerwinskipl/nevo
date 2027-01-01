@@ -1,14 +1,17 @@
-import { operationId, type Change } from '../api';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useHotel, useHotelLabel } from '../../../shared/hotel';
 import { Translated, type LeftFailure } from '../../../shared/panel/failures';
+import type { Answer } from '../../../shared/api/answer';
 import { useStepAnswer } from '../../../shared/panel/useStepAnswer';
+import { stepStore } from '../../../shared/step/steps';
+import { useStep, useStepStore } from '../../../shared/step/useStep';
 import { freeRoomsKey } from '../../rooms/read-model';
 import { readAgain, readListsAgain, readOne, reservationKey, type Reservation } from '../read-model';
-import { contentOf, type ActionOutcome } from '../writeOutcome';
+import { contentOf, outcomeOf, type ActionOutcome } from '../writeOutcome';
 import { StaySubject } from '../StaySubject';
+import { holdDatesOperation } from './operations';
 import { matchesOwnProposal, proposeDates, samePeriod, type ProposedPeriod } from './proposeDates';
 import { useReturnToReservation } from './useReturnToReservation';
 import { useShownReservation } from './useShownReservation';
@@ -24,16 +27,28 @@ interface HoldEnding {
 /** What the open step learns from a press: how it ended, or that somebody changed the reservation. */
 type HoldAnswer = HoldEnding | { kind: 'changed'; unseen: boolean } | undefined;
 
+/** What the tab kept is read as anything. */
+const isPeriod = (contents: Record<string, unknown>): contents is Record<string, unknown> & ProposedPeriod =>
+  typeof contents.start === 'string' && typeof contents.end === 'string';
+
 /**
  * Holds the chosen days as new dates of the reservation the user sees, and says how that ended. A done one goes back to
  * the reservation, also when a reading shows that an unanswered press for the days still `chosen` did it.
  */
-export function useHoldNewDates(row: Reservation, chosen: ProposedPeriod | undefined) {
+export function useHoldNewDates(
+  row: Reservation,
+  chosen: ProposedPeriod | undefined,
+  changedBefore: boolean,
+) {
   const queries = useQueryClient();
   const { leave, isLeaving } = useReturnToReservation(row.reservationId);
   const [busy, setBusy] = useState(false);
   const [ending, setEnding] = useState<HoldEnding>();
-  const [unanswered, setUnanswered] = useState<ProposedPeriod & Change>();
+  const step = useStep();
+  const kept = useStepStore().unfinished(step);
+  // The press for new dates that has no answer, also one from before a reload.
+  const unanswered =
+    kept?.operation === holdDatesOperation.name && isPeriod(kept.contents) ? kept.contents : undefined;
   // The server said that the time to confirm is over, also when the clock here is behind.
   const [expired, setExpired] = useState(false);
   const sending = useRef(false);
@@ -44,9 +59,9 @@ export function useHoldNewDates(row: Reservation, chosen: ProposedPeriod | undef
     isOwn: (seen) => matchesOwnProposal(unanswered, chosen, seen, row),
     onFollow: () => {
       setEnding(undefined);
-      setUnanswered(undefined);
       setExpired(false);
     },
+    changedBefore,
   });
 
   const press = useStepAnswer<HoldAnswer>('hold', (answer, rebuilt) => {
@@ -65,7 +80,7 @@ export function useHoldNewDates(row: Reservation, chosen: ProposedPeriod | undef
   const hotelLabel = useHotelLabel();
 
   const { mutateAsync } = useMutation({
-    mutationFn: (write: () => Promise<ActionOutcome>) => write(),
+    mutationFn: (write: () => Promise<ActionOutcome | undefined>) => write(),
     networkMode: 'always',
   });
 
@@ -95,13 +110,14 @@ export function useHoldNewDates(row: Reservation, chosen: ProposedPeriod | undef
       hotel: { id: shown.hotelId, name: hotelLabel(shown.hotelId, hotelName) },
     };
     try {
-      const request = unanswered && samePeriod(unanswered, sent) && unanswered.reservationId === shown.reservationId
-        ? unanswered
-        : { ...sent, hotelId: shown.hotelId, reservationId: shown.reservationId, version: shown.version, operationId: operationId() };
-      const outcome = await mutateAsync(() => proposeDates(shown, request, request === unanswered)).catch(
-        (): ActionOutcome => ({ kind: 'failed' }),
-      );
+      const outcome = await mutateAsync(() =>
+        proposeDates(step, shown, sent, samePeriod(unanswered, sent)),
+      ).catch((): ActionOutcome => ({ kind: 'failed' }));
 
+      if (!outcome) {
+        pressed.drop();
+        return;
+      }
       if (pressed.left()) {
         void readAgain(queries, row.hotelId);
         pressed.answer(undefined, outcome.kind === 'done' ? undefined : failure);
@@ -109,16 +125,16 @@ export function useHoldNewDates(row: Reservation, chosen: ProposedPeriod | undef
       }
 
       if (outcome.kind === 'failed') {
-        if (outcome.unanswered) {
-          setUnanswered(request);
-        }
         // Refresh the lists so a hold whose answer was lost appears in "Waiting", without invalidating free rooms.
         void readListsAgain(queries, row.hotelId);
         pressed.answer({ kind: 'failed', period: sent }, failure);
         return;
       }
 
-      setUnanswered(undefined);
+      if (outcome.kind === 'forbidden') {
+        // What was sent goes with the right.
+        stepStore().forget(step);
+      }
 
       if (
         outcome.kind === 'forbidden' ||
@@ -174,7 +190,33 @@ export function useHoldNewDates(row: Reservation, chosen: ProposedPeriod | undef
     }
   };
 
+  /** The present version, for a hold that "Try again" found done. */
+  const read = async () => {
+    const found = await readOne(queries, row.reservationId);
+    readAround();
+
+    return found ? queries.getQueryData<Reservation>(reservationKey(row.reservationId))?.version : undefined;
+  };
+
+  /** Says a refusal that "Try again" was answered with, as after a press of the button. */
+  const report = (answer: Answer, period: ProposedPeriod) => {
+    const outcome = outcomeOf(answer);
+    if (outcome.kind === 'done') {
+      return;
+    }
+    if (outcome.kind === 'changed') {
+      markChanged();
+      void readOne(queries, row.reservationId);
+    } else {
+      setExpired(outcome.kind === 'expired');
+      setEnding({ kind: outcome.kind, period });
+    }
+    readAround();
+  };
+
   return {
+    read,
+    report,
     /** A hold is done: back to the reservation. */
     done: () => leave({}),
     shown,

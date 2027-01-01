@@ -1,15 +1,49 @@
 import { useRef, useState } from 'react';
 
+import { isRecord } from '../../../shared/step/steps';
+import { useStepDraft } from '../../../shared/step/useStepDraft';
 import { nameError } from './nameRules';
 
-/** What is typed into the field of a name. It stays after a refusal; `clear` goes back to the present name. */
-export function useNameDraft(present: string, initial?: string) {
-  const [draft, setDraft] = useState<string | undefined>(initial);
+/** What a tab keeps of the name of a hotel: what the user typed, and what it belongs to. */
+export interface KeptName {
+  name: string;
+  /** The version the user had seen when they began; none for a hotel without a name. */
+  version?: string;
+  /** The hotel of the panel, or the id chosen for a new one. */
+  hotelId: string;
+}
+
+export function keptNameOf(kept: unknown): KeptName | undefined {
+  if (!isRecord(kept) || typeof kept.name !== 'string' || typeof kept.hotelId !== 'string') {
+    return undefined;
+  }
+
+  return { name: kept.name, hotelId: kept.hotelId, version: typeof kept.version === 'string' ? kept.version : undefined };
+}
+
+/**
+ * What is typed into the field of a name. It stays after a refusal; `clear` goes back to the present name. `of`: the
+ * hotel of the panel and its version; without it a new hotel.
+ */
+export function useNameDraft(present: string, of?: { hotelId: string; version?: string }, initial?: string) {
+  const [kept, keep] = useStepDraft(keptNameOf);
+  const [draft, setShown] = useState<string | undefined>(initial ?? kept?.name);
+  const [hotelId] = useState(() => of?.hotelId ?? kept?.hotelId ?? crypto.randomUUID());
+  const [seen, setSeen] = useState(kept?.version);
+  const setDraft = (next: string | undefined) => {
+    setShown(next);
+    const version = next === undefined ? undefined : (seen ?? of?.version);
+    setSeen(version);
+    keep(next === undefined ? undefined : { name: next, version, hotelId });
+  };
   const [error, setError] = useState<'empty' | 'long'>();
   const fieldRef = useRef<HTMLInputElement>(null);
   const value = draft ?? present;
 
   return {
+    hotelId,
+    /** The version the user had seen when they began to type. */
+    seen,
     value,
     name: value.trim(),
     error,

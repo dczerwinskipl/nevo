@@ -3,7 +3,6 @@ import { useEffect, useState, type RefObject } from 'react';
 
 import { withoutSlash } from '../../../shared/panel/panel';
 import { useArrivalHandoff, type JustHeld } from '../arrivalHandoff';
-import '../history';
 
 /**
  * Single owner of the arrival state for one reservation panel: reads either `location.state.justHeld` (from a direct

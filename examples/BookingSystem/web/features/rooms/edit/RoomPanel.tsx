@@ -1,10 +1,10 @@
 import { Alert, Button, EmptyState, Skeleton } from '@nevo/ui';
 import { useNavigate } from '@tanstack/react-router';
 import { DoorOpen } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { isForbidden } from '../../../shared/api/refusal';
+import { isForbidden } from '../../../shared/api/answer';
 import { useHotel } from '../../../shared/hotel';
 import { madeUpTypedFor } from '../../../shared/made-up';
 import type { PanelParams } from '../../../shared/panel/panel';
@@ -13,16 +13,18 @@ import { RetryButton } from '../../../shared/panel/RetryButton';
 import { useFocusWhenReplaced } from '../../../shared/panel/useFocusWhenReplaced';
 import { KeptEntries } from '../../../shared/step/KeptEntries';
 import { RecoveryNotice } from '../../../shared/step/RecoveryNotice';
-import { useRestoredDraft } from '../../../shared/step/restored';
-import { useRecovery } from '../../../shared/step/useRecovery';
+import { useStep, useStepStore } from '../../../shared/step/useStep';
 import { useRooms, type Room } from '../read-model';
 import { RoomEditForm } from './RoomEditForm';
-import { useRoomDraft } from './useRoomDraft';
+import { keptRoomOf, useRoomDraft, type KeptRoom } from './useRoomDraft';
+import { useRoomRecovery } from './useRoomRecovery';
 
 /** The room of the panel among those of the chosen hotel. */
 function useRoom({ id }: PanelParams) {
-  const rooms = useRooms(useHotel().hotelId);
-  const data = isForbidden(rooms.error) ? undefined : rooms.data;
+  const { hotelId, may } = useHotel();
+  // Without the right nothing is asked for.
+  const rooms = useRooms(may('rooms.read') === false ? undefined : hotelId);
+  const { data } = rooms;
 
   return { rooms, data, room: data?.find((room) => room.roomId === id) };
 }
@@ -36,11 +38,7 @@ export function useRoomTitle(params: PanelParams) {
 function RoomOutOfUse({ replacesForm, name }: { replacesForm: boolean; name: string }) {
   const { t } = useTranslation();
   const ref = useFocusWhenReplaced(replacesForm);
-  const recovery = useRecovery({
-    form: 'room',
-    first: { action: t('rooms.save'), done: (sent) => t('rooms.saved', { room: sent?.name ?? name }) },
-    second: { action: t('rooms.take'), done: () => t('rooms.taken', { room: name }) },
-  });
+  const recovery = useRoomRecovery({ name });
 
   return (
     <PanelBody>
@@ -52,20 +50,20 @@ function RoomOutOfUse({ replacesForm, name }: { replacesForm: boolean; name: str
   );
 }
 
-/** A restored draft whose room may not be read, or is not there: only what was typed stays. */
-function UnsavableRoom({ title, typed }: { title: string; typed: { name: string; capacity: number } }) {
+/** A draft whose room may not be read, or is not there: only what the user entered stays (N8). */
+function UnsavableRoom({ title, typed }: { title: string; typed: KeptRoom }) {
   const { t } = useTranslation();
+  const entries: (readonly [string, string | number])[] = [];
+  if (typed.name !== undefined) {
+    entries.push([t('rooms.name'), typed.name]);
+  }
+  if (typed.capacity !== undefined) {
+    entries.push([t('rooms.capacity'), typed.capacity]);
+  }
 
   return (
     <PanelBody>
-      <KeptEntries
-        entries={[
-          [t('rooms.name'), typed.name],
-          [t('rooms.capacity'), typed.capacity],
-        ]}
-        hint={t('review.kept')}
-        title={title}
-      />
+      <KeptEntries entries={entries} hint={t('review.kept')} title={title} />
     </PanelBody>
   );
 }
@@ -76,8 +74,7 @@ function UnsavableRoom({ title, typed }: { title: string; typed: { name: string;
  */
 function OpenRoom({ room }: { room: Room }) {
   const [added] = useState(() => madeUpTypedFor(room.roomId));
-  const restored = useRestoredDraft('room').draft;
-  const draft = useRoomDraft(room, added ?? restored);
+  const draft = useRoomDraft(room, added);
   const [takenHere, setTakenHere] = useState(false);
 
   const form = room.status === 'Active' || takenHere || draft.typed;
@@ -101,13 +98,25 @@ export function RoomPanel({ params }: { params: PanelParams }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { rooms, data, room } = useRoom(params);
-  const restored = useRestoredDraft('room');
+  const { hotelId, may } = useHotel();
+  const step = useStep();
+  const store = useStepStore();
+  const kept = keptRoomOf(store.draft(step));
+  // The right to read was lost in the hotel of the draft: also when another hotel is chosen since.
+  const lost =
+    may('rooms.read') === false || isForbidden(rooms.error) || (kept?.hotelId !== undefined && kept.hotelId !== hotelId);
+  // What was sent may hold a value the user did not type: it goes with the right.
+  useEffect(() => {
+    if (lost) {
+      store.forget(step);
+    }
+  }, [lost, store, step]);
 
-  if (restored.draft && restored.rightLost) {
-    return <UnsavableRoom title={t('noLongerAllowed.title')} typed={restored.draft} />;
+  if (kept && lost) {
+    return <UnsavableRoom title={t('noLongerAllowed.title')} typed={kept} />;
   }
-  if (data && !room && restored.draft) {
-    return <UnsavableRoom title={t('rooms.notHere')} typed={restored.draft} />;
+  if (data && !room && kept) {
+    return <UnsavableRoom title={t('rooms.notHere')} typed={kept} />;
   }
   if (room) {
     return <OpenRoom key={room.roomId} room={room} />;

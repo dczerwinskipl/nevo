@@ -20,6 +20,30 @@ function dayOf(value: unknown) {
   }
 }
 
+/** The parameters of the address that the list reads, as the route checks them. */
+export interface ListSearch {
+  view?: 'waiting' | 'past';
+  room?: string;
+  from?: string;
+  to?: string;
+}
+
+const textOf = (value: unknown) => (typeof value === 'string' ? value : undefined);
+
+/** A wrong value is there without a value, so that it does not come back from the address. */
+export function listSearch(raw: Record<string, unknown>): ListSearch {
+  const { view, room, from, to } = raw;
+
+  return {
+    ...('view' in raw && { view: view === 'waiting' || view === 'past' ? view : undefined }),
+    ...('room' in raw && { room: textOf(room) }),
+    ...('from' in raw && { from: dayOf(from)?.toString() }),
+    ...('to' in raw && { to: dayOf(to)?.toString() }),
+  };
+}
+
+const WORDS = { Current: undefined, Waiting: 'waiting', Past: 'past' } as const;
+
 /** What the address asks for; what it does not say or says wrongly is left out. */
 export function listAddressOf(search: object): ListAddress {
   const { view, room, from, to } = search as Partial<Record<'view' | 'room' | 'from' | 'to', unknown>>;
@@ -34,9 +58,9 @@ export function listAddressOf(search: object): ListAddress {
 }
 
 /** The parameters that a change of the address sets; `undefined` takes one out. */
-export function searchOf(changes: Partial<ListAddress>) {
+export function searchOf(changes: Partial<ListAddress>): ListSearch {
   return {
-    ...('view' in changes && { view: changes.view === 'Current' ? undefined : changes.view?.toLowerCase() }),
+    ...('view' in changes && { view: changes.view && WORDS[changes.view] }),
     ...('roomId' in changes && { room: changes.roomId }),
     ...('days' in changes && { from: changes.days?.first.toString(), to: changes.days?.last.toString() }),
   };

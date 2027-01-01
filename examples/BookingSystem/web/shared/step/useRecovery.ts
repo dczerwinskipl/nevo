@@ -1,22 +1,37 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { madeUpUnfinished } from '../made-up';
+import type { Answer } from '../api/answer';
 import { useNotify } from '../notify';
-import { sentContents, type Form, type SentContents } from './restored';
+import { useFailures, type LeftFailure } from '../panel/failures';
+import { runOperation, type Operation } from './operation';
+import { KEPT_FOR } from './steps';
+import { useStep, useStepStore } from './useStep';
 
 export type Recovery =
-  /** Sent before the reload, and the result is not known. `again`: "Try again" got no answer either. */
+  /** Sent, and the result is not known. `again`: "Try again" got no answer either. */
   | { kind: 'unknown'; running: boolean; again: boolean }
   /** Too old for the backend to be asked about. */
   | { kind: 'expired' }
   /** "Try again" found it done, and the entity changed since. */
   | { kind: 'changed' };
 
-/** An operation of a step as the panel calls it: the label of its button, and the usual message when it is done. */
-export interface StepOperation<Sent = never> {
+/** An operation of a step, as the message about an unfinished one needs it. */
+export interface RecoverableOperation<Contents extends object> {
+  operation: Operation<Contents>;
+  /** The label of the button that starts it. */
   action: string;
-  /** The usual notification once it is done, made from what was sent. None where the real action shows none. */
-  done?: (sent?: Sent) => string;
+  /** False when the present state has no such button: then the message stands also for what was sent in this visit. */
+  offered?: boolean;
+  /** The usual notification once it is done, made from what was sent. */
+  done?: (sent: Contents) => string;
+  /** Reads the present state again; the version there is now, when it can be read. */
+  read?: (sent: Contents) => Promise<string | undefined>;
+  /** "Try again" found it done, or done and changed since, and the step is still open. */
+  settled?: (sent: Contents, outcome: 'done' | 'changed', answer: Answer) => void;
+  /** "Try again" was answered with a refusal, which the step says as after any press. */
+  failed?: (answer: Answer, sent: Contents) => void;
+  /** What stands above the list when such an answer comes after the step was left. */
+  lost?: (sent: Contents) => LeftFailure;
 }
 
 /** What the message about an unfinished operation needs. */
@@ -29,69 +44,102 @@ export interface StepRecovery {
   tryAgain: () => void;
 }
 
+/** The operations of one step have different contents; each entry keeps its own together. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the contents of each are only handed back to itself
+export type Recoverable = RecoverableOperation<any>;
+
+/** What was said about the operation last asked about; it outlasts the entry in the store. */
+interface Said {
+  action: string;
+  kind: 'expired' | 'changed' | 'running' | 'again';
+}
+
 /**
  * The unfinished operation of the open step. It keeps the contents it was sent with: "Try again" repeats those, whatever
- * the form holds by then. `settled` is told them when the first operation turns out done or changed, so that the step
- * clears only a draft that still equals them. MADE-UP: nothing is kept yet and nothing is sent; the step store takes
- * this place.
+ * the form holds by then. Nothing is sent before it is pressed (N3).
  */
-export function useRecovery<F extends Form>({
-  form,
-  first,
-  second,
-  settled,
-}: {
-  form?: F;
-  first: StepOperation<SentContents<F>>;
-  second?: StepOperation;
-  settled?: (sent: SentContents<F>, outcome: 'done' | 'changed') => void;
-}): StepRecovery {
+export function useRecovery(operations: readonly Recoverable[], step?: string): StepRecovery {
+  const own = useStep(step);
+  const store = useStepStore();
   const notify = useNotify();
-  const [made] = useState(madeUpUnfinished);
-  const [sent] = useState(() => (form ? sentContents(form) : undefined));
-  const [recovery, setRecovery] = useState<Recovery | undefined>(() =>
-    !made ? undefined : made.expired ? { kind: 'expired' } : { kind: 'unknown', running: false, again: false },
-  );
-  const other = Boolean(made?.second && second);
-  const { action } = other ? second! : first;
+  const { tell } = useFailures();
+  const [said, setSaid] = useState<Said>();
 
-  // The answer comes later: it meets the step as it is then, and no step that has been left.
-  const latest = useRef(settled);
-  const open = useRef(false);
+  const unfinished = store.unfinished(own);
+  const of = unfinished && operations.find((one) => one.operation.name === unfinished.operation);
+  const [openedAt] = useState(() => Date.now());
+  // Sent in this visit, the message above its button says it, while there is one.
+  const shown =
+    unfinished && of && (said?.kind === 'running' || said?.kind === 'again' || store.restored(own) || of.offered === false)
+      ? unfinished
+      : undefined;
+  // Pressed again with other contents, or by its own button: what was said about the former one goes.
+  const running = store.running(own) && said?.kind === 'running';
+
+  // The answer comes later: it meets the step as it is then.
+  const latest = useRef(operations);
   useEffect(() => {
-    latest.current = settled;
+    latest.current = operations;
   });
-  useEffect(() => {
-    open.current = true;
-    return () => {
-      open.current = false;
-    };
-  }, []);
+
+  const recovery: Recovery | undefined =
+    said?.kind === 'changed'
+      ? { kind: 'changed' }
+      : said?.kind === 'expired' || (shown && openedAt - shown.at >= KEPT_FOR)
+        ? { kind: 'expired' }
+        : shown
+          ? { kind: 'unknown', running, again: said?.kind === 'again' }
+          : undefined;
 
   return {
     recovery,
-    action,
-    running: recovery?.kind === 'unknown' && recovery.running,
-    dismiss: () => setRecovery(undefined),
+    action: said?.action ?? of?.action ?? '',
+    running,
+    dismiss: () => {
+      store.forget(own);
+      setSaid(undefined);
+    },
     tryAgain: () => {
-      if (!made || made.expired) {
+      if (!shown || !of || store.running(own)) {
         return;
       }
-      setRecovery({ kind: 'unknown', running: true, again: false });
-      const done = other ? second!.done?.() : first.done?.(sent);
-      setTimeout(() => {
-        if (made.outcome === 'lost') {
-          setRecovery({ kind: 'unknown', running: false, again: true });
+      const { action, operation } = of;
+      const sent = shown.contents;
+      // The label is kept, because the entry goes with the answer.
+      setSaid({ action, kind: 'running' });
+      void runOperation(own, operation, sent).then(async (result) => {
+        if (!result) {
           return;
         }
-        setRecovery(made.outcome === 'changed' ? { kind: 'changed' } : undefined);
-        if (made.outcome === 'done' && done) {
-          notify(done);
+        const { answer, contents } = result;
+        const now = () => latest.current.find((one) => one.operation.name === operation.name) ?? of;
+        if (answer.kind === 'unknown') {
+          setSaid({ action, kind: 'again' });
+        } else if (answer.kind === 'too-old') {
+          setSaid({ action, kind: 'expired' });
+        } else if (answer.kind !== 'done') {
+          setSaid(undefined);
+          if (store.isLeft(own)) {
+            const failure = now().lost?.(contents);
+            if (failure) {
+              tell(failure);
+            }
+          } else {
+            now().failed?.(answer, contents);
+          }
+        } else {
+          const present = await now().read?.(contents);
+          const changed = answer.version !== null && present !== undefined && present !== answer.version;
+          setSaid(changed ? { action, kind: 'changed' } : undefined);
+          const message = changed ? undefined : now().done?.(contents);
+          if (message) {
+            notify(message);
+          }
+          if (!store.isLeft(own)) {
+            now().settled?.(contents, changed ? 'changed' : 'done', answer);
+          }
         }
-        if (!other && sent && open.current) {
-          latest.current?.(sent, made.outcome);
-        }
-      }, 2000);
+      });
     },
   };
 }

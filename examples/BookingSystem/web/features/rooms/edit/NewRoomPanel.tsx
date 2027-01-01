@@ -4,25 +4,20 @@ import { useHotel } from '../../../shared/hotel';
 import { ActionBar } from '../../../shared/panel/ActionBar';
 import { PanelBody } from '../../../shared/panel/PanelBody';
 import { RecoveryNotice } from '../../../shared/step/RecoveryNotice';
-import { useRestoredDraft } from '../../../shared/step/restored';
-import { useRecovery } from '../../../shared/step/useRecovery';
 import { useMadeUpAdded } from '../add/useMadeUpAdded';
 import { RoomFailure } from './RoomFailure';
 import { RoomFields } from './RoomFields';
 import { useAddRoom } from './useAddRoom';
 import { useRoomChange } from './useRoomChange';
 import { useRoomDraft } from './useRoomDraft';
+import { useAddRoomRecovery } from './useRoomRecovery';
 
 export function NewRoomPanel() {
   const { t } = useTranslation();
   const { hotelId } = useHotel();
-  const draft = useRoomDraft(undefined, useRestoredDraft('room').draft);
-  const recovery = useRecovery({
-    form: 'room',
-    first: { action: t('rooms.add'), done: (sent) => t('rooms.added', { room: sent?.name ?? draft.name }) },
-    settled: (sent) => draft.clearSent(sent),
-  });
+  const draft = useRoomDraft();
   const change = useRoomChange();
+  const recovery = useAddRoomRecovery(draft, change);
   const addRoom = useAddRoom(hotelId, draft, change);
   const openAdded = useMadeUpAdded();
   const add = () => {

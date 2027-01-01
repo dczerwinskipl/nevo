@@ -38,10 +38,7 @@ export function CurrentStays({ rows, loading = false }: { rows?: readonly Reserv
                 details={
                   proposal ? t('reservation.newDates') : status === 'Pending' ? t('reservation.unconfirmed') : undefined
                 }
-                // Document navigation avoids a phone split-panel close during a cross-place panel transition.
-                onOpen={() =>
-                  void navigate({ to: '/reservations/$reservationId', params: { reservationId }, reloadDocument: true })
-                }
+                onOpen={() => void navigate({ to: '/reservations/$reservationId', params: { reservationId } })}
                 selected={false}
               />
             );

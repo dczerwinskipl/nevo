@@ -1,4 +1,4 @@
-import { isNotFound } from '../../../shared/api/refusal';
+import { isNotFound } from '../../../shared/api/answer';
 import { useHotel } from '../../../shared/hotel';
 import { useReservation } from '../read-model';
 import { RowPlaceholders } from './RowPlaceholders';

@@ -67,6 +67,8 @@ it.each([
 ])('has at %i px the list in one form, also when a panel opens', async (width, form) => {
   windowOf(width);
   await application('/reservations');
+  // The rows are there when the list has answered, which under load takes longer than the moment `open` waits.
+  await vi.waitFor(() => expect(row()).not.toBeNull(), { timeout: 3000 });
   expect(list()).toEqual(form);
 
   fireEvent.click(row().querySelector('button')!, { detail: 1 });

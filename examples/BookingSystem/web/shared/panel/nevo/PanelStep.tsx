@@ -2,7 +2,9 @@ import { useSecondaryLeaveGuard, useSecondaryStack } from '@nevo/ui';
 import { useRouter } from '@tanstack/react-router';
 import { useContext, useEffect, type ReactNode } from 'react';
 
-import { PanelContext, PanelFlowContext, withoutSlash, type PanelParams } from './panel';
+import { StepContext } from '../../step/useStep';
+import { PanelContext, withoutSlash, type PanelParams } from '../panel';
+import { PanelFlowContext } from './model';
 
 export interface PanelStepProps {
   children: ReactNode;
@@ -40,7 +42,13 @@ export function PanelStep({ children, params, step, first }: PanelStepProps) {
       return;
     }
     void (step === first ? navTo(wanted) : back());
+    // Only the address moves the panel; the rest is new with every rendering.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wanted]);
 
-  return <PanelContext.Provider value={params}>{children}</PanelContext.Provider>;
+  return (
+    <PanelContext value={params}>
+      <StepContext value={`${params.key}/${step}`}>{children}</StepContext>
+    </PanelContext>
+  );
 }

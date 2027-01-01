@@ -1,6 +1,6 @@
 import { useState, useSyncExternalStore } from 'react';
 
-import { useNavigationInDrawer } from '../page/useNavigationInDrawer';
+import { useNavigationInDrawer } from '../../page/useNavigationInDrawer';
 
 /** The width of a panel as the mockup has it, in px. Nevo UI's own is narrower. */
 const WIDTH = 400;

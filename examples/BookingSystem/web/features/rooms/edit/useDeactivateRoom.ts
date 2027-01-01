@@ -1,10 +1,10 @@
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
-import { operationId } from '../../../shared/api/operation';
 import { useNotify } from '../../../shared/notify';
-import { deactivateRoom } from '../api';
+import { useOperation } from '../../../shared/step/useOperation';
 import type { Room } from '../read-model';
+import { takeRoomOperation } from './operations';
 import type { RoomChange } from './useRoomChange';
 
 /** "Take out of use", after its question. Keeps the panel open if the list read after it fails. */
@@ -12,15 +12,14 @@ export function useDeactivateRoom(room: Room, change: RoomChange, onDeactivated?
   const { t } = useTranslation();
   const navigate = useNavigate();
   const notify = useNotify();
+  const operation = useOperation(takeRoomOperation);
   const { roomId, hotelId, name, version } = room;
 
   /** Only while the panel in which the button was pressed was not left. */
   const closePanel = () => void navigate({ to: '/rooms', search: true, resetScroll: false });
 
   async function remove() {
-    let answer = await change.send('take', room, () =>
-      deactivateRoom({ operationId: operationId(), version, hotelId, roomId }),
-    );
+    let answer = await change.send('take', room, () => operation.run({ version, hotelId, roomId }));
     if (answer === undefined) {
       return;
     }

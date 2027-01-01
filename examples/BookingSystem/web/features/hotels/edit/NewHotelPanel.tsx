@@ -4,11 +4,11 @@ import { useHotel } from '../../../shared/hotel';
 import { ActionBar } from '../../../shared/panel/ActionBar';
 import { PanelBody } from '../../../shared/panel/PanelBody';
 import { RecoveryNotice } from '../../../shared/step/RecoveryNotice';
-import { useRestoredDraft } from '../../../shared/step/restored';
 import { useRecovery } from '../../../shared/step/useRecovery';
 import { HotelFailure } from './HotelFailure';
 import { NameField } from './NameField';
 import { isTaken } from './nameRules';
+import { addHotelOperation } from './operations';
 import { useAddHotel } from './useAddHotel';
 import { useHotelChange } from './useHotelChange';
 import { useNameDraft } from './useNameDraft';
@@ -16,13 +16,22 @@ import { useNameDraft } from './useNameDraft';
 export function NewHotelPanel() {
   const { t } = useTranslation();
   const { managed } = useHotel();
-  const draft = useNameDraft('', useRestoredDraft('hotel').draft);
-  const recovery = useRecovery({
-    form: 'hotel',
-    first: { action: t('hotels.add'), done: (sent) => t('hotels.added', { name: sent ?? draft.name }) },
-    settled: (sent) => draft.clearSent(sent),
-  });
+  const draft = useNameDraft('');
   const change = useHotelChange();
+  const recovery = useRecovery([
+    {
+      operation: addHotelOperation,
+      action: t('hotels.add'),
+      done: (sent: { name: string }) => t('hotels.added', { name: sent.name }),
+      read: async ({ hotelId }: { hotelId: string }) => {
+        await change.readAgain();
+
+        return change.hotelVersion(hotelId);
+      },
+      settled: (sent: { name: string }) => draft.clearSent(sent.name),
+      failed: (answer) => change.report('add', answer),
+    },
+  ]);
   const { hotelId, add, readOnly } = useAddHotel(draft, change);
 
   return (

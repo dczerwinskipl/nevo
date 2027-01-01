@@ -10,10 +10,9 @@ import { ActionBar } from '../../../shared/panel/ActionBar';
 import { PanelBody } from '../../../shared/panel/PanelBody';
 import { RetryButton } from '../../../shared/panel/RetryButton';
 import { mayReserve } from '../../../shared/rights';
-import { KeptEntries } from '../../../shared/step/KeptEntries';
 import { RecoveryNotice } from '../../../shared/step/RecoveryNotice';
-import { useRestoredDraft } from '../../../shared/step/restored';
 import { useRecovery } from '../../../shared/step/useRecovery';
+import { useStepDraft } from '../../../shared/step/useStepDraft';
 import { firstArrival } from '../arrivalDays';
 import type { StayDays } from '../calendar/choiceOf';
 import { StayCalendar } from '../calendar/StayCalendar';
@@ -23,6 +22,8 @@ import { ClosedDates } from './ClosedDates';
 import { DatesHeading } from './DatesHeading';
 import { datesStepOf } from './datesStepOf';
 import { DatesNotice } from './DatesNotice';
+import { holdDatesOperation } from './operations';
+import { keptDaysOf } from './keptDays';
 import { KeepFocus } from './KeepFocus';
 import { useBlockedNights } from './useBlockedNights';
 import { useHoldNewDates } from './useHoldNewDates';
@@ -38,28 +39,29 @@ export function ChangeDates({ reservation: row }: { reservation: Reservation }) 
   const describe = (start: CalendarDate, end: CalendarDate) =>
     day.range(start, end) + ', ' + t('reservations.nights', { count: end.compare(start) });
 
-  const restored = useRestoredDraft('dates');
-  const [days, choose] = useState<StayDays | null>(restored.draft);
+  const [kept, keep] = useStepDraft(keptDaysOf);
+  const [days, setDays] = useState<StayDays | null>(
+    kept ? { arrival: kept.arrival, departure: kept.departure } : null,
+  );
   const [pending, setPending] = useState<CalendarDate | null>(null);
   const period = days ? { start: days.arrival.toString(), end: days.departure.toString() } : undefined;
   // `present` is the reservation as the step shows it now.
-  const held = useHoldNewDates(row, pending ? undefined : period);
+  // Days chosen on a version that is no longer the present one are checked and confirmed anew (N6, N9).
+  const held = useHoldNewDates(row, pending ? undefined : period, kept !== undefined && kept.version !== row.version);
+  const choose = (value: StayDays | null) => {
+    setDays(value);
+    keep(
+      value
+        ? {
+            arrival: value.arrival.toString(),
+            departure: value.departure.toString(),
+            version: held.shown.version,
+            hotelId: held.shown.hotelId,
+          }
+        : undefined,
+    );
+  };
   const { shown: present, changed, busy, expired, endingFor, isUnanswered, clear, hold: submit } = held;
-  // A hold has no notification of its own: done, the step goes back. Other days chosen meanwhile keep it open.
-  const recovery = useRecovery({
-    form: 'dates',
-    first: { action: t('dates.hold') },
-    settled: (sent, outcome) => {
-      const other = days && (days.arrival.compare(sent.arrival) !== 0 || days.departure.compare(sent.departure) !== 0);
-      if (pending || other) {
-        return;
-      }
-      choose(null);
-      if (outcome === 'done') {
-        held.done();
-      }
-    },
-  });
   const clock = useClock(confirmByOf(present));
   const now = expired ? Math.max(clock, confirmByOf(present) ?? 0) : clock;
   const step = datesStepOf(present, now, today('UTC').toString());
@@ -87,6 +89,27 @@ export function ChangeDates({ reservation: row }: { reservation: Reservation }) 
     ending === 'refused' ||
     ending === 'late' ||
     ending === 'forbidden';
+
+  // A hold has no notification of its own: done, the step goes back. Other days chosen meanwhile keep it open.
+  const recovery = useRecovery([
+    {
+      operation: holdDatesOperation,
+      action: t('dates.hold'),
+      offered: step.kind === 'open',
+      read: held.read,
+      settled: (sent: { start: string; end: string }, outcome) => {
+        const other = days && (days.arrival.toString() !== sent.start || days.departure.toString() !== sent.end);
+        if (pending || other) {
+          return;
+        }
+        choose(null);
+        if (outcome === 'done') {
+          held.done();
+        }
+      },
+      failed: (answer, sent: { start: string; end: string }) => held.report(answer, sent),
+    },
+  ]);
 
   const hold = {
     id: 'hold',
@@ -117,19 +140,6 @@ export function ChangeDates({ reservation: row }: { reservation: Reservation }) 
     ) : changed ? (
       notice
     ) : undefined;
-
-  // The right to read reservations was lost while the days waited in the tab.
-  if (days && restored.rightLost) {
-    return (
-      <PanelBody>
-        <KeptEntries
-          entries={[[t('dates.chosen'), describe(days.arrival, days.departure)]]}
-          hint={t('dates.stillHere')}
-          title={t('noLongerAllowed.title')}
-        />
-      </PanelBody>
-    );
-  }
 
   return (
     <PanelBody

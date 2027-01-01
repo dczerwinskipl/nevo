@@ -11,7 +11,6 @@ import { ActionBar } from '../../../shared/panel/ActionBar';
 import { PanelBody } from '../../../shared/panel/PanelBody';
 import { mayReserve } from '../../../shared/rights';
 import { RecoveryNotice } from '../../../shared/step/RecoveryNotice';
-import { useRecovery } from '../../../shared/step/useRecovery';
 import { useRooms } from '../../rooms/read-model';
 import { StayView } from '../calendar/StayView';
 import { firstArrival } from '../arrivalDays';
@@ -27,9 +26,9 @@ import { StateBlock } from './StateBlock';
 import { takenNights } from '../takenNights';
 import { UnreadState } from './UnreadState';
 import { useArrivalFocus } from './useArrivalAfterHold';
+import { useReservationRecovery } from './useReservationRecovery';
 import { useReservationActions } from './useReservationActions';
 import { useRoomStillFree } from './useRoomStillFree';
-import '../history';
 
 /** A reservation of the chosen hotel: what it is, and what can be done for the guest. */
 export function ReservationContent({
@@ -51,10 +50,6 @@ export function ReservationContent({
   useArrivalFocus(takesFocus ? arrived : undefined, stateBlock);
   const action = useReservationActions(reservation, readAt, arrived);
   const clock = useClock(confirmByOf(reservation));
-  const recovery = useRecovery({
-    first: { action: t('reservation.confirm'), done: () => t('reservation.confirmedDone') },
-    second: { action: t('reservation.cancel'), done: () => t('reservation.cancelledDone') },
-  });
   // A countdown that the server says is over is over, also when the clock here is behind.
   const now = action.expiredAt === undefined ? clock : Math.max(clock, confirmByOf(reservation) ?? 0);
   const localToday = todayIn(getLocalTimeZone());
@@ -120,6 +115,7 @@ export function ReservationContent({
         resetScroll: false,
       }),
   });
+  const recovery = useReservationRecovery({ reservation, offered, report: action.report });
   const hint = action.failed === 'reserveAgain' ? 'reservation.reserveSafe' : 'reservation.repeatSafe';
   const roomName = reservation.roomName ?? t('reservations.noName');
 

@@ -13,10 +13,21 @@ import { contentOf } from '../writeOutcome';
  */
 export function useShownReservation(
   row: Reservation,
-  { held, isOwn, onFollow }: { held: boolean; isOwn: (shown: Reservation) => boolean; onFollow: () => void },
+  {
+    held,
+    isOwn,
+    onFollow,
+    changedBefore = false,
+  }: {
+    held: boolean;
+    isOwn: (shown: Reservation) => boolean;
+    onFollow: () => void;
+    /** It was changed since the days that are still chosen were chosen. */
+    changedBefore?: boolean;
+  },
 ) {
   const queries = useQueryClient();
-  const [seen, setSeen] = useState({ reservation: row, changed: false });
+  const [seen, setSeen] = useState({ reservation: row, changed: changedBefore });
   const own = isOwn(seen.reservation);
   if (!held && !own && contentOf(row) !== contentOf(seen.reservation)) {
     setSeen({ reservation: row, changed: true });

@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next';
 
-import { operationId } from '../../../shared/api/operation';
 import { useNotify } from '../../../shared/notify';
-import { changeRoom } from '../api';
+import { useOperation } from '../../../shared/step/useOperation';
 import type { Room } from '../read-model';
+import { saveRoomOperation } from './operations';
 import { fieldOf } from './roomRefusal';
 import type { RoomChange } from './useRoomChange';
 import type { RoomDraft } from './useRoomDraft';
@@ -12,6 +12,7 @@ import type { RoomDraft } from './useRoomDraft';
 export function useSaveRoom(room: Room, draft: RoomDraft, change: RoomChange) {
   const { t } = useTranslation();
   const notify = useNotify();
+  const operation = useOperation(saveRoomOperation);
 
   return async () => {
     const values = draft.checked();
@@ -19,9 +20,7 @@ export function useSaveRoom(room: Room, draft: RoomDraft, change: RoomChange) {
       return;
     }
     const { roomId, hotelId, version } = room;
-    let answer = await change.send('save', room, () =>
-      changeRoom({ operationId: operationId(), version, hotelId, roomId, ...values }),
-    );
+    let answer = await change.send('save', room, () => operation.run({ version, hotelId, roomId, ...values }));
     if (answer === undefined) {
       return;
     }

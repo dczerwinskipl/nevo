@@ -1,6 +1,5 @@
 import { useInfiniteQuery, useQuery, type QueryClient } from '@tanstack/react-query';
 
-import { isForbidden } from '../../../shared/api/refusal';
 import { findReservations, getReservation } from './api';
 import { rowsOnce } from './rows';
 import { confirmByOf } from './state';
@@ -43,7 +42,7 @@ export function useReservation(reservationId: string, chosenHotelId: string | un
   });
 
   return {
-    reservation: isForbidden(query.error) ? undefined : query.data,
+    reservation: query.data,
     error: query.error,
     readAt: query.dataUpdatedAt,
     retry: () => void query.refetch(),
@@ -75,7 +74,7 @@ export function useRoomReservationsState(hotelId: string | undefined, roomId: st
   });
 
   return {
-    rows: isForbidden(query.error) ? undefined : query.data,
+    rows: query.data,
     loading: enabled && query.isPending && !query.isError,
   };
 }
@@ -105,8 +104,7 @@ export function useReservations(
     enabled: enabled && hotelId !== undefined,
   });
 
-  // What may not be read any more is not shown, although it was read before.
-  const data = isForbidden(query.error) ? undefined : query.data;
+  const { data } = query;
 
   return {
     rows: data && rowsOnce(data.pages),
@@ -125,13 +123,12 @@ export function useReservations(
 
 /** What waits for a confirmation, whatever the filters are: how many, and until when the most urgent one has time. */
 export function useWaiting(hotelId: string | undefined) {
-  const { data, error } = useQuery({
+  const { data } = useQuery({
     queryKey: [...reservationsKey(hotelId), 'waiting'],
     queryFn: () => findReservations({ hotelId: hotelId!, view: 'Waiting', skip: 0, take: 1 }),
     enabled: hotelId !== undefined,
   });
-  const page = isForbidden(error) ? undefined : data;
-  const first = page?.items[0];
+  const first = data?.items[0];
 
-  return { total: page?.total ?? 0, confirmBy: first && confirmByOf(first) };
+  return { total: data?.total ?? 0, confirmBy: first && confirmByOf(first) };
 }

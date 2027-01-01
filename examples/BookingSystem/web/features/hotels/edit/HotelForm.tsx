@@ -4,7 +4,6 @@ import { useHotel, type ManagedHotel } from '../../../shared/hotel';
 import { ActionBar, type BarAction } from '../../../shared/panel/ActionBar';
 import { PanelBody } from '../../../shared/panel/PanelBody';
 import { RecoveryNotice } from '../../../shared/step/RecoveryNotice';
-import { useRecovery } from '../../../shared/step/useRecovery';
 import type { useAddedHotel } from '../add/useAddedHotel';
 import { HotelReviewNotice } from '../name/HotelReviewNotice';
 import { useRoomCount } from '../useRoomCount';
@@ -14,6 +13,7 @@ import { NameField } from './NameField';
 import { isTaken } from './nameRules';
 import { useDeleteHotel } from './useDeleteHotel';
 import { useHotelChange } from './useHotelChange';
+import { useHotelRecovery } from './useHotelRecovery';
 import type { NameDraft } from './useNameDraft';
 import { useSaveName } from './useSaveName';
 
@@ -33,27 +33,11 @@ export function HotelForm({
   const { t } = useTranslation();
   const { managed, managesAll } = useHotel();
   const rooms = useRoomCount(hotel);
-  const change = useHotelChange();
+  const change = useHotelChange({ changedSinceSeen: draft.seen !== undefined && draft.seen !== hotel.version });
   const save = useSaveName(hotel, draft, change, added.dismiss);
   const { remove, refusedForRooms } = useDeleteHotel(hotel, change, () => {
     draft.clear();
     added.dismiss();
-  });
-
-  const recovery = useRecovery({
-    form: 'hotel',
-    first: {
-      action: t('hotels.save'),
-      done: (sent) => t('hotels.saved', { name: sent ?? hotel.name }),
-    },
-    second: {
-      action: t('hotels.delete'),
-      done: () =>
-        t(managesAll ? 'hotels.deleted' : 'hotels.nameRemoved', {
-          name: hotel.name,
-        }),
-    },
-    settled: (sent) => draft.clearSent(sent),
   });
 
   const notice = hotelNoticeOf({
@@ -67,6 +51,12 @@ export function HotelForm({
   const gone = notice.kind === 'gone';
   const compare = notice.kind !== 'gone' && notice.compare;
   const differs = draft.name !== (hotel.name ?? '');
+  const recovery = useHotelRecovery({
+    name: hotel.name ?? '',
+    draft,
+    change,
+    offered: { save: !gone, delete: !gone && Boolean(hotel.name) },
+  });
 
   const submit = () => void save();
   const discard = () => {

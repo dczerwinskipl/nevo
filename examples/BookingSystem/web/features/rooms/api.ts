@@ -25,16 +25,10 @@ export interface RoomDeactivation {
 }
 
 /** Registers a room with an id chosen by the screen. */
-export const registerRoom = async (room: NewRoom): Promise<void> => {
-  await http.post('/room-management/rooms', room);
-};
+export const registerRoom = (room: NewRoom) => http.post('/room-management/rooms', room);
 
 /** Changes both the name and capacity of an active room. */
-export const changeRoom = async (room: RoomUpdate): Promise<void> => {
-  await http.post('/room-management/rooms/change', room);
-};
+export const changeRoom = (room: RoomUpdate) => http.post('/room-management/rooms/change', room);
 
 /** Takes a room out of use permanently. */
-export const deactivateRoom = async (room: RoomDeactivation): Promise<void> => {
-  await http.post('/room-management/rooms/deactivate', room);
-};
+export const deactivateRoom = (room: RoomDeactivation) => http.post('/room-management/rooms/deactivate', room);

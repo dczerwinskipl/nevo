@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-import type { PanelTarget } from './panel';
+import type { PanelTarget } from '../panel';
 
 const focused = () => (document.activeElement === document.body ? null : document.activeElement);
 
@@ -38,5 +38,7 @@ export function useFocusAfterMove(target: PanelTarget | null) {
     }, 100);
 
     return () => clearTimeout(timer);
+    // `where` says everything of the target that moves the focus.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [where]);
 }

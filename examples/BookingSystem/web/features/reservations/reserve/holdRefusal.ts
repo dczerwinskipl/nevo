@@ -1,9 +1,8 @@
-import { isForbidden } from '../../../shared/api/refusal';
+import type { Answer } from '../../../shared/api/answer';
 
-export function holdRefusal(error: unknown): 'taken' | 'arrival' | 'forbidden' | 'failed' {
-  if (isForbidden(error)) return 'forbidden';
-  const { data } = (error ?? {}) as { data?: { nevoCode?: string } };
-  switch (data?.nevoCode) {
+export function holdRefusal(answer: Exclude<Answer, { kind: 'done' }>): 'taken' | 'arrival' | 'forbidden' | 'failed' {
+  if (answer.kind === 'forbidden') return 'forbidden';
+  switch (answer.kind === 'refused' ? answer.code : undefined) {
     case 'room.not-available':
     case 'room.unknown':
     case 'room.inactive':

@@ -1,5 +1,5 @@
 import type { SecondaryStackDefinition } from '@nevo/ui';
-import { createContext, type RefObject } from 'react';
+import { createContext } from 'react';
 
 /** What every step of one panel is told when the panel opens. It does not change while the panel is open. */
 export interface PanelParams {
@@ -26,22 +26,11 @@ export interface PanelTarget {
   parent?: { address: string; name: string };
 }
 
-export interface PanelFlow {
-  /** What the address asks for now; `null` when it asks for the list alone. */
-  target: PanelTarget | null;
-  /** The arrow or the cross was pressed, and the address has not followed yet. */
-  leaving: RefObject<boolean>;
-  /** Nevo UI is leaving a step on its own: the address has to follow. */
-  leave: (from: LeftStep) => void;
-}
-
 export interface LeftStep {
   params: PanelParams;
   /** For a second step: where the arrow goes. */
   former?: string;
 }
-
-export const PanelFlowContext = createContext<PanelFlow | undefined>(undefined);
 
 /** For the content of a panel: the panel it is in. */
 export const PanelContext = createContext<PanelParams | undefined>(undefined);

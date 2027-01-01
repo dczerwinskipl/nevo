@@ -1,6 +1,6 @@
 import type { CalendarDate } from '@internationalized/date';
 
-import { isForbidden } from '../../../shared/api/refusal';
+import { isForbidden } from '../../../shared/api/answer';
 import { useHotel } from '../../../shared/hotel';
 import { useFreeRooms, useRooms } from '../../rooms/read-model';
 import type { StayDays } from '../calendar/choiceOf';

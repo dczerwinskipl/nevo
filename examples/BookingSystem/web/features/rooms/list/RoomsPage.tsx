@@ -1,14 +1,16 @@
 import { Alert, Button, EmptyState, Icon, InformationList, Skeleton, TextInput, Typography } from '@nevo/ui';
-import { useNavigate, useRouterState } from '@tanstack/react-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { useNavigate, useRouterState, useSearch } from '@tanstack/react-router';
 import { DoorOpen, Plus, User } from 'lucide-react';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { isForbidden } from '../../../shared/api/refusal';
+import { isForbidden } from '../../../shared/api/answer';
 import { useHotel } from '../../../shared/hotel';
 import { ViewTabs } from '../../../shared/page/ViewTabs';
 import { ListWithPanel } from '../../../shared/panel/ListWithPanel';
 import { PanelRow } from '../../../shared/panel/PanelRow';
-import { useRooms } from '../read-model';
+import { roomsKey, useRooms } from '../read-model';
 import { roomPanelAt } from './roomPanels';
 import { roomRows, type RoomsView } from './roomRows';
 
@@ -16,28 +18,40 @@ export function RoomsPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (router) => router.location.pathname });
-  const { hotelId } = useHotel();
-  const rooms = useRooms(hotelId);
+  const { hotelId, may } = useHotel();
+  // The page stays without the right only for entries that a panel beside it still shows (N8): then the list is not read,
+  // and what was read goes.
+  const ruledOut = may('rooms.read') === false;
+  const rooms = useRooms(ruledOut ? undefined : hotelId);
+  const queries = useQueryClient();
+  useEffect(() => {
+    if (ruledOut) {
+      queries.removeQueries({ queryKey: roomsKey(hotelId) });
+    }
+  }, [ruledOut, hotelId, queries]);
   const panel = roomPanelAt(pathname);
   const open = (id: string) =>
     void navigate({ to: '/rooms/$roomId', params: { roomId: id }, search: true, resetScroll: false });
 
-  const search = useRouterState({ select: (router) => router.location.search }) as { view?: string; q?: string };
-  const view: RoomsView = search.view === 'inactive' ? 'inactive' : 'active';
+  const search = useSearch({ strict: false });
+  const view: RoomsView = search.view ?? 'active';
   const inactive = view === 'inactive';
-  const query = String(search.q ?? '');
+  const query = search.q ?? '';
   const filter = query.trim();
-  const data = isForbidden(rooms.error) ? undefined : rooms.data;
+  const data = ruledOut ? undefined : rooms.data;
   const rows = data ? roomRows(data, view, query) : [];
   const update = (nextView: string, q: string) =>
     void navigate({
-      search: { ...search, view: nextView === 'inactive' ? nextView : undefined, q: q || undefined } as never,
+      to: '.',
+      search: (previous: object) => ({ ...previous, view: nextView === 'inactive' ? nextView : undefined, q: q || undefined }),
       replace: true,
     });
 
   return (
     <ListWithPanel
-      actions={[{ id: 'add', label: t('rooms.add'), icon: Plus, primary: true, onPress: () => open('new') }]}
+      actions={
+        ruledOut ? [] : [{ id: 'add', label: t('rooms.add'), icon: Plus, primary: true, onPress: () => open('new') }]
+      }
       panel={panel}
       title={t('rooms.title')}
     >
@@ -111,6 +125,10 @@ export function RoomsPage() {
               />
             )}
           </div>
+        ) : ruledOut ? (
+          <Alert role="alert" title={t('noLongerAllowed.title')} tone="danger">
+            {t('noLongerAllowed.hint')}
+          </Alert>
         ) : rooms.isError ? (
           <Alert
             actions={

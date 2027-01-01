@@ -18,13 +18,30 @@ const readModels: Record<string, readonly string[]> = {
   rooms: [],
 };
 
+/**
+ * The same between the operations of one feature, by their folders: the list opens panels, the panel of an entity puts
+ * the operations into its bar, and no operation knows another. Files directly in a feature know none of them.
+ */
+const operations: Record<string, Record<string, readonly string[]>> = {
+  hotels: { list: ['edit'], edit: ['add', 'name'] },
+  reservations: {
+    list: ['details', 'reserve', 'calendar'],
+    details: ['change-dates', 'calendar'],
+    'change-dates': ['calendar'],
+    reserve: ['calendar'],
+  },
+  rooms: { list: ['edit'], edit: ['add', 'change'] },
+};
+
+const folderOf = (path: string) => (path.includes('/') ? path.split('/')[0] : undefined);
+
 /** All a read model needs apart from other read models: requests, their cache and who may ask. */
 const readModelNeeds = [
   '@tanstack/react-query',
   'react',
   'shared/api/http.ts',
   'shared/api/pages.ts',
-  'shared/api/refusal.ts',
+  'shared/api/answer.ts',
   'shared/rights.ts',
 ];
 
@@ -118,6 +135,13 @@ function refusal(file: string, target: string): string | undefined {
       return 'another feature is used by way of its `index.ts` or its read model';
     }
   }
+  if (own && from && !from.readModel && !to.readModel && from.path !== 'index.ts') {
+    const source = folderOf(from.path);
+    const goal = folderOf(to.path);
+    if (goal !== undefined && goal !== source && !operations[to.feature]?.[source ?? '']?.includes(goal)) {
+      return 'this direction between operations is not on the list in architecture/rules.ts';
+    }
+  }
   if (from && !own) {
     const allowed = from.readModel ? readModels : to.readModel ? undefined : screens;
     if (allowed && !allowed[from.feature]?.includes(to.feature)) {
@@ -147,6 +171,37 @@ export const violationsOf = (graph: ImportGraph): string[] =>
       }),
     ];
   });
+
+/** What only one place may name. */
+const OWNED = [
+  {
+    names: /\b(defineSecondaryStack|useSecondaryNavigation|useSecondaryStack|useSecondaryLeaveGuard|AppWorkspaceProvider)\b/,
+    owner: /^shared\/panel\/nevo\//,
+    reason: 'only shared/panel/nevo names the panel of Nevo UI',
+  },
+  {
+    names: /\bsessionStorage\b/,
+    owner: /^shared\/(step\/|session\.ts$)/,
+    reason: 'only shared/step, and the sign-in, keep something in the tab',
+  },
+  {
+    names: /\bnevoCode\b|\b(isHttpClientError|HttpClientError)\b|\berror\)?\??\.(status|response)\b/,
+    owner: /^shared\/api\/answer\.ts$/,
+    reason: 'only shared/api/answer.ts reads the status and the code of an answer',
+  },
+];
+
+/** Why this code names what is not its own. Names are not imports, so the code is looked at, without its comments. */
+export function namedElsewhere(file: string, code: string): string[] {
+  if (!isApplication(file) || /\.test\.tsx?$/.test(file)) {
+    return [];
+  }
+  const said = code.replace(/\/\*[\s\S]*?\*\/|(?<!:)\/\/.*$/gm, '');
+
+  return OWNED.filter(({ names, owner }) => !owner.test(file) && names.test(said)).map(
+    ({ reason }) => `${file}: ${reason}`,
+  );
+}
 
 /** Whether a read model does more than read. The name of a method is not an import, so its code is looked at. */
 export const writes = (code: string) =>
