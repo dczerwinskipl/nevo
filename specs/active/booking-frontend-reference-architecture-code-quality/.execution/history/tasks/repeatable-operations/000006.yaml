@@ -1,0 +1,132 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: repeatable-operations
+kind: attempt
+step: review
+attempt: 3
+sequence: 6
+startedAt: 2027-01-01T11:30:26.080Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: d7b58eb3-de08-44ac-8fea-b5851a49f44f
+hostData:
+  kind: agent-attempt
+  attemptId: 221c4b02-cdfa-497b-b422-d19c16e4841c
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: a47379469ff0b7f9f0e0cba446c21d7b3b54de1a10aab87689a4433c8ea9aa66
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: a90110b7540cfa93c43f10b6296f81f65c1f86bce274e271e21d793e57fa8a66
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2027-01-01T11:42:16.520Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: d7b58eb3-de08-44ac-8fea-b5851a49f44f
+requestDigest: 29f80cbd7c8c8307f89c6d2d1d6e30b38089e2cfcc85bee1586cb1685f906192
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    ## Verdict
+    Changes requested. F10 is solved. F9 is solved for the types it named, but the new writer drops the contents of every type that is not sealed, so F9 stays open. There are no new findings.
+
+    ## Reviewed
+    The full diff of attempt 3 (code and tests) and what it could break. The transaction host changed for every transactional message, so I also looked at the projects that were not run again.
+
+    ## Checks run by me
+    - Fingerprints of 23 kinds of contents, and the cases that failed compared with the code of attempts 1 and 2.
+    - One HTTP probe: two requests with different contents and one operation id, for a command that is not sealed.
+    - Eight runs of nested dispatch (four situations, with and without retry).
+    - A sketch of the correction in a scratch copy, to confirm the cause.
+    - `dotnet build NEvo.sln`: 0 errors, 5 warnings.
+    - `dotnet test --no-build --filter "Category!=SqlServer"` for 23 test projects, because their evidence was older than the change: 1,946 passed, 0 failed, 0 skipped (NEvo.Booking.Tests 579).
+
+    ## Accepted from the implementer, not run again
+    NEvo.Messaging.Tests 263, NEvo.Messaging.Web.Tests 291, NEvo.Transactions.Tests 125, NEvo.Messaging.EntityFramework.Tests 252, the SQL Server tests of the solution (the two Booking failures `hotel.has-rooms` are older and planned in management-pipeline), `docs check`, `git diff --check`.
+
+    ## For the next attempt
+    When only OperationFingerprint.cs and tests change, the three Messaging test projects (Messaging, Web, EntityFramework) are enough; the other results above stay valid.
+
+    ## Not covered
+    NEvo.Iam.AdminUi.Tests (no change there), a connection killed from outside, the hourly timer itself, and the isolation levels Snapshot and Serializable, as before.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F9
+        change: still-open
+        text: 'JsonElement, JsonObject, types with a JsonConverter attribute, Int128, Half, ReadOnlyMemory<byte> and BigInteger are right now, but the rewrite loses the contents of every class or record that is not sealed, and attempts 1 and 2 told these apart. Observed over HTTP with MapCommandEndpoint, only "sealed" removed from RepeatableItemCommand: name "oak" and then name "pine" with the same id both answer 200 with the same version, and the handler ran once. So a change that was not made is reported as done. Equal fingerprints for different contents also for: a record that is not sealed as a property, behind an interface or object, in a list, a dictionary or an Option; System.Tuple; Uri; a class that is not sealed and has only private state (no error, as is promised). Cause, confirmed: lines 38 and 172 call BaseResolver.GetTypeInfo with options that hold RuntimeTypeConverterFactory. For a type with a custom converter System.Text.Json gives Kind None and no Properties, so only $type is written. The tests do not see it because every type in them is sealed. Also, a property of the message with [JsonIgnore], for example a hotel id that comes from the route, no longer counts. F5 and the guide say that all properties count, and attempts 1 and 2 did so. Expected: read the members with options that do not hold that factory, and leave a type that System.Text.Json writes with its own converter (Kind is not Object, such as Uri) out of CanConvert. I tried this in a scratch copy: all cases above but [JsonIgnore], which I did not try, give different fingerprints, equal contents stay equal, and the class with only private state gives NotSupportedException. Count ignored properties of the message, or return an error that names them. Tests with types that are NOT sealed: the message itself, a property, behind an interface, in a list; also Uri, a class with only private state, and a [JsonIgnore] property; and one over HTTP with a command that is not sealed, answering operation.reused.'
+      - id: F10
+        change: verified
+        text: The owner of the transaction decides now, without shared mutable state. I ran four situations, each with and without retry. In a suppressed handler with the executor, and with the executor as RequiresNew inside the transaction of a message, the command is refused with TransactionGuaranteeException. With the executor joined to the transaction of the message, and for a direct nested command after a refused one, it passes as an ordinary message.
