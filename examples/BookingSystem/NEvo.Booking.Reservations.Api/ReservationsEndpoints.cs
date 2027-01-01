@@ -19,6 +19,7 @@ public static class ReservationsEndpoints
         // The constraint: a last part that is not an id is 404, and no fixed path above is read as one.
         app.MapQueryEndpoint<GetReservation, ReservationDto>("/api/reservations/{reservationId:guid}").RequireAuthorization();
         app.MapCommandEndpoint<ReserveRoom, SavedReservation>("/api/reservations").RequireAuthorization();
+        app.MapCommandEndpoint<ReserveAgain, SavedReservation>("/api/reservations/reserve-again").RequireAuthorization();
         app.MapCommandEndpoint<ChangeReservationPeriod, SavedReservation>("/api/reservations/change-period").RequireAuthorization();
         app.MapCommandEndpoint<WithdrawPeriodChange, SavedReservation>("/api/reservations/withdraw-change").RequireAuthorization();
         app.MapCommandEndpoint<ConfirmReservation, SavedReservation>("/api/reservations/confirm").RequireAuthorization();

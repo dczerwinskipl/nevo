@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using LanguageExt;
 using NEvo.Authorization;
 using NEvo.Booking.Availability.Contracts;
@@ -11,7 +12,6 @@ using NEvo.Messaging.Cqrs.Commands;
 using NEvo.Messaging.Ddd;
 using NEvo.Messaging.Operations;
 using NEvo.Messaging.Outbox;
-using System.Text.Json.Serialization;
 
 namespace NEvo.Booking.Reservations.UseCases;
 

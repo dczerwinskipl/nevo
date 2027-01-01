@@ -168,15 +168,15 @@ public sealed class ServicesFailureTests
             new { reservationId, hotelId = Hotels.A, roomId, firstDays.Start, firstDays.End, operationId, version }))
             .StatusCode.Should().Be(HttpStatusCode.InternalServerError);
         var firstHoldEnvelope = broken.Network.SentOf(nameof(HoldRoom)).Skip(holdsBefore).First().Body;
-        var firstHoldId = ExtractHoldId(firstHoldEnvelope);
+        var firstHoldId = LateMessages.ExtractHoldId(firstHoldEnvelope);
 
         (broken.Commands.FailAfter, broken.Commands.SkipRelease) = (null, false);
         await (await broken.Reception.PostAsJsonAsync(url,
             new { reservationId, hotelId = Hotels.A, roomId, targetDays.Start, targetDays.End, operationId, version }))
             .ShouldBeOkAsync();
 
-        var lateHold = WithFreshMessageId(firstHoldEnvelope);
-        var lateRelease = ReleaseHoldEnvelope(firstHoldId);
+        var lateHold = LateMessages.WithFreshMessageId(firstHoldEnvelope);
+        var lateRelease = LateMessages.ReleaseHoldEnvelope(firstHoldId);
         using var serviceClient = system.AvailabilityHost.Client(
             await system.Identity.ServiceTokenAsync("reservations", ExampleIdentityHost.ReservationsSecret));
 
@@ -727,28 +727,6 @@ public sealed class ServicesFailureTests
         await database.ExecuteSqlRawAsync($"ALTER TABLE {table} RENAME TO {to}");
 #pragma warning restore EF1002
     }
-
-    private static Guid ExtractHoldId(string envelopeJson)
-    {
-        using var envelope = JsonDocument.Parse(envelopeJson);
-        using var payload = JsonDocument.Parse(envelope.RootElement.GetProperty("Payload").GetString()!);
-        return payload.RootElement.GetProperty("HoldId").GetGuid();
-    }
-
-    private static string WithFreshMessageId(string envelopeJson)
-    {
-        var node = JsonNode.Parse(envelopeJson)!.AsObject();
-        node["MessageId"] = Guid.NewGuid().ToString();
-        return node.ToJsonString();
-    }
-
-    private static string ReleaseHoldEnvelope(Guid holdId) => JsonSerializer.Serialize(new
-    {
-        MessageId = Guid.NewGuid(),
-        MessageType = typeof(ReleaseHold).AssemblyQualifiedName,
-        Payload = JsonSerializer.Serialize(new ReleaseHold(holdId)),
-        Headers = new Dictionary<string, string>()
-    });
 
     [Fact]
     public async Task Cancel_StaleVersion_IsJudgedOnceWithoutHiddenRetry()

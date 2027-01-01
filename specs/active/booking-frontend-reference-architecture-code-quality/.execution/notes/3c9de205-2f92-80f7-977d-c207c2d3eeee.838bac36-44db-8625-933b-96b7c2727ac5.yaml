@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: 838bac36-44db-8625-933b-96b7c2727ac5
+noteId: 3c9de205-2f92-80f7-977d-c207c2d3eeee
+previous: null
+at: 2027-01-01T19:30:16.188Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 2
+  attemptId: 54f4ebce-e369-4c0b-b73d-d512dcf0e8b7
+  sessionId: ecbb1a18-5757-4693-8172-82969a319fb1
+  taskId: reserve-again-command
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: ReserveAgain.cs stands in Reservations/UseCases with message and handler (the result is the shared SavedReservation). The rules are on the Reservation aggregate (Reservation.ReserveAgain); asking Availability and releasing the hold stay in the handler and RoomHolds; the handler only orders the steps.
+  refs:
+    - path: examples/BookingSystem/NEvo.Booking.Reservations/UseCases/ReserveAgain.cs
+    - path: examples/BookingSystem/NEvo.Booking.Reservations.Domain/Reservation.cs

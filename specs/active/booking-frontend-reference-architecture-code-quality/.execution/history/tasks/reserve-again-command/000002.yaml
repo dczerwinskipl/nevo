@@ -1,0 +1,157 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: reserve-again-command
+kind: attempt
+step: implement
+attempt: 2
+sequence: 2
+startedAt: 2027-01-01T18:21:22.529Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: ecbb1a18-5757-4693-8172-82969a319fb1
+hostData:
+  kind: agent-attempt
+  attemptId: 54f4ebce-e369-4c0b-b73d-d512dcf0e8b7
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 312fe8529232142a0e37638ed854e888f98d8eaeff8b91ffeec8b38c5c832c87
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: fd81ce8b9d026196f64d7f1ea3353139450492ee326d50a2497aed1fc4f97e1b
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2027-01-01T19:30:22.168Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: ecbb1a18-5757-4693-8172-82969a319fb1
+requestDigest: 8d12ad98532231c55dae95117ca331ac123697cbe1bc01d2c649369fd3124f8f
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    # Reserve again is one command (attempt 2)
+
+    Attempt 1 left no code changes (only SpecFlow records), so nothing of it was built on.
+
+    ## Changes
+    - **Domain:** `Reservation.ReserveAgain` decides and makes the new reservation and cancels the former one. New refusal `reservation.not-waiting`.
+    - **Application:** `UseCases/ReserveAgain.cs` (message with the five fields, handler): load in hotel, version, free id, domain method, one `SaveChanges`, `HoldRoom`, event of the former one, release on failure (`RoomHolds`). The answer has the version of the new reservation.
+    - **Binding, registration, endpoint:** `POST /api/reservations/reserve-again`.
+    - **Web:** one request, no read before it (`details/reserveAgain.ts`). The command (ids and version) is kept in memory until it has an answer, also when the panel is closed. A reload loses it; the former reservation is then already cancelled if the command was done. `OldKeptAlert`, `reservation.oldKept` in both languages and `oldKept` are removed. No suppression was in a touched file.
+    - **Docs:** failure table and a new known limitation in `examples/BookingSystem/README.md`; `docs/usage/example-app-walkthrough.md`; `docs/development/booking-frontend.md`.
+    - **Agent notes:** usings ordered and the 404 comment corrected.
+
+    ## Assumptions and what the reviewer should look at
+    - The Task's approval (AC36): I relied on the approved rules and design (`overview.md`, `backend.md` "Reserve again"). I did not look up a separate approval record.
+    - Order of refusals follows the design: version, `not-waiting` and first day (domain), then the free new id.
+    - **Consequence in the services:** after a failure that leaves a hold, a press with a new `newReservationId` (after a reload) is refused `room.not-available` until the hold ends (at most 15 minutes). This follows from D-5 and is written in the README.
+    - `MonolithSystem.Clock` can now be set, so a second host in a SQL test shares the clock of the first.
+
+    ## Evidence per row of the failure table (AC6a)
+    `S` = `ServicesReserveAgainTests`, `M` = `MonolithReserveAgainTests`, `Sc` = `ReservationScenarios` (monolith, services, claims roles), `Q` = `ReservationOperationSqlTests` (both deployments).
+
+    | Row | Tests |
+    |---|---|
+    | Outdated version | S `ReserveAgain_OutdatedVersion_AsksAvailabilityNothing`; Sc `Command_StaleVersion...` with `/reserve-again` |
+    | Room taken or out of use | Sc `ReserveAgain_RoomNotFree_RefusesAndChangesNothing`, `ReserveAgain_FormerHoldStillValid_...` (no extension); S `..._RoomFirmlyTakenByLostConfirmationOfTheFormer_...` (K9) |
+    | Room unknown to Availability | no test of its own; the same refusal path of `HoldRoom`; web `keeps the old one on room.unknown` |
+    | Availability stopped | S `ReserveAgain_AvailabilityStopped_...` |
+    | Answer lost or silent | S `ReserveAgain_NoAnswerToTheHold_...` (lost, never), `..._NoAnswerToTheHoldAndNoRelease_...` |
+    | Error after the hold, before commit, process stop | S `ReserveAgain_FailureAfterTheHold_...` (error, crash, commit); M `..._RollsEverythingBack` (same three) |
+    | Commit result not known | Q `ReserveAgain_LostCommitAcknowledgement...` (before and after commit), `..._SurvivesDuplicateRequestsAndKilledTransactions` |
+    | Done, answer lost | Sc `ReserveAgain_RepeatedAfterLostAnswerAndCancelledNewOne_...` (K6, E5) |
+    | Event late | S `ReserveAgain_EventOfTheFormerArrivingLate_...` |
+    | T46 / T47 / T48 | S and M `..._Retried...`, S `..._LateMessagesFromFirstTry...`, Q `..._SameIdentity...` |
+
+    ## Changed expectations (AC15), web `app/reservationPanel.test.ts`
+    | Old test | Now | Requirement |
+    |---|---|---|
+    | makes the new reservation, then cancels the old one | `sends one command and shows the new reservation` | AC6, AC7 |
+    | sends the same id after a lost answer, and goes on when it is made already | `sends exactly the same command again after ...`, also after the panel was closed | R14 |
+    | makes another one when the one of a lost answer was cancelled meanwhile | **reversed:** `opens the cancelled new reservation, and makes no third one` | K6, E5, AC31 |
+    | says that it is done when the new reservation cannot be read (two cases) | one case, without the old-kept message | AC6a |
+    | says that the old one stays when only the cancelling fails | removed; cannot happen (rows above) | I4, AC6a |
+    | does not cancel an old one that somebody has confirmed | `takes reservation.not-waiting / concurrency-conflict as a change by somebody`; Sc `..._RefusesAsNotWaiting` | AC5 |
+    | says that "Reserve again" kept the former reservation, and opens nothing | `says that "Reserve again" failed, and opens nothing` | AC6a |
+
+    Added: `shows the former reservation as cancelled when the page is reloaded after a lost answer` (E3), `makes a new command after a refusal`. No assertion of an existing .NET test changed; theories in `ReservationOperations.cs` got `/reserve-again` cases, `HostAddressTests` the new address, and three message helpers moved to `LateMessages.cs`.
+
+    ## Checks
+    - Failing first: 11 new API cases failed with 405 before the endpoint existed; 15 web tests failed against the old UI. The failure-table tests were written after the handler: with `ReleaseOnFailureAsync` removed, 3 of them fail (lost, never, error).
+    - `dotnet build` (root): 0 errors, 3 warnings.
+    - `dotnet test --no-build` (root): 27 test projects, 3507 passed, 0 failed, 0 skipped (`NEvo.Booking.Tests`: 1074).
+    - `NEVO_TEST_SQLSERVER=(localdb)\MSSQLLocalDB`, `dotnet test tests/NEvo.Booking.Tests --no-build --filter Category=SqlServer`: 68 passed, 0 failed, 0 skipped.
+    - `examples/BookingSystem/web`: `npm run typecheck` passed; `npm test` 45 files, 650 passed, 1 expected fail; `npm run lint` and `npm run build` passed. In the first run `app/narrowWindow.test.ts` "at 780 px ..." failed once; it passed alone and in the second full run, and this change does not touch it.
+    - `nevo-specflow docs check`: OK, 78 documents. `git diff --check`: clean.
+    - **Not run:** the screens in a browser, the demo script and the walkthrough commands (the new one included) against running hosts.
+    - **After the last code change** (the order of the two refusals in `ReserveAgain.cs`): root `dotnet build` and the whole `tests/NEvo.Booking.Tests` with SQL Server enabled: 1074 passed, 0 failed, 0 skipped. The other 26 test projects do not reference this code and were not run again.
+  artifacts: []

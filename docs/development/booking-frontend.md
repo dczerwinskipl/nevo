@@ -103,7 +103,8 @@ reservation while the same days are still chosen; with other days the step stays
 result travels in the new location's state instead. `features/reservations/history.ts` types that state.
 
 **An action on a reservation** reads it first (`reservations/details/performAction.ts`): when it is not what is on the
-screen, nothing is sent. `useReservationActions.ts` says what each answer means for the panel; a reading that fails after
+screen, nothing is sent. "Reserve again" does not read: it is one command (`reservations/details/reserveAgain.ts`), and the
+server compares the version. The command is kept until it has an answer, so pressing again sends the same ids. `useReservationActions.ts` says what each answer means for the panel; a reading that fails after
 a done action is not a failed action, and a press after a lost answer that finds the action done takes it as done.
 `useRoomStillFree.ts` tells whether the room of a hold that ran out can be had again. Availability ends a hold a moment
 after `confirmBy`, so free rooms are read again when a countdown ends, and "taken" is believed only a moment later

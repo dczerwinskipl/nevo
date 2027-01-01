@@ -27,7 +27,11 @@ public abstract partial class ReservationScenarios
         }
 
         var reservationId = await AReservationAsync(roomId, confirmed: false);
-        if (path == "/withdraw-change")
+        if (path == ReserveAgainPath)
+        {
+            _system.Clock.Advance(MoreThanTheTimeToConfirm);
+        }
+        else if (path == "/withdraw-change")
         {
             await (await Reception.ChangePeriodAsync(reservationId, Latest)).ShouldBeOkAsync();
         }
@@ -44,9 +48,17 @@ public abstract partial class ReservationScenarios
             ? new { reservationId, hotelId, roomId, period.Start, period.End, operationId }
             : path == "/change-period"
                 ? new { hotelId, reservationId, period.Start, period.End, version, operationId }
-                : new { hotelId, reservationId, version, operationId };
+                : path == ReserveAgainPath
+                    ? new { hotelId, reservationId, newReservationId = NewIdFor(reservationId), version, operationId }
+                    : new { hotelId, reservationId, version, operationId };
         return client.PostAsJsonAsync("/api/reservations" + path, body);
     }
+
+    private readonly Dictionary<Guid, Guid> _newIds = [];
+
+    /// <summary>The id of the new reservation when one is reserved again: the same on every try.</summary>
+    private Guid NewIdFor(Guid reservationId) =>
+        _newIds.TryGetValue(reservationId, out var id) ? id : _newIds[reservationId] = Guid.NewGuid();
 
     private async Task<int> CountOperationRowsAsync(Guid operationId)
     {
@@ -70,6 +82,11 @@ public abstract partial class ReservationScenarios
     [InlineData("/cancel", MissingRequiredFieldHotel)]
     [InlineData("/cancel", MissingRequiredFieldOperation)]
     [InlineData("/cancel", MissingRequiredFieldVersion)]
+    [InlineData(ReserveAgainPath, MissingRequiredFieldHotel)]
+    [InlineData(ReserveAgainPath, MissingRequiredFieldOperation)]
+    [InlineData(ReserveAgainPath, MissingRequiredFieldVersion)]
+    [InlineData(ReserveAgainPath, "reservationId")]
+    [InlineData(ReserveAgainPath, "newReservationId")]
     public async Task Command_MissingRequiredField_Returns400WithoutCode(string path, string omitted)
     {
         // Arrange
@@ -82,7 +99,8 @@ public abstract partial class ReservationScenarios
             ["start"] = Later.Start,
             ["end"] = Later.End,
             ["version"] = version ?? Guid.NewGuid(),
-            ["operationId"] = Guid.CreateVersion7()
+            ["operationId"] = Guid.CreateVersion7(),
+            ["newReservationId"] = Guid.NewGuid()
         };
         fields.Remove(omitted);
 
@@ -100,6 +118,7 @@ public abstract partial class ReservationScenarios
     [InlineData("/withdraw-change")]
     [InlineData("/change-period")]
     [InlineData("/cancel")]
+    [InlineData(ReserveAgainPath)]
     public async Task Command_InvalidVersionFormat_Returns400WithoutCode(string path)
     {
         // Arrange
@@ -110,11 +129,11 @@ public abstract partial class ReservationScenarios
         // Act
         var nullVersion = await Reception.PostAsJsonAsync(url, new
         {
-            hotelId = Hotels.A, reservationId, Later.Start, Later.End, version = (string?)null, operationId
+            hotelId = Hotels.A, reservationId, newReservationId = Guid.NewGuid(), Later.Start, Later.End, version = (string?)null, operationId
         });
         var badVersion = await Reception.PostAsJsonAsync(url, new
         {
-            hotelId = Hotels.A, reservationId, Later.Start, Later.End, version = "bad", operationId
+            hotelId = Hotels.A, reservationId, newReservationId = Guid.NewGuid(), Later.Start, Later.End, version = "bad", operationId
         });
 
         // Assert
@@ -129,6 +148,7 @@ public abstract partial class ReservationScenarios
     [InlineData("/withdraw-change")]
     [InlineData("/change-period")]
     [InlineData("/cancel")]
+    [InlineData(ReserveAgainPath)]
     public async Task Command_MalformedOperationId_Returns400WithMalformedCodeAndRecordsNothing(string path)
     {
         // Arrange
@@ -151,6 +171,7 @@ public abstract partial class ReservationScenarios
     [InlineData("/withdraw-change")]
     [InlineData("/change-period")]
     [InlineData("/cancel")]
+    [InlineData(ReserveAgainPath)]
     public async Task Command_UnauthorizedForExistingAndAbsentHotel_ReturnsIdentical403BytesAndRecordsNothing(string path)
     {
         // Arrange
@@ -178,6 +199,7 @@ public abstract partial class ReservationScenarios
     [InlineData("/withdraw-change")]
     [InlineData("/change-period")]
     [InlineData("/cancel")]
+    [InlineData(ReserveAgainPath)]
     public async Task Command_WrongHotelWithRightForNamedHotel_Returns404AndChangesNothing(string path)
     {
         // Arrange
@@ -200,6 +222,7 @@ public abstract partial class ReservationScenarios
     [InlineData("/withdraw-change")]
     [InlineData("/change-period")]
     [InlineData("/cancel")]
+    [InlineData(ReserveAgainPath)]
     public async Task Command_StaleVersionWithBrokenRule_RefusesAsConflictBeforeBusinessRule(string path)
     {
         // Arrange
@@ -219,6 +242,7 @@ public abstract partial class ReservationScenarios
     [InlineData("/withdraw-change")]
     [InlineData("/change-period")]
     [InlineData("/cancel")]
+    [InlineData(ReserveAgainPath)]
     public async Task Command_StaleVersionWithoutPermission_Returns403BeforeConflict(string path)
     {
         // Arrange
@@ -241,6 +265,7 @@ public abstract partial class ReservationScenarios
     [InlineData("/withdraw-change")]
     [InlineData("/change-period")]
     [InlineData("/cancel")]
+    [InlineData(ReserveAgainPath)]
     public async Task Command_FirstAndReplayAfterLaterEdit_ReturnsIdenticalBytesWithoutReplayedAndWritesNoAudit(string path)
     {
         // Arrange
@@ -255,12 +280,14 @@ public abstract partial class ReservationScenarios
         var firstText = Encoding.UTF8.GetString(firstBytes);
         var first = (await firstResponse.Content.ReadFromJsonAsync<SavedAnswer>())!;
 
+        // Reserving again answers for the new reservation, and that is the one somebody changes afterwards.
+        var answeredFor = path == ReserveAgainPath ? NewIdFor(reservationId) : reservationId;
         if (path != "/cancel")
         {
-            await (await Reception.CancelAsync(reservationId)).ShouldBeOkAsync();
+            await (await Reception.CancelAsync(answeredFor)).ShouldBeOkAsync();
         }
 
-        var presentAfterEdit = await ReadAsync(reservationId);
+        var presentAfterEdit = await ReadAsync(answeredFor);
         var replayResponse = await PostReservationCommandAsync(Reception, path, Hotels.A, reservationId, roomId, version, operationId);
         await replayResponse.ShouldBeOkAsync();
         var replayBytes = await replayResponse.Content.ReadAsByteArrayAsync();
@@ -274,7 +301,7 @@ public abstract partial class ReservationScenarios
         }
 
         replayBytes.Should().Equal(firstBytes);
-        (await ReadAsync(reservationId)).Should().Be(presentAfterEdit);
+        (await ReadAsync(answeredFor)).Should().Be(presentAfterEdit);
         (await CountOperationRowsAsync(operationId)).Should().Be(1);
         (await _system.AvailabilityAuditAsync()).Should().HaveCount(auditBefore);
     }
@@ -285,6 +312,7 @@ public abstract partial class ReservationScenarios
     [InlineData("/withdraw-change")]
     [InlineData("/change-period")]
     [InlineData("/cancel")]
+    [InlineData(ReserveAgainPath)]
     public async Task Command_SameIdentityWithChangedHotel_RefusesAsReusedAndKeepsOriginal(string path)
     {
         // Arrange
@@ -311,6 +339,7 @@ public abstract partial class ReservationScenarios
     [InlineData("/withdraw-change")]
     [InlineData("/change-period")]
     [InlineData("/cancel")]
+    [InlineData(ReserveAgainPath)]
     public async Task Command_SameIdentityWithDifferentContents_RefusesAsReusedAndKeepsOriginal(string path)
     {
         // Arrange
@@ -353,6 +382,7 @@ public abstract partial class ReservationScenarios
     [InlineData("/withdraw-change")]
     [InlineData("/change-period")]
     [InlineData("/cancel")]
+    [InlineData(ReserveAgainPath)]
     public async Task Command_FreshIdentityWithStaleVersionOrExistingId_RefusesWithoutChangingState(string path)
     {
         // Arrange

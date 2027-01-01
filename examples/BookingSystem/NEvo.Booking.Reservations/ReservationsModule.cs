@@ -28,6 +28,7 @@ public static class ReservationsModule
         return services.Configure<MessageHandlerExtractorConfiguration>(extractor =>
         {
             extractor.Handlers.Add(typeof(ReserveRoomHandler));
+            extractor.Handlers.Add(typeof(ReserveAgainHandler));
             extractor.Handlers.Add(typeof(ChangeReservationPeriodHandler));
             extractor.Handlers.Add(typeof(WithdrawPeriodChangeHandler));
             extractor.Handlers.Add(typeof(ConfirmReservationHandler));

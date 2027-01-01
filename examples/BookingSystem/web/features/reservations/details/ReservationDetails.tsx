@@ -14,7 +14,6 @@ import { heldAfterReload } from '../../../shared/step/restored';
 import { useRecovery } from '../../../shared/step/useRecovery';
 import { useReservation } from '../read-model';
 import { ChangeDates } from '../change-dates/ChangeDates';
-import { OldKeptAlert } from './OldKeptAlert';
 import { ReservationContent } from './ReservationContent';
 import { UnreadState } from './UnreadState';
 import { useJustHeld } from './useArrivalAfterHold';
@@ -94,10 +93,7 @@ export function ReservationDetails({ params, dates }: { params: PanelParams; dat
   if (justHeld && error && !reservation && !isForbidden(error)) {
     return (
       <PanelBody>
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
-          {justHeld.oldKept ? <OldKeptAlert /> : null}
-          <UnreadState onRetry={readAgain} room={justHeld.room} takesFocus={takesFocus} />
-        </div>
+        <UnreadState onRetry={readAgain} room={justHeld.room} takesFocus={takesFocus} />
       </PanelBody>
     );
   }

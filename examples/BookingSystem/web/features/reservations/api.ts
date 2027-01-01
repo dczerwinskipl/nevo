@@ -18,6 +18,16 @@ export interface Change {
   operationId: string;
 }
 
+export interface ReserveAgain {
+  hotelId: string;
+  reservationId: string;
+  newReservationId: string;
+  version: string;
+  operationId: string;
+}
+
+export const reserveReservationAgain = (command: ReserveAgain) => http.post('/reservations/reserve-again', command);
+
 export const confirmReservation = (request: Change) => http.post('/reservations/confirm', request);
 
 export const cancelReservation = (request: Change) => http.post('/reservations/cancel', request);

@@ -358,6 +358,16 @@ reservation /confirm              # 409 hold.expired
 reservation /cancel               # 200, and it leaves the list
 ```
 
+Instead of cancelling, reception can reserve a waiting reservation again, in one command. It makes a new reservation with a
+new time to confirm and cancels the former one:
+
+```bash
+NEW=$(node -p "crypto.randomUUID()")
+reservation /reserve-again ",\"newReservationId\":\"$NEW\""   # 200, with the version of the new reservation
+```
+
+What a failure leaves behind is in the [table of the Booking README](../../examples/BookingSystem/README.md#reserve-again).
+
 | Entry | Claim in Availability | What helps |
 |---|---|---|
 | `Pending` reservation | Ended | Cancel. Confirming is refused as `hold.expired` |

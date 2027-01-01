@@ -14,5 +14,6 @@ internal sealed class ReservationsBindings : IScopeBindingProvider
         bindings.For<WithdrawPeriodChange>().Dimension(HotelScope.Hotel, command => command.HotelId);
         bindings.For<ConfirmReservation>().Dimension(HotelScope.Hotel, command => command.HotelId);
         bindings.For<CancelReservation>().Dimension(HotelScope.Hotel, command => command.HotelId);
+        bindings.For<ReserveAgain>().Dimension(HotelScope.Hotel, command => command.HotelId);
     }
 }

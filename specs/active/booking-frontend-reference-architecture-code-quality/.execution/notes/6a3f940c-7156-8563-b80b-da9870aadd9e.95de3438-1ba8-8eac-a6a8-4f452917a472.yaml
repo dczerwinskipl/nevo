@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 95de3438-1ba8-8eac-a6a8-4f452917a472
+noteId: 6a3f940c-7156-8563-b80b-da9870aadd9e
+previous: null
+at: 2027-01-01T19:30:17.058Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 2
+  attemptId: 54f4ebce-e369-4c0b-b73d-d512dcf0e8b7
+  sessionId: ecbb1a18-5757-4693-8172-82969a319fb1
+  taskId: reserve-again-command
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: System usings first in the six named files and NEvo.Authorization before NEvo.Authorization.Extensibility in GetMyReservationRights.cs. The comment in Failures.cs now says what 404 means for a command and for GetReservation.
+  refs:
+    - path: examples/BookingSystem/NEvo.Booking.Reservations/UseCases/Failures.cs

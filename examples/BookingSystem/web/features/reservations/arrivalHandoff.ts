@@ -2,11 +2,10 @@ import { createContext, useCallback, useContext, useMemo, useState } from 'react
 
 /**
  * State carried into the panel of a reservation after holding it from the summary, from "Reserve again", or from
- * "Change dates". Only "Reserve again" has a former reservation (`oldKept`); only a first hold has `room`.
+ * "Change dates". Only a first hold has `room`.
  */
 export interface JustHeld {
   id: string;
-  oldKept?: boolean;
   room?: string;
   /** New dates were held, but the reading after it failed. */
   unreadSince?: number;

@@ -20,13 +20,7 @@ export function failureOf(
   outcome: ActionOutcome,
   { reservation, hotel }: { reservation: Reservation; hotel: NonNullable<LeftFailure['hotel']> },
 ): LeftFailure | undefined {
-  // "Reserve again" is done, but the former reservation could not be cancelled.
-  const title =
-    outcome.kind !== 'done'
-      ? FAILED_TITLES[button as PanelAction]
-      : outcome.oldKept
-        ? 'reservation.oldKept'
-        : undefined;
+  const title = outcome.kind !== 'done' ? FAILED_TITLES[button as PanelAction] : undefined;
   if (!title) {
     return undefined;
   }

@@ -122,7 +122,7 @@ export function useReservationActions(
     }
     if (outcome.kind === 'done' && outcome.newReservationId) {
       readAround();
-      const { newReservationId, oldKept } = outcome;
+      const { newReservationId } = outcome;
       pressed.answer({});
       void navigate({
         to: '/reservations/$reservationId',
@@ -130,7 +130,7 @@ export function useReservationActions(
         search: true,
         replace: true,
         resetScroll: false,
-        state: { justHeld: { id: newReservationId, oldKept } },
+        state: { justHeld: { id: newReservationId } },
       });
       return;
     }

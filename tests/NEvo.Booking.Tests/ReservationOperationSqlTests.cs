@@ -277,6 +277,246 @@ public sealed class ReservationOperationSqlTests
         }
     }
 
+    [SqlServerTheory]
+    [Trait("Category", "SqlServer")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ReserveAgain_OnTwoHosts_SurvivesDuplicateRequestsAndKilledTransactions(bool split)
+    {
+        await using var database = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
+        var probe = new KillConnection(database.ConnectionString);
+        if (split)
+        {
+            await using var system = await ServicesSystem.StartAsync(new(Users.All)
+            {
+                SqlServerForReservations = database.ConnectionString,
+                ConfigureReservations = settings => settings.Interceptors = [probe]
+            });
+            await using var other = system.AnotherReservationsHost();
+            await ExerciseReserveAgainAsync(system, other.Client(system.Token(Module.Reservations, Users.ReceptionOfA)), probe);
+        }
+        else
+        {
+            await using var system = new MonolithSystem(Users.All, database.ConnectionString, null, probe);
+            await using var other = new MonolithSystem(Users.All, database.ConnectionString) { Clock = system.Clock };
+            await ExerciseReserveAgainAsync(system, other.Reservations(Users.ReceptionOfA), probe);
+        }
+    }
+
+    private static async Task ExerciseReserveAgainAsync(IBookingSystem system, HttpClient other, KillConnection probe)
+    {
+        var first = system.Reservations(Users.ReceptionOfA);
+        foreach (var killAt in new[] { 0, 1, 2 })
+        {
+            var request = (await system.RanOutAsync(await system.ARoomAsync($"R{killAt}"), Stay))[0];
+            probe.Reset(killAt);
+            byte[]? killedOkBytes = null;
+            if (killAt > 0)
+            {
+                var afterKill = await first.ReserveAgainAsync(request);
+                probe.Fired.Should().Be(1, $"killAt={killAt} must terminate the SQL session");
+                if (afterKill.StatusCode == HttpStatusCode.OK)
+                {
+                    killedOkBytes = await afterKill.Content.ReadAsByteArrayAsync();
+                }
+                else
+                {
+                    ((int)afterKill.StatusCode).Should().BeGreaterThanOrEqualTo(500);
+                }
+            }
+
+            var responses = await Task.WhenAll(other.ReserveAgainAsync(request), first.ReserveAgainAsync(request));
+            foreach (var response in responses)
+                await response.ShouldBeOkAsync();
+            var bodies = await Task.WhenAll(responses.Select(x => x.Content.ReadAsByteArrayAsync()));
+            bodies[1].Should().Equal(bodies[0]);
+            if (killedOkBytes is not null)
+            {
+                killedOkBytes.Should().Equal(bodies[0]);
+            }
+
+            await system.ShouldBeAsync(request.ReservationId, "Cancelled", Stay);
+            await system.ShouldBeAsync(request.NewReservationId, "Pending", Stay);
+        }
+
+        (await first.ReservationsAsync("?take=100")).Total.Should().Be(6);
+    }
+
+    [SqlServerTheory]
+    [Trait("Category", "SqlServer")]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public async Task ReserveAgain_LostCommitAcknowledgementOnEitherSideOfCommit_StoresBothOrNeitherAndRecovers(
+        bool split, bool failAfterCommit)
+    {
+        // Arrange
+        await using var database = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
+        using var probe = new LoseSqlCommitAcknowledgement(database.ConnectionString, failAfterCommit);
+        if (split)
+        {
+            await using var system = await ServicesSystem.StartAsync(new(Users.All)
+            {
+                SqlServerForReservations = database.ConnectionString
+            });
+            await using var other = system.AnotherReservationsHost();
+            await ExerciseReserveAgainLostCommitAckAsync(
+                system, other.Client(system.Token(Module.Reservations, Users.ReceptionOfA)), probe, failAfterCommit);
+        }
+        else
+        {
+            await using var system = new MonolithSystem(Users.All, database.ConnectionString);
+            await using var other = new MonolithSystem(Users.All, database.ConnectionString) { Clock = system.Clock };
+            await ExerciseReserveAgainLostCommitAckAsync(system, other.Reservations(Users.ReceptionOfA), probe, failAfterCommit);
+        }
+    }
+
+    private static async Task ExerciseReserveAgainLostCommitAckAsync(
+        IBookingSystem system, HttpClient other, LoseSqlCommitAcknowledgement probe, bool committed)
+    {
+        var first = system.Reservations(Users.ReceptionOfA);
+        var request = (await system.RanOutAsync(await system.ARoomAsync("R-ack"), Stay))[0];
+
+        // Act
+        probe.Arm();
+        var lost = await first.ReserveAgainAsync(request);
+        var stored = (await first.ReservationsAsync()).Total;
+        var retry = await other.ReserveAgainAsync(request);
+
+        // Assert
+        probe.Fired.Should().Be(1);
+        ((int)lost.StatusCode).Should().BeGreaterThanOrEqualTo(500);
+        stored.Should().Be(committed ? 2 : 1, "both changes are committed or none");
+        await retry.ShouldBeOkAsync();
+        await system.ShouldBeAsync(request.ReservationId, "Cancelled", Stay);
+        await system.ShouldBeAsync(request.NewReservationId, "Pending", Stay);
+        (await first.ReservationsAsync()).Total.Should().Be(2);
+    }
+
+    [SqlServerTheory]
+    [Trait("Category", "SqlServer")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ReserveAgain_TwoOperationsAtTheSameMoment_ExactlyOneWins(bool split)
+    {
+        await OnTwoHostsAsync(split, async (system, other, _, _) =>
+        {
+            // Arrange
+            var first = system.Reservations(Users.ReceptionOfA);
+            var request = (await system.RanOutAsync(await system.ARoomAsync("R-two"), Stay))[0];
+            var second = request with { NewReservationId = Guid.NewGuid(), OperationId = Guid.CreateVersion7() };
+
+            // Act
+            var responses = await Task.WhenAll(first.ReserveAgainAsync(request), other.ReserveAgainAsync(second));
+
+            // Assert
+            var winner = responses.Single(r => r.StatusCode == HttpStatusCode.OK);
+            await responses.Single(r => r != winner).ShouldBeRefusedAsync("concurrency-conflict");
+            (await first.ReservationsAsync()).Total.Should().Be(2);
+        });
+    }
+
+    /// <summary>T48: one identity, the contents of two reservations with different days.</summary>
+    [SqlServerTheory]
+    [Trait("Category", "SqlServer")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ReserveAgain_SameIdentityWithDifferentContentsAtTwoHosts_RefusesSecondAfterFirstSucceeds(bool split)
+    {
+        await OnTwoHostsAsync(split, async (system, other, _, _) =>
+        {
+            // Arrange
+            var first = system.Reservations(Users.ReceptionOfA);
+            var roomId = await system.ARoomAsync("R-race");
+            var requests = await system.RanOutAsync(roomId, Stay, Later);
+            var second = requests[1] with { OperationId = requests[0].OperationId };
+
+            // Act
+            var responses = await Task.WhenAll(first.ReserveAgainAsync(requests[0]), other.ReserveAgainAsync(second));
+
+            // Assert
+            var winner = responses.Single(r => r.StatusCode == HttpStatusCode.OK);
+            await responses.Single(r => r != winner).ShouldBeRefusedAsync("operation.reused");
+            var made = winner == responses[0] ? requests[0] : second;
+            var days = winner == responses[0] ? Stay : Later;
+            await system.ShouldBeAsync(made.NewReservationId, "Pending", days);
+            await (await first.ConfirmAsync(made.NewReservationId)).ShouldBeOkAsync();
+            system.Clock.Advance(MoreThanTheTimeToConfirm);
+            await system.ShouldBeTakenAsync(roomId, days);
+            (await first.ReservationsAsync()).Total.Should().Be(3);
+        });
+    }
+
+    /// <summary>T48: as above, and the first one fails after its hold while the second one waits.</summary>
+    [SqlServerTheory]
+    [Trait("Category", "SqlServer")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ReserveAgain_SameIdentityWhileFirstFailsAfterHoldAtTwoHosts_SecondWinsAndConfirms(bool split)
+    {
+        await OnTwoHostsAsync(split, async (system, other, commands, barrier) =>
+        {
+            // Arrange
+            var first = system.Reservations(Users.ReceptionOfA);
+            var roomId = await system.ARoomAsync("R-sim-fail");
+            var requests = await system.RanOutAsync(roomId, Stay, Later);
+            var second = requests[1] with { OperationId = requests[0].OperationId };
+            (commands.FailAfter, commands.SkipRelease) = (typeof(HoldRoom), true);
+            barrier.Arm();
+
+            // Act
+            var firstRequest = first.ReserveAgainAsync(requests[0]);
+            await barrier.Claimed.Task.WaitAsync(TimeSpan.FromSeconds(20));
+            var secondRequest = other.ReserveAgainAsync(second);
+            await Task.Delay(150);
+            barrier.Release.TrySetResult();
+            var firstResponse = await firstRequest;
+            var secondResponse = await secondRequest;
+
+            // Assert
+            firstResponse.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+            await secondResponse.ShouldBeOkAsync();
+            await system.ShouldBeAsync(requests[0].ReservationId, "Pending", Stay);
+            await system.ShouldBeAsync(second.NewReservationId, "Pending", Later);
+            await (await other.ConfirmAsync(second.NewReservationId)).ShouldBeOkAsync();
+            system.Clock.Advance(MoreThanTheTimeToConfirm);
+            await system.ShouldBeTakenAsync(roomId, Later);
+            await system.ShouldBeFreeAsync(roomId, Stay);
+        });
+    }
+
+    /// <summary>Two hosts of Reservations on one database. The probes work on the first one.</summary>
+    private static async Task OnTwoHostsAsync(
+        bool split, Func<IBookingSystem, HttpClient, DispatchProbe, PauseAfterOperationClaim, Task> exercise)
+    {
+        await using var reservations = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
+        var commands = new DispatchProbe();
+        var barrier = new PauseAfterOperationClaim();
+        if (split)
+        {
+            await using var availability = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
+            await using var system = await ServicesSystem.StartAsync(new(Users.All)
+            {
+                SqlServerForReservations = reservations.ConnectionString,
+                SqlServerForAvailability = availability.ConnectionString,
+                ConfigureReservations = settings =>
+                {
+                    settings.Services = commands.Use;
+                    settings.Interceptors = [barrier];
+                }
+            });
+            await using var other = system.AnotherReservationsHost();
+            await exercise(system, other.Client(system.Token(Module.Reservations, Users.ReceptionOfA)), commands, barrier);
+        }
+        else
+        {
+            await using var system = new MonolithSystem(Users.All, reservations.ConnectionString, commands.Use, barrier);
+            await using var other = new MonolithSystem(Users.All, reservations.ConnectionString) { Clock = system.Clock };
+            await exercise(system, other.Reservations(Users.ReceptionOfA), commands, barrier);
+        }
+    }
+
     [SqlServerFact]
     [Trait("Category", "SqlServer")]
     public async Task ReservationsDatabase_UpgradedFromUserOperations_MatchesEmptySchemaAndGuardsLostAnswersAcrossUpgrade()

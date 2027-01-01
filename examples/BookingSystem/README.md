@@ -119,12 +119,44 @@ The console edits only sign-in redirects. For the stock demo client, sign users 
 and restart the identity host to register it again from Development settings. This invalidates existing client grants.
 Check that both `http://localhost:7209` and `http://localhost:7210` have `/callback` for sign-in and `/signed-out` for sign-out.
 
+## Reserve again
+
+`POST /api/reservations/reserve-again` takes `hotelId`, `reservationId`, `newReservationId`, `version` and
+`operationId`. It makes a new reservation of the same room and days, with a new time to confirm, and cancels the former
+one. The former one must wait for its confirmation and have no proposed dates (`409 reservation.not-waiting`). While its
+hold is still valid the room is not available, so the command cannot make a hold longer. The answer has the version of the
+new reservation.
+
+In Reservations both changes are stored or neither. The two modules are **not** changed atomically between services:
+Availability gets the hold before the commit and the cancellation by an event after it. In the monolith they share one
+transaction.
+
+"Ends by itself" means that nobody releases the hold and Availability stops counting it after the time to confirm, at most
+15 minutes after it was made (`Reservations:TimeToConfirm`).
+
+| What fails | Reservations | Availability, services: state, who releases, by when | Availability, monolith |
+|---|---|---|---|
+| The version is outdated | Nothing changes | Not asked, nothing to release | The same |
+| The room is taken, out of use or unknown | Nothing changes | No new hold | The same |
+| Availability cannot be reached | Nothing changes | No new hold | Cannot happen |
+| Availability holds the room, and its answer is lost or does not come | Nothing changes | A hold. Reservations releases it at once (at most 5 seconds for the call). If that fails too, it ends by itself | Cannot happen |
+| An error after the hold that the handler sees | Nothing changes | A hold. Reservations releases it at once. If that fails, it ends by itself | Rolled back |
+| An error after the handler, before the commit | Nothing changes | A hold that nobody releases; it ends by itself | Rolled back |
+| The process stops after the hold | Nothing changes | A hold that nobody releases; it ends by itself | Rolled back |
+| The result of the commit is not known | Both changes or neither | Committed: the hold of the new reservation, until its time to confirm. Not committed: a hold that ends by itself | As Reservations |
+| Done, and the answer to the user is lost | Both changes | The hold of the new reservation, until its time to confirm | The same |
+| Done, and the event about the former reservation arrives late | Both changes | The former hold has ended already and does not block. The outbox delivers the event later, and Availability then removes the former claim | Arrives with the commit |
+
+To try again, send the same command with the same ids. A command that was done is answered as done, and no third
+reservation is made.
+
 ## Known limitations
 
 In the microservices deployment, if a reservation or date-change attempt fails after Availability has already placed a hold and its cleanup release does not run, each subsequent attempt creates its own hold:
 
 - Retrying the same reservation for the **identical days** succeeds immediately, because Availability permits open holds of the same reservation for identical days to coexist.
 - Retrying with **different days that overlap** the left-over hold is temporarily refused (`room.not-available`) until that hold expires (`TimeToConfirm`).
+- The same holds for "Reserve again" with **another `newReservationId`**. The screens keep the command while the tab is open, so pressing again sends the same ids. After a reload they make new ones, and the room can count as taken until the left-over hold expires.
 
 ## Tests
 

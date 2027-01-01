@@ -56,6 +56,7 @@ public sealed class HostAddressTests
         "POST /api/reservations/confirm",
         "POST /api/reservations/cancel",
         "POST /api/reservations/change-period",
+        "POST /api/reservations/reserve-again",
         "POST /api/reservations/withdraw-change"
     ];
 

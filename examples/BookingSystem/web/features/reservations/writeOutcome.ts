@@ -2,7 +2,7 @@ import type { Reservation } from './read-model';
 
 export type ActionOutcome =
   /** `present`: a reading after the write. */
-  | { kind: 'done'; newReservationId?: string; oldKept?: boolean; present?: Reservation }
+  | { kind: 'done'; newReservationId?: string; present?: Reservation }
   /** Somebody was there first. `present`: what was read instead of sending anything. */
   | { kind: 'changed'; present?: Reservation }
   /** No answer, or one that says nothing the user can act on. `unanswered`: it was sent, and may have been done. */
@@ -19,6 +19,7 @@ export const answerOf = (error: unknown) => (error ?? {}) as { status?: number; 
 const BY_CODE: Partial<Record<string, Exclude<ActionOutcome['kind'], 'done' | 'failed'>>> = {
   'hold.expired': 'expired',
   'reservation.cancelled': 'changed',
+  'reservation.not-waiting': 'changed',
   'concurrency-conflict': 'changed',
   'room.not-available': 'refused',
   'room.unknown': 'refused',

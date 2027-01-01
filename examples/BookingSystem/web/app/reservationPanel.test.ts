@@ -72,8 +72,22 @@ let instead: Map<string, () => Reply | undefined>;
 const refused = (nevoCode: string): Reply => ({ status: 409, body: { nevoCode } });
 const failure = (status: number): Reply => ({ status, body: {} });
 
+/** The identities of the "Reserve again" commands that were done. */
+let reserved: Set<string>;
+
 function write(path: string, body: Record<string, string>) {
   const id = body.reservationId!;
+  if (path === '/reservations/reserve-again') {
+    if (reserved.has(body.operationId!)) {
+      return;
+    }
+    reserved.add(body.operationId!);
+    const former = rows.get(id)!;
+    const made = body.newReservationId!;
+    rows.set(made, row({ reservationId: made, roomId: former.roomId, start: former.start, end: former.end }));
+    rows.set(id, { ...former, status: 'Cancelled', confirmBy: null });
+    return;
+  }
   if (path === '/reservations') {
     rows.set(id, row({ ...(body as unknown as Row), roomName: 'A 101' }));
     return;
@@ -86,6 +100,7 @@ function server(...held: Row[]) {
   rows = new Map((held.length ? held : [row()]).map((one) => [one.reservationId, one]));
   sent = [];
   asked = [];
+  reserved = new Set();
   free = [ROOM_1];
   instead = new Map();
   replyWith((url, request) => {
@@ -756,25 +771,36 @@ describe('reserving again', () => {
     await seesState('Time ran out');
     return opened;
   };
-  const made = () => sent.find(({ path }) => path === '/reservations')!.body;
+  const PATH = '/reservations/reserve-again';
+  const requests = () => sent.filter(({ path }) => path === PATH).map(({ body }) => body);
+  /** The service does what it is asked, and its answer does not come back. */
+  const loseTheAnswer = () =>
+    instead.set(`POST ${PATH}`, () => {
+      write(PATH, sent.at(-1)!.body);
+      return failure(0);
+    });
 
-  it('makes the new reservation, then cancels the old one, and shows the new one', async () => {
+  it('sends one command and shows the new reservation', async () => {
     await again();
 
     await press('Reserve again');
 
     await seesState('Unconfirmed');
-    expect(posts()).toEqual(['/reservations', '/reservations/cancel']);
-    expect(made()).toMatchObject({ hotelId: A, roomId: ROOM_1, start: '2099-01-05', end: '2099-01-08' });
-    expect(made().reservationId).not.toBe(ID);
-    expect(sent[1]!.body).toEqual({ hotelId: A, reservationId: ID, version: row().version, operationId: expect.any(String) });
-    expect(window.location.pathname).toBe(`/reservations/${made().reservationId}`);
+    expect(posts()).toEqual([PATH]);
+    expect(requests()[0]).toEqual({
+      hotelId: A,
+      reservationId: ID,
+      newReservationId: expect.any(String),
+      version: row().version,
+      operationId: expect.any(String),
+    });
+    expect(window.location.pathname).toBe(`/reservations/${requests()[0]!.newReservationId}`);
     await sees(() => expect(focusedState()).toBe(true));
   });
 
   it.each(['room.not-available', 'room.unknown'])('keeps the old one on %s', async (code) => {
     await again();
-    instead.set('POST /reservations', () => {
+    instead.set(`POST ${PATH}`, () => {
       free = [ROOM_2];
       return refused(code);
     });
@@ -784,12 +810,12 @@ describe('reserving again', () => {
     await sees(() => expect(panel()).toContain('The room could not be reserved again'));
     expect(state()).toContain('The room is no longer free');
     expect(button('Try to confirm')).toBeTruthy();
-    expect(posts()).toEqual(['/reservations']);
+    expect(posts()).toEqual([PATH]);
   });
 
   it('says that the day of arrival has passed when the service says so', async () => {
     await again();
-    instead.set('POST /reservations', () => refused('reservation.period-not-in-future'));
+    instead.set(`POST ${PATH}`, () => refused('reservation.period-not-in-future'));
 
     await press('Reserve again');
 
@@ -797,79 +823,127 @@ describe('reserving again', () => {
     expect(button('Reserve again')).toBeNull();
   });
 
+  it.each(['reservation.not-waiting', 'concurrency-conflict'])('takes %s as a change by somebody', async (code) => {
+    await again();
+    instead.set(`POST ${PATH}`, () => {
+      rows.set(ID, row({ status: 'Confirmed', confirmBy: null }));
+      return refused(code);
+    });
+
+    await press('Reserve again');
+
+    await seesState('Confirmed');
+    expect(panel()).toContain('Somebody has just changed this reservation');
+    expect(posts()).toEqual([PATH]);
+  });
+
   it('says that it failed for a refusal it cannot explain', async () => {
     await again();
-    instead.set('POST /reservations', () => refused('period.invalid'));
+    instead.set(`POST ${PATH}`, () => refused('period.invalid'));
 
     await press('Reserve again');
 
     await sees(() => expect(panel()).toContain('Could not reserve room A 101'));
-  });
-
-  it('sends the same id after a lost answer, and goes on when it is made already', async () => {
-    await again();
-    instead.set('POST /reservations', () => failure(0));
-    await press('Reserve again');
-    await sees(() => expect(panel()).toContain('Could not reserve room A 101'));
-    const first = made().reservationId!;
-    instead.set('POST /reservations', () => {
-      write('/reservations', made());
-      return refused('reservation.already-made');
-    });
-    sent = [];
-    await pause();
-
-    await press('Reserve again');
-
-    await seesState('Unconfirmed');
-    expect(made().reservationId).toBe(first);
-    expect(posts()).toEqual(['/reservations', '/reservations/cancel']);
-  });
-
-  it('makes another one when the one of a lost answer was cancelled meanwhile', async () => {
-    await again();
-    instead.set('POST /reservations', () => {
-      write('/reservations', made());
-      return failure(0);
-    });
-    await press('Reserve again');
-    await sees(() => expect(panel()).toContain('Could not reserve room A 101'));
-    const first = made().reservationId!;
-    rows.set(first, { ...rows.get(first)!, status: 'Cancelled', confirmBy: null });
-    instead.set('POST /reservations', () =>
-      sent.at(-1)!.body.reservationId === first ? refused('reservation.already-made') : undefined,
-    );
-    sent = [];
-    await pause();
-
-    await press('Reserve again');
-
-    await seesState('Unconfirmed');
-    const second = sent[1]!.body.reservationId!;
-    expect(posts()).toEqual(['/reservations', '/reservations', '/reservations/cancel']);
-    expect(second).not.toBe(first);
-    expect(window.location.pathname).toBe(`/reservations/${second}`);
   });
 
   it.each([
-    ['the old one is cancelled', false],
-    ['the old one stays', true],
-  ])('says that it is done when the new reservation cannot be read and %s', async (_, stays) => {
+    ['a lost answer', 0],
+    ['a failure of a service', 500],
+  ])('sends exactly the same command again after %s', async (_, status) => {
     await again();
-    // The reading of the old one comes before its cancelling; the one that fails is that of the new one, after it.
-    instead.set('POST /reservations/cancel', () => {
+    instead.set(`POST ${PATH}`, () => failure(status));
+    await press('Reserve again');
+    await sees(() => expect(panel()).toContain('Could not reserve room A 101'));
+    instead.delete(`POST ${PATH}`);
+    await pause();
+
+    await press('Reserve again');
+
+    await seesState('Unconfirmed');
+    expect(requests()).toHaveLength(2);
+    expect(requests()[1]).toEqual(requests()[0]);
+  });
+
+  it('sends the same command again after the panel was closed', async () => {
+    const { router } = await again();
+    instead.set(`POST ${PATH}`, () => failure(0));
+    await press('Reserve again');
+    await sees(() => expect(panel()).toContain('Could not reserve room A 101'));
+    instead.delete(`POST ${PATH}`);
+    await act(() => router.navigate({ to: '/reservations' }));
+    await act(() => router.navigate({ to: '/reservations/$reservationId', params: { reservationId: ID } }));
+    await settle();
+    await pause();
+
+    await press('Reserve again');
+
+    await seesState('Unconfirmed');
+    expect(requests()[1]).toEqual(requests()[0]);
+  });
+
+  it('makes a new command after a refusal', async () => {
+    await again();
+    instead.set(`POST ${PATH}`, () => refused('period.invalid'));
+    await press('Reserve again');
+    await sees(() => expect(panel()).toContain('Could not reserve room A 101'));
+    instead.delete(`POST ${PATH}`);
+    await pause();
+
+    await press('Reserve again');
+
+    await seesState('Unconfirmed');
+    expect(requests()[1]!.operationId).not.toBe(requests()[0]!.operationId);
+    expect(requests()[1]!.newReservationId).not.toBe(requests()[0]!.newReservationId);
+  });
+
+  // E5: a repetition after a lost answer made a third reservation when the new one was cancelled meanwhile.
+  it('opens the cancelled new reservation, and makes no third one, after a lost answer', async () => {
+    await again();
+    loseTheAnswer();
+    await press('Reserve again');
+    await sees(() => expect(panel()).toContain('Could not reserve room A 101'));
+    const made = requests()[0]!.newReservationId!;
+    rows.set(made, { ...rows.get(made)!, status: 'Cancelled', confirmBy: null });
+    instead.delete(`POST ${PATH}`);
+    await pause();
+
+    await press('Reserve again');
+
+    await seesState('Cancelled');
+    expect(window.location.pathname).toBe(`/reservations/${made}`);
+    expect(rows.size).toBe(2);
+    expect(posts()).toEqual([PATH, PATH]);
+  });
+
+  // E3: after a lost answer and a reload nothing connected the two reservations, and the former one stayed.
+  it('shows the former reservation as cancelled when the page is reloaded after a lost answer', async () => {
+    await again();
+    loseTheAnswer();
+    await press('Reserve again');
+    await sees(() => expect(panel()).toContain('Could not reserve room A 101'));
+    cleanup();
+
+    await application();
+
+    await seesState('Cancelled');
+    expect(button('Reserve again')).toBeNull();
+    expect(rows.size).toBe(2);
+    expect(posts()).toEqual([PATH]);
+  });
+
+  it('says that it is done when the new reservation cannot be read', async () => {
+    await again();
+    instead.set(`POST ${PATH}`, () => {
+      write(PATH, sent.at(-1)!.body);
       instead.set('GET /reservations/{id}', () => failure(500));
-      return stays ? failure(500) : undefined;
+      return { body: {} };
     });
-    const oldKept = 'The previous reservation could not be cancelled';
 
     await press('Reserve again');
 
     await seesState('Done, but the present state could not be read');
     expect(panel()).not.toContain('Could not load');
-    expect(panel().includes(oldKept)).toBe(stays);
     await sees(() => expect(focusedState()).toBe(true));
-    asked = [];
     await pause();
 
     await press('Try again');
@@ -884,32 +958,8 @@ describe('reserving again', () => {
     await press('Try again');
 
     await seesState('Unconfirmed');
-    expect(panel().includes(oldKept)).toBe(stays);
     await sees(() => expect(focusedState()).toBe(true));
-    expect(posts()).toEqual(['/reservations', '/reservations/cancel']);
-  });
-
-  it('says that the old one stays when only the cancelling fails', async () => {
-    await again();
-    instead.set('POST /reservations/cancel', () => failure(500));
-
-    await press('Reserve again');
-
-    await seesState('Unconfirmed');
-    expect(panel()).toContain('The previous reservation could not be cancelled');
-  });
-
-  it('does not cancel an old one that somebody has confirmed meanwhile', async () => {
-    await again();
-    instead.set('POST /reservations', () => {
-      rows.set(ID, row({ status: 'Confirmed', confirmBy: null }));
-      return undefined;
-    });
-
-    await press('Reserve again');
-
-    await sees(() => expect(panel()).toContain('The previous reservation could not be cancelled'));
-    expect(posts()).toEqual(['/reservations']);
+    expect(posts()).toEqual([PATH]);
   });
 });
 
@@ -1085,24 +1135,19 @@ describe('a failure that comes after the panel was left', () => {
     await sees(() => expect(toldFailures()).toEqual(['Could not cancel the reservationA 101, 5 – 8 Jan 2099']));
   });
 
-  it('says that "Reserve again" kept the former reservation, and opens nothing', async () => {
+  it('says that "Reserve again" failed, and opens nothing', async () => {
     server(ranOut());
     const { router } = await application();
     await seesState('Time ran out');
     await sees(() => expect(button('Reserve again')).toBeTruthy());
     await pause();
-    const answer = later('POST /reservations');
-    instead.set('POST /reservations/cancel', () => failure(500));
+    const answer = later('POST /reservations/reserve-again');
     await press('Reserve again');
     await act(() => router.navigate({ to: '/reservations' }));
 
-    await answer({ body: {} });
+    await answer(failure(500));
 
-    await sees(() =>
-      expect(toldFailures()).toEqual([
-        'The previous reservation could not be cancelled. It stays among the waiting ones.A 101, 5 – 8 Jan 2099',
-      ]),
-    );
+    await sees(() => expect(toldFailures()).toEqual(['Could not reserve room A 101A 101, 5 – 8 Jan 2099']));
     expect(location.pathname).toBe('/reservations');
   });
 });

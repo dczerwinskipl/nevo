@@ -62,6 +62,13 @@ public static class ReservationApi
             new { operationId = NewOperation(client), hotelId = hotel, version, reservationId });
     }
 
+    public static async Task<HttpResponseMessage> ReserveAgainAsync(this HttpClient client, Guid reservationId, Guid newReservationId, Guid? hotelId = null)
+    {
+        var (hotel, version) = await TargetAsync(client, reservationId, hotelId);
+        return await client.PostAsJsonAsync("/api/reservations/reserve-again",
+            new { operationId = NewOperation(client), hotelId = hotel, version, reservationId, newReservationId });
+    }
+
     private static async Task<(Guid HotelId, Guid Version)> TargetAsync(HttpClient client, Guid id, Guid? hotelId)
     {
         var response = await client.GetAsync($"/api/reservations/{id}");

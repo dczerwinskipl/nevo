@@ -58,7 +58,8 @@ internal sealed class MonolithSystem : WebApplicationFactory<Monolith::Program>,
 
     public string UiPath { get; init; } = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
 
-    public TestClock Clock { get; } = new();
+    /// <summary>A second host on the same database is given the clock of the first.</summary>
+    public TestClock Clock { get; init; } = new();
 
     public SaveProbe Saves { get; } = new();
 

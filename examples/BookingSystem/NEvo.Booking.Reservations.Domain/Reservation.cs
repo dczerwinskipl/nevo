@@ -61,6 +61,17 @@ public sealed class Reservation : AggregateRoot<ReservationId>
             ? new Reservation(id, hotelId, roomId, period, holdId, now + timeToConfirm)
             : Refusals.PeriodNotInFuture;
 
+    /// <summary>
+    /// Makes a new reservation of the same room and period, with its own hold and time to confirm, and cancels this one. Only a
+    /// reservation that waits for its confirmation, without proposed dates, can be reserved again.
+    /// </summary>
+    public Either<Refusal, Reservation> ReserveAgain(
+        ReservationId newId, HoldId holdId, TimeSpan timeToConfirm, DateTimeOffset now) =>
+        Status != ReservationStatus.Pending || Proposal is not null
+            ? Refusals.ReservationNotWaiting
+            : Reserve(newId, HotelId, RoomId, Period, holdId, timeToConfirm, now)
+                .Bind(next => Cancel().Map(_ => next));
+
     /// <summary>Proposes another period. The status and the period stay until it is confirmed. An earlier proposal is given up.</summary>
     public Either<Refusal, Unit> ProposePeriod(Period period, HoldId holdId, TimeSpan timeToConfirm, DateTimeOffset now)
     {

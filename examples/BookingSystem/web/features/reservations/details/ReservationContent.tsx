@@ -19,7 +19,6 @@ import { passedMoment } from '../dayText';
 import { confirmByOf, stateOf, useClock, useRoomReservations, type Reservation } from '../read-model';
 import { FAILED_TITLES } from './actionFailure';
 import { barActionsOf } from './barActions';
-import { OldKeptAlert } from './OldKeptAlert';
 import { panelStateOf, type PanelAction } from './panelState';
 import { ProposalFacts } from '../ProposalFacts';
 import { ReservationFacts } from './ReservationFacts';
@@ -168,7 +167,6 @@ export function ReservationContent({
             {t('noLongerAllowed.hint')}
           </Alert>
         ) : null}
-        {arrived?.oldKept ? <OldKeptAlert /> : null}
 
         <div className="grid grid-cols-[minmax(0,1fr)] gap-1">
           <div className="flex items-start justify-between gap-3">

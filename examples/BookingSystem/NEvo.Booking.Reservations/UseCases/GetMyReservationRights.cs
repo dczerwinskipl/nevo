@@ -1,6 +1,6 @@
 using LanguageExt;
-using NEvo.Authorization.Extensibility;
 using NEvo.Authorization;
+using NEvo.Authorization.Extensibility;
 using NEvo.Booking.Reservations.Authorization;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Cqrs.Queries;
