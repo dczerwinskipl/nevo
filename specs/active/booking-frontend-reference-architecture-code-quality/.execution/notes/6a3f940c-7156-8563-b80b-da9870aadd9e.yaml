@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: 6a3f940c-7156-8563-b80b-da9870aadd9e
+kind: issue
+title: Order of usings and one outdated comment in Reservations/UseCases
+body: |-
+  Two small leftovers in `NEvo.Booking.Reservations/UseCases`, found in the review of `management-pipeline`. They change no behaviour. Repair them while you work in this folder:
+
+  - `using System.Text.Json.Serialization;` is now the last line of the list in `CancelReservation.cs`, `ChangeReservationPeriod.cs`, `ConfirmReservation.cs`, `FindReservations.cs`, `ReserveRoom.cs` and `WithdrawPeriodChange.cs`. RoomManagement and the guide `application-modules.md` have `System` first. In `GetMyReservationRights.cs`, `NEvo.Authorization.Extensibility` stands before `NEvo.Authorization`.
+  - The comment in `Failures.cs` says "Absent and not-visible reservations are the same 404". For a command, 404 now means unknown or not in the hotel it names, and a hotel without the right is 403. The same comment was corrected for rooms and hotels. `GetReservation` uses the exception too, so look at what it means there.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 3
+  attemptId: adf85deb-5ff7-4e0b-9344-7c0429568604
+  sessionId: 2fd23e8c-5a43-4924-88d4-a6a66ae4331a
+  taskId: management-pipeline
+target:
+  taskId: reserve-again-command
+refs:
+  - path: examples/BookingSystem/NEvo.Booking.Reservations/UseCases/Failures.cs
+  - path: examples/BookingSystem/NEvo.Booking.Reservations/UseCases/ReserveRoom.cs
+createdAt: 2027-01-01T18:20:11.091Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus
