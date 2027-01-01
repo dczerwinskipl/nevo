@@ -89,6 +89,19 @@ public sealed class MonolithSqlServerReservationTests
         await SimultaneousReservationScenarios.ExactlyOneIsConfirmedAsync(system, together);
     }
 
+    [SqlServerFact]
+    [Trait("Category", "SqlServer")]
+    public async Task Reserve_TwoSimultaneousForSeparateDays_BothAreReserved()
+    {
+        // Arrange
+        await using var database = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
+        var together = new AllSaveTogether();
+        await using var system = new MonolithSystem(Users.All, database.ConnectionString, interceptors: together);
+
+        // Act & Assert
+        await SimultaneousReservationScenarios.IndependentDaysAreBothReservedAsync(system, together);
+    }
+
     [SqlServerTheory]
     [Trait("Category", "SqlServer")]
     [InlineData("withdraw")]

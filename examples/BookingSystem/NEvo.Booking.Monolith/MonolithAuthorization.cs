@@ -1,6 +1,7 @@
 using NEvo.Authorization;
 using NEvo.Authorization.EntityFramework;
 using NEvo.Booking.Availability;
+using NEvo.Booking.Availability.Authorization;
 using NEvo.Booking.Monolith.Iam;
 using NEvo.Booking.Reservations;
 using NEvo.Booking.Reservations.Authorization;

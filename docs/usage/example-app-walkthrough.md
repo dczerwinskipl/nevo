@@ -50,7 +50,7 @@ Only the modules with rules have a domain model ([when to use one](domain-driven
   `HoldGivenUp` becomes `PeriodGivenUp`, and `Cancelled` becomes `ReservationCancelled`.
 - **Availability** changes its aggregate [`Room`](../../examples/BookingSystem/NEvo.Booking.Availability.Domain/Room.cs).
   Its maintenance events are not announced, because no other module has anything to do. A domain event handler,
-  [`MaintenanceAuditTrail`](../../examples/BookingSystem/NEvo.Booking.Availability/MaintenanceAuditTrail.cs), writes the
+  [`MaintenanceAuditTrail`](../../examples/BookingSystem/NEvo.Booking.Availability/UseCases/MaintenanceAuditTrail.cs), writes the
   audit entries in the transaction of the command.
 - **RoomManagement** only keeps data. It references no DDD package, and its
   [handlers](../../examples/BookingSystem/NEvo.Booking.RoomManagement/UseCases/RegisterRoom.cs) publish `RoomRegistered` and

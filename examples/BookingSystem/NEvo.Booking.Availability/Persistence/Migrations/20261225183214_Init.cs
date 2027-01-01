@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace NEvo.Booking.Availability.Migrations
+namespace NEvo.Booking.Availability.Persistence.Migrations
 {
     /// <inheritdoc />
     public partial class Init : Migration

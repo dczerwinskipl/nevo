@@ -8,6 +8,8 @@ using Microsoft.Extensions.DependencyInjection;
 using NEvo.Authorization;
 using NEvo.Authorization.EntityFramework;
 using NEvo.Booking.Availability;
+using NEvo.Booking.Availability.Authorization;
+using NEvo.Booking.Availability.Persistence;
 using RoomId = NEvo.Booking.Availability.Domain.RoomId;
 
 namespace NEvo.Booking.Tests.Scenarios;

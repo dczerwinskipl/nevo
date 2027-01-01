@@ -119,7 +119,7 @@ public Task<Either<Exception, SavedReservation>> HandleAsync(
 ```
 
 A handler of a domain event is an ordinary class. One class can handle several events
-([`MaintenanceAuditTrail`](../../examples/BookingSystem/NEvo.Booking.Availability/MaintenanceAuditTrail.cs)). Register it
+([`MaintenanceAuditTrail`](../../examples/BookingSystem/NEvo.Booking.Availability/UseCases/MaintenanceAuditTrail.cs)). Register it
 like every handler, with `MessageHandlerExtractorConfiguration`.
 
 ### 5. Register the module and configure the host

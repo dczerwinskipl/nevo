@@ -12,6 +12,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using NEvo.Authorization;
 using NEvo.Authorization.Extensibility;
 using NEvo.Booking.Availability;
+using NEvo.Booking.Availability.UseCases;
 using NEvo.Booking.Reservations.UseCases;
 using NEvo.Booking.RoomManagement.UseCases;
 using NEvo.Booking.Tests.Monolith;

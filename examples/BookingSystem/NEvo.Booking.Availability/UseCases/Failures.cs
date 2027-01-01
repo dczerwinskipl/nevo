@@ -1,6 +1,6 @@
 using NEvo.Messaging.Context;
 
-namespace NEvo.Booking.Availability;
+namespace NEvo.Booking.Availability.UseCases;
 
 /// <summary>Absent and not-visible rooms are the same 404: nothing reveals that a hidden room exists.</summary>
 public sealed class RoomNotFoundException(Guid roomId) : ResourceNotFoundException($"Room {roomId} not found.");

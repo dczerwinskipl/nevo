@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using NEvo.Audit;
 using NEvo.Booking.Availability;
 using NEvo.Booking.Availability.Contracts;
+using NEvo.Booking.Availability.Persistence;
 using NEvo.Booking.Tests.Scenarios;
 using NEvo.Iam.Tests;
 using static NEvo.Booking.Tests.Monolith.ModuleMessages;

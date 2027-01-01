@@ -11,8 +11,12 @@ public sealed class ReservationsDbContext(DbContextOptions<ReservationsDbContext
 
     public DbSet<Reservation> Reservations => Set<Reservation>();
 
-    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
         configurationBuilder.ConvertTypedIds(typeof(Reservation).Assembly);
+        // The database filters by the times (overdue), and not every provider can compare a DateTimeOffset: SQLite cannot.
+        configurationBuilder.Properties<DateTimeOffset>().HaveConversion<UtcDateTimeConverter>();
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

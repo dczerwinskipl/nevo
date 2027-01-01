@@ -4,6 +4,7 @@ using FluentAssertions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NEvo.Booking.Availability;
+using NEvo.Booking.Availability.UseCases;
 using NEvo.Booking.RoomManagement.UseCases;
 using NEvo.Booking.RoomManagement.Contracts;
 using NEvo.Booking.Tests.Scenarios;

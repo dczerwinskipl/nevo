@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using NEvo.Booking.Availability;
 using NEvo.Booking.Availability.Domain;
+using NEvo.Booking.Availability.Persistence;
 using NEvo.Booking.Reservations.Persistence;
 
 namespace NEvo.Booking.Tests;

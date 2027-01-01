@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using NEvo.Audit;
 using NEvo.Booking.Availability;
+using NEvo.Booking.Availability.Persistence;
 using NEvo.Booking.Hosting;
 using NEvo.Booking.Reservations.Persistence;
 using NEvo.Booking.RoomManagement.Persistence;
@@ -49,7 +50,7 @@ public sealed class MonolithSqlServerTests
                 .HaveCount(context switch
                 {
                     RoomManagementDbContext => 4,
-                    ReservationsDbContext => 3,
+                    ReservationsDbContext => 4,
                     _ => 1
                 }, "each context has a history of its own");
         }

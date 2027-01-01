@@ -18,19 +18,17 @@ public sealed class GetOverdueReservationsHandler(
     : IQueryHandler<GetOverdueReservations, ReservationPage>
 {
     public Task<Either<Exception, ReservationPage>> HandleAsync(
-        GetOverdueReservations query, IMessageContext context, CancellationToken cancellationToken) =>
-        authorizer.VisibleReservations(db, query.HotelId)
-            // Only these can be overdue: a cancelled reservation has no proposal.
-            .Where(reservation => reservation.Status == ReservationStatus.Pending || reservation.Proposal != null)
+        GetOverdueReservations query, IMessageContext context, CancellationToken cancellationToken)
+    {
+        // The rule is the domain's; the database filters by it, so only one page is read.
+        var overdue = authorizer.VisibleReservations(db, query.HotelId).Where(Reservation.OverdueAt(clock.GetUtcNow()));
+        return overdue
             .OrderBy(reservation => reservation.Period.Start)
             .ThenBy(reservation => reservation.Id)
+            .Skip(Math.Max(query.Skip, 0))
+            .Take(ReservationReadModel.PageSize(query.Take))
             .ToVersionedListAsync(cancellationToken)
-            .BindAsync(open =>
-            {
-                // What "overdue" means is a rule of the domain, so it is asked here and not written again as a database query.
-                var now = clock.GetUtcNow();
-                var overdue = open.Where(item => item.Reservation.IsOverdue(now)).ToList();
-                var page = overdue.Skip(Math.Max(query.Skip, 0)).Take(ReservationReadModel.PageSize(query.Take)).ToList();
-                return queries.ToPageAsync(page, overdue.Count, cancellationToken);
-            });
+            .BindAsync(page => overdue.CountAsync(cancellationToken)
+                .BindAsync(total => queries.ToPageAsync(page, total, cancellationToken)));
+    }
 }

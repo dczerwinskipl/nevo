@@ -15,6 +15,7 @@ using Microsoft.Extensions.Logging;
 using NEvo.Authorization;
 using NEvo.Authorization.EntityFramework;
 using NEvo.Booking.Availability;
+using NEvo.Booking.Availability.Persistence;
 using NEvo.Booking.Hosting;
 using NEvo.Booking.RoomManagement;
 using NEvo.Booking.RoomManagement.Contracts;

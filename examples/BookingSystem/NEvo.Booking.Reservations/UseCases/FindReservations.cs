@@ -106,8 +106,8 @@ public sealed class FindReservationsHandler(IAuthorizer authorizer, Reservations
                 .BindAsync(total => queries.ToPageAsync(page, total, cancellationToken)));
 
     /// <summary>
-    /// Sorted in memory, as the overdue list is: the time that counts is in one of two columns and the order turns at now. A hotel
-    /// has few open reservations, because reception cancels what ran out.
+    /// Sorted in memory: the time that counts is in one of two columns and the order turns at now. A hotel has few open
+    /// reservations, because reception cancels what ran out.
     /// </summary>
     private Task<Either<Exception, ReservationPage>> WaitingPageAsync(
         AuthorizedQuery<Reservation> found, DateTimeOffset now, FindReservations query, CancellationToken cancellationToken) =>

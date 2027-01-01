@@ -1,4 +1,5 @@
 using NEvo.Booking.Availability;
+using NEvo.Booking.Availability.Persistence;
 using NEvo.Booking.Monolith;
 using NEvo.Booking.Monolith.Iam;
 using NEvo.Booking.Reservations;

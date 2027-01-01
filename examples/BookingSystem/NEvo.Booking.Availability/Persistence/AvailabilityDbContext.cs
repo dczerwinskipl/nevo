@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using NEvo.Booking.Availability.Domain;
 
-namespace NEvo.Booking.Availability;
+namespace NEvo.Booking.Availability.Persistence;
 
 /// <summary>The data of the module, in a schema of its own. The host chooses the connection and the provider.</summary>
 public sealed class AvailabilityDbContext(DbContextOptions<AvailabilityDbContext> options) : DbContext(options)

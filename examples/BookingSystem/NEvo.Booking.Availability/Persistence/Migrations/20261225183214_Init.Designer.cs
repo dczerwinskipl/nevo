@@ -6,11 +6,11 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-using NEvo.Booking.Availability;
+using NEvo.Booking.Availability.Persistence;
 
 #nullable disable
 
-namespace NEvo.Booking.Availability.Migrations
+namespace NEvo.Booking.Availability.Persistence.Migrations
 {
     [DbContext(typeof(AvailabilityDbContext))]
     [Migration("20261225183214_Init")]

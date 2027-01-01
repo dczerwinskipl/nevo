@@ -1,9 +1,10 @@
 using Microsoft.AspNetCore.Builder;
-using NEvo.Booking.Availability;
+using Microsoft.AspNetCore.Routing;
+using NEvo.Booking.Availability.UseCases;
 
-namespace Microsoft.AspNetCore.Routing;
+namespace NEvo.Booking.Availability;
 
-public static class AvailabilityRoutes
+public static class AvailabilityEndpoints
 {
     /// <summary>
     /// The endpoints of the users of Availability. The commands of other modules (<c>HoldRoom</c>, <c>ConfirmClaim</c>,

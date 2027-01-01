@@ -1,7 +1,7 @@
 using LanguageExt;
 using static LanguageExt.Prelude;
 
-namespace NEvo.Booking.Availability;
+namespace NEvo.Booking.Availability.Persistence;
 
 internal static class RoomPersistence
 {

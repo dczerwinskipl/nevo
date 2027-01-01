@@ -2,6 +2,7 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NEvo.Booking.Availability;
+using NEvo.Booking.Availability.Persistence;
 using NEvo.Booking.Hosting;
 using NEvo.Booking.Reservations.Persistence;
 using NEvo.Booking.RoomManagement.Persistence;
@@ -63,6 +64,27 @@ public sealed class ServicesSqlServerTests
 
         // Act & Assert
         await SimultaneousReservationScenarios.ExactlyOneIsConfirmedAsync(system, together);
+    }
+
+    [SqlServerFact]
+    [Trait("Category", "SqlServer")]
+    public async Task Reserve_TwoSimultaneousForSeparateDays_BothAreReserved()
+    {
+        // Arrange
+        await using var rooms = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
+        await using var availability = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
+        await using var reservations = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
+        var together = new AllSaveTogether();
+        await using var system = await ServicesSystem.StartAsync(new(Users.All)
+        {
+            SqlServerForRooms = rooms.ConnectionString,
+            SqlServerForAvailability = availability.ConnectionString,
+            SqlServerForReservations = reservations.ConnectionString,
+            Configure = (_, settings) => settings.Interceptors = [.. settings.Interceptors, together]
+        });
+
+        // Act & Assert
+        await SimultaneousReservationScenarios.IndependentDaysAreBothReservedAsync(system, together);
     }
 
     [SqlServerFact]
@@ -143,7 +165,7 @@ public sealed class ServicesSqlServerTests
             context.Database.HasPendingModelChanges().Should().BeFalse($"{type.Name} has a migration for its model");
             (await context.Database.GetPendingMigrationsAsync()).Should().BeEmpty();
             (await context.Database.GetAppliedMigrationsAsync()).Should()
-                .HaveCount(type == typeof(RoomManagementDbContext) ? 4 : type == typeof(ReservationsDbContext) ? 3 : 1,
+                .HaveCount(type == typeof(RoomManagementDbContext) ? 4 : type == typeof(ReservationsDbContext) ? 4 : 1,
                     "each context has a history of its own");
         }
     }

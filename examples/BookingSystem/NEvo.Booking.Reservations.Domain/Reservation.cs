@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using static LanguageExt.Prelude;
 
 namespace NEvo.Booking.Reservations.Domain;
@@ -158,10 +159,16 @@ public sealed class Reservation : AggregateRoot<ReservationId>
         return unit;
     }
 
-    /// <summary>Whether the time to confirm the reservation or its proposal is over.</summary>
-    public bool IsOverdue(DateTimeOffset now) =>
-        (Status == ReservationStatus.Pending && ConfirmBy <= now)
-        || (Proposal is { } proposal && proposal.ConfirmBy <= now);
+    /// <summary>
+    /// The rule "overdue": the time to confirm the reservation or its proposal is over. An expression, so that a list can ask a
+    /// database the same question that <see cref="IsOverdue"/> asks one reservation.
+    /// </summary>
+    public static Expression<Func<Reservation, bool>> OverdueAt(DateTimeOffset now) =>
+        reservation => (reservation.Status == ReservationStatus.Pending && reservation.ConfirmBy <= now)
+                       || (reservation.Proposal != null && reservation.Proposal.ConfirmBy <= now);
+
+    /// <summary>Whether this reservation is <see cref="OverdueAt">overdue</see>.</summary>
+    public bool IsOverdue(DateTimeOffset now) => OverdueAt(now).Compile()(this);
 
     private bool IsHeld(Period period, DateTimeOffset now) =>
         (period == Period && (Status == ReservationStatus.Confirmed || ConfirmBy > now))

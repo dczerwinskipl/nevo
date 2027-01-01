@@ -1,10 +1,11 @@
 using LanguageExt;
 using NEvo.Authorization;
 using NEvo.Authorization.Extensibility;
+using NEvo.Booking.Availability.Authorization;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Cqrs.Queries;
 
-namespace NEvo.Booking.Availability;
+namespace NEvo.Booking.Availability.UseCases;
 
 /// <summary>What the caller may do in Availability. No permission is needed: nobody can ask about somebody else.</summary>
 public sealed record GetMyAvailabilityRights : Query<MyAvailabilityRights>;

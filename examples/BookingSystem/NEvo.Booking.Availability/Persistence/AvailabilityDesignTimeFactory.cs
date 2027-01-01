@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 
-namespace NEvo.Booking.Availability;
+namespace NEvo.Booking.Availability.Persistence;
 
 /// <summary>For <c>dotnet ef migrations add</c>; the connection is never opened.</summary>
 internal sealed class AvailabilityDesignTimeFactory : IDesignTimeDbContextFactory<AvailabilityDbContext>

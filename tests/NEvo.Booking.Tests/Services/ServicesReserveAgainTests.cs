@@ -1,11 +1,12 @@
 using System.Net;
 using System.Text;
 using FluentAssertions;
-using NEvo.Booking.Availability.Contracts;
-using NEvo.Booking.Availability.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NEvo.Booking.Availability;
+using NEvo.Booking.Availability.Contracts;
+using NEvo.Booking.Availability.Domain;
+using NEvo.Booking.Availability.Persistence;
 using NEvo.Booking.ServiceHosting;
 using NEvo.Booking.Tests.Scenarios;
 using static NEvo.Booking.Tests.Scenarios.FailureSteps;

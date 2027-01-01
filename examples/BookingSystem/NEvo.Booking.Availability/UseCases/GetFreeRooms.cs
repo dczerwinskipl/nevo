@@ -1,12 +1,14 @@
 using LanguageExt;
 using Microsoft.EntityFrameworkCore;
 using NEvo.Authorization;
+using NEvo.Booking.Availability.Authorization;
 using NEvo.Booking.Availability.Domain;
+using NEvo.Booking.Availability.Persistence;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Cqrs.Queries;
 using NEvo.Messaging.Ddd;
 
-namespace NEvo.Booking.Availability;
+namespace NEvo.Booking.Availability.UseCases;
 
 /// <summary>The rooms that are free on all of these days, the last day excluded.</summary>
 [RequirePermission<ReadAvailability>] // no grant at all -> 403; otherwise the rows are filtered

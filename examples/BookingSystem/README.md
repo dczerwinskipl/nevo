@@ -76,7 +76,7 @@ Open <http://localhost:7210> for the monolith or <http://localhost:7209> for Vit
 |---|---|
 | `NEvo.Booking.<Module>.Domain` | Aggregates and business rules |
 | `NEvo.Booking.<Module>.Contracts` | Commands, events, queries and refusal codes that other modules use |
-| `NEvo.Booking.<Module>` | Handlers, `DbContext` with migrations, permissions |
+| `NEvo.Booking.<Module>` | `Authorization/`, `UseCases/` with one file for each operation, `Integration/` for the events of and for other modules, `Persistence/` with the `DbContext` and its migrations |
 | `NEvo.Booking.<Module>.Api` | HTTP endpoints of the module |
 | `NEvo.Booking.Hosting` | What every host needs, split or not: database, host operations store, audit log, sign-in, Swagger |
 | `NEvo.Booking.Monolith` | The host of all modules, with embedded IAM |
@@ -85,6 +85,23 @@ Open <http://localhost:7210> for the monolith or <http://localhost:7209> for Vit
 | `NEvo.Booking.Identity.Api` | Accounts, login pages and tokens |
 | `NEvo.Booking.AppHost`, `NEvo.Booking.ServiceDefaults` | .NET Aspire host of both setups; telemetry, health and resilience |
 | `demo` | The demo data script; `demo-data.mjs token <user>` prints an access token |
+
+## How the modules differ
+
+The modules are laid out the same way, and each shows something else on purpose.
+
+| Module | Style | Audit |
+|---|---|---|
+| `RoomManagement` | Without `NEvo.Ddd`: plain entities, `Guid` ids and a `Refusal` of its own. It shows that a module needs none of it | Every change of a room or a hotel |
+| `Availability` | Aggregate `Room` with typed ids and domain events | Every change of maintenance, written by a handler of its domain events, [`MaintenanceAuditTrail`](NEvo.Booking.Availability/UseCases/MaintenanceAuditTrail.cs). The claims of Reservations are not audited |
+| `Reservations` | Aggregate `Reservation` with typed ids and domain events, some of which become integration events | None: a decision of the example |
+
+A command of maintenance is the one place where a handler asks for the permission itself. The command names a room or a
+maintenance and no hotel, so the pipeline can only say whether the user may manage maintenance anywhere. The handler then reads
+the room through the permission, which answers `404` for a room of another hotel.
+
+The rule "overdue" is written once, in the domain of Reservations, as an expression. The database filters and pages the list by
+it. For that the times to confirm are stored in UTC.
 
 ## Addresses
 

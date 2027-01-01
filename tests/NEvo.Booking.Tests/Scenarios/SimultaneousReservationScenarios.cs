@@ -11,6 +11,28 @@ internal static class SimultaneousReservationScenarios
 {
     private const int Rounds = 10;
 
+    /// <summary>
+    /// Two reservations of one room for days that do not overlap do not concern each other, although they change the same room of
+    /// Availability: the one that loses the race there is repeated and succeeds.
+    /// </summary>
+    /// <param name="together">An interceptor of the saves of Availability.</param>
+    public static async Task IndependentDaysAreBothReservedAsync(IBookingSystem system, AllSaveTogether together)
+    {
+        var reception = system.Reservations(Users.ReceptionOfA);
+        await system.AConfirmedReservationAsync(await system.ARoomAsync("first"), new(10, 15));
+        var roomId = await system.ARoomAsync("shared");
+        together.Expect(2);
+
+        var responses = await Task.WhenAll(
+            reception.ReserveAsync(Guid.NewGuid(), Hotels.A, roomId, new(10, 12)),
+            reception.ReserveAsync(Guid.NewGuid(), Hotels.A, roomId, new(20, 22)));
+
+        foreach (var response in responses)
+        {
+            await response.ShouldBeOkAsync();
+        }
+    }
+
     /// <param name="together">An interceptor of the saves of Availability.</param>
     public static async Task ExactlyOneIsConfirmedAsync(IBookingSystem system, AllSaveTogether together)
     {

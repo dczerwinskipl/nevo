@@ -1,0 +1,21 @@
+schemaVersion: 1
+id: d03d7044-6a82-83f7-baaa-e965f64f3a22
+noteId: bdf4fe8d-a519-8fae-b54a-b3178b99e8c9
+previous: null
+at: 2027-01-01T21:13:46.956Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 2
+  attemptId: 7c18ee9a-0d01-4f8a-9312-5f552525e8bd
+  sessionId: a78e40d9-7f6f-4452-8e9d-adfd71b0391f
+  taskId: booking-queries
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "Availability is in Authorization/, UseCases/, Integration/, Persistence/ (migrations moved, ids unchanged), with AvailabilityModule and AvailabilityEndpoints; CallAvailability is in Availability.Service/Authorization. An existing LocalDB database migrated before the move reported it is up to date after it, and no model change is pending. AvailabilityArchitectureTests checks the module by types with a counterexample. The overdue rule stays in the Reservations domain, its filter is used by the use case, the time mapping is in Persistence. Docs links corrected, docs check OK. The move was verified by its own test run before the overdue change, but is not a separate commit: SpecFlow makes the commit of the attempt."

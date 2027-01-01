@@ -1,11 +1,15 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NEvo.Authorization;
-using NEvo.Booking.Availability;
+using NEvo.Booking.Availability.Authorization;
+using NEvo.Booking.Availability.Integration;
+using NEvo.Booking.Availability.Persistence;
+using NEvo.Booking.Availability.UseCases;
 using NEvo.Messaging.Handling;
 
-namespace Microsoft.Extensions.DependencyInjection;
+namespace NEvo.Booking.Availability;
 
-public static class AvailabilityServiceCollectionExtensions
+public static class AvailabilityModule
 {
     /// <summary>
     /// Registers the handlers of Availability and its clock. The host registers <see cref="AvailabilityDbContext"/>, messaging,

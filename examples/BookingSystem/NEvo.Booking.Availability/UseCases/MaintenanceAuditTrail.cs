@@ -5,7 +5,7 @@ using NEvo.Core;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Ddd;
 
-namespace NEvo.Booking.Availability;
+namespace NEvo.Booking.Availability.UseCases;
 
 /// <summary>Writes every change of maintenance to the audit log, as part of the audited command that made it.</summary>
 internal sealed class MaintenanceAuditTrail(IAuditLog audit) :

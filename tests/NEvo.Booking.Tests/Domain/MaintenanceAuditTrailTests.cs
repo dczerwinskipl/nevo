@@ -3,6 +3,7 @@ using LanguageExt;
 using NEvo.Audit;
 using NEvo.Booking.Availability;
 using NEvo.Booking.Availability.Domain;
+using NEvo.Booking.Availability.UseCases;
 using NEvo.Messaging.Context;
 
 namespace NEvo.Booking.Tests.Domain;
