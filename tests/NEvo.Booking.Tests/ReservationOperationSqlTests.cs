@@ -191,7 +191,7 @@ public sealed class ReservationOperationSqlTests
     {
         // Arrange
         await using var reservations = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
-        var commands = new DispatchProbe { FailAfter = typeof(HoldRoom), SkipRelease = true };
+        var commands = new DispatchProbe();
         if (split)
         {
             await using var availability = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
