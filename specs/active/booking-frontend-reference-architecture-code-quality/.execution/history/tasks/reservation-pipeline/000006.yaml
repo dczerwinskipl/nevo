@@ -1,0 +1,124 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: reservation-pipeline
+kind: attempt
+step: review
+attempt: 3
+sequence: 6
+startedAt: 2027-01-01T15:31:32.589Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 3674fb88-85c3-4524-8989-268f1fa26b11
+hostData:
+  kind: agent-attempt
+  attemptId: 0c64101c-2b6a-48d7-892e-2561c487c629
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 8acbd258c3a2a378815ff4a60d45fd1ba8a9b53631a5683454c463c7ac3921ea
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: a90110b7540cfa93c43f10b6296f81f65c1f86bce274e271e21d793e57fa8a66
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2027-01-01T15:32:44.572Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 3674fb88-85c3-4524-8989-268f1fa26b11
+requestDigest: 3dac2586a76bb7caf183908767faf1b85d32a1308a31aab7fedaea2988171670
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    ## Verdict
+    Approved. F5, the last open finding, is solved, and I found nothing new. The review of the rest from attempts 1 and 2 still holds: since attempt 2 only one line of one test changed.
+
+    ## Run by me on this commit
+    - `dotnet build tests/NEvo.Booking.Tests`: 0 errors.
+    - `ReservationOperationSqlTests` on LocalDB, which the implementer cannot run, in two parallel parts: 21 tests, 21 passed, 0 skipped.
+    - `git diff --check` for the commit: clean.
+
+    ## Accepted, not run again
+    - From my attempt 2: the other 32 tests of `Category=SqlServer` in NEvo.Booking.Tests. 30 passed; the two failures are the known A25 (`RoomOperations_OnTwoHosts_...`, 409 hotel.has-rooms), planned in management-pipeline.
+    - From the implementer's attempt 2: root build, 2,982 tests without SqlServer, and `docs check`. From attempt 1: the web checks. None of that code changed since.
+
+    ## Review questions
+    13 is now yes. The other answers stay as in attempt 2.
+
+    ## Not covered
+    The screens in a browser, the demo script and the walkthrough commands against running hosts, the hourly cleaning timer, and a deadlock at the INSERT of a reservation.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F5
+        change: verified
+        text: The probe is armed only after the arrangement now. On SQL Server all four cases of the sequential T48 test pass, for reserve and change period, in both deployments. The simultaneous T48 cases pass too, and T44 passed in attempt 2.

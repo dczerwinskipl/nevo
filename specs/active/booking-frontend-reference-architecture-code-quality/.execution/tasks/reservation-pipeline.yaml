@@ -7,6 +7,6 @@ run:
     version: 1
     revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
-    state: ready
-    step: review
-  lastEntry: 5
+    state: terminal
+    outcome: completed
+  lastEntry: 6
