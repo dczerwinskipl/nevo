@@ -48,8 +48,21 @@ public sealed class ReserveRoomHandler(
     private async Task<Either<Exception, SavedReservation>> SaveAndHoldAsync(
         Reservation reservation, TimeSpan timeToConfirm, CancellationToken cancellationToken)
     {
-        db.Reservations.Add(reservation);
-        await db.SaveChangesAsync(cancellationToken);
+        var added = db.Reservations.Add(reservation);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            added.State = EntityState.Detached;
+            if (await db.Reservations.AsNoTracking().AnyAsync(x => x.Id == reservation.Id, cancellationToken))
+            {
+                return Refusals.ReservationAlreadyMade.ToException();
+            }
+
+            throw;
+        }
 
         // The other module is asked last.
         var hold = reservation.AskToHold(reservation.HoldId, reservation.Period, timeToConfirm);

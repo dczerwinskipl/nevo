@@ -39,7 +39,7 @@ public sealed class ServicesSqlServerTests
         await Eventually.HoldsAsync(async () =>
             (await system.Availability(Users.ManagerOfA).FreeRoomsAsync(days)).Should().BeEmpty());
 
-        await ShouldBeMigratedAsync(system.ReservationsHost.Services, typeof(ReservationsDbContext), audited: false);
+        await ShouldBeMigratedAsync(system.ReservationsHost.Services, typeof(ReservationsDbContext), audited: false, hasOperations: true);
         await ShouldBeMigratedAsync(system.Rooms.Services, typeof(RoomManagementDbContext));
         await ShouldBeMigratedAsync(system.AvailabilityHost.Services, typeof(AvailabilityDbContext));
     }
@@ -63,6 +63,25 @@ public sealed class ServicesSqlServerTests
 
         // Act & Assert
         await SimultaneousReservationScenarios.ExactlyOneIsConfirmedAsync(system, together);
+    }
+
+    [SqlServerFact]
+    [Trait("Category", "SqlServer")]
+    public async Task Maintenance_TwoSimultaneousChanges_OneWinsAndOtherGetsRealRefusal()
+    {
+        // Arrange
+        await using var rooms = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
+        await using var availability = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
+        var together = new AllSaveTogether();
+        await using var system = await ServicesSystem.StartAsync(new(Users.All)
+        {
+            SqlServerForRooms = rooms.ConnectionString,
+            SqlServerForAvailability = availability.ConnectionString,
+            Configure = (_, settings) => settings.Interceptors = [.. settings.Interceptors, together]
+        });
+
+        // Act & Assert
+        await SimultaneousMaintenanceScenarios.TwoChangesAtOnce_OneWinsAndOtherGetsRealRefusalAsync(system, together);
     }
 
     [SqlServerTheory]
@@ -109,17 +128,23 @@ public sealed class ServicesSqlServerTests
         await Eventually.HoldsAsync(race.ShouldBeDoneAsync);
     }
 
-    private static async Task ShouldBeMigratedAsync(IServiceProvider services, Type module, bool audited = true)
+    private static async Task ShouldBeMigratedAsync(IServiceProvider services, Type module, bool audited = true, bool hasOperations = false)
     {
         await using var scope = services.CreateAsyncScope();
-        Type[] ofEveryService = [module, typeof(MessagingDbContext)];
-        foreach (var type in audited ? [.. ofEveryService, typeof(AuditDbContext)] : ofEveryService)
+        var types = new List<Type> { module, typeof(MessagingDbContext) };
+        if (audited)
+            types.Add(typeof(AuditDbContext));
+        if (hasOperations)
+            types.Add(typeof(OperationsDbContext));
+
+        foreach (var type in types)
         {
             var context = (DbContext)scope.ServiceProvider.GetRequiredService(type);
             context.Database.HasPendingModelChanges().Should().BeFalse($"{type.Name} has a migration for its model");
             (await context.Database.GetPendingMigrationsAsync()).Should().BeEmpty();
             (await context.Database.GetAppliedMigrationsAsync()).Should()
-                .HaveCount(type == typeof(RoomManagementDbContext) ? 3 : type == typeof(ReservationsDbContext) ? 2 : 1, "each context has a history of its own");
+                .HaveCount(type == typeof(RoomManagementDbContext) || type == typeof(ReservationsDbContext) ? 3 : 1,
+                    "each context has a history of its own");
         }
     }
 }

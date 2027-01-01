@@ -1,6 +1,5 @@
 using System.Text.Json.Serialization;
 using LanguageExt;
-using Microsoft.EntityFrameworkCore;
 using NEvo.Authorization;
 using NEvo.Booking.Availability.Contracts;
 using NEvo.Booking.Reservations.Domain;
@@ -26,20 +25,11 @@ public sealed class ConfirmReservationHandler(
     ReservationsDbContext db, ICommandDispatcher commands, IDomainEventDispatcher domainEvents)
     : ICommandHandler<ConfirmReservation, SavedReservation>
 {
-    public async Task<Either<Exception, SavedReservation>> HandleAsync(
-        ConfirmReservation command, IMessageContext context, CancellationToken cancellationToken)
-    {
-        var id = new ReservationId(command.ReservationId);
-        var hotelId = new HotelId(command.HotelId);
-        var reservation = await db.Reservations.SingleOrDefaultAsync(
-            x => x.Id == id && x.HotelId == hotelId, cancellationToken);
-        if (reservation is null)
-        {
-            return new ReservationNotFoundException(command.ReservationId);
-        }
-
-        return await db.RequireVersion(reservation, command.Version)
-            .Bind(current => current.Confirm().MapLeft(RefusalExtensions.ToException).Map(_ => current))
+    public Task<Either<Exception, SavedReservation>> HandleAsync(
+        ConfirmReservation command, IMessageContext context, CancellationToken cancellationToken) =>
+        db.FindInHotelAsync(command.HotelId, command.ReservationId, cancellationToken)
+            .BindAsync(reservation => db.RequireVersion(reservation, command.Version))
+            .BindAsync(current => current.Confirm().MapLeft(RefusalExtensions.ToException).Map(_ => current))
             .BindAsync(async current =>
             {
                 await db.SaveChangesAsync(cancellationToken);
@@ -47,7 +37,6 @@ public sealed class ConfirmReservationHandler(
                     .BindAsync(_ => ConfirmClaimAsync(new ConfirmClaim(current.HoldId.Value), cancellationToken))
                     .MapAsync(_ => new SavedReservation(db.VersionOf(current)));
             });
-    }
 
     private async Task<Either<Exception, Unit>> ConfirmClaimAsync(ConfirmClaim ask, CancellationToken cancellationToken)
     {

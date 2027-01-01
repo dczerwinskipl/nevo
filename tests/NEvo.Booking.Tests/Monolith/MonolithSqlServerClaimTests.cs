@@ -119,6 +119,19 @@ public sealed class MonolithSqlServerClaimTests
             .Should().ContainSingle().Which.Outcome.Should().Be(AuditOutcome.Failed);
     }
 
+    [SqlServerFact]
+    [Trait("Category", "SqlServer")]
+    public async Task Maintenance_TwoSimultaneousChanges_OneWinsAndOtherGetsRealRefusal()
+    {
+        // Arrange
+        await using var database = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
+        var together = new AllSaveTogether();
+        await using var system = new MonolithSystem(Users.All, database.ConnectionString, interceptors: together);
+
+        // Act & Assert
+        await SimultaneousMaintenanceScenarios.TwoChangesAtOnce_OneWinsAndOtherGetsRealRefusalAsync(system, together);
+    }
+
     private static bool ChangesARoomOfAvailability(DbContextEventData eventData) =>
         eventData.Context is AvailabilityDbContext db && db.ChangeTracker.Entries().Any(e => e.State == EntityState.Modified);
 

@@ -132,7 +132,7 @@ reserve() { reservation "" ",\"roomId\":\"$ROOM\",\"start\":\"$1\",\"end\":\"$2\
 change() { reservation /change-period ",\"start\":\"$1\",\"end\":\"$2\""; }
 ```
 
-Each answer ends with its status. Reservation commands use NEvo's repeatable-operation pipeline and return `{ "version": "..." }` with the opaque version they made (identical bytes on replay; no `replayed` field). Each call above starts a new operation with a UUIDv7. For a lost answer or `503 operation.try-again`, repeat the exact JSON including the same UUID, hotel and version. A replay returns the original result, so read the entity again. Changing the request requires a new UUID (`409 operation.reused`). An expired UUID gives `409 operation.expired`. Operations are remembered per host for seven days by default (`OperationOptions.Retention`, longer than 24 hours), and store races retry up to three times automatically.
+Each answer ends with its status. Reservation commands use NEvo's repeatable-operation pipeline and return `{ "version": "..." }` with the opaque version they made (identical bytes on replay; no `replayed` field). Room and hotel writes still return `replayed` and `version` (`null` after deleting a hotel). Each call above starts a new operation with a UUIDv7. For a lost answer or `503 operation.try-again`, repeat the exact JSON including the same UUID, hotel and version. A replay returns the original result, so read the entity again. Changing the request requires a new UUID (`409 operation.reused`). An expired UUID gives `409 operation.expired`. Operations are remembered per host for seven days by default (`OperationOptions.Retention`, longer than 24 hours), and store races retry up to three times automatically.
 
 ### Register, reserve, confirm
 
@@ -399,13 +399,16 @@ get "$RESERVATIONS/api/reservations/$STAY" "$RAFAL"
 ### Two people at the same time
 
 When two people change one reservation at once, for example one confirms while another withdraws, only one succeeds. The
-other gets `409 concurrency-conflict`, looks again and repeats. When Availability loses a race on the room, both deployments answer a reservation write with
-`503 operation.try-again`. Retry the same operation.
+other gets `409 concurrency-conflict`, looks again and repeats. When Availability loses a race on the room, the host
+retries up to three times automatically and answers with the real outcome (`200` or `409 room.not-available`). Only when
+every try loses does a reservation write answer `503 operation.try-again`; retry the same operation then.
 
 Cancelling a reservation, withdrawing or confirming a changed period and deactivating a room also free or close something
 in Availability, with an event. Another guest can take the same room at that moment:
 
-- **Monolith** handles the event inside your operation. A reservation write or a room deactivation gets `503 operation.try-again`. Neither change is stored.
+- **Monolith** handles the event inside your operation. A reservation write retries the lost race automatically and
+  succeeds (returning `503 operation.try-again` only if every try loses). A room deactivation still gets
+  `503 operation.try-again` with neither change stored.
 - **Services:** your operation succeeds. Availability handles the event later, and the event is sent again until it
   succeeds or runs out of attempts ([outbox delivery](inbox-outbox.md#deliver-events-to-other-hosts)).
 

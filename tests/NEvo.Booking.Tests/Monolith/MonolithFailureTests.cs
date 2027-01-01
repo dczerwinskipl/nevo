@@ -269,93 +269,24 @@ public sealed class MonolithFailureTests
     [Fact]
     public async Task Cancel_StaleVersion_IsJudgedOnceWithoutHiddenRetry()
     {
-        // Arrange
         var loads = new ReservationLoadCounter();
         await using var system = new MonolithSystem(Users.All, interceptors: loads);
-        var reception = system.Reservations(Users.ReceptionOfA);
-        var roomId = await system.ARoomAsync();
-        var reservationId = await reception.ReservedAsync(Hotels.A, roomId, Stay);
-        var staleVersion = Guid.NewGuid();
-        var operationId = Guid.CreateVersion7();
-        loads.Armed = true;
-
-        // Act
-        var response = await reception.PostAsJsonAsync("/api/reservations/cancel",
-            new { hotelId = Hotels.A, reservationId, version = staleVersion, operationId });
-
-        // Assert
-        await response.ShouldBeRefusedAsync("concurrency-conflict");
-        loads.Count.Should().Be(1, "T43: an outdated version is final and must never be retried by the host");
+        await ReservationRetryScenarios.StaleVersion_IsJudgedOnceWithoutHiddenRetryAsync(system, loads);
     }
 
     [Fact]
-    public async Task Reserve_ExhaustedConcurrencyRetries_Returns503TryAgainWithoutRecordingAndAllowsRetry()
+    public async Task Reserve_ExhaustedConcurrencyRetries_Returns503TryAgainWithoutRecording()
     {
-        // Arrange
         var conflict = new AlwaysConcurrencyConflict();
         await using var system = new MonolithSystem(Users.All, interceptors: conflict);
-        var reception = system.Reservations(Users.ReceptionOfA);
-        var roomId = await system.ARoomAsync();
-        var reservationId = Guid.NewGuid();
-        var operationId = Guid.CreateVersion7();
-        var body = new { reservationId, hotelId = Hotels.A, roomId, Stay.Start, Stay.End, operationId };
-        conflict.Armed = true;
-
-        // Act
-        var exhausted = await reception.PostAsJsonAsync("/api/reservations", body);
-
-        // Assert
-        exhausted.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
-        (await exhausted.Content.ReadAsStringAsync()).Should().Contain("operation.try-again");
-        conflict.Attempts.Should().Be(4, "1 initial try plus 3 host retries");
-        await using (var scope = system.Services.CreateAsyncScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<NEvo.Booking.Hosting.OperationsDbContext>();
-            (await db.Operations.CountAsync(x => EF.Property<Guid>(x, "OperationId") == operationId)).Should().Be(0);
-        }
-
-        // Act: once the store race clears, retrying the exact same OperationId succeeds.
-        conflict.Armed = false;
-        await (await reception.PostAsJsonAsync("/api/reservations", body)).ShouldBeOkAsync();
+        await ReservationRetryScenarios.ExhaustedConcurrencyRetries_Returns503TryAgainWithoutRecordingAsync(system, conflict);
     }
 
-    private sealed class ReservationLoadCounter : Microsoft.EntityFrameworkCore.Diagnostics.DbCommandInterceptor
+    [Fact]
+    public async Task Reserve_AfterExhaustedConcurrencyRetries_SameOperationIdSucceedsWhenRetried()
     {
-        public bool Armed { get; set; }
-        public int Count { get; private set; }
-
-        public override ValueTask<Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<System.Data.Common.DbDataReader>> ReaderExecutingAsync(
-            System.Data.Common.DbCommand command,
-            Microsoft.EntityFrameworkCore.Diagnostics.CommandEventData eventData,
-            Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<System.Data.Common.DbDataReader> result,
-            CancellationToken cancellationToken = default)
-        {
-            if (Armed && eventData.Context is ReservationsDbContext && command.CommandText.Contains("SELECT"))
-            {
-                Count++;
-            }
-
-            return ValueTask.FromResult(result);
-        }
-    }
-
-    private sealed class AlwaysConcurrencyConflict : Microsoft.EntityFrameworkCore.Diagnostics.SaveChangesInterceptor
-    {
-        public bool Armed { get; set; }
-        public int Attempts { get; private set; }
-
-        public override ValueTask<Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int>> SavingChangesAsync(
-            Microsoft.EntityFrameworkCore.Diagnostics.DbContextEventData eventData,
-            Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int> result,
-            CancellationToken cancellationToken = default)
-        {
-            if (Armed && eventData.Context is ReservationsDbContext)
-            {
-                Attempts++;
-                throw new DbUpdateConcurrencyException("Simulated persistent store race.");
-            }
-
-            return ValueTask.FromResult(result);
-        }
+        var conflict = new AlwaysConcurrencyConflict();
+        await using var system = new MonolithSystem(Users.All, interceptors: conflict);
+        await ReservationRetryScenarios.AfterExhaustedConcurrencyRetries_SameOperationIdSucceedsWhenRetriedAsync(system, conflict);
     }
 }

@@ -410,54 +410,86 @@ public abstract partial class ReservationScenarios
     }
 
     [Fact]
-    public async Task Operations_AfterExpiry_AreNeverAppliedEvenAfterCleanup()
+    public async Task Operations_AfterExpiryWithinGracePeriod_RefusesAsExpiredAndKeepsRow()
+    {
+        // Arrange
+        var roomId = await _system.ARoomAsync();
+        var operationId = Guid.CreateVersion7(_system.Clock.GetUtcNow());
+        var reservationId = Guid.NewGuid();
+        await (await PostReservationCommandAsync(Reception, "", Hotels.A, reservationId, roomId, version: null, operationId, Stay))
+            .ShouldBeOkAsync();
+        _system.Clock.Advance(TimeSpan.FromDays(7) + TimeSpan.FromMinutes(30));
+
+        // Act
+        var expired = await PostReservationCommandAsync(Reception, "", Hotels.A, reservationId, roomId, version: null, operationId, Stay);
+        await RunOperationCleanupAsync();
+
+        // Assert
+        await expired.ShouldBeRefusedAsync("operation.expired");
+        (await CountOperationRowsAsync(operationId)).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Operations_AfterExpiryAndCleanup_RemovesRowAndStillRefusesAsExpired()
     {
         // Arrange
         var roomId = await _system.ARoomAsync();
         var operationId = Guid.CreateVersion7(_system.Clock.GetUtcNow());
         var unknown = Guid.CreateVersion7(_system.Clock.GetUtcNow());
         var reservationId = Guid.NewGuid();
-        Task<HttpResponseMessage> Send(Guid id) =>
-            PostReservationCommandAsync(Reception, "", Hotels.A, reservationId, roomId, version: null, id, Stay);
-
-        await (await Send(operationId)).ShouldBeOkAsync();
-
-        // Act & Assert: after 7d 30m it is expired, but still inside the 1h cleanup grace period.
+        await (await PostReservationCommandAsync(Reception, "", Hotels.A, reservationId, roomId, version: null, operationId, Stay))
+            .ShouldBeOkAsync();
         _system.Clock.Advance(TimeSpan.FromDays(7) + TimeSpan.FromMinutes(30));
-        await (await Send(operationId)).ShouldBeRefusedAsync("operation.expired");
-        await RunOperationCleanupAsync();
-        (await CountOperationRowsAsync(operationId)).Should().Be(1);
-
-        var refusedId = Guid.CreateVersion7(_system.Clock.GetUtcNow());
-        await (await Send(refusedId)).ShouldBeRefusedAsync("reservation.already-made");
-
-        // After the 1h grace period, the expired row is removed while the newer refusal stays.
+        var recentRefusalId = Guid.CreateVersion7(_system.Clock.GetUtcNow());
+        await (await PostReservationCommandAsync(Reception, "", Hotels.A, reservationId, roomId, version: null, recentRefusalId, Stay))
+            .ShouldBeRefusedAsync("reservation.already-made");
         _system.Clock.Advance(TimeSpan.FromHours(1));
+
+        // Act
         await RunOperationCleanupAsync();
+        var expiredKnown = await PostReservationCommandAsync(Reception, "", Hotels.A, reservationId, roomId, version: null, operationId, Stay);
+        var expiredUnknown = await PostReservationCommandAsync(Reception, "", Hotels.A, reservationId, roomId, version: null, unknown, Stay);
+
+        // Assert
         (await CountOperationRowsAsync(operationId)).Should().Be(0);
-        (await CountOperationRowsAsync(refusedId)).Should().Be(1);
-        await (await Send(operationId)).ShouldBeRefusedAsync("operation.expired");
-        await (await Send(unknown)).ShouldBeRefusedAsync("operation.expired");
+        (await CountOperationRowsAsync(recentRefusalId)).Should().Be(1);
+        await expiredKnown.ShouldBeRefusedAsync("operation.expired");
+        await expiredUnknown.ShouldBeRefusedAsync("operation.expired");
     }
 
-    [Fact]
-    public async Task NoOp_CurrentAndStale_OnlyAcceptsTheSeenVersion()
+    [Theory]
+    [InlineData("/confirm")]
+    [InlineData("/withdraw-change")]
+    public async Task NoOp_CurrentVersion_SucceedsAndKeepsVersionUnchanged(string path)
     {
         // Arrange
         var reservationId = await AReservationAsync(await _system.ARoomAsync(), confirmed: true);
         var version = Guid.Parse((await ReadAsync(reservationId)).Version);
 
-        // Act & Assert
-        foreach (var path in new[] { "/confirm", "/withdraw-change" })
-        {
-            var current = await PostReservationCommandAsync(Reception, path, Hotels.A, reservationId, Guid.Empty, version, Guid.CreateVersion7());
-            await current.ShouldBeOkAsync();
-            (await current.Content.ReadFromJsonAsync<SavedAnswer>())!.Version.Should().Be(version);
+        // Act
+        var response = await PostReservationCommandAsync(Reception, path, Hotels.A, reservationId, Guid.Empty, version, Guid.CreateVersion7());
 
-            var stale = await PostReservationCommandAsync(Reception, path, Hotels.A, reservationId, Guid.Empty, Guid.NewGuid(), Guid.CreateVersion7());
-            await stale.ShouldBeRefusedAsync("concurrency-conflict");
-            (await ReadAsync(reservationId)).Version.Should().Be(version.ToString());
-        }
+        // Assert
+        await response.ShouldBeOkAsync();
+        (await response.Content.ReadFromJsonAsync<SavedAnswer>())!.Version.Should().Be(version);
+        (await ReadAsync(reservationId)).Version.Should().Be(version.ToString());
+    }
+
+    [Theory]
+    [InlineData("/confirm")]
+    [InlineData("/withdraw-change")]
+    public async Task NoOp_StaleVersion_RefusesAsConflictAndKeepsVersion(string path)
+    {
+        // Arrange
+        var reservationId = await AReservationAsync(await _system.ARoomAsync(), confirmed: true);
+        var version = Guid.Parse((await ReadAsync(reservationId)).Version);
+
+        // Act
+        var response = await PostReservationCommandAsync(Reception, path, Hotels.A, reservationId, Guid.Empty, Guid.NewGuid(), Guid.CreateVersion7());
+
+        // Assert
+        await response.ShouldBeRefusedAsync("concurrency-conflict");
+        (await ReadAsync(reservationId)).Version.Should().Be(version.ToString());
     }
 
     [Fact]

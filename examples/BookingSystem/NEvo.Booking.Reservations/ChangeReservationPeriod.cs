@@ -1,6 +1,5 @@
 using System.Text.Json.Serialization;
 using LanguageExt;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using NEvo.Authorization;
 using NEvo.Booking.Availability.Contracts;
@@ -29,23 +28,13 @@ public sealed class ChangeReservationPeriodHandler(
     IOptions<ReservationOptions> options, TimeProvider clock)
     : ICommandHandler<ChangeReservationPeriod, SavedReservation>
 {
-    public async Task<Either<Exception, SavedReservation>> HandleAsync(
-        ChangeReservationPeriod command, IMessageContext context, CancellationToken cancellationToken)
-    {
-        var id = new ReservationId(command.ReservationId);
-        var hotelId = new HotelId(command.HotelId);
-        var reservation = await db.Reservations.SingleOrDefaultAsync(
-            x => x.Id == id && x.HotelId == hotelId, cancellationToken);
-        if (reservation is null)
-        {
-            return new ReservationNotFoundException(command.ReservationId);
-        }
-
-        return await db.RequireVersion(reservation, command.Version)
+    public Task<Either<Exception, SavedReservation>> HandleAsync(
+        ChangeReservationPeriod command, IMessageContext context, CancellationToken cancellationToken) =>
+        db.FindInHotelAsync(command.HotelId, command.ReservationId, cancellationToken)
+            .BindAsync(reservation => db.RequireVersion(reservation, command.Version))
             .BindAsync(current => Period.Create(command.Start, command.End)
                 .MapLeft(RefusalExtensions.ToException)
                 .BindAsync(period => ProposeAsync(current, period, cancellationToken)));
-    }
 
     private Task<Either<Exception, SavedReservation>> ProposeAsync(
         Reservation reservation, Period period, CancellationToken cancellationToken)

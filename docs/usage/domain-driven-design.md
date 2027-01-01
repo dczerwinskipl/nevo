@@ -104,12 +104,17 @@ Change, save, dispatch. Saving first finds an own error or a lost race before an
 ([`WithdrawPeriodChange.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/WithdrawPeriodChange.cs)):
 
 ```csharp
-public Task<Either<Exception, Unit>> HandleAsync(WithdrawPeriodChange command, IMessageContext context, CancellationToken cancellationToken) =>
-    authorizer.LoadForChangeAsync(db, new ReservationId(command.ReservationId), cancellationToken)
-        .BindAsync(reservation => reservation.WithdrawProposal()
-            .MapLeft(RefusalExtensions.ToException)
-            .BindAsync(_ => db.SaveReservationAsync(cancellationToken))
-            .BindAsync(_ => domainEvents.DispatchAsync(reservation, cancellationToken)));
+public Task<Either<Exception, SavedReservation>> HandleAsync(
+    WithdrawPeriodChange command, IMessageContext context, CancellationToken cancellationToken) =>
+    db.FindInHotelAsync(command.HotelId, command.ReservationId, cancellationToken)
+        .BindAsync(reservation => db.RequireVersion(reservation, command.Version))
+        .BindAsync(current => current.WithdrawProposal().MapLeft(RefusalExtensions.ToException).Map(_ => current))
+        .BindAsync(async current =>
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            return await domainEvents.DispatchAsync(current, cancellationToken)
+                .MapAsync(_ => new SavedReservation(db.VersionOf(current)));
+        });
 ```
 
 A handler of a domain event is an ordinary class. One class can handle several events
@@ -446,7 +451,7 @@ services.AddCustomDomainEventCheck<RoomFilesCheck>();
 | Domain service | Application code: a plain class | For a rule of two aggregates that belongs to neither | [`MoneyTransfer`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/MoneyTransfer.cs) |
 | Domain policy | Application code: an interface of your own | For a rule that varies; the host picks one | [`TransferFeePolicy`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/TransferFeePolicy.cs) |
 | Factory | Application code: a static method | A class is worth it only when making the object needs services or other data | [`Wallet.Open`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/Wallet.cs), [`Reservation.Reserve`](../../examples/BookingSystem/NEvo.Booking.Reservations.Domain/Reservation.cs) |
-| Repository | Application code: extension methods on the `DbContext`. A generic repository is not recommended | The `DbContext` already is one. Load through the permission, so no caller forgets it | [`WalletPersistence.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/WalletPersistence.cs), [`ReservationReadModel.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/ReservationReadModel.cs) |
+| Repository | Application code: extension methods on the `DbContext`. A generic repository is not recommended | The `DbContext` already is one. Load with the claimed scope so no caller forgets it | [`WalletPersistence.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/WalletPersistence.cs), [`ReservationLookup.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/ReservationLookup.cs) |
 | Specification | Application code: a named expression. A base class is not recommended | An expression translates to SQL as it is | [`WalletSpecifications`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/WalletSpecifications.cs) |
 
 ## Constraints and failure modes

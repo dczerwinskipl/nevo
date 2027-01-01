@@ -42,27 +42,27 @@ by itself. The handlers of the [booking system](example-app-walkthrough.md) hold
 ([`RoomHolds.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/RoomHolds.cs)):
 
 ```csharp
-public static async Task<Either<Exception, Unit>> ReleaseOnFailureAsync(
-    this Task<Either<Exception, Unit>> holding, HoldRoom hold, ICommandDispatcher commands)
+public static async Task<Either<Exception, TResult>> ReleaseOnFailureAsync<TResult>(
+    this Task<Either<Exception, TResult>> holding, HoldRoom hold, ICommandDispatcher commands)
 {
     var result = await holding;
     if (result.IsLeft)
     {
-        // The cleanup has a time of its own: the one of the request may be over, which can be why it failed.
-        using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        using var cleanup = new CancellationTokenSource(CleanupTime);
         await commands.DispatchAsync(new ReleaseHold(hold.HoldId), cleanup.Token);
     }
 
-    return result; // the first error
+    return result.MapLeft(AvailabilityError);
 }
 ```
 
 The changed period of a reservation uses it around the hold and the dispatch of its domain events, so a failure of either
-releases the new hold:
+releases the new hold ([`ChangeReservationPeriod.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/ChangeReservationPeriod.cs)):
 
 ```csharp
 commands.DispatchAsync(hold, cancellationToken)
     .BindAsync(_ => domainEvents.DispatchAsync(reservation, cancellationToken))
+    .MapAsync(_ => new SavedReservation(db.VersionOf(reservation)))
     .ReleaseOnFailureAsync(hold, commands);
 ```
 

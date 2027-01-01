@@ -1,11 +1,11 @@
 using System.Data.Common;
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
-using Microsoft.Extensions.DependencyInjection;
 using NEvo.Booking.Availability.Contracts;
 using NEvo.Booking.Hosting;
 using NEvo.Booking.Reservations;
@@ -19,6 +19,8 @@ namespace NEvo.Booking.Tests;
 
 public sealed class ReservationOperationSqlTests
 {
+    private static readonly Days Latest = new(26, 30);
+
     [SqlServerTheory]
     [Trait("Category", "SqlServer")]
     [InlineData(true)]
@@ -64,12 +66,22 @@ public sealed class ReservationOperationSqlTests
                         : new { hotelId = Hotels.A, reservationId, version, operationId };
                 Task<HttpResponseMessage> Send(HttpClient client) => client.PostAsJsonAsync("/api/reservations" + path, body);
 
-                probe.Countdown = killAt;
+                probe.Reset(killAt);
+                byte[]? killedOkBytes = null;
                 if (killAt > 0)
                 {
-                    var lost = await Send(first);
-                    ((int)lost.StatusCode).Should().BeGreaterThanOrEqualTo(500);
+                    // A kill after the claim is repaired by the host retry (200); a kill after the result update may answer 5xx or 200.
+                    var afterKill = await Send(first);
+                    probe.Fired.Should().Be(1, $"killAt={killAt} path={path} must terminate the SQL session");
                     probe.Countdown.Should().Be(0);
+                    if (afterKill.StatusCode == HttpStatusCode.OK)
+                    {
+                        killedOkBytes = await afterKill.Content.ReadAsByteArrayAsync();
+                    }
+                    else
+                    {
+                        ((int)afterKill.StatusCode).Should().BeGreaterThanOrEqualTo(500);
+                    }
                 }
 
                 var responses = await Task.WhenAll(Send(other), Send(first));
@@ -77,6 +89,11 @@ public sealed class ReservationOperationSqlTests
                     await response.ShouldBeOkAsync();
                 var bodies = await Task.WhenAll(responses.Select(x => x.Content.ReadAsByteArrayAsync()));
                 bodies[1].Should().Equal(bodies[0]);
+                if (killedOkBytes is not null)
+                {
+                    killedOkBytes.Should().Equal(bodies[0]);
+                }
+
                 var answers = await Task.WhenAll(responses.Select(x => x.Content.ReadFromJsonAsync<Answer>()));
                 var currentVersion = Guid.Parse((await first.ReservationAsync(reservationId)).Version);
                 answers.Should().OnlyContain(x => x!.Version == currentVersion);
@@ -95,26 +112,25 @@ public sealed class ReservationOperationSqlTests
     {
         // Arrange
         await using var database = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
-        var ackProbe = new LoseCommitAcknowledgement(failAfterCommit);
+        using var ackProbe = new LoseSqlCommitAcknowledgement(database.ConnectionString, failAfterCommit);
         if (split)
         {
             await using var system = await ServicesSystem.StartAsync(new(Users.All)
             {
-                SqlServerForReservations = database.ConnectionString,
-                ConfigureReservations = settings => settings.Interceptors = [ackProbe]
+                SqlServerForReservations = database.ConnectionString
             });
             await using var other = system.AnotherReservationsHost();
             await ExerciseLostCommitAckAsync(system, other.Client(system.Token(Module.Reservations, Users.ReceptionOfA)), ackProbe);
         }
         else
         {
-            await using var system = new MonolithSystem(Users.All, database.ConnectionString, null, ackProbe);
+            await using var system = new MonolithSystem(Users.All, database.ConnectionString);
             await using var other = new MonolithSystem(Users.All, database.ConnectionString);
             await ExerciseLostCommitAckAsync(system, other.Reservations(Users.ReceptionOfA), ackProbe);
         }
     }
 
-    private static async Task ExerciseLostCommitAckAsync(IBookingSystem system, HttpClient other, LoseCommitAcknowledgement probe)
+    private static async Task ExerciseLostCommitAckAsync(IBookingSystem system, HttpClient other, LoseSqlCommitAcknowledgement probe)
     {
         var first = system.Reservations(Users.ReceptionOfA);
         var roomId = await system.ARoomAsync("R-ack");
@@ -123,11 +139,12 @@ public sealed class ReservationOperationSqlTests
         var body = new { reservationId, hotelId = Hotels.A, roomId, Stay.Start, Stay.End, operationId };
 
         // Act: first attempt loses its commit acknowledgement before or after SQL Server commits.
-        probe.Armed = true;
+        probe.Arm();
         var lost = await first.PostAsJsonAsync("/api/reservations", body);
         var retry = await other.PostAsJsonAsync("/api/reservations", body);
 
         // Assert
+        probe.Fired.Should().Be(1, "the commit diagnostic hook must fire on the shared transaction commit");
         ((int)lost.StatusCode).Should().BeGreaterThanOrEqualTo(500);
         await retry.ShouldBeOkAsync();
         var saved = (await retry.Content.ReadFromJsonAsync<Answer>())!;
@@ -137,9 +154,11 @@ public sealed class ReservationOperationSqlTests
 
     [SqlServerTheory]
     [Trait("Category", "SqlServer")]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task Operations_SameIdentityWithDifferentDaysAtTwoHosts_RefusesSecondAfterFirstSucceeds(bool split)
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public async Task Operations_SameIdentityWithDifferentDaysAtTwoHosts_RefusesSecondAfterFirstSucceeds(bool split, bool proposal)
     {
         // Arrange
         await using var reservations = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
@@ -152,21 +171,23 @@ public sealed class ReservationOperationSqlTests
                 SqlServerForAvailability = availability.ConnectionString
             });
             await using var other = system.AnotherReservationsHost();
-            await RaceDifferentDaysAfterSuccessAsync(system, other.Client(system.Token(Module.Reservations, Users.ReceptionOfA)));
+            await RaceDifferentDaysAfterSuccessAsync(system, other.Client(system.Token(Module.Reservations, Users.ReceptionOfA)), proposal);
         }
         else
         {
             await using var system = new MonolithSystem(Users.All, reservations.ConnectionString);
             await using var other = new MonolithSystem(Users.All, reservations.ConnectionString);
-            await RaceDifferentDaysAfterSuccessAsync(system, other.Reservations(Users.ReceptionOfA));
+            await RaceDifferentDaysAfterSuccessAsync(system, other.Reservations(Users.ReceptionOfA), proposal);
         }
     }
 
     [SqlServerTheory]
     [Trait("Category", "SqlServer")]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task Operations_SameIdentityWithDifferentDaysAfterFailedHoldAtTwoHosts_HoldsAndConfirmsSecondTry(bool split)
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public async Task Operations_SameIdentityWithDifferentDaysAfterFailedHoldAtTwoHosts_HoldsAndConfirmsSecondTry(bool split, bool proposal)
     {
         // Arrange
         await using var reservations = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
@@ -181,27 +202,29 @@ public sealed class ReservationOperationSqlTests
                 ConfigureReservations = settings => settings.Services = commands.Use
             });
             await using var other = system.AnotherReservationsHost();
-            await RetryDifferentDaysAfterFailedHoldAsync(system, other.Client(system.Token(Module.Reservations, Users.ReceptionOfA)));
+            await RetryDifferentDaysAfterFailedHoldAsync(system, other.Client(system.Token(Module.Reservations, Users.ReceptionOfA)), commands, proposal);
         }
         else
         {
             await using var system = new MonolithSystem(Users.All, reservations.ConnectionString, commands.Use);
             await using var other = new MonolithSystem(Users.All, reservations.ConnectionString);
-            await RetryDifferentDaysAfterFailedHoldAsync(system, other.Reservations(Users.ReceptionOfA));
+            await RetryDifferentDaysAfterFailedHoldAsync(system, other.Reservations(Users.ReceptionOfA), commands, proposal);
         }
     }
 
     [SqlServerTheory]
     [Trait("Category", "SqlServer")]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task Operations_SimultaneousDifferentDaysWhileFirstFailsAfterHoldAtTwoHosts_SecondWinsAndConfirms(bool split)
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public async Task Operations_SimultaneousDifferentDaysWhileFirstFailsAfterHoldAtTwoHosts_SecondWinsAndConfirms(bool split, bool proposal)
     {
-        // Arrange: hold the first request in its transaction right after its hold, while the second arrives at the second host
-        // with the same OperationId and different days, then let the first fail and roll back.
+        // Arrange: hold the first request in its transaction right after claiming the Operations row, while the second arrives at
+        // the second host with the same OperationId and different days, then let the first fail after its hold and roll back.
         await using var reservations = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
         var barrier = new PauseAfterOperationClaim();
-        var commands = new DispatchProbe { FailAfter = typeof(HoldRoom), SkipRelease = true };
+        var commands = new DispatchProbe();
         if (split)
         {
             await using var availability = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
@@ -217,13 +240,40 @@ public sealed class ReservationOperationSqlTests
             });
             await using var other = system.AnotherReservationsHost();
             await RaceSimultaneousDifferentDaysWhileFirstFailsAsync(
-                system, other.Client(system.Token(Module.Reservations, Users.ReceptionOfA)), barrier);
+                system, other.Client(system.Token(Module.Reservations, Users.ReceptionOfA)), commands, barrier, proposal);
         }
         else
         {
             await using var system = new MonolithSystem(Users.All, reservations.ConnectionString, commands.Use, barrier);
             await using var other = new MonolithSystem(Users.All, reservations.ConnectionString);
-            await RaceSimultaneousDifferentDaysWhileFirstFailsAsync(system, other.Reservations(Users.ReceptionOfA), barrier);
+            await RaceSimultaneousDifferentDaysWhileFirstFailsAsync(system, other.Reservations(Users.ReceptionOfA), commands, barrier, proposal);
+        }
+    }
+
+    [SqlServerTheory]
+    [Trait("Category", "SqlServer")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Reserve_SimultaneousDifferentOperationsWithSameReservationId_OneWinsAndOtherRefusesAsAlreadyMade(bool split)
+    {
+        // Arrange
+        await using var reservations = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
+        if (split)
+        {
+            await using var availability = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
+            await using var system = await ServicesSystem.StartAsync(new(Users.All)
+            {
+                SqlServerForReservations = reservations.ConnectionString,
+                SqlServerForAvailability = availability.ConnectionString
+            });
+            await using var other = system.AnotherReservationsHost();
+            await RaceSameReservationIdAsync(system, other.Client(system.Token(Module.Reservations, Users.ReceptionOfA)));
+        }
+        else
+        {
+            await using var system = new MonolithSystem(Users.All, reservations.ConnectionString);
+            await using var other = new MonolithSystem(Users.All, reservations.ConnectionString);
+            await RaceSameReservationIdAsync(system, other.Reservations(Users.ReceptionOfA));
         }
     }
 
@@ -231,25 +281,30 @@ public sealed class ReservationOperationSqlTests
     [Trait("Category", "SqlServer")]
     public async Task ReservationsDatabase_UpgradedFromUserOperations_MatchesEmptySchemaAndGuardsLostAnswersAcrossUpgrade()
     {
-        // Arrange: create an upgraded database at the previous migration with an existing reservation and old UserOperations row.
+        // Arrange: create an upgraded database at the previous migration with an existing reservation and old UserOperations rows.
         await using var upgraded = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
         await using var fresh = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
 
         var reservationId = Guid.NewGuid();
         var roomId = Guid.NewGuid();
-        var existingVersion = Guid.NewGuid();
-        var oldOperationId = Guid.CreateVersion7();
+        var seenBeforeConfirm = Guid.NewGuid();
+        var versionAfterConfirm = Guid.NewGuid();
+        var oldReserveOpId = Guid.CreateVersion7();
+        var oldConfirmOpId = Guid.CreateVersion7();
 
         await using (var preUpgrade = new ReservationsDbContext(new DbContextOptionsBuilder<ReservationsDbContext>()
             .UseSqlServer(upgraded.ConnectionString, sql => sql.MigrationsHistoryTable("__EFMigrationsHistory", ReservationsDbContext.Schema))
+            .ConfigureWarnings(w => w.Ignore(CoreEventId.ManyServiceProvidersCreatedWarning))
             .Options))
         {
             await preUpgrade.Database.MigrateAsync("20261231175105_UserOperations");
             await preUpgrade.Database.ExecuteSqlInterpolatedAsync($"""
                 INSERT INTO [reservations].[Reservations] ([Id], [HotelId], [RoomId], [HoldId], [ConfirmBy], [Status], [Version], [Start], [End])
-                VALUES ({reservationId}, {Hotels.A}, {roomId}, {Guid.NewGuid()}, {DateTimeOffset.UtcNow.AddMinutes(15)}, 'Pending', {existingVersion}, {Stay.Start}, {Stay.End});
+                VALUES ({reservationId}, {Hotels.A}, {roomId}, {Guid.NewGuid()}, {DateTimeOffset.UtcNow.AddMinutes(15)}, 'Confirmed', {versionAfterConfirm}, {Stay.Start}, {Stay.End});
                 INSERT INTO [reservations].[UserOperations] ([UserId], [OperationId], [Fingerprint], [HotelId], [State], [Version], [AcceptedAt], [ExpiresAt])
-                VALUES ('legacy-user', {oldOperationId}, 'legacy-fp', {Hotels.A}, 'Done', {existingVersion}, {DateTimeOffset.UtcNow}, {DateTimeOffset.UtcNow.AddDays(7).UtcTicks});
+                VALUES ('user:reception-a', {oldReserveOpId}, 'legacy-reserve-fp', {Hotels.A}, 'Done', {seenBeforeConfirm}, {DateTimeOffset.UtcNow}, {DateTimeOffset.UtcNow.AddDays(7).UtcTicks});
+                INSERT INTO [reservations].[UserOperations] ([UserId], [OperationId], [Fingerprint], [HotelId], [State], [Version], [AcceptedAt], [ExpiresAt])
+                VALUES ('user:reception-a', {oldConfirmOpId}, 'legacy-confirm-fp', {Hotels.A}, 'Done', {versionAfterConfirm}, {DateTimeOffset.UtcNow}, {DateTimeOffset.UtcNow.AddDays(7).UtcTicks});
                 """);
         }
 
@@ -260,44 +315,50 @@ public sealed class ReservationOperationSqlTests
         var freshReception = freshHost.Reservations(Users.ReceptionOfA);
         _ = await freshReception.ReservationsAsync();
 
-        // Assert: schema matches empty database (reservations.UserOperations gone, operations.Operations present).
-        var upgradedTables = await ListSqlServerTablesAsync(upgraded.ConnectionString);
-        var freshTables = await ListSqlServerTablesAsync(fresh.ConnectionString);
-        upgradedTables.Should().BeEquivalentTo(freshTables);
-        upgradedTables.Should().NotContain("reservations.UserOperations").And.Contain("operations.Operations");
+        // Assert: tables, columns, and indexes match the empty freshly-migrated database.
+        var upgradedSchema = await ReadSqlServerSchemaAsync(upgraded.ConnectionString);
+        var freshSchema = await ReadSqlServerSchemaAsync(fresh.ConnectionString);
+        upgradedSchema.Tables.Should().BeEquivalentTo(freshSchema.Tables);
+        upgradedSchema.Tables.Should().NotContain("reservations.UserOperations").And.Contain("operations.Operations");
+        upgradedSchema.Columns.Should().BeEquivalentTo(freshSchema.Columns);
+        upgradedSchema.Indexes.Should().BeEquivalentTo(freshSchema.Indexes);
 
         // Existing reservation kept its version.
         var existing = await reception.ReservationAsync(reservationId);
-        existing.Version.Should().Be(existingVersion.ToString());
+        existing.Version.Should().Be(versionAfterConfirm.ToString());
 
-        // Lost answers repeated across the upgrade are refused by id or stale version, never applied twice.
+        // Real pre-upgrade operations repeated across the upgrade are refused by id or seen version, never applied twice.
         await (await reception.PostAsJsonAsync("/api/reservations",
-            new { reservationId, hotelId = Hotels.A, roomId, Stay.Start, Stay.End, operationId = oldOperationId }))
+            new { reservationId, hotelId = Hotels.A, roomId, Stay.Start, Stay.End, operationId = oldReserveOpId }))
             .ShouldBeRefusedAsync("reservation.already-made");
-        await (await reception.PostAsJsonAsync("/api/reservations/cancel",
-            new { hotelId = Hotels.A, reservationId, version = Guid.NewGuid(), operationId = Guid.CreateVersion7() }))
+        await (await reception.PostAsJsonAsync("/api/reservations/confirm",
+            new { hotelId = Hotels.A, reservationId, version = seenBeforeConfirm, operationId = oldConfirmOpId }))
             .ShouldBeRefusedAsync("concurrency-conflict");
     }
 
-    private static async Task RaceDifferentDaysAfterSuccessAsync(IBookingSystem system, HttpClient other)
+    private static async Task RaceDifferentDaysAfterSuccessAsync(IBookingSystem system, HttpClient other, bool proposal)
     {
         var first = system.Reservations(Users.ReceptionOfA);
         var roomId = await system.ARoomAsync("R-race");
-        var reservationId = Guid.NewGuid();
+        var reservationId = proposal ? await system.AConfirmedReservationAsync(roomId, Stay) : Guid.NewGuid();
+        Guid? version = proposal ? Guid.Parse((await first.ReservationAsync(reservationId)).Version) : null;
         var operationId = Guid.CreateVersion7();
+        var url = proposal ? "/api/reservations/change-period" : "/api/reservations";
+        var firstDays = proposal ? Later : Stay;
+        var secondDays = proposal ? Latest : Later;
 
         // Act
         var responses = await Task.WhenAll(
-            first.PostAsJsonAsync("/api/reservations", new { reservationId, hotelId = Hotels.A, roomId, Stay.Start, Stay.End, operationId }),
-            other.PostAsJsonAsync("/api/reservations", new { reservationId, hotelId = Hotels.A, roomId, Later.Start, Later.End, operationId }));
+            first.PostAsJsonAsync(url, BuildBody(proposal, reservationId, roomId, version, operationId, firstDays)),
+            other.PostAsJsonAsync(url, BuildBody(proposal, reservationId, roomId, version, operationId, secondDays)));
 
         // Assert
         var succeeded = responses.Single(r => r.StatusCode == HttpStatusCode.OK);
         var refused = responses.Single(r => r != succeeded);
         await refused.ShouldBeRefusedAsync("operation.reused");
         var stored = await first.ReservationAsync(reservationId);
-        var winningDays = stored.Start == Stay.Start ? Stay : Later;
-        var losingDays = winningDays == Stay ? Later : Stay;
+        var winningDays = (proposal ? stored.Proposal!.Start : stored.Start) == firstDays.Start ? firstDays : secondDays;
+        var losingDays = winningDays == firstDays ? secondDays : firstDays;
         await system.ShouldBeTakenAsync(roomId, winningDays);
         await system.ShouldBeFreeAsync(roomId, losingDays);
         await (await first.ConfirmAsync(reservationId)).ShouldBeOkAsync();
@@ -305,51 +366,58 @@ public sealed class ReservationOperationSqlTests
         await system.ShouldBeTakenAsync(roomId, winningDays);
     }
 
-    private static async Task RetryDifferentDaysAfterFailedHoldAsync(IBookingSystem system, HttpClient other)
+    private static async Task RetryDifferentDaysAfterFailedHoldAsync(
+        IBookingSystem system, HttpClient other, DispatchProbe commands, bool proposal)
     {
         // Arrange
         var first = system.Reservations(Users.ReceptionOfA);
         var roomId = await system.ARoomAsync("R-fail");
-        var reservationId = Guid.NewGuid();
+        var reservationId = proposal ? await system.AConfirmedReservationAsync(roomId, Stay) : Guid.NewGuid();
+        Guid? version = proposal ? Guid.Parse((await first.ReservationAsync(reservationId)).Version) : null;
         var operationId = Guid.CreateVersion7();
-        (await first.PostAsJsonAsync("/api/reservations",
-            new { reservationId, hotelId = Hotels.A, roomId, Stay.Start, Stay.End, operationId }))
+        var url = proposal ? "/api/reservations/change-period" : "/api/reservations";
+        var firstDays = proposal ? Later : Stay;
+        var secondDays = proposal ? Latest : Later;
+        (commands.FailAfter, commands.SkipRelease) = (typeof(HoldRoom), true);
+
+        (await first.PostAsJsonAsync(url, BuildBody(proposal, reservationId, roomId, version, operationId, firstDays)))
             .StatusCode.Should().Be(HttpStatusCode.InternalServerError);
 
         // Act
-        await (await other.PostAsJsonAsync("/api/reservations",
-            new { reservationId, hotelId = Hotels.A, roomId, Later.Start, Later.End, operationId }))
+        await (await other.PostAsJsonAsync(url, BuildBody(proposal, reservationId, roomId, version, operationId, secondDays)))
             .ShouldBeOkAsync();
 
         // Assert
-        await system.ShouldBeAsync(reservationId, "Pending", Later);
-        await system.ShouldBeTakenAsync(roomId, Later);
+        await system.ShouldBeAsync(reservationId, proposal ? "Confirmed" : "Pending", proposal ? Stay : secondDays, proposal ? secondDays : null);
+        await system.ShouldBeTakenAsync(roomId, secondDays);
         await (await other.ConfirmAsync(reservationId)).ShouldBeOkAsync();
-        await system.ShouldBeAsync(reservationId, "Confirmed", Later);
+        await system.ShouldBeAsync(reservationId, "Confirmed", secondDays);
         system.Clock.Advance(MoreThanTheTimeToConfirm);
-        await system.ShouldBeTakenAsync(roomId, Later);
-        await system.ShouldBeFreeAsync(roomId, Stay);
+        await system.ShouldBeTakenAsync(roomId, secondDays);
+        await system.ShouldBeFreeAsync(roomId, firstDays);
     }
 
     private static async Task RaceSimultaneousDifferentDaysWhileFirstFailsAsync(
-        IBookingSystem system, HttpClient other, PauseAfterOperationClaim barrier)
+        IBookingSystem system, HttpClient other, DispatchProbe commands, PauseAfterOperationClaim barrier, bool proposal)
     {
         // Arrange
         var first = system.Reservations(Users.ReceptionOfA);
         var roomId = await system.ARoomAsync("R-sim-fail");
-        var reservationId = Guid.NewGuid();
+        var reservationId = proposal ? await system.AConfirmedReservationAsync(roomId, Stay) : Guid.NewGuid();
+        Guid? version = proposal ? Guid.Parse((await first.ReservationAsync(reservationId)).Version) : null;
         var operationId = Guid.CreateVersion7();
-        barrier.Armed = true;
+        var url = proposal ? "/api/reservations/change-period" : "/api/reservations";
+        var firstDays = proposal ? Later : Stay;
+        var secondDays = proposal ? Latest : Later;
+        (commands.FailAfter, commands.SkipRelease) = (typeof(HoldRoom), true);
+        barrier.Arm();
 
         // Act: start the first request; once it holds the Operations PK lock, start the second request at the other host,
-        // then release the first so it holds Stay and fails after its hold, rolling back its Operations claim.
-        var firstRequest = first.PostAsJsonAsync("/api/reservations",
-            new { reservationId, hotelId = Hotels.A, roomId, Stay.Start, Stay.End, operationId });
+        // then release the first so it holds firstDays and fails after its hold, rolling back its Operations claim.
+        var firstRequest = first.PostAsJsonAsync(url, BuildBody(proposal, reservationId, roomId, version, operationId, firstDays));
         await barrier.Claimed.Task.WaitAsync(TimeSpan.FromSeconds(20));
 
-        var secondRequest = other.PostAsJsonAsync("/api/reservations",
-            new { reservationId, hotelId = Hotels.A, roomId, Later.Start, Later.End, operationId });
-        // Give the second host a moment to reach the PK lock on operations.Operations before the first rolls back.
+        var secondRequest = other.PostAsJsonAsync(url, BuildBody(proposal, reservationId, roomId, version, operationId, secondDays));
         await Task.Delay(150);
         barrier.Release.TrySetResult();
 
@@ -357,106 +425,265 @@ public sealed class ReservationOperationSqlTests
         var secondResponse = await secondRequest;
 
         // Assert
+        barrier.Fired.Should().Be(1, "the claim barrier must fire on the Operations INSERT");
         firstResponse.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
         await secondResponse.ShouldBeOkAsync();
-        await system.ShouldBeAsync(reservationId, "Pending", Later);
-        await system.ShouldBeTakenAsync(roomId, Later);
+        await system.ShouldBeAsync(reservationId, proposal ? "Confirmed" : "Pending", proposal ? Stay : secondDays, proposal ? secondDays : null);
+        await system.ShouldBeTakenAsync(roomId, secondDays);
         await (await other.ConfirmAsync(reservationId)).ShouldBeOkAsync();
-        await system.ShouldBeAsync(reservationId, "Confirmed", Later);
+        await system.ShouldBeAsync(reservationId, "Confirmed", secondDays);
         system.Clock.Advance(MoreThanTheTimeToConfirm);
-        await system.ShouldBeTakenAsync(roomId, Later);
-        await system.ShouldBeFreeAsync(roomId, Stay);
+        await system.ShouldBeTakenAsync(roomId, secondDays);
+        await system.ShouldBeFreeAsync(roomId, firstDays);
     }
 
-    private static async Task<List<string>> ListSqlServerTablesAsync(string connectionString)
+    private static async Task RaceSameReservationIdAsync(IBookingSystem system, HttpClient other)
+    {
+        var first = system.Reservations(Users.ReceptionOfA);
+        var roomId = await system.ARoomAsync("R-dup");
+        var reservationId = Guid.NewGuid();
+
+        // Act: two different operations attempt to create the same reservation id at the same moment.
+        var responses = await Task.WhenAll(
+            first.PostAsJsonAsync("/api/reservations", new { reservationId, hotelId = Hotels.A, roomId, Stay.Start, Stay.End, operationId = Guid.CreateVersion7() }),
+            other.PostAsJsonAsync("/api/reservations", new { reservationId, hotelId = Hotels.A, roomId, Later.Start, Later.End, operationId = Guid.CreateVersion7() }));
+
+        // Assert: one wins with 200 and the other gets 409 reservation.already-made (never 500).
+        var answers = await Task.WhenAll(responses.Select(r => r.Content.ReadAsStringAsync()));
+        responses.Count(r => r.StatusCode == HttpStatusCode.OK).Should().Be(1, string.Join(" | ", answers));
+        var loser = responses[0].StatusCode == HttpStatusCode.OK ? responses[1] : responses[0];
+        await loser.ShouldBeRefusedAsync("reservation.already-made");
+        (await first.ReservationsAsync()).Total.Should().Be(1);
+    }
+
+    private static object BuildBody(bool proposal, Guid reservationId, Guid roomId, Guid? version, Guid operationId, Days days) =>
+        proposal
+            ? new { hotelId = Hotels.A, reservationId, days.Start, days.End, version, operationId }
+            : new { reservationId, hotelId = Hotels.A, roomId, days.Start, days.End, operationId };
+
+    private sealed record SqlSchemaSnapshot(List<string> Tables, List<string> Columns, List<string> Indexes);
+
+    private static async Task<SqlSchemaSnapshot> ReadSqlServerSchemaAsync(string connectionString)
     {
         var tables = new List<string>();
+        var columns = new List<string>();
+        var indexes = new List<string>();
         await using var connection = new SqlConnection(connectionString);
         await connection.OpenAsync();
-        await using var command = connection.CreateCommand();
-        command.CommandText = "SELECT TABLE_SCHEMA + '.' + TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_TYPE = 'BASE TABLE' AND TABLE_NAME <> '__EFMigrationsHistory'";
-        await using var reader = await command.ExecuteReaderAsync();
-        while (await reader.ReadAsync())
+
+        await using (var cmd = connection.CreateCommand())
         {
-            tables.Add(reader.GetString(0));
+            cmd.CommandText = "SELECT TABLE_SCHEMA + '.' + TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_TYPE = 'BASE TABLE' AND TABLE_NAME <> '__EFMigrationsHistory'";
+            await using var reader = await cmd.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+                tables.Add(reader.GetString(0));
         }
 
-        return tables;
+        await using (var cmd = connection.CreateCommand())
+        {
+            cmd.CommandText = """
+                SELECT TABLE_SCHEMA + '.' + TABLE_NAME + '.' + COLUMN_NAME + ':' + DATA_TYPE + ':' + ISNULL(CAST(CHARACTER_MAXIMUM_LENGTH AS VARCHAR(20)), '') + ':' + IS_NULLABLE
+                FROM INFORMATION_SCHEMA.COLUMNS
+                WHERE TABLE_NAME <> '__EFMigrationsHistory'
+                """;
+            await using var reader = await cmd.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+                columns.Add(reader.GetString(0));
+        }
+
+        await using (var cmd = connection.CreateCommand())
+        {
+            cmd.CommandText = """
+                SELECT s.name + '.' + t.name + '.' + i.name + ':' + CAST(i.is_unique AS VARCHAR(1)) + ':' +
+                       STRING_AGG(c.name, ',') WITHIN GROUP (ORDER BY ic.key_ordinal)
+                FROM sys.indexes i
+                JOIN sys.tables t ON i.object_id = t.object_id
+                JOIN sys.schemas s ON t.schema_id = s.schema_id
+                JOIN sys.index_columns ic ON i.object_id = ic.object_id AND i.index_id = ic.index_id
+                JOIN sys.columns c ON ic.object_id = c.object_id AND ic.column_id = c.column_id
+                WHERE i.name IS NOT NULL AND t.name <> '__EFMigrationsHistory'
+                GROUP BY s.name, t.name, i.name, i.is_unique
+                """;
+            await using var reader = await cmd.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+                indexes.Add(reader.GetString(0));
+        }
+
+        return new SqlSchemaSnapshot(tables, columns, indexes);
     }
 
     private sealed record Answer(Guid Version);
 
     // Cut the session from outside after the Operations claim INSERT or after the result UPDATE, before commit.
+    // On SQL Server, EF Core executes INSERT/UPDATE via ExecuteReader as well as ExecuteNonQuery, so both are hooked.
     private sealed class KillConnection(string connectionString) : DbCommandInterceptor
     {
-        public int Countdown { get; set; }
+        private int _countdown;
+        private int _fired;
+
+        public int Countdown => Volatile.Read(ref _countdown);
+        public int Fired => Volatile.Read(ref _fired);
+
+        public void Reset(int countdown)
+        {
+            Volatile.Write(ref _countdown, countdown);
+            Volatile.Write(ref _fired, 0);
+        }
 
         public override async ValueTask<int> NonQueryExecutedAsync(DbCommand command, CommandExecutedEventData eventData,
             int result, CancellationToken cancellationToken = default)
         {
-            if (Countdown > 0 && eventData.Context is OperationsDbContext &&
+            await MaybeKillAsync(command, eventData, cancellationToken);
+            return result;
+        }
+
+        public override async ValueTask<DbDataReader> ReaderExecutedAsync(DbCommand command, CommandExecutedEventData eventData,
+            DbDataReader result, CancellationToken cancellationToken = default)
+        {
+            await MaybeKillAsync(command, eventData, cancellationToken);
+            return result;
+        }
+
+        private async Task MaybeKillAsync(DbCommand command, CommandExecutedEventData eventData, CancellationToken cancellationToken)
+        {
+            if (eventData.Context is OperationsDbContext &&
                 command.CommandText.Contains("Operations") &&
                 (command.CommandText.Contains("INSERT") || command.CommandText.Contains("UPDATE")) &&
-                --Countdown == 0)
+                TryTakeCountdown())
             {
+                Interlocked.Increment(ref _fired);
                 await using var killer = new SqlConnection(connectionString);
                 await killer.OpenAsync(cancellationToken);
                 await using var kill = killer.CreateCommand();
                 kill.CommandText = $"KILL {((SqlConnection)command.Connection!).ServerProcessId}";
                 await kill.ExecuteNonQueryAsync(cancellationToken);
             }
-            return result;
+        }
+
+        private bool TryTakeCountdown()
+        {
+            while (true)
+            {
+                var current = Volatile.Read(ref _countdown);
+                if (current <= 0)
+                    return false;
+                if (Interlocked.CompareExchange(ref _countdown, current - 1, current) == current)
+                    return current == 1;
+            }
         }
     }
 
-    // Simulates a lost commit acknowledgement either immediately before COMMIT or immediately after COMMIT.
-    private sealed class LoseCommitAcknowledgement(bool failAfterCommit) : DbTransactionInterceptor
+    // Simulates a lost commit acknowledgement on the raw shared DbTransaction via SqlClient's DiagnosticListener events.
+    private sealed class LoseSqlCommitAcknowledgement : IDisposable, IObserver<DiagnosticListener>, IObserver<KeyValuePair<string, object?>>
     {
-        public bool Armed { get; set; }
+        private readonly string _databaseName;
+        private readonly bool _failAfterCommit;
+        private readonly IDisposable _allSubscription;
+        private readonly List<IDisposable> _listenerSubscriptions = [];
+        private int _armed;
+        private int _fired;
 
-        public override ValueTask<InterceptionResult> TransactionCommittingAsync(
-            DbTransaction transaction, TransactionEventData eventData, InterceptionResult result, CancellationToken cancellationToken = default)
+        public LoseSqlCommitAcknowledgement(string connectionString, bool failAfterCommit)
         {
-            if (Armed && !failAfterCommit && eventData.Context is OperationsDbContext or ReservationsDbContext)
-            {
-                Armed = false;
-                throw new InvalidOperationException("Simulated connection loss before commit.");
-            }
-
-            return ValueTask.FromResult(result);
+            _databaseName = new SqlConnectionStringBuilder(connectionString).InitialCatalog;
+            _failAfterCommit = failAfterCommit;
+            _allSubscription = DiagnosticListener.AllListeners.Subscribe(this);
         }
 
-        public override Task TransactionCommittedAsync(
-            DbTransaction transaction, TransactionEndEventData eventData, CancellationToken cancellationToken = default)
+        public int Fired => Volatile.Read(ref _fired);
+
+        public void Arm()
         {
-            if (Armed && failAfterCommit && eventData.Context is OperationsDbContext or ReservationsDbContext)
+            Volatile.Write(ref _fired, 0);
+            Volatile.Write(ref _armed, 1);
+        }
+
+        public void OnNext(DiagnosticListener listener)
+        {
+            if (listener.Name == "SqlClientDiagnosticListener")
             {
-                Armed = false;
-                throw new InvalidOperationException("Simulated lost commit acknowledgement after commit.");
+                _listenerSubscriptions.Add(listener.Subscribe(this));
+            }
+        }
+
+        public void OnNext(KeyValuePair<string, object?> value)
+        {
+            var expectedSuffix = _failAfterCommit ? "WriteTransactionCommitAfter" : "WriteTransactionCommitBefore";
+            if (!value.Key.EndsWith(expectedSuffix, StringComparison.Ordinal) || Volatile.Read(ref _armed) == 0)
+            {
+                return;
             }
 
-            return Task.CompletedTask;
+            if (ExtractDatabase(value.Value) != _databaseName)
+            {
+                return;
+            }
+
+            if (Interlocked.Exchange(ref _armed, 0) == 1)
+            {
+                Interlocked.Increment(ref _fired);
+                throw new InvalidOperationException(_failAfterCommit
+                    ? "Simulated lost commit acknowledgement after commit."
+                    : "Simulated connection loss before commit.");
+            }
+        }
+
+        private static string? ExtractDatabase(object? payload)
+        {
+            if (payload is null) return null;
+            var type = payload.GetType();
+            var connection = type.GetProperty("Connection")?.GetValue(payload) as DbConnection
+                ?? (type.GetProperty("Transaction")?.GetValue(payload) as DbTransaction)?.Connection;
+            return connection?.Database;
+        }
+
+        public void OnError(Exception error) { }
+        public void OnCompleted() { }
+
+        public void Dispose()
+        {
+            _allSubscription.Dispose();
+            foreach (var sub in _listenerSubscriptions)
+                sub.Dispose();
         }
     }
 
     // Holds the first request inside its open transaction right after claiming the Operations row.
     private sealed class PauseAfterOperationClaim : DbCommandInterceptor
     {
-        public bool Armed { get; set; }
+        private int _armed;
+        private int _fired;
+
+        public int Fired => Volatile.Read(ref _fired);
         public TaskCompletionSource Claimed { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void Arm() => Volatile.Write(ref _armed, 1);
 
         public override async ValueTask<int> NonQueryExecutedAsync(DbCommand command, CommandExecutedEventData eventData,
             int result, CancellationToken cancellationToken = default)
         {
-            if (Armed && eventData.Context is OperationsDbContext && command.CommandText.Contains("INSERT"))
+            await MaybePauseAsync(command, eventData, cancellationToken);
+            return result;
+        }
+
+        public override async ValueTask<DbDataReader> ReaderExecutedAsync(DbCommand command, CommandExecutedEventData eventData,
+            DbDataReader result, CancellationToken cancellationToken = default)
+        {
+            await MaybePauseAsync(command, eventData, cancellationToken);
+            return result;
+        }
+
+        private async Task MaybePauseAsync(DbCommand command, CommandExecutedEventData eventData, CancellationToken cancellationToken)
+        {
+            if (eventData.Context is OperationsDbContext &&
+                command.CommandText.Contains("INSERT") &&
+                Interlocked.Exchange(ref _armed, 0) == 1)
             {
-                Armed = false;
+                Interlocked.Increment(ref _fired);
                 Claimed.TrySetResult();
                 await Release.Task.WaitAsync(cancellationToken);
             }
-
-            return result;
         }
     }
 }
