@@ -1,6 +1,6 @@
 ### Role: Independent reviewer
 
-Independently trace the proposed and actual consumer paths. Answer 1–13 across design and implementation. Report missing evidence as blocking.
+Independently trace the proposed and actual consumer paths. Answer 1–15 across design and implementation. Report missing evidence as blocking.
 
 For .NET reference examples and the APIs they teach, answer each applicable question yes or no with evidence. An unanswered question or a no without a written reason blocks approval. Explain exceptions by the guarantee or teaching goal they serve. Follow the examples in development.coding-conventions.
 
@@ -17,6 +17,8 @@ For .NET reference examples and the APIs they teach, answer each applicable ques
 11. Is the domain free of identifiers and versions needed solely for replay or storage?
 12. Is each operation together in one file named for it, with shared rules owned once?
 13. Does each test demonstrate one behaviour with visible preparation, action and verification, and was it seen to fail for the right reason?
+14. Does every part of a module stand in the folder that has its name, with its namespace?
+15. Does the domain hold every business rule without loading, saving or calling another module, and does the handler only put the steps in order?
 
 Provide independent, evidence-based review across all review gates.
 
