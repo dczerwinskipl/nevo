@@ -1,0 +1,161 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: entity-versions
+kind: attempt
+step: review
+attempt: 2
+sequence: 4
+startedAt: 2027-01-01T09:34:11.520Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 29a6229f-f1f5-453a-84bf-2baaa6df6827
+hostData:
+  kind: agent-attempt
+  attemptId: 9fa6d417-47a9-4f1c-9212-7c9c4ae4ead7
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: dba57ba4cb4b5e028a12ecff8ffc49a4672af9fd6feac3a67bc4636a9dd99a19
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: a90110b7540cfa93c43f10b6296f81f65c1f86bce274e271e21d793e57fa8a66
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2027-01-01T09:36:20.502Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 29a6229f-f1f5-453a-84bf-2baaa6df6827
+requestDigest: 397878282385e3bf273f9d56eeefe72a13c6d4d16a0ff5e358abccb5903a832b
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: "## Verdict\r
+
+    Approved. All five findings are solved, and the whole Task does what task.md and F6 ask. Two new minor findings remain in the lookup of the owner; neither blocks.\r
+
+    \r
+
+    ## Reviewed in this attempt\r
+
+    The full diff of attempt 2 (code, tests, two documents), with the effect of the corrections on what was already right. The public API did not change since attempt 1, and no file outside the scope was touched.\r
+
+    \r
+
+    ## Checks run by me, in a scratch copy of HEAD that is removed again\r
+
+    - Probe of 18 cases around owned parts, on SQL Server 2022 (a temporary container, removed) and on SQLite, plus an entity with a byte[] key.\r
+
+    - Time of saves with and without the interceptor for a model without HasVersion, on SQLite.\r
+
+    \r
+
+    ## Accepted from the implementer, not run again\r
+
+    dotnet build; root dotnet test (2,831 passed, 2 failed); both SQL Server suites (2 and 19 passed, none skipped); docs check; git diff --check; the new owned-part tests seen to fail before the fix. The two Booking failures are older than this Task: a log from before its first commit shows them, and the note for management-pipeline exists.\r
+
+    \r
+
+    ## Not covered\r
+
+    Compiled models, and how the audit of recorded entities lists the property Version. The new package tests for owned parts run on SQLite only; my probe covered SQL Server once."
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: verified
+        text: "Read AdvanceVersions and FindOwner, and probed 18 cases on a scratch copy, on SQLite and on SQL Server 2022: owned in the same row, two owned parts of one type, owned on a derived type, nested, cleared, replaced, JSON items (edited, nested, removed, added, cleared), and rows of an owned table. Each of these gave a new stored version equal to VersionOf. A save without changes kept it, and deleting the owner with its parts still worked. The new tests cover the refusal of the old version."
+      - id: F2
+        change: verified
+        text: The section now stands after the Telemetry paragraph and before "Transient database errors".
+      - id: F3
+        change: verified
+        text: The new bullet names plain AddDbContext, ExecuteUpdate, ExecuteDelete and raw SQL, and says who has to set the version.
+      - id: F4
+        change: verified
+        text: testing-strategy.md names the suite in the project list, in the text and in the list of commands.
+      - id: F5
+        change: verified
+        text: Two tests, each with one behaviour and a name that says it.
+      - id: F6
+        change: raised
+        place: src/NEvo.EntityFramework/EntityVersions.cs, EntityVersionInterceptor.FindOwner
+        severity: minor
+        text: |-
+          Key values are compared with object.Equals. For a key of type byte[] that compares references, so the owner is not found and a change of only its owned part does not advance the version. Shown on SQLite and SQL Server: byte[] key, OwnsOne, changed part, version unchanged. It is minor because such a key together with an owned part is rare, and every other shape works.
+          Expected fix: compare with the key comparer of EF (pkProps[i].GetKeyValueComparer()).
+      - id: F7
+        change: raised
+        place: src/NEvo.EntityFramework/EntityVersions.cs, EntityVersionInterceptor.AdvanceVersions
+        severity: minor
+        text: |-
+          For each changed owned entry FindOwner goes through all tracked entries, so the cost grows with the square of a save. It also runs for contexts of AddTransactionalDbContext whose model has no HasVersion at all, which did not ask for this. Measured on SQLite, inserting entities with one owned part each, no HasVersion in the model: 1000 took 110 ms instead of 50, 4000 took 906 ms instead of 170. Single runs, so only the order of magnitude counts. Usual saves are not affected noticeably.
+          Expected fix: return at once when the model has no property with the annotation, and find owners through a lookup, or start from the tracked versioned entities and look at their owned navigations.
