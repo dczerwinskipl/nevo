@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using NEvo.Core;
+using NEvo.Messaging;
 using NEvo.Messaging.Cqrs.Commands;
 using NEvo.Messaging.Cqrs.Queries;
 using NEvo.Messaging.Dispatching.External;
@@ -23,6 +24,15 @@ public static class ServiceCollectionExtensions
 
     public static IServiceCollection AddRestMessageDispatcher(this IServiceCollection services, Action<HttpClientServiceConfiguration> configure, params Type[] messages)
     {
+        Check.Null(messages);
+        var commandsWithResult = messages.Where(IsCommandWithResult).ToArray();
+        if (commandsWithResult.Length > 0)
+        {
+            throw new ArgumentException(
+                $"Commands with a result are not supported for REST dispatch to another host: {string.Join(", ", commandsWithResult.Select(t => t.FullName))}.",
+                nameof(messages));
+        }
+
         services.AddRestMessageDispatcher();
         services.AddHttpClientServices(configure, out var name);
         services.AddHttpClient(name).DoNotFollowRedirects();
@@ -94,6 +104,10 @@ public static class ServiceCollectionExtensions
     private sealed record RestEventReceiver(string Name);
 
     private static bool IsQuery(Type type) => typeof(IQuery).IsAssignableFrom(type);
+
+    private static bool IsCommandWithResult(Type type)
+        => typeof(Command).IsAssignableFrom(type)
+           && type.GetInterfaces().Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IMessage<>));
 
     // A redirect is an answer of something on the way. Followed, a sign-in page that answers 200 would count as handled.
     private static void DoNotFollowRedirects(this IHttpClientBuilder builder)

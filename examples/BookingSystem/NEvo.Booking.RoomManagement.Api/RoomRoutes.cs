@@ -1,7 +1,5 @@
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
 using NEvo.Booking.RoomManagement;
-using NEvo.Messaging.Cqrs.Queries;
 
 namespace Microsoft.AspNetCore.Routing;
 
@@ -14,10 +12,7 @@ public static class RoomRoutes
     public static IEndpointRouteBuilder MapRoomManagementEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapQueryEndpoint<GetRooms, RoomPage>("/api/room-management/rooms").RequireAuthorization();
-        // Not MapQueryEndpoint: it cannot take a message without parameters (docs/project/known-issues.md).
-        app.MapGet("/api/room-management/my-rights", async (IQueryDispatcher queries, CancellationToken cancellationToken) =>
-            TypedResults.Ok((await queries.DispatchAsync(new GetMyRoomRights(), cancellationToken))
-                .Match(value => value, error => throw error))).RequireAuthorization();
+        app.MapQueryEndpoint<GetMyRoomRights, MyRoomRights>("/api/room-management/my-rights").RequireAuthorization();
         app.MapUserOperation<RegisterRoom, RoomManagementDbContext>("/api/room-management/rooms",
             (access, command, ct) => access.RegisterRoomAsync(command, ct));
         app.MapUserOperation<ChangeRoom, RoomManagementDbContext>("/api/room-management/rooms/change",

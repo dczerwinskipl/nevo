@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: 93e43a93-d73e-8d67-92df-f6d754c12a1b
+noteId: 889a7735-fd8b-8029-affb-cc02181bc4a3
+previous: null
+at: 2027-01-01T01:06:08.105Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 2235b16b-110d-4360-a648-fe9cf70838b0
+  sessionId: 2915f643-91ae-4aff-8194-09f40cc39c5a
+  taskId: command-results
+actor:
+  archetype: implementer
+  provider: antigravity
+  model: gemini-4-neon-medium
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Removed the temporary F4 gap exception from docs/development/coding-conventions.md now that Command<TResult> and ICommandHandler<TCommand, TResult> are implemented, keeping 'Return the created id as the command result.'
+  refs:
+    - path: docs/development/coding-conventions.md
+      line: 106

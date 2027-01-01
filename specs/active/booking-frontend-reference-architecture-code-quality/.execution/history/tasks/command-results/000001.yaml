@@ -1,0 +1,158 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: command-results
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2027-01-01T00:54:39.569Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-medium
+    modelTitle: Gemini Neon (Medium)
+    sessionId: 2915f643-91ae-4aff-8194-09f40cc39c5a
+hostData:
+  kind: agent-attempt
+  attemptId: 2235b16b-110d-4360-a648-fe9cf70838b0
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 9599e335c63d3184eb93f31ad8338196caf360f75bf7d54041265da828d8a710
+  launch:
+    session: fresh
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: a40ee4b40e4f02f25bac6d8f71097010b056e0d08cc9ed53765cd0c66883251b
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Unrestricted (local host)
+  reportedModel: gemini-4-neon-medium
+endedAt: 2027-01-01T01:24:27.851Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-medium
+    modelTitle: Gemini Neon (Medium)
+    sessionId: 2915f643-91ae-4aff-8194-09f40cc39c5a
+requestDigest: fe728c12a12a29fc699998442c2966835f03668d4080526d0dd05f628602fed2
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done
+    - **F4 (`NEvo.Messaging.Cqrs`, `NEvo.Messaging.Audit`, `NEvo.Messaging.Web`, test doubles)**:
+      - Added `Command<TResult> : Command, IMessage<TResult>`, `ICommandHandler<in TCommand, TResult>`, and `ICommandDispatcher.DispatchAsync<TResult>(Command<TResult>, CancellationToken)`.
+      - Added internal `CommandWithResultHandlerAdapterFactory` for `ICommandHandler<,>` and implemented `IMessageProcessingStrategyWithResult` on `CommandProcessingStrategy`, registered idempotently by `AddCommands()`.
+      - Updated `CommandProcessingStrategy.HandleAsync` to drop the result (`Unit.Default`) when a `Command<TResult>` is dispatched via the base `Command` overload.
+      - Updated `AuditedHandlerSelector.IsCommandHandler` in `NEvo.Messaging.Audit` so `AuditAllCommands` covers both `ICommandHandler<T>` and `ICommandHandler<TCommand, TResult>`.
+      - Added `MapCommandEndpoint<TCommand, TResult>` in `NEvo.Messaging.Web` returning 200 with JSON (keeping 200 `{}` for `MapCommandEndpoint<TCommand>`).
+      - Updated `AddRestMessageDispatcher` to throw `ArgumentException` when given a `Command<TResult>` type.
+      - Updated the repository's `ICommandDispatcher` test double (`tests/NEvo.Booking.Tests/DispatchProbe.cs`).
+    - **F7 (`NEvo.Messaging.Web`, `NEvo.Iam.Web`)**:
+      - Exposed public `NEvo.Messaging.Web.HttpResults.ToHttpResult<TResult>(this Either<Exception, TResult>)` and removed `<InternalsVisibleTo Include="NEvo.Iam.Web" />` from `NEvo.Messaging.Web.csproj`.
+      - Updated `NEvo.Iam.Web/IamEndpointRouteBuilderExtensions.cs` to use the public `ToHttpResult` (and `MapQueryEndpoint` for parameterless `/catalog` and `/roles`).
+      - Kept `NEvo.Iam.Identity` on its existing HTTP conversion and preserved `UserOperationRoutes` until callers migrate.
+    - **F8 (`NEvo.Messaging.Web`, Booking `my-rights`)**:
+      - Updated `MapQueryEndpoint<TQuery, TResult>` to instantiate parameterless queries (public parameterless constructor and no public instance properties outside `Message`/`Message<TResult>`/`Query<TResult>`) without `[AsParameters]`, keeping parameter binding unchanged for parameterized queries (including queries with inherited own properties).
+      - Migrated `/api/availability/my-rights`, `/api/reservations/my-rights`, and `/api/room-management/my-rights` to `MapQueryEndpoint`, keeping rights queries and contracts inside each module (D-19).
+    - **Documentation and agent note**:
+      - Removed the solved `MapQueryEndpoint` entry from `docs/project/known-issues.md`.
+      - Updated `docs/usage/commands.md`, `docs/reference/packages/NEvo.Messaging.Cqrs.md` (including breaking change title and `BREAKING CHANGE` footer for `ICommandDispatcher` implementers/decorators), and `docs/reference/packages/NEvo.Messaging.Web.md`.
+      - Removed the temporary F4 gap sentence from `docs/development/coding-conventions.md` and resolved agent note `889a7735-fd8b-8029-affb-cc02181bc4a3` as `implemented`.
+
+    ## AC36 & AC39 (Approvals, Compatibility, Before/After)
+    - **AC36**: Confirmed recorded owner approval of findings A7/A9/A10, D-13 (F4/F7/F8), and D-19 in `decisions.md` and `api-draft.md` before code edits.
+    - **Compatibility**:
+      - **F4**: **Breaking for implementers/decorators/test doubles of `ICommandDispatcher`** (new `DispatchAsync<TResult>` member). Additive for callers and `ICommandHandler<TCommand>` implementers. `BREAKING CHANGE`: custom `ICommandDispatcher` implementations must implement `DispatchAsync<TResult>(Command<TResult>, CancellationToken)`.
+      - **F7**: Additive (`NEvo.Messaging.Web.HttpResults.ToHttpResult`); removes internal friend coupling from `NEvo.Iam.Web`.
+      - **F8**: Parameterless queries now bind cleanly (200) instead of failing with 400; parameterized queries keep `[AsParameters]` binding unchanged.
+    - **Before / After consumer comparison**:
+      - **F4**: Before: handlers wrote results to a mutable scoped side channel (`CurrentOperation.Made`). After: `public sealed record CreateItem(string Name) : Command<CreatedItem>;`, `ICommandHandler<CreateItem, CreatedItem>`, `app.MapCommandEndpoint<CreateItem, CreatedItem>("/things")`.
+      - **F7**: Before: `NEvo.Iam.Web` relied on `InternalsVisibleTo` and Booking duplicated status mapping in custom routes. After: `using NEvo.Messaging.Web; ... result.ToHttpResult();`.
+      - **F8**: Before: `app.MapGet("/api/room-management/my-rights", async (IQueryDispatcher queries, CancellationToken ct) => TypedResults.Ok((await queries.DispatchAsync(new GetMyRoomRights(), ct)).Match(v => v, e => throw e))).RequireAuthorization();` (refusal became 500). After: `app.MapQueryEndpoint<GetMyRoomRights, MyRoomRights>("/api/room-management/my-rights").RequireAuthorization();` (refusal is 403, unexpected failure is 500 `nevoOutcome: "failed"`).
+
+    ## Implementer Checklist (Questions 5–13)
+    - **5. One-sentence purpose per type/helper**: Yes — `Command<TResult>` / `ICommandHandler<TCommand, TResult>` represent a command with a direct result; `CommandWithResultHandlerAdapterFactory` adapts `ICommandHandler<,>` for `MessageHandlerExtractor`; `HttpResults.ToHttpResult` maps `Either<Exception, TResult>` to HTTP problem details or 200 JSON. No duplicate orchestration introduced.
+    - **6. Pre-dispatch code & pipeline stages**: Yes — `MapCommandEndpoint<TCommand, TResult>` and parameterless `MapQueryEndpoint` only bind/construct the message and dispatch, leaving authorization, transactions, audit, and error mapping to the pipeline and `ToHttpResult`.
+    - **7. Explicit dependencies (no `IServiceProvider` leakage)**: Yes — no new `IServiceProvider` parameter introduced in any handler, endpoint, or module.
+    - **8. Expected failures remain `Either` to the endpoint**: Yes — removed `error => throw error` from all three Booking `my-rights` endpoints; all new endpoints return `result.ToHttpResult()`.
+    - **9. Handler returns what it produced directly**: Yes — F4 enables direct `Task<Either<Exception, TResult>>` return values without side channels, and the temporary gap exception in `coding-conventions.md` is removed.
+    - **10. Distinct outcome types, no branching on text codes**: Yes — `ToHttpResult` branches on exception types (`ConcurrencyConflictException`, `MessageRefusedException`, `UnauthorizedAccessException`, `ResourceNotFoundException`).
+    - **11. Domain free of replay/storage fields**: Yes — no domain types modified.
+    - **12. Operation cohesion & shared rules owned once**: Yes — HTTP outcome mapping has one owner (`HttpResults.ToHttpResult`), and each Booking module retains its own `my-rights` query and contract (D-19).
+    - **13. One behaviour per test, Arrange/Act/Assert, fail-first observed**: Yes — all new tests use `What_When_Expected`, visible Arrange/Act/Assert phases, and fail-first was observed before the fix:
+      - `ParameterlessQueryEndpointTests.MapQueryEndpoint_ParameterlessQuery_Returns200WithJson`: failed with 400 BadRequest before F8, passed (200 OK) after.
+      - `MyRightsFailureTests` (T37/T38, 12 cases across 3 modules × Monolith & Services): all 12 failed before F8/route migration (T37 returned 500 instead of 403; T38 threw unhandled instead of 500 `nevoOutcome: "failed"`), all 12 passed after.
+
+    ## Changed Expectations & Guarantee Mapping
+    - **Changed expectation (R38 / AC42 / T37–T38)**: Booking `my-rights` endpoints previously threw on `Left` (returning unhandled 500 for refusals and grant-source failures). They now return 403 (`nevoOutcome: "forbidden"`) on access refusal and 500 (`nevoOutcome: "failed"`) on unexpected grant-source failure.
+    - **Existing guarantees preserved**:
+      - Authenticated and unauthenticated `my-rights` in Monolith and Services: `AuthorizationScenarios.MyRights_*` (all unchanged and passing).
+      - Parameterized query binding and endpoint status mapping: `EndpointStatusMappingTests.*` + `ParameterlessQueryEndpointTests.MapQueryEndpoint_ParameterizedQuery_StillBindsParametersAndRejectsMissingRequired` + `MapQueryEndpoint_QueryWithInheritedOwnProperty_StillBindsParameters`.
+      - IAM web endpoints without `InternalsVisibleTo`: `NEvo.Iam.Web.Tests` (21/21 passing).
+
+    ## Checks
+    - `nevo-specflow docs check`: OK — 76 documents, corpus valid, index current.
+    - `dotnet build`: succeeded, 0 errors.
+    - `dotnet test --no-build --filter "Category!=SqlServer"`: passed across all 24 test projects in `NEvo.sln`, 0 failed, 0 skipped (including `NEvo.Messaging.Cqrs.Tests`: 119, `NEvo.Messaging.Web.Tests`: 276, `NEvo.Messaging.Audit.Tests`: 17, `NEvo.Iam.Web.Tests`: 21, `NEvo.Booking.Tests`: 579).
+    - **Not run / environment error**: Unfiltered `dotnet test` failed only on `Category=SqlServer` tests with Windows LocalDB error 50 (`Local Database Runtime. Cannot create an automatic instance`, `Win32Exception 0x89c50118`) because LocalDB cannot start an automatic instance in this session; no `Category=SqlServer` code was changed by this Task.
+    - `git diff --check`: clean.
+  artifacts: []

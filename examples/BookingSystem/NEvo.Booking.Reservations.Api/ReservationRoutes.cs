@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using NEvo.Booking.Reservations;
-using NEvo.Messaging.Cqrs.Queries;
 
 namespace Microsoft.AspNetCore.Routing;
 
@@ -12,10 +11,7 @@ public static class ReservationRoutes
     {
         app.MapQueryEndpoint<GetReservations, ReservationPage>("/api/reservations").RequireAuthorization();
         app.MapQueryEndpoint<GetOverdueReservations, ReservationPage>("/api/reservations/overdue").RequireAuthorization();
-        // Not MapQueryEndpoint: it cannot take a message without parameters (docs/project/known-issues.md).
-        app.MapGet("/api/reservations/my-rights", async (IQueryDispatcher queries, CancellationToken cancellationToken) =>
-            TypedResults.Ok((await queries.DispatchAsync(new GetMyReservationRights(), cancellationToken))
-                .Match(value => value, error => throw error))).RequireAuthorization();
+        app.MapQueryEndpoint<GetMyReservationRights, MyReservationRights>("/api/reservations/my-rights").RequireAuthorization();
         app.MapQueryEndpoint<FindReservations, ReservationPage>("/api/reservations/find")
             .AddEndpointFilter(RefuseUnknownViewAsync)
             .RequireAuthorization();

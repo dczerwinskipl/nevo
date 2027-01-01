@@ -52,7 +52,9 @@ internal sealed class AuditedHandlerSelector(
 
     public static bool IsCommandHandler(MessageHandlerDescription description)
         => description.InterfaceType is { IsGenericType: true } handlerInterface
-           && handlerInterface.GetGenericTypeDefinition().FullName == "NEvo.Messaging.Cqrs.Commands.ICommandHandler`1";
+           && handlerInterface.GetGenericTypeDefinition().FullName is
+               "NEvo.Messaging.Cqrs.Commands.ICommandHandler`1"
+               or "NEvo.Messaging.Cqrs.Commands.ICommandHandler`2";
 
     public AuditedHandler? Select(IMessageHandler handler, IMessage message, ITransactionBoundary? active)
     {

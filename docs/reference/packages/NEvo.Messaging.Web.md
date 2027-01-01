@@ -80,6 +80,8 @@ public static class RoutesExtensions
     public static RouteGroupBuilder MapMessagesEndpoints<T>(this T routeBuilder, string prefix = MessagesEndpoint.DefaultPrefix) where T : IEndpointRouteBuilder;
     public static RouteGroupBuilder MapMessagesEndpoints<T>(this T routeBuilder, Action<MessagesEndpointOptions> configure, string prefix = MessagesEndpoint.DefaultPrefix) where T : IEndpointRouteBuilder;
     public static RouteHandlerBuilder MapCommandEndpoint<TCommand>(this IEndpointRouteBuilder routeBuilder, string routeName) where TCommand : Command;
+    public static RouteHandlerBuilder MapCommandEndpoint<TCommand, TResult>(this IEndpointRouteBuilder routeBuilder, string routeName) where TCommand : Command<TResult>;
+    public static RouteHandlerBuilder MapQueryEndpoint<TQuery, TResult>(this IEndpointRouteBuilder routeBuilder, string routeName) where TQuery : Query<TResult>;
 }
 ```
 
@@ -91,12 +93,28 @@ public static class MessagesEndpoint
     public const string DefaultPrefix = "/internal/messages";
     public static Uri AddressAt(Uri host);
 }
+
+public static class HttpResults
+{
+    /// <summary>200 with the value; a refusal 409, "not found" 404, no right 403; everything else 500.</summary>
+    public static IResult ToHttpResult<TResult>(this Either<Exception, TResult> result);
+}
 ```
 
 `MapMessagesEndpoints` maps `POST {prefix}/dispatch`, accepting a generic
-`MessageEnvelopeDto` and routing it through `IMessageProcessor`. `MapCommandEndpoint`
-maps a single typed command directly to `ICommandDispatcher.DispatchAsync` (from
-[`NEvo.Messaging.Cqrs`](NEvo.Messaging.Cqrs.md)). `MapQueryEndpoint` does the same for queries.
+`MessageEnvelopeDto` and routing it through `IMessageProcessor`. `MapCommandEndpoint<TCommand>`
+maps a command without a result to `ICommandDispatcher.DispatchAsync` (from
+[`NEvo.Messaging.Cqrs`](NEvo.Messaging.Cqrs.md)) and answers `200` with `{}`.
+`MapCommandEndpoint<TCommand, TResult>` maps a command with a result and answers `200` with the
+result as JSON. `MapQueryEndpoint<TQuery, TResult>` maps a query to `IQueryDispatcher.DispatchAsync`:
+when `TQuery` has a parameterless constructor and declares no public properties of its own outside
+`Message`/`Query<TResult>`, the endpoint creates the query itself instead of binding inherited
+message fields from the URL; queries with parameters keep `[AsParameters]` binding unchanged.
+`HttpResults.ToHttpResult<TResult>` exposes the same `Right` → `200` / `Left` → problem details
+conversion for custom endpoints.
+
+`AddRestMessageDispatcher` throws `ArgumentException` when given a `Command<TResult>` type:
+commands with a result are not supported across hosts.
 
 ### Where messages are sent and received
 

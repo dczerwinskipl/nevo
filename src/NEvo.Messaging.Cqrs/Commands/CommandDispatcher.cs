@@ -20,4 +20,16 @@ public class CommandDispatcher(
             cancellationToken
         );
     }
+
+    public Task<Either<Exception, TResult>> DispatchAsync<TResult>(Command<TResult> command, CancellationToken cancellationToken)
+    {
+        var strategy = messageDispatchStrategyFactory.CreateFor(command);
+        messageContextAccessor.MessageContext ??= messageContextFactory.CreateContext();
+
+        return strategy.DispatchAsync(
+            command,
+            messageContextAccessor.MessageContext,
+            cancellationToken
+        );
+    }
 }

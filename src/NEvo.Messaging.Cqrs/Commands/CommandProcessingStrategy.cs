@@ -9,7 +9,7 @@ namespace NEvo.Messaging.Cqrs.Commands;
 public class CommandProcessingStrategy(
     IMessageHandlerRegistry messageHandlerRegistry,
     IMiddlewareHandler<(IMessageHandler MessageHandler, IMessage Message, IMessageContext Context), Either<Exception, object>> messageProcessingMiddleware
-) : IMessageProcessingStrategy
+) : IMessageProcessingStrategy, IMessageProcessingStrategyWithResult
 {
     public CommandProcessingStrategy(
        IMessageHandlerRegistry messageHandlerRegistry,
@@ -25,6 +25,8 @@ public class CommandProcessingStrategy(
 
     public bool ShouldApply(IMessage message, IMessageContext context) => message is Command;
 
+    public bool ShouldApply<TResult>(IMessage<TResult> message, IMessageContext context) => message is Command<TResult>;
+
     public async Task<Either<Exception, Unit>> ProcessMessageAsync(IMessage message, IMessageContext context, CancellationToken cancellationToken)
     {
         return await messageHandlerRegistry
@@ -32,6 +34,16 @@ public class CommandProcessingStrategy(
             .MatchAsync(
                 LeftAsync: async exception => await LeftAsync<Exception, Unit>(exception),
                 RightAsync: async handler => await HandleAsync(handler, message, context, cancellationToken)
+            );
+    }
+
+    public async Task<Either<Exception, TResult>> ProcessMessageWithResultAsync<TResult>(IMessage<TResult> message, IMessageContext context, CancellationToken cancellationToken)
+    {
+        return await messageHandlerRegistry
+            .GetMessageHandler(message)
+            .MatchAsync(
+                LeftAsync: async exception => await LeftAsync<Exception, TResult>(exception),
+                RightAsync: async handler => await HandleAsync<TResult>(handler, message, context, cancellationToken)
             );
     }
 
@@ -43,6 +55,17 @@ public class CommandProcessingStrategy(
             cancellationToken
         );
 
-        return result.Map(obj => (Unit)obj);
+        return result.Map(_ => Unit.Default);
+    }
+
+    protected async Task<Either<Exception, TResult>> HandleAsync<TResult>(IMessageHandler handler, IMessage message, IMessageContext context, CancellationToken cancellationToken)
+    {
+        var result = await _messageProcessingMiddleware.ExecuteAsync(
+            async (input, cancellationToken) => await handler.HandleAsync(message, context, cancellationToken),
+            (handler, message, context),
+            cancellationToken
+        );
+
+        return result.Map(obj => (TResult)obj);
     }
 }
