@@ -1,36 +1,11 @@
-using NEvo.Authorization;
 using NEvo.Iam;
+using NEvo.IamConsole.Host.Authorization;
 
 namespace NEvo.IamConsole.Host;
 
-/// <summary>The permissions and roles of an imaginary invoicing application, so the console has something real to assign.</summary>
+/// <summary>The roles of the imaginary invoicing application, made of its permissions in <c>Authorization/</c>.</summary>
 internal static class ExampleApplication
 {
-    private static readonly ScopeDimension<string> Company = new("company");
-
-    private static PermissionDescriptor Define(string id, string name)
-        => Permission.Define(id, name).InGroup("Faktury").ScopedBy(Company);
-
-    public sealed class ReadInvoices : IPermissionDefinition
-    {
-        public static PermissionDescriptor Descriptor { get; } = Define("invoices.read", "Przeglądanie faktur");
-    }
-
-    public sealed class EditInvoices : IPermissionDefinition
-    {
-        public static PermissionDescriptor Descriptor { get; } = Define("invoices.edit", "Wystawianie i poprawianie faktur");
-    }
-
-    public sealed class ApproveInvoices : IPermissionDefinition
-    {
-        public static PermissionDescriptor Descriptor { get; } = Define("invoices.approve", "Akceptacja faktur");
-    }
-
-    public sealed class ExportReports : IPermissionDefinition
-    {
-        public static PermissionDescriptor Descriptor { get; } = Define("reports.export", "Eksport raportów");
-    }
-
     public static IamBuilder AddExampleRoles(this IamBuilder iam) => iam
         .AddRoleTemplate("sales", "Sprzedaż", role => role.Grants<ReadInvoices>())
         .AddRoleTemplate("accounting", "Księgowość", role => role.Grants<ReadInvoices>().Grants<EditInvoices>())

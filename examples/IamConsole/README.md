@@ -43,7 +43,7 @@ example has the API at `/iam`, so `compose.yaml` sets neither variable.
 
 | Path | What |
 | --- | --- |
-| `NEvo.IamConsole.Host` | the standalone identity host. `ExampleApplication.cs` has example permissions and roles; `ExampleSetup.cs`, `PasswordMail.cs`, `PublicAddress.cs` and `PlainHttpRedirect.cs` make trying it easier without depending on any other example |
+| `NEvo.IamConsole.Host` | the standalone identity host. `Authorization/` has the example permissions and `ExampleApplication.cs` the roles made of them; `ExampleSetup.cs`, `PasswordMail.cs`, `PublicAddress.cs` and `PlainHttpRedirect.cs` make trying it easier without depending on any other example |
 | `docker` | the web server of the console image, and the certificate for another address |
 | `demo` | example data, and `mailbox.mjs`, which reads a link from the mailbox for scripts and end-to-end tests |
 

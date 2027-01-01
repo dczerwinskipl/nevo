@@ -22,8 +22,8 @@ Run application services and jobs with the same transaction rules as message han
 
 - [`NEvo.Transactions`](../reference/packages/NEvo.Transactions.md) and, for EF Core,
   [`NEvo.EntityFramework`](../reference/packages/NEvo.EntityFramework.md). Messaging is not needed.
-- A registered context: `AddEntityFrameworkTransactions<TDbContext>()`, as in `Registration.Common` of
-  [`Registration.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Registration.cs).
+- A registered context: `AddEntityFrameworkTransactions<TDbContext>()`, as in `InvoicingHost.Common` of
+  [`InvoicingHost.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Hosts/InvoicingHost.cs).
 
 ## Steps
 
@@ -33,7 +33,7 @@ The code is in the compiled concept examples, run by `tests/NEvo.Examples.Concep
 |---|---|---|
 | "Do this atomically here" | A closure: `ExecuteAsync(token => ..)`. It joins an active transaction or opens one, in your DI scope | `InvoiceService` in [`DirectTransactionalExecution.cs`](../../examples/Concepts/NEvo.Examples.Concepts/DirectTransactionalExecution.cs) |
 | Work that survives the caller's rollback | The service-resolved form with `TransactionPolicy.RequiresNew` | `LoginAuditService`, same file |
-| Retry on transient failures | The service-resolved form, with `DefaultRetryMode` or `Retry` enabled | `ReservationJob` and `StockReservation`, same file |
+| Retry on transient failures | The service-resolved form, with `DefaultRetryMode` or `Retry` enabled | `IssueDraftJob` and `DraftIssuer`, same file |
 | Commands inside one transaction | Dispatch them inside the closure; they join it | `InvoiceImport` in [`NestedExecution.cs`](../../examples/Concepts/NEvo.Examples.Concepts/NestedExecution.cs) |
 | A direct call inside a handler | Call it; it joins the message transaction | `IssueInvoiceHandler`, same file |
 

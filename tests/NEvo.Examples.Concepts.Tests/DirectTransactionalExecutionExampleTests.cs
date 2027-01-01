@@ -1,28 +1,33 @@
-using System.Data;
-using System.Data.Common;
 using FluentAssertions;
 using FluentAssertions.LanguageExt;
-using LanguageExt;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using NEvo.Audit;
+using NEvo.Audit.EntityFramework;
 using NEvo.Authorization;
 using NEvo.Transactions;
-using Shop.Invoicing;
+using Shop;
+using Shop.Hosts;
+using Shop.Invoicing.Domain;
+using Shop.Invoicing.Persistence;
+using Shop.Invoicing.UseCases;
+using System.Data;
+using System.Data.Common;
 using Xunit;
 
 namespace NEvo.Examples.Concepts.Tests;
 
-/// <summary>F11 (this slice): api-draft §5 runs on SQLite with the §7 <c>Common</c> registration.</summary>
+/// <summary>Direct transactional execution on SQLite, on the local-roles host of Invoicing with the audit of NEvo.</summary>
 public sealed class DirectTransactionalExecutionExampleTests : IAsyncDisposable
 {
     private static readonly Guid CompanyA = Guid.Parse("00000000-0000-0000-0000-00000000000a");
 
     private readonly SqliteConnection _keeper = new($"Data Source={Guid.NewGuid():N};Mode=Memory;Cache=Shared;Pooling=False;Default Timeout=1");
     private readonly FailFirstSave _failFirstSave = new();
-    private readonly List<StockReservation> _reservations = [];
+    private readonly List<DraftIssuer> _issuers = [];
     private readonly WebApplication _app;
     private readonly IDisposable _identity;
 
@@ -31,28 +36,19 @@ public sealed class DirectTransactionalExecutionExampleTests : IAsyncDisposable
         _keeper.Open();
         var builder = WebApplication.CreateBuilder();
         builder.Configuration["ConnectionStrings:Shop"] = _keeper.ConnectionString;
-        Registration.LocalRoles(builder);
+        InvoicingHost.LocalRoles(builder);
 
         builder.Services.ConfigureDbContext<ShopDbContext>(o => o.AddInterceptors(new DeferredBegin(), _failFirstSave));
         builder.Services.AddScoped<InvoiceService>();
         builder.Services.AddScoped<LoginAuditService>();
-        builder.Services.AddScoped<ReservationJob>();
-        builder.Services.AddScoped<IAuditLog, SqlAuditLog>();
+        builder.Services.AddScoped<IssueDraftJob>();
+        builder.Services.AddNevoAudit(audit => audit.AddEntityFrameworkLog<ShopDbContext>());
         builder.Services.AddScoped(sp =>
         {
-            var db = sp.GetRequiredService<ShopDbContext>();
-            var reservation = new StockReservation(db);
-            lock (_reservations)
-            {
-                _reservations.Add(reservation);
-                // Test arrangement: the first attempt leaves a change whose flush fails transiently (see FailFirstSave).
-                if (_reservations.Count == 1 && _failFirstSave.Armed)
-                {
-                    db.Invoices.Add(Invoice.Create(CompanyA, "reservation", 1m));
-                }
-            }
-
-            return reservation;
+            var issuer = new DraftIssuer(sp.GetRequiredService<ShopDbContext>());
+            lock (_issuers)
+                _issuers.Add(issuer);
+            return issuer;
         });
         _app = builder.Build();
 
@@ -61,68 +57,84 @@ public sealed class DirectTransactionalExecutionExampleTests : IAsyncDisposable
             scope.ServiceProvider.GetRequiredService<ShopDbContext>().Database.EnsureCreated();
         }
 
-        Execute("CREATE TABLE AuditLog (Id INTEGER PRIMARY KEY AUTOINCREMENT, Entry TEXT NOT NULL)");
         _identity = _app.Services.GetRequiredService<IExecutionIdentityScope>()
             .Begin(ExecutionIdentity.For(new Principal(PrincipalKind.User, "anna")));
     }
 
     [Fact]
-    public async Task InvoiceService_CreateAsync_CommitsOneInvoice()
+    public async Task CreateAsync_GrantedCompany_CommitsOneInvoice()
     {
+        // Arrange
         await using var scope = _app.Services.CreateAsyncScope();
 
+        // Act
         var result = await scope.ServiceProvider.GetRequiredService<InvoiceService>()
             .CreateAsync(CompanyA, "INV-1", 100m, CancellationToken.None);
 
+        // Assert
         var id = result.Should().BeRight().Subject;
         Scalar("SELECT COUNT(*) FROM Invoices").Should().Be(1);
         Scalar($"SELECT COUNT(*) FROM Invoices WHERE Number = 'INV-1' AND Id = '{id.ToString().ToUpperInvariant()}'").Should().Be(1);
     }
 
     [Fact]
-    public async Task InvoiceService_CreateAsync_IsDeniedOutsideTheGrantedCompanies()
+    public async Task CreateAsync_ForeignCompany_IsDeniedAndStoresNothing()
     {
+        // Arrange
         await using var scope = _app.Services.CreateAsyncScope();
 
+        // Act
         var result = await scope.ServiceProvider.GetRequiredService<InvoiceService>()
             .CreateAsync(Guid.NewGuid(), "INV-X", 100m, CancellationToken.None);
 
+        // Assert
         result.Should().BeLeft();
         Scalar("SELECT COUNT(*) FROM Invoices").Should().Be(0);
     }
 
     [Fact]
-    public async Task LoginAuditService_RequiresNew_SurvivesTheCallersRollback()
+    public async Task RecordFailedLogin_CallerRollsBack_KeepsTheAuditRecord()
     {
+        // Arrange
         await using var scope = _app.Services.CreateAsyncScope();
         var services = scope.ServiceProvider;
         var db = services.GetRequiredService<ShopDbContext>();
 
-        var outer = await services.GetRequiredService<ITransactionalExecutor>().ExecuteAsync<Unit>(async token =>
+        // Act
+        var outer = await services.GetRequiredService<ITransactionalExecutor>().ExecuteAsync<LanguageExt.Unit>(async token =>
         {
             db.Invoices.Add(Invoice.Create(CompanyA, "rolled back", 1m));
             (await services.GetRequiredService<LoginAuditService>().RecordFailedLoginAsync("mallory", token)).Should().BeRight();
             return new InvalidOperationException("login rejected");
         });
 
+        // Assert
         outer.Should().BeLeft().Which.Message.Should().Be("login rejected");
         Scalar("SELECT COUNT(*) FROM Invoices").Should().Be(0);
-        Scalar("SELECT COUNT(*) FROM AuditLog WHERE Entry = 'failed login: mallory'").Should().Be(1);
+        db.AuditRecords().AsNoTracking().ToList().Should().Contain(record => record.Action == "login.failed" && record.Target == "mallory");
     }
 
     [Fact]
-    public async Task ReservationJob_RetriesATransientFailure_InAFreshScope()
+    public async Task IssueDraftJob_TransientFailureOfTheFirstFlush_IssuesInAFreshScope()
     {
-        _failFirstSave.Armed = true;
+        // Arrange
+        var invoice = Invoice.Create(CompanyA, "D-1", 1m);
         await using var scope = _app.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ShopDbContext>();
+        db.Invoices.Add(invoice);
+        await db.SaveChangesAsync();
+        _failFirstSave.Armed = true;
 
-        var result = await scope.ServiceProvider.GetRequiredService<ReservationJob>().RunAsync(Guid.NewGuid(), CancellationToken.None);
+        // Act
+        var result = await scope.ServiceProvider.GetRequiredService<IssueDraftJob>().RunAsync(invoice.Id, CancellationToken.None);
 
+        // Assert
         result.Should().BeRight();
         _failFirstSave.Failures.Should().Be(1);
-        _reservations.Should().HaveCount(2).And.OnlyHaveUniqueItems();
-        Scalar("SELECT COUNT(*) FROM Invoices").Should().Be(0);
+        _issuers.Should().HaveCount(2).And.OnlyHaveUniqueItems();
+        Scalar("SELECT COUNT(*) FROM Invoices WHERE Status = 1").Should().Be(1);
     }
+
 
     public async ValueTask DisposeAsync()
     {
@@ -131,28 +143,11 @@ public sealed class DirectTransactionalExecutionExampleTests : IAsyncDisposable
         await _keeper.DisposeAsync();
     }
 
-    private void Execute(string sql)
-    {
-        using var command = _keeper.CreateCommand();
-        command.CommandText = sql;
-        command.ExecuteNonQuery();
-    }
-
     private long Scalar(string sql)
     {
         using var command = _keeper.CreateCommand();
         command.CommandText = sql;
         return Convert.ToInt64(command.ExecuteScalar());
-    }
-
-    /// <summary>The <see cref="IAuditLog"/> of the tests: appends through the scope's <see cref="ShopDbContext"/> transaction.</summary>
-    private sealed class SqlAuditLog(ShopDbContext db) : IAuditLog
-    {
-        public async Task<Either<Exception, Unit>> AppendAsync(string entry, CancellationToken ct)
-        {
-            await db.Database.ExecuteSqlAsync($"INSERT INTO AuditLog (Entry) VALUES ({entry})", ct);
-            return Unit.Default;
-        }
     }
 
     /// <summary>Fails the first flush with a transient error while armed.</summary>

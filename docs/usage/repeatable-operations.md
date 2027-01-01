@@ -38,40 +38,60 @@ writing custom idempotency tables, pre-dispatch runners, or duplicate authorizat
 
 ## Complete setup
 
-A compiled, tested version of this vertical slice — including scoped order reads via `IAuthorizer`,
-the accounts event handler, and a plain `RenameShop` command showing that ordinary commands need none
-of this machinery — lives in
-[`examples/Concepts/NEvo.Examples.Concepts/Refunds/`](../../examples/Concepts/NEvo.Examples.Concepts/README.md#repeatable-operations)
-and is exercised over HTTP in
-[`tests/NEvo.Examples.Concepts.Tests/RefundTests.cs`](../../tests/NEvo.Examples.Concepts.Tests/RefundTests.cs).
+A compiled, tested version of this vertical slice, divided into two modules with the
+[layout of a module](../development/coding-conventions.md#layout-of-a-module), lives in
+[`examples/Concepts/NEvo.Examples.Concepts`](../../examples/Concepts/NEvo.Examples.Concepts/README.md#repeatable-operations)
+(`Refunds/`, `Accounts/` and `Hosts/RefundsHost.cs`) and is exercised over HTTP in
+[`tests/NEvo.Examples.Concepts.Tests/RefundTests.cs`](../../tests/NEvo.Examples.Concepts.Tests/RefundTests.cs). It adds
+scoped reads of the shop, a plain `RenameShop` command that needs none of this machinery, and a second `DbContext` for the
+accounts that shares the connection.
 
-Every snippet below compiles and runs together as a complete vertical slice.
+The snippets below are the same slice in one application with one `DbContext`. They compile and run together. Besides the
+packages above they use [`NEvo.Messaging.Ddd`](../reference/packages/NEvo.Messaging.Ddd.md) and
+[`NEvo.Ddd.EntityFramework`](../reference/packages/NEvo.Ddd.EntityFramework.md) for the aggregate and its events
+([domain-driven design](domain-driven-design.md)).
 
-### 1. Define the entity, refusal, permission, and scope binding
+### 1. Define the aggregate, permission, and scope binding
+
+The order has a rule that depends on its state and a consequence elsewhere, so it is an aggregate: it decides, and it raises
+the domain event itself. Its refusals are values (`Refusal`); the domain knows no messaging and no authorization.
 
 ```csharp
 using LanguageExt;
-using NEvo.Authorization;
-using NEvo.Messaging.Context;
+using NEvo.Ddd;
 using static LanguageExt.Prelude;
 
-public sealed class Order
+public sealed record RefundApproved(Guid OrderId, decimal Amount) : IDomainEvent;
+
+public sealed class Order : AggregateRoot<Guid>
 {
-    public Guid Id { get; init; }
-    public Guid ShopId { get; init; }
-    public decimal PaidAmount { get; init; }
-    public bool RefundApproved { get; private set; }
-
-    public Either<Exception, Unit> ApproveRefund(decimal amount)
+    private Order() // for persistence
     {
-        if (RefundApproved)
-            return new MessageRefusedException("refund.already-approved", "The refund was already approved.");
-        if (amount <= 0)
-            return new MessageRefusedException("refund.invalid-amount", "Refund amount must be positive.");
-        if (amount > PaidAmount)
-            return new MessageRefusedException("refund.more-than-paid", "Refund amount exceeds what was paid.");
+    }
 
-        RefundApproved = true;
+    private Order(Guid id, Guid shopId, decimal paidAmount) : base(id)
+    {
+        ShopId = shopId;
+        PaidAmount = paidAmount;
+    }
+
+    public Guid ShopId { get; private set; }
+    public decimal PaidAmount { get; private set; }
+    public bool IsRefundApproved { get; private set; }
+
+    public static Order Paid(Guid id, Guid shopId, decimal paidAmount) => new(id, shopId, paidAmount);
+
+    public Either<Refusal, Unit> ApproveRefund(decimal amount)
+    {
+        if (IsRefundApproved)
+            return new Refusal("refund.already-approved", "The refund was already approved.");
+        if (amount <= 0)
+            return new Refusal("refund.invalid-amount", "Refund amount must be positive.");
+        if (amount > PaidAmount)
+            return new Refusal("refund.more-than-paid", "Refund amount exceeds what was paid.");
+
+        IsRefundApproved = true;
+        Raise(new RefundApproved(Id, amount));
         return unit;
     }
 }
@@ -82,9 +102,10 @@ public sealed class LedgerEntry
     public Guid OrderId { get; init; }
     public decimal Amount { get; init; }
 }
+```
 
-public sealed class OrderNotFoundException(Guid orderId)
-    : ResourceNotFoundException($"Order '{orderId}' was not found.");
+```csharp
+using NEvo.Authorization;
 
 public static class ShopScope
 {
@@ -131,6 +152,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         modelBuilder.Entity<Order>(order =>
         {
             order.HasKey(x => x.Id);
+            order.Property(x => x.Id).ValueGeneratedNever();
+            order.Property(x => x.ShopId);
+            order.Property(x => x.PaidAmount);
             order.HasVersion(); // shadow concurrency version (NEvo.EntityFramework)
         });
         modelBuilder.Entity<LedgerEntry>(entry => entry.HasKey(x => x.Id));
@@ -145,12 +169,15 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 Generate a migration after adding `ApplyOperationConfiguration`. `OperationRow` properties are
 internal to NEvo; application code never reads or writes `Operations` directly.
 
-### 3. Declare the command, event, and handlers
+### 3. Declare the command, the integration event, and the handlers
 
 Every repeatable command implements `IRepeatableMessage` (`Guid OperationId`), carries any scope
 identifier needed by its permission binding, and (for updates/deletes) carries the `Guid Version`
 the caller last saw. `IRepeatableMessage` is **only for single-handler messages** (commands, never
 `Event` or multi-handler messages); startup validation rejects events or multi-handler repeatable types.
+
+The handler puts the steps in order and holds no rule. It turns a `Refusal` into the exception, saves, and dispatches the
+domain events of the order. A mapping makes the integration event of them, so every caller of `ApproveRefund` gets it.
 
 ```csharp
 using LanguageExt;
@@ -160,6 +187,7 @@ using NEvo.Core;
 using NEvo.EntityFramework;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Cqrs.Commands;
+using NEvo.Messaging.Ddd;
 using NEvo.Messaging.Events;
 using NEvo.Messaging.Operations;
 using static LanguageExt.Prelude;
@@ -174,10 +202,13 @@ public sealed record ApproveRefund(
     Guid Version,
     Guid OperationId) : Command<ApprovedRefund>, IRepeatableMessage;
 
-public sealed record RefundApproved(Guid OrderId, decimal Amount) : Event;
+public sealed record RefundWasApproved(Guid OrderId, decimal Amount) : Event;
+
+public sealed class OrderNotFoundException(Guid orderId)
+    : ResourceNotFoundException($"Order '{orderId}' was not found.");
 
 [Audited("refunds.approve")]
-public sealed class ApproveRefundHandler(AppDbContext db, IAuthorizer authorizer, IEventPublisher events, IAuditLog audit)
+public sealed class ApproveRefundHandler(AppDbContext db, IAuthorizer authorizer, IDomainEventDispatcher domainEvents, IAuditLog audit)
     : ICommandHandler<ApproveRefund, ApprovedRefund>
 {
     public Task<Either<Exception, ApprovedRefund>> HandleAsync(
@@ -187,22 +218,26 @@ public sealed class ApproveRefundHandler(AppDbContext db, IAuthorizer authorizer
             .Where(x => x.ShopId == command.ShopId && x.Id == command.OrderId)
             .SingleOrNoneAsync(cancellationToken)
             .RequireSome(() => new OrderNotFoundException(command.OrderId))
-            .BindAsync(order => db.RequireVersion(order, command.Version)
-                .Bind(current => current.ApproveRefund(command.Amount).Map(_ => current))
-                .BindAsync(async current =>
-                {
-                    audit.Record(new AuditEvent("refund.approved", Target: $"order:{current.Id}"));
-                    await db.SaveChangesAsync(cancellationToken);
+            .BindAsync(order => db.RequireVersion(order, command.Version))
+            .BindAsync(order => order.ApproveRefund(command.Amount)
+                .MapLeft(RefusalExtensions.ToException)
+                .Map(_ => order))
+            .BindAsync(order => SaveAsync(order, cancellationToken));
 
-                    var published = await events.PublishAsync(new RefundApproved(current.Id, command.Amount), cancellationToken);
-                    return published.Map(_ => new ApprovedRefund(db.VersionOf(current)));
-                }));
+    private async Task<Either<Exception, ApprovedRefund>> SaveAsync(Order order, CancellationToken cancellationToken)
+    {
+        audit.Record(new AuditEvent("refund.approved", Target: $"order:{order.Id}"));
+        await db.SaveChangesAsync(cancellationToken);
+
+        return await domainEvents.DispatchAsync(order, cancellationToken)
+            .MapAsync(_ => new ApprovedRefund(db.VersionOf(order)));
+    }
 }
 
-public sealed class RefundApprovedHandler(AppDbContext db) : IEventHandler<RefundApproved>
+public sealed class RefundWasApprovedHandler(AppDbContext db) : IEventHandler<RefundWasApproved>
 {
     public async Task<Either<Exception, Unit>> HandleAsync(
-        RefundApproved message, IMessageContext context, CancellationToken cancellationToken)
+        RefundWasApproved message, IMessageContext context, CancellationToken cancellationToken)
     {
         db.LedgerEntries.Add(new LedgerEntry { Id = Guid.NewGuid(), OrderId = message.OrderId, Amount = message.Amount });
         await db.SaveChangesAsync(cancellationToken);
@@ -218,6 +253,7 @@ For a repeatable command without a result (such as a deletion), inherit `Command
 ### 4. Register services and map the endpoint in the host
 
 ```csharp
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using NEvo.Audit.EntityFramework;
 using NEvo.Authorization;
@@ -227,8 +263,8 @@ using NEvo.Transactions;
 var builder = WebApplication.CreateBuilder(args);
 
 // 1. Database and shared transactions (enabling retry for transient lost races)
-builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlServer(connectionString));
-builder.Services.AddEntityFrameworkTransactions<AppDbContext>("app");
+builder.Services.AddEntityFrameworkSharedConnection(_ => new SqlConnection(connectionString), "app");
+builder.Services.AddTransactionalDbContext<AppDbContext>((_, connection, o) => o.UseSqlServer(connection), "app");
 builder.Services.AddTransactionalExecution(o => o.DefaultStoreKey = "app");
 builder.Services.AddTransactionalMessaging(o =>
 {
@@ -242,10 +278,13 @@ builder.Services.AddCommands();
 builder.Services.AddEvents();
 builder.Services.AddOperations(o => o.Retention = TimeSpan.FromDays(7)); // default is 7 days
 builder.Services.AddEntityFrameworkOperations<AppDbContext>();
+builder.Services.AddDomainEvents();
+builder.Services.AddDomainEventCheck<AppDbContext>(); // nothing is committed with an event that was not dispatched
+builder.Services.AddIntegrationEventMapping<Order, RefundApproved, RefundWasApproved>(e => new(e.OrderId, e.Amount));
 builder.Services.Configure<MessageHandlerExtractorConfiguration>(o =>
 {
     o.Handlers.Add(typeof(ApproveRefundHandler));
-    o.Handlers.Add(typeof(RefundApprovedHandler));
+    o.Handlers.Add(typeof(RefundWasApprovedHandler));
 });
 
 // 3. Authentication & authorization: AddHttpIdentity() supplies the HTTP caller,

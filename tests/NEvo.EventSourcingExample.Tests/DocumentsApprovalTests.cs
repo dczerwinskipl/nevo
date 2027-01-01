@@ -9,7 +9,8 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
-using NEvo.EventSourcingExample.Documents.Api.Domain;
+using NEvo.EventSourcingExample.Documents.Api.Contracts;
+using NEvo.EventSourcingExample.Documents.Api.UseCases;
 using NEvo.Messaging.Events;
 using Xunit;
 
@@ -37,47 +38,71 @@ public abstract class DocumentsApprovalTests(string mode) : IDisposable
     }
 
     [Fact]
-    public async Task Approve_without_a_token_is_401()
+    public async Task ApproveDocument_WithoutAToken_Returns401()
     {
+        // Arrange
         var (client, id) = await CreatedDocumentAsync(null);
 
-        (await client.PostAsJsonAsync("/api/documents/approve", new { documentId = id })).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        // Act
+        var response = await client.PostAsJsonAsync("/api/documents/approve", new { documentId = id });
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
     [Fact]
-    public async Task Approve_with_a_foreign_signed_token_is_401()
+    public async Task ApproveDocument_TokenSignedByAnotherKey_Returns401()
     {
+        // Arrange
         var token = UserJwts.Sign(_key, UserJwts.Issuer, ApproverSub, ["approver"], "http://localhost:5299");
         var (client, id) = await CreatedDocumentAsync(token);
 
-        (await client.PostAsJsonAsync("/api/documents/approve", new { documentId = id })).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        // Act
+        var response = await client.PostAsJsonAsync("/api/documents/approve", new { documentId = id });
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
     [Fact]
-    public async Task Approve_without_the_permission_is_403()
+    public async Task ApproveDocument_CallerWithoutThePermission_Returns403()
     {
+        // Arrange
         var (client, id) = await CreatedDocumentAsync(Token("11111111-1111-1111-1111-111111111111"));
 
-        (await client.PostAsJsonAsync("/api/documents/approve", new { documentId = id })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        // Act
+        var response = await client.PostAsJsonAsync("/api/documents/approve", new { documentId = id });
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
     [Fact]
-    public async Task A_client_header_cannot_grant_the_permission()
+    public async Task ApproveDocument_RoleInAClientHeader_Returns403()
     {
+        // Arrange
         var (client, id) = await CreatedDocumentAsync(Token("11111111-1111-1111-1111-111111111111"));
         client.DefaultRequestHeaders.Add("X-Demo-Roles", "Approver");
         client.DefaultRequestHeaders.Add("role", "approver");
 
-        (await client.PostAsJsonAsync("/api/documents/approve", new { documentId = id })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        // Act
+        var response = await client.PostAsJsonAsync("/api/documents/approve", new { documentId = id });
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
     [Fact]
-    public async Task Approve_with_the_permission_records_the_approver_identity()
+    public async Task ApproveDocument_CallerWithThePermission_RecordsTheApprover()
     {
+        // Arrange
         var (client, id) = await CreatedDocumentAsync(Token(ApproverSub, mode == "claims-roles" ? ["approver"] : []));
 
-        (await client.PostAsJsonAsync("/api/documents/approve", new { documentId = id })).StatusCode.Should().Be(HttpStatusCode.OK);
+        // Act
+        var response = await client.PostAsJsonAsync("/api/documents/approve", new { documentId = id });
 
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
         var document = await client.GetFromJsonAsync<JsonElement>($"/api/documents/{id}");
         document.GetProperty("approved").GetBoolean().Should().BeTrue();
         document.GetProperty("approvedBy").GetString().Should().Be($"user:{ApproverSub}");
@@ -86,19 +111,47 @@ public abstract class DocumentsApprovalTests(string mode) : IDisposable
     [Fact]
     public async Task Approve_DocumentApproved_PublishesOnlyDocumentWasApproved()
     {
-        // arrange
+        // Arrange
         var (client, id) = await CreatedDocumentAsync(Token(ApproverSub, mode == "claims-roles" ? ["approver"] : []));
         (await client.PostAsJsonAsync("/api/documents/change", new { documentId = id, data = "updated" })).StatusCode.Should().Be(HttpStatusCode.OK);
         var publishedBeforeApproval = _host.Publisher.Published.ToArray();
 
-        // act
+        // Act
         var response = await client.PostAsJsonAsync("/api/documents/approve", new { documentId = id });
 
-        // assert
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         publishedBeforeApproval.Should().BeEmpty();
         _host.Publisher.Published.Should().ContainSingle()
             .Which.Should().BeOfType<DocumentWasApproved>().Which.DocumentId.Should().Be(id);
+    }
+
+    [Fact]
+    public async Task GetDocument_NoDocumentWithTheId_Returns404()
+    {
+        // Arrange
+        var client = _host.CreateClient();
+
+        // Act
+        var response = await client.GetAsync($"/api/documents/{Guid.NewGuid()}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Theory]
+    [InlineData("/health")]
+    [InlineData("/alive")]
+    public async Task HealthEndpoint_RunningHost_Returns200(string address)
+    {
+        // Arrange
+        var client = _host.CreateClient();
+
+        // Act
+        var response = await client.GetAsync(address);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     private sealed class RecordingPublisher : IEventPublisher

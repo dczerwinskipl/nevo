@@ -64,7 +64,7 @@ A CRUD module can still tell others what happened: an integration event needs no
 | `IDomainEventDispatcher` | Handles the waiting events of an aggregate and announces what others have to know |
 | `AddIntegrationEventMapping` | One domain event becomes one integration event |
 | `IIntegrationEventMapper<TAggregate>` | A class for everything else: join, sum up, choose |
-| `IAggregateIntegrationEventMapper<TAggregate>`, `AddAggregateIntegrationEventMapper` | A mapper class that also gets the aggregate ([example](../../examples/Concepts/NEvo.Examples.Concepts/Ordering/ChangeOrder.cs)) |
+| `IAggregateIntegrationEventMapper<TAggregate>`, `AddAggregateIntegrationEventMapper` | A mapper class that also gets the aggregate ([example](../../examples/Concepts/NEvo.Examples.Concepts/Ordering/Integration/ChangeOrder.cs)) |
 | `AddDomainEventCheck<TDbContext>` | Fails the transaction when an event was never dispatched (EF Core) |
 | `AddCustomDomainEventCheck<TValidator>` | The same for another store |
 | `ConvertTypedIds` | Stores typed ids as their plain values |
@@ -185,14 +185,14 @@ Say why, where the reader looks for the announcement:
 
 - [Maintenance events](../../examples/BookingSystem/NEvo.Booking.Availability.Domain/MaintenanceEvents.cs) are not
   announced: maintenance claims a period in Availability itself, so no other module has anything to do.
-- [Documents](../../examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api/Domain/DocumentIntegrationEvents.cs)
+- [Documents](../../examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api/Integration/DocumentIntegrationEvents.cs)
   announces the approval only: others may rely on an approved document, not on a draft.
 - `Reservation.Cancel()` raises only `Cancelled`: "cancelled" already says that every hold is given up.
 
 #### Several integration events from one domain event
 
 Two calls, independent of each other, so they can stand in two slices
-([`CancelOrder.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Ordering/CancelOrder.cs)):
+([`CancelOrder.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Ordering/Integration/CancelOrder.cs)):
 
 ```csharp
 // Two independent mappings of one event. The second needs the lines, which the event does not carry.
@@ -203,7 +203,7 @@ public static IServiceCollection AddCancelOrder(this IServiceCollection services
 ```
 
 A contract takes primitive values and types of its own, such as `OrderLineDto`, never a type of the domain
-([`Contracts.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Ordering/Contracts.cs)).
+([`OrderingEvents.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Ordering/Contracts/OrderingEvents.cs)).
 
 A mapping that asks for the aggregate sees it **as it is after the handlers** of its domain events, not as it was when the
 event was raised. When the value of that moment matters, put it into the domain event. Event sourcing cannot use this form:
@@ -212,7 +212,7 @@ it does not compile. If an aggregate that collects events is dispatched by its e
 #### A mapper: join or summarize
 
 A mapper sees all events of one dispatch. It is an ordinary scoped class, so it can use services from its constructor
-([`PlaceOrder.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Ordering/PlaceOrder.cs)):
+([`PlaceOrder.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Ordering/Integration/PlaceOrder.cs)):
 
 ```csharp
 /// <summary>A header with its lines: the warehouse can pack only a complete order, so it gets one event and not one per line.</summary>
@@ -232,7 +232,7 @@ internal sealed class OrderWithLinesMapper : IIntegrationEventMapper<Order>
 #### A mapper that also gets the aggregate
 
 Several products removed in one dispatch are one change for the warehouse, which needs the lines that are left. The events
-do not carry them ([`ChangeOrder.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Ordering/ChangeOrder.cs)):
+do not carry them ([`ChangeOrder.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Ordering/Integration/ChangeOrder.cs)):
 
 ```csharp
 internal sealed class ChangedOrderMapper : IAggregateIntegrationEventMapper<Order>
@@ -286,7 +286,7 @@ public static IServiceCollection AddOrdering(this IServiceCollection services) =
 
 #### The group of a mapper is one dispatch
 
-[`StockSummaryMapper`](../../examples/Concepts/NEvo.Examples.Concepts/Ordering/MoveStock.cs) turns the `StockMoved` events of
+[`StockSummaryMapper`](../../examples/Concepts/NEvo.Examples.Concepts/Ordering/Integration/MoveStock.cs) turns the `StockMoved` events of
 one dispatch into one `StockLevelChanged`:
 
 | How you dispatch twenty moves | What others receive |
@@ -445,15 +445,15 @@ services.AddCustomDomainEventCheck<RoomFilesCheck>();
 |---|---|---|---|
 | Entity | Plain class. `IEntity<TId>` is optional | Identity is a property; nothing in NEvo needs a base class | [`Claim`](../../examples/BookingSystem/NEvo.Booking.Availability.Domain/Claim.cs), [`Maintenance`](../../examples/BookingSystem/NEvo.Booking.Availability.Domain/Maintenance.cs) |
 | Aggregate root | Framework: `AggregateRoot<TId>` | It replaces the list of events, its reading and its emptying in every aggregate | [`Room`](../../examples/BookingSystem/NEvo.Booking.Availability.Domain/Room.cs) |
-| Value object | Application code: a record | C# records already compare by value. Keep the constructor private and validate in a factory | [`Period`](../../examples/BookingSystem/NEvo.Booking.Availability.Domain/Period.cs), [`Money`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/Money.cs) |
+| Value object | Application code: a record | C# records already compare by value. Keep the constructor private and validate in a factory | [`Period`](../../examples/BookingSystem/NEvo.Booking.Availability.Domain/Period.cs), [`Money`](../../examples/Concepts/NEvo.Examples.Concepts/Wallets/Domain/Money.cs) |
 | Strongly typed id | Framework: `ITypedId`, `ConvertTypedIds` | It stops swapped ids and needs one converter for all of them | [`Ids.cs`](../../examples/BookingSystem/NEvo.Booking.Availability.Domain/Ids.cs) |
 | Domain event | Framework: `IDomainEvent`, dispatcher, check | Order, failures and forgotten events are the same work everywhere | [`ReservationEvents.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations.Domain/ReservationEvents.cs) |
 | Integration event | Framework: `Event`, mappings, mappers | It keeps private events private and uses the delivery NEvo has | [`PeriodGivenUp`](../../examples/BookingSystem/NEvo.Booking.Reservations.Contracts/PeriodGivenUp.cs) |
-| Domain service | Application code: a plain class | For a rule of two aggregates that belongs to neither | [`MoneyTransfer`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/MoneyTransfer.cs) |
-| Domain policy | Application code: an interface of your own | For a rule that varies; the host picks one | [`TransferFeePolicy`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/TransferFeePolicy.cs) |
-| Factory | Application code: a static method | A class is worth it only when making the object needs services or other data | [`Wallet.Open`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/Wallet.cs), [`Reservation.Reserve`](../../examples/BookingSystem/NEvo.Booking.Reservations.Domain/Reservation.cs) |
-| Repository | Application code: extension methods on the `DbContext`. A generic repository is not recommended | The `DbContext` already is one. Load with the claimed scope so no caller forgets it | [`WalletPersistence.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/WalletPersistence.cs), [`ReservationLookup.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/Persistence/ReservationLookup.cs) |
-| Specification | Application code: a named expression. A base class is not recommended | An expression translates to SQL as it is | [`WalletSpecifications`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/WalletSpecifications.cs) |
+| Domain service | Application code: a plain class | For a rule of two aggregates that belongs to neither | [`MoneyTransfer`](../../examples/Concepts/NEvo.Examples.Concepts/Wallets/Domain/Services/MoneyTransfer.cs) |
+| Domain policy | Application code: an interface of your own | For a rule that varies; the host picks one | [`TransferFeePolicy`](../../examples/Concepts/NEvo.Examples.Concepts/Wallets/Domain/Policies/TransferFeePolicy.cs) |
+| Factory | Application code: a static method | A class is worth it only when making the object needs services or other data | [`Wallet.Open`](../../examples/Concepts/NEvo.Examples.Concepts/Wallets/Domain/Wallet.cs), [`Reservation.Reserve`](../../examples/BookingSystem/NEvo.Booking.Reservations.Domain/Reservation.cs) |
+| Repository | Application code: extension methods on the `DbContext`. A generic repository is not recommended | The `DbContext` already is one. Load with the claimed scope so no caller forgets it | [`WalletQueries.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Wallets/Persistence/WalletQueries.cs), [`ReservationLookup.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/Persistence/ReservationLookup.cs) |
+| Specification | Application code: a named expression. A base class is not recommended | An expression translates to SQL as it is | [`WalletSpecifications`](../../examples/Concepts/NEvo.Examples.Concepts/Wallets/Persistence/WalletSpecifications.cs) |
 
 #### Where a domain service and a policy stand
 
@@ -461,10 +461,10 @@ In a module under `examples` both are part of the domain, in `Domain/Services` a
 module has one ([layout of a module](../development/coding-conventions.md#layout-of-a-module)). A rule of one aggregate
 stays on the aggregate.
 
-[`MoneyTransfer`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/MoneyTransfer.cs) is the model: it gets two
+[`MoneyTransfer`](../../examples/Concepts/NEvo.Examples.Concepts/Wallets/Domain/Services/MoneyTransfer.cs) is the model: it gets two
 loaded wallets, checks the rule that concerns both, changes them, and asks
-[`ITransferFeePolicy`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/TransferFeePolicy.cs) for the fee. The
-handler of [`TransferMoney`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/TransferMoney.cs) loads the wallets
+[`ITransferFeePolicy`](../../examples/Concepts/NEvo.Examples.Concepts/Wallets/Domain/Policies/TransferFeePolicy.cs) for the fee. The
+handler of [`TransferMoney`](../../examples/Concepts/NEvo.Examples.Concepts/Wallets/UseCases/TransferMoney.cs) loads the wallets
 and calls it.
 
 A domain service loads nothing, saves nothing and calls nobody, and it knows no permission, clock or setting.

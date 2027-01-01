@@ -5,7 +5,7 @@ using NEvo.Messaging.Handling.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.AddServiceDefaults();
+builder.Services.AddHealthChecks();
 
 builder.Services.AddLogging(logging =>
 {
@@ -19,16 +19,18 @@ builder.Services.AddCommands();
 builder.Services.AddQueries();
 
 builder.Services.AddEventSourcing(options => options.UseAggregateMethodFallback = true, typeof(Document));
-builder.Services.AddDocumentsDomain();
+builder.Services.AddDocuments();
 builder.Services.AddDocumentsAuthorization(builder.Configuration, builder.Environment);
 
 var app = builder.Build();
 
-app.MapDefaultEndpoints();
+// The one check there is says that the process answers, so both addresses run it.
+app.MapHealthChecks("/health");
+app.MapHealthChecks("/alive");
 
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapDocumentsRoutes();
+app.MapDocuments();
 
 app.Run();

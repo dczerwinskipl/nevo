@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: 01cc5f5e-5a8b-8f13-bac9-f6c976ea27b8
+noteId: c6f2d5eb-7f3f-8a7b-8c3c-b59a1a61ea98
+previous: null
+at: 2027-01-01T23:50:15.097Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 2
+  attemptId: c3e73b28-b742-4abc-8f58-6ca178a4d952
+  sessionId: f82f5b43-8ab1-487c-8038-7d793df8d65b
+  taskId: example-independence
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Corrected and re-reviewed. RefundOrder is an AggregateRoot<Guid> raising RefundApproved, mapped to the contract RefundWasApproved; it returns Refusal; Shop and not-found exceptions are separate; authorization is in Refunds/Authorization; the host composition is Hosts/RefundsHost, and Refunds and Accounts no longer refer to each other in a circle (a DbContext each, one connection). The guide was corrected and its snippets compiled and run. RefundTests keeps all names and passes. Answers to questions 1-15 are in the Implement attempt 2 feedback, with the "no" answers (Wallet.Version, ChangeInvoiceAmount, most tests not seen red).
+  refs:
+    - path: examples/Concepts/NEvo.Examples.Concepts/Refunds/Domain/RefundOrder.cs
+    - path: examples/Concepts/NEvo.Examples.Concepts/Hosts/RefundsHost.cs
+    - path: docs/usage/repeatable-operations.md

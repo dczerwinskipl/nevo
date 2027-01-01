@@ -73,6 +73,11 @@ All demonstration code lives under `examples/`. Show a capability in an applicat
 application shows naturally, and test it in `tests/NEvo.Examples.Concepts.Tests`. An integration event contract of an example takes no type
 of the domain.
 
+The examples have architecture checks by types and project files: no example takes a file or a project of another one
+(`ExampleArchitectureTests` in `NEvo.Examples.Concepts.Tests`), handlers are registered, module signatures take no
+`IServiceProvider`, permissions, scopes and bindings stand in `Authorization/` and `Domain/` takes nothing technical. Each
+example is checked in its test project; the host of the IAM console in `NEvo.Iam.AdminUi.Tests`.
+
 ## Relational coverage and limits
 
 Run `dotnet test` without Docker. The SQLite `TransactionScenarioTests` exercise
@@ -176,8 +181,9 @@ subsystem documented under `docs/development/`:
   describe behavior, not implementation
 - The phases Arrange, Act and Assert (or Given, When, Then) are visible in every test: separate them by blank lines or
   comments, so that a reader sees where the setup ends and what is called
-- The naming and phase rules apply to new tests, to `NEvo.Booking.Tests` and to the tests of the DDD packages; older tests
-  of other projects follow them when somebody works on them
+- The naming and phase rules apply to new tests, to the tests of the examples (`NEvo.Booking.Tests`,
+  `NEvo.EventSourcingExample.Tests`, `NEvo.Examples.Concepts.Tests`) and to the tests of the DDD packages; older tests of
+  other projects follow them when somebody works on them
 - Use `FluentAssertions` for all assertions
 - Use `Either<Exception, T>` assertion extensions from `FluentAssertions.LanguageExt`
   when testing pipeline results

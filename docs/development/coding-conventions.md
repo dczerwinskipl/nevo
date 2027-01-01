@@ -109,14 +109,13 @@ What several operations share keeps the name of what it is (`RoomHolds.cs`), not
 the caller: that is the convention of `NEvo.Ddd.EventSourcing` and what the example shows. Rule 6 has this one exception.
 
 **Where it applies.** All modules under `examples`. `src` is not covered, because a namespace of a package is public API.
-Moving files changes no behaviour, no address and no code, and a moved migration keeps its id. Modules written before this
-rule are moved one by one, so not every example follows it yet.
+Moving files changes no behaviour, no address and no code, and a moved migration keeps its id.
 
 - **Good:** [`Authorization/DocumentPermissions.cs`](../../examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api/Authorization/DocumentPermissions.cs)
   of EventSourcing holds permissions only, in the folder and the namespace of that name.
-- **Bad:** [`RefundsModule.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Refunds/RefundsModule.cs) of Concepts holds
-  the scope, the permission, the bindings, the registration and the endpoints. The first three belong in `Authorization/`,
-  the endpoints in `RefundsEndpoints.cs`.
+- **Bad:** a `RefundsModule.cs` that holds the scope, the permission, the bindings, the registration and the endpoints.
+  The first three belong in `Authorization/`, the endpoints in `RefundsEndpoints.cs`, as in
+  [Refunds of Concepts](../../examples/Concepts/NEvo.Examples.Concepts/README.md#repeatable-operations).
 
 ### Domain and handler
 
@@ -140,9 +139,9 @@ To find the place of a piece of code, ask in this order:
 A domain service that changes several aggregates means one transaction over all of them, so it stays inside one module;
 between modules use an integration event or a command. A `*Service` that loads and saves is a handler with another name.
 
-- **Good:** in [`TransferMoney`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/TransferMoney.cs) the handler
+- **Good:** in [`TransferMoney`](../../examples/Concepts/NEvo.Examples.Concepts/Wallets/UseCases/TransferMoney.cs) the handler
   loads two wallets and calls the domain service
-  [`MoneyTransfer`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/MoneyTransfer.cs), which asks
+  [`MoneyTransfer`](../../examples/Concepts/NEvo.Examples.Concepts/Wallets/Domain/Services/MoneyTransfer.cs), which asks
   `ITransferFeePolicy` for the fee.
 - **Bad, as a domain service:** [`RoomHolds`](../../examples/BookingSystem/NEvo.Booking.Reservations/UseCases/RoomHolds.cs) looks
   like one and is none, because it asks Availability. It belongs in `UseCases/`, not in `Domain/Services/`.
@@ -182,8 +181,7 @@ For .NET reference examples and the APIs they teach, answer each applicable ques
 - **11–12.** Keep a reservation's state transitions and business validation on its aggregate. Map internal domain events to integration events at the module boundary. Use a plain entity for simple room data. Keep client version checks in persistence and replay identity in application infrastructure. Put the message, handler and operation-specific logic together in `ConfirmReservation.cs`.
 - **13.** Test an invalid transition on the aggregate and an HTTP refusal through the host. See [testing conventions](testing-strategy.md#conventions).
 - **14.** Name each part of the module with its folder and namespace, against the [layout](#layout-of-a-module). "No" for
-  `Refunds/` in Concepts: its files lie flat, so `ApproveRefund.cs` would stand in `UseCases/` and `RefundsDbContext.cs` in
-  `Persistence/`.
+  a module whose files lie flat: `ApproveRefund.cs` stands in `UseCases/` and `RefundsDbContext.cs` in `Persistence/`.
 - **15.** For each rule name where it is decided, and for each load, save and call who makes it
   ([domain and handler](#domain-and-handler)). "Yes" for `TransferMoney` with `MoneyTransfer`: the handler loads, the
   service decides, the transaction of the command saves.

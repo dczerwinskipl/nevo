@@ -1,4 +1,3 @@
-using System.Data.Common;
 using FluentAssertions;
 using FluentAssertions.LanguageExt;
 using LanguageExt;
@@ -10,17 +9,24 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NEvo.Authorization;
 using NEvo.Authorization.Extensibility;
+using NEvo.Messaging.Context;
 using NEvo.Messaging.Cqrs.Commands;
 using NEvo.Messaging.Cqrs.Queries;
 using NEvo.Messaging.Handling;
-using Shop.Invoicing;
+using Shop;
+using Shop.Hosts;
+using Shop.Invoicing.Authorization;
+using Shop.Invoicing.Domain;
+using Shop.Invoicing.Persistence;
+using Shop.Invoicing.UseCases;
+using System.Data.Common;
 using Xunit;
 
 namespace NEvo.Examples.Concepts.Tests;
 
 /// <summary>
-/// F11 (authorization-consumer-api): api-draft §2–§4 and §6 run on SQLite under the §7 local-roles registration. Anna holds
-/// accountant (read, create, update) for companies A and B and may update company A only.
+/// The invoicing module and the nested execution on SQLite, on the local-roles host. Anna holds accountant (read, create,
+/// update) for companies A and B and may update company A only.
 /// </summary>
 public sealed class ConsumerApiExampleTests : IAsyncDisposable
 {
@@ -38,23 +44,14 @@ public sealed class ConsumerApiExampleTests : IAsyncDisposable
         _keeper.Open();
         var builder = WebApplication.CreateBuilder();
         builder.Configuration["ConnectionStrings:Shop"] = _keeper.ConnectionString;
-        Registration.LocalRoles(builder);
+        InvoicingHost.LocalRoles(builder);
 
         GrantDeleteForCompanyA(builder.Services);
         builder.Services.ConfigureDbContext<ShopDbContext>(o => o.AddInterceptors(_transactions));
         builder.Services.AddScoped<InvoiceService>();
         builder.Services.AddScoped<InvoiceImport>();
-        builder.Services.AddScoped<InvoiceStatistics>();
-        builder.Services.Configure<MessageHandlerExtractorConfiguration>(o =>
-        {
-            foreach (var type in new[]
-            {
-                typeof(GetInvoicesHandler), typeof(GetInvoiceHandler), typeof(CreateInvoiceHandler), typeof(ChangeInvoiceAmountHandler),
-                typeof(MoveInvoiceHandler), typeof(DeleteInvoiceHandler), typeof(PurgeDraftsHandler), typeof(ArchivePaidHandler),
-                typeof(IssueInvoiceHandler)
-            })
-                o.Handlers.Add(type);
-        });
+        builder.Services.Configure<MessageHandlerExtractorConfiguration>(o => o.Handlers.Add(typeof(IssueInvoiceHandler)));
+        builder.Services.Configure<MessageHandlerExtractorConfiguration>(o => o.Handlers.Add(typeof(RecordPaymentHandler)));
         _app = builder.Build();
 
         using (var scope = _app.Services.CreateScope())
@@ -65,21 +62,51 @@ public sealed class ConsumerApiExampleTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task GetInvoice_ReturnsAVisibleInvoice_AndNotFoundForAnInvisibleOrAbsentOne()
+    public async Task GetInvoice_InvoiceOfAGrantedCompany_ReturnsIt()
     {
+        // Arrange
         var visible = await SeedAsync(CompanyA, "A-1", 10m);
-        var hidden = await SeedAsync(CompanyC, "C-1", 10m);
         await using var scope = _app.Services.CreateAsyncScope();
-        var queries = scope.ServiceProvider.GetRequiredService<IQueryDispatcher>();
 
-        (await queries.DispatchAsync(new GetInvoice(visible), default)).Should().BeRight().Which.Number.Should().Be("A-1");
-        (await queries.DispatchAsync(new GetInvoice(hidden), default)).Should().BeLeft().Which.Should().BeOfType<InvoiceNotFoundException>();
-        (await queries.DispatchAsync(new GetInvoice(Guid.NewGuid()), default)).Should().BeLeft().Which.Should().BeOfType<InvoiceNotFoundException>();
+        // Act
+        var result = await scope.ServiceProvider.GetRequiredService<IQueryDispatcher>().DispatchAsync(new GetInvoice(visible), default);
+
+        // Assert
+        result.Should().BeRight().Which.Number.Should().Be("A-1");
     }
 
     [Fact]
-    public async Task GetInvoices_PagesAndCountsOnlyAuthorizedNonDraftRows()
+    public async Task GetInvoice_InvoiceOfAnotherCompany_IsNotFound()
     {
+        // Arrange
+        var hidden = await SeedAsync(CompanyC, "C-1", 10m);
+        await using var scope = _app.Services.CreateAsyncScope();
+
+        // Act
+        var result = await scope.ServiceProvider.GetRequiredService<IQueryDispatcher>().DispatchAsync(new GetInvoice(hidden), default);
+
+        // Assert
+        result.Should().BeLeft().Which.Should().BeOfType<InvoiceNotFoundException>();
+    }
+
+    [Fact]
+    public async Task GetInvoice_NoInvoiceWithTheId_IsNotFound()
+    {
+        // Arrange
+        await using var scope = _app.Services.CreateAsyncScope();
+
+        // Act
+        var result = await scope.ServiceProvider.GetRequiredService<IQueryDispatcher>()
+            .DispatchAsync(new GetInvoice(Guid.NewGuid()), default);
+
+        // Assert
+        result.Should().BeLeft().Which.Should().BeOfType<InvoiceNotFoundException>();
+    }
+
+    [Fact]
+    public async Task GetInvoices_SecondPage_PagesAndCountsGrantedNonDraftRows()
+    {
+        // Arrange
         foreach (var number in new[] { "A-1", "A-2", "A-3" })
             await SeedAsync(CompanyA, number, 10m);
         await SeedAsync(CompanyC, "C-1", 10m);
@@ -87,72 +114,165 @@ public sealed class ConsumerApiExampleTests : IAsyncDisposable
         Execute("UPDATE Invoices SET Status = 0 WHERE Number = 'A-3'");   // a draft: excluded by the handler's own filter
         await using var scope = _app.Services.CreateAsyncScope();
 
-        var dispatcher = scope.ServiceProvider.GetRequiredService<IQueryDispatcher>();
-        var page = (await dispatcher.DispatchAsync(new GetInvoices(1, 1), default)).Should().BeRight().Subject;
+        // Act
+        var result = await scope.ServiceProvider.GetRequiredService<IQueryDispatcher>().DispatchAsync(new GetInvoices(1, 1), default);
+
+        // Assert
+        var page = result.Should().BeRight().Subject;
         page.Total.Should().Be(2, "company C and the draft are not counted");
         page.Items.Should().ContainSingle().Which.Number.Should().Be("A-2");
-
-        var totals = (await scope.ServiceProvider.GetRequiredService<InvoiceStatistics>().TotalsByCompanyAsync(default)).Should().BeRight().Subject;
-        totals.Should().ContainSingle().Which.CompanyId.Should().Be(CompanyA);
-        (await scope.ServiceProvider.GetRequiredService<InvoiceStatistics>().OpenAmountAsync(default)).Should().BeRight().Which.Should().Be(20m);
     }
 
     [Fact]
-    public async Task CreateInvoice_IsCheckedOnTheMessageScope()
+    public async Task TotalsByCompany_InvoicesOfAForeignCompany_SumsGrantedCompaniesOnly()
     {
+        // Arrange
+        foreach (var number in new[] { "A-1", "A-2", "A-3" })
+            await SeedAsync(CompanyA, number, 10m);
+        await SeedAsync(CompanyC, "C-1", 10m);
+        Execute("UPDATE Invoices SET Status = 1");                        // issued
+        Execute("UPDATE Invoices SET Status = 0 WHERE Number = 'A-3'");   // a draft: excluded by the handler's own filter
+        await using var scope = _app.Services.CreateAsyncScope();
+
+        // Act
+        var result = await scope.ServiceProvider.GetRequiredService<InvoiceStatistics>().TotalsByCompanyAsync(default);
+
+        // Assert
+        result.Should().BeRight().Which.Should().ContainSingle().Which.CompanyId.Should().Be(CompanyA);
+    }
+
+    [Fact]
+    public async Task OpenAmount_InvoicesOfAForeignCompany_SumsGrantedIssuedInvoices()
+    {
+        // Arrange
+        foreach (var number in new[] { "A-1", "A-2", "A-3" })
+            await SeedAsync(CompanyA, number, 10m);
+        await SeedAsync(CompanyC, "C-1", 10m);
+        Execute("UPDATE Invoices SET Status = 1");                        // issued
+        Execute("UPDATE Invoices SET Status = 2 WHERE Number = 'A-3'");   // paid: not open
+        await using var scope = _app.Services.CreateAsyncScope();
+
+        // Act
+        var result = await scope.ServiceProvider.GetRequiredService<InvoiceStatistics>().OpenAmountAsync(default);
+
+        // Assert
+        result.Should().BeRight().Which.Should().Be(20m);
+    }
+
+    [Fact]
+    public async Task CreateInvoice_GrantedCompany_StoresTheInvoice()
+    {
+        // Arrange
         await using var scope = _app.Services.CreateAsyncScope();
         var commands = scope.ServiceProvider.GetRequiredService<ICommandDispatcher>();
 
-        (await commands.DispatchAsync(new CreateInvoice(CompanyA, "N-1", 5m), default)).Should().BeRight();
-        (await commands.DispatchAsync(new CreateInvoice(CompanyC, "N-2", 5m), default)).Should().BeLeft().Which.Should().BeOfType<PermissionDeniedException>();
+        // Act
+        var result = await commands.DispatchAsync(new CreateInvoice(CompanyA, "N-1", 5m), default);
 
+        // Assert
+        result.Should().BeRight();
         Scalar("SELECT COUNT(*) FROM Invoices").Should().Be(1);
     }
 
     [Fact]
-    public async Task ChangeInvoiceAmount_LoadsThroughTheUpdatePermission_AndHidesInvoicesOutsideIt()
+    public async Task CreateInvoice_ForeignCompany_IsDeniedAndStoresNothing()
     {
+        // Arrange
+        await using var scope = _app.Services.CreateAsyncScope();
+        var commands = scope.ServiceProvider.GetRequiredService<ICommandDispatcher>();
+
+        // Act
+        var result = await commands.DispatchAsync(new CreateInvoice(CompanyC, "N-2", 5m), default);
+
+        // Assert
+        result.Should().BeLeft().Which.Should().BeOfType<PermissionDeniedException>();
+        Scalar("SELECT COUNT(*) FROM Invoices").Should().Be(0);
+    }
+
+    [Fact]
+    public async Task ChangeInvoiceAmount_CompanyTheCallerMayUpdate_ChangesTheAmount()
+    {
+        // Arrange
         var own = await SeedAsync(CompanyA, "A-1", 10m);
+        await using var scope = _app.Services.CreateAsyncScope();
+        var commands = scope.ServiceProvider.GetRequiredService<ICommandDispatcher>();
+
+        // Act
+        var result = await commands.DispatchAsync(new ChangeInvoiceAmount(own, 99m), default);
+
+        // Assert
+        result.Should().BeRight();
+        Scalar("SELECT COUNT(*) FROM Invoices WHERE Number = 'A-1' AND CAST(Amount AS REAL) = 99").Should().Be(1);
+    }
+
+    [Fact]
+    public async Task ChangeInvoiceAmount_CompanyTheCallerMayOnlyRead_IsNotFound()
+    {
+        // Arrange
         var other = await SeedAsync(CompanyB, "B-1", 10m);     // readable, but anna may update company A only
         await using var scope = _app.Services.CreateAsyncScope();
         var commands = scope.ServiceProvider.GetRequiredService<ICommandDispatcher>();
 
-        (await commands.DispatchAsync(new ChangeInvoiceAmount(own, 99m), default)).Should().BeRight();
-        (await commands.DispatchAsync(new ChangeInvoiceAmount(other, 99m), default)).Should().BeLeft().Which.Should().BeOfType<InvoiceNotFoundException>();
+        // Act
+        var result = await commands.DispatchAsync(new ChangeInvoiceAmount(other, 99m), default);
 
-        Scalar("SELECT COUNT(*) FROM Invoices WHERE Number = 'A-1' AND CAST(Amount AS REAL) = 99").Should().Be(1);
+        // Assert
+        result.Should().BeLeft().Which.Should().BeOfType<InvoiceNotFoundException>();
         Scalar("SELECT COUNT(*) FROM Invoices WHERE Number = 'B-1' AND CAST(Amount AS REAL) = 10").Should().Be(1);
     }
 
     [Fact]
-    public async Task MoveInvoice_ChecksTheDestinationWithEnsure()
+    public async Task MoveInvoice_DestinationTheCallerMayNotUpdate_IsDenied()
     {
+        // Arrange
         var own = await SeedAsync(CompanyA, "A-1", 10m);
         await using var scope = _app.Services.CreateAsyncScope();
         var commands = scope.ServiceProvider.GetRequiredService<ICommandDispatcher>();
 
-        (await commands.DispatchAsync(new MoveInvoice(own, CompanyB), default)).Should().BeLeft().Which.Should().BeOfType<PermissionDeniedException>();
+        // Act
+        var result = await commands.DispatchAsync(new MoveInvoice(own, CompanyB), default);
+
+        // Assert
+        result.Should().BeLeft().Which.Should().BeOfType<PermissionDeniedException>();
         Scalar($"SELECT COUNT(*) FROM Invoices WHERE Number = 'A-1' AND CompanyId = '{CompanyA.ToString().ToUpperInvariant()}'").Should().Be(1);
     }
 
     [Fact]
-    public async Task DeleteInvoice_RemovesAVisibleInvoice_AndHidesOtherCompanies()
+    public async Task DeleteInvoice_GrantedCompany_RemovesTheInvoice()
     {
+        // Arrange
         var own = await SeedAsync(CompanyA, "A-1", 10m);
+        await using var scope = _app.Services.CreateAsyncScope();
+        var commands = scope.ServiceProvider.GetRequiredService<ICommandDispatcher>();
+
+        // Act
+        var result = await commands.DispatchAsync(new DeleteInvoice(own), default);
+
+        // Assert
+        result.Should().BeRight();
+        Scalar("SELECT COUNT(*) FROM Invoices WHERE Number = 'A-1'").Should().Be(0);
+    }
+
+    [Fact]
+    public async Task DeleteInvoice_ForeignCompany_IsNotFoundAndKeepsTheInvoice()
+    {
+        // Arrange
         var other = await SeedAsync(CompanyB, "B-1", 10m);
         await using var scope = _app.Services.CreateAsyncScope();
         var commands = scope.ServiceProvider.GetRequiredService<ICommandDispatcher>();
 
-        (await commands.DispatchAsync(new DeleteInvoice(other), default)).Should().BeLeft().Which.Should().BeOfType<InvoiceNotFoundException>();
-        (await commands.DispatchAsync(new DeleteInvoice(own), default)).Should().BeRight();
+        // Act
+        var result = await commands.DispatchAsync(new DeleteInvoice(other), default);
 
-        Scalar("SELECT COUNT(*) FROM Invoices WHERE Number = 'A-1'").Should().Be(0);
+        // Assert
+        result.Should().BeLeft().Which.Should().BeOfType<InvoiceNotFoundException>();
         Scalar("SELECT COUNT(*) FROM Invoices WHERE Number = 'B-1'").Should().Be(1);
     }
 
     [Fact]
-    public async Task PurgeDrafts_DeletesOnlyAuthorizedDraftRowsInOneStatement()
+    public async Task PurgeDrafts_DraftsOfSeveralCompanies_DeletesGrantedDraftsOnly()
     {
+        // Arrange
         await SeedAsync(CompanyA, "A-draft", 1m);
         await SeedAsync(CompanyA, "A-issued", 1m);
         await SeedAsync(CompanyB, "B-draft", 1m);
@@ -160,16 +280,21 @@ public sealed class ConsumerApiExampleTests : IAsyncDisposable
         Execute("UPDATE Invoices SET Status = 0 WHERE Number LIKE '%-draft'");
         Execute("UPDATE Invoices SET Status = 1 WHERE Number = 'A-issued'");
         await using var scope = _app.Services.CreateAsyncScope();
+        var commands = scope.ServiceProvider.GetRequiredService<ICommandDispatcher>();
 
-        (await scope.ServiceProvider.GetRequiredService<ICommandDispatcher>().DispatchAsync(new PurgeDrafts(), default)).Should().BeRight();
+        // Act
+        var result = await commands.DispatchAsync(new PurgeDrafts(), default);
 
+        // Assert
+        result.Should().BeRight();
         Scalar("SELECT COUNT(*) FROM Invoices WHERE Number = 'A-draft'").Should().Be(0);
         Scalar("SELECT COUNT(*) FROM Invoices WHERE Number IN ('A-issued', 'B-draft', 'C-draft')").Should().Be(3, "issued and other companies' rows stay");
     }
 
     [Fact]
-    public async Task ArchivePaid_UpdatesOnlyPaidRowsOfCompaniesTheCallerMayUpdate()
+    public async Task ArchivePaid_PaidInvoicesOfSeveralCompanies_ArchivesThoseTheCallerMayUpdate()
     {
+        // Arrange
         await SeedAsync(CompanyA, "A-paid", 1m);
         await SeedAsync(CompanyA, "A-issued", 1m);
         await SeedAsync(CompanyB, "B-paid", 1m);
@@ -177,9 +302,13 @@ public sealed class ConsumerApiExampleTests : IAsyncDisposable
         Execute("UPDATE Invoices SET Status = 2 WHERE Number LIKE '%-paid'");
         Execute("UPDATE Invoices SET Status = 1 WHERE Number = 'A-issued'");
         await using var scope = _app.Services.CreateAsyncScope();
+        var commands = scope.ServiceProvider.GetRequiredService<ICommandDispatcher>();
 
-        (await scope.ServiceProvider.GetRequiredService<ICommandDispatcher>().DispatchAsync(new ArchivePaid(), default)).Should().BeRight();
+        // Act
+        var result = await commands.DispatchAsync(new ArchivePaid(), default);
 
+        // Assert
+        result.Should().BeRight();
         Scalar("SELECT COUNT(*) FROM Invoices WHERE Status = 3").Should().Be(1);
         Scalar("SELECT COUNT(*) FROM Invoices WHERE Number = 'A-paid' AND Status = 3").Should().Be(1);
         Scalar("SELECT COUNT(*) FROM Invoices WHERE Status = 2").Should().Be(2, "company B (restricted) and C (no grant) stay paid");
@@ -187,50 +316,130 @@ public sealed class ConsumerApiExampleTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task IssueInvoice_ADirectCallInsideTheHandlerJoinsTheMessageTransaction()
+    public async Task IssueInvoice_DirectCallInsideTheHandler_JoinsTheMessageTransaction()
     {
+        // Arrange
         await using var scope = _app.Services.CreateAsyncScope();
         var commands = scope.ServiceProvider.GetRequiredService<ICommandDispatcher>();
-
         _transactions.Reset();
-        (await commands.DispatchAsync(new IssueInvoice(CompanyA, "I-1", 10m), default)).Should().BeRight();
 
+        // Act
+        var result = await commands.DispatchAsync(new IssueInvoice(CompanyA, "I-1", 10m), default);
+
+        // Assert
+        result.Should().BeRight();
         _transactions.Started.Should().Be(1);
         _transactions.Committed.Should().Be(1);
         Scalar("SELECT COUNT(*) FROM Invoices WHERE Number = 'I-1'").Should().Be(1);
-
-        _transactions.Reset();
-        (await commands.DispatchAsync(new IssueInvoice(CompanyC, "I-2", 10m), default)).Should().BeLeft();
-        _transactions.Committed.Should().Be(0);
-        Scalar("SELECT COUNT(*) FROM Invoices").Should().Be(1);
     }
 
     [Fact]
-    public async Task InvoiceImport_DispatchedCommandsJoinOneTransaction_AndOneFailingLineRollsBackTheImport()
+    public async Task IssueInvoice_ForeignCompany_CommitsNothing()
     {
+        // Arrange
+        await using var scope = _app.Services.CreateAsyncScope();
+        var commands = scope.ServiceProvider.GetRequiredService<ICommandDispatcher>();
+        _transactions.Reset();
+
+        // Act
+        var result = await commands.DispatchAsync(new IssueInvoice(CompanyC, "I-2", 10m), default);
+
+        // Assert
+        result.Should().BeLeft();
+        _transactions.Committed.Should().Be(0);
+        Scalar("SELECT COUNT(*) FROM Invoices").Should().Be(0);
+    }
+
+    [Fact]
+    public async Task InvoiceImport_EveryLineAccepted_CommitsOneTransaction()
+    {
+        // Arrange
         await using var scope = _app.Services.CreateAsyncScope();
         var import = scope.ServiceProvider.GetRequiredService<InvoiceImport>();
-
         _transactions.Reset();
-        (await import.ImportAsync(
-            [new(CompanyA, "M-1", 1m), new(CompanyA, "M-2", 2m), new(CompanyB, "M-3", 3m)], default)).Should().BeRight();
+
+        // Act
+        var result = await import.ImportAsync([new(CompanyA, "M-1", 1m), new(CompanyA, "M-2", 2m), new(CompanyB, "M-3", 3m)], default);
+
+        // Assert
+        result.Should().BeRight();
         _transactions.Started.Should().Be(1, "three dispatched commands share the import's transaction");
         _transactions.Committed.Should().Be(1);
         Scalar("SELECT COUNT(*) FROM Invoices").Should().Be(3);
-
-        await using var second = _app.Services.CreateAsyncScope();
-        _transactions.Reset();
-        (await second.ServiceProvider.GetRequiredService<InvoiceImport>().ImportAsync(
-            [new(CompanyA, "X-1", 1m), new(CompanyC, "X-2", 2m)], default)).Should().BeLeft();
-
-        _transactions.Committed.Should().Be(0);
-        Scalar("SELECT COUNT(*) FROM Invoices WHERE Number LIKE 'X-%'").Should().Be(0, "the whole import rolled back");
-        Scalar("SELECT COUNT(*) FROM Invoices").Should().Be(3);
     }
+
+    [Fact]
+    public async Task InvoiceImport_OneLineRefused_RollsBackTheWholeImport()
+    {
+        // Arrange
+        await using var scope = _app.Services.CreateAsyncScope();
+        var import = scope.ServiceProvider.GetRequiredService<InvoiceImport>();
+        _transactions.Reset();
+
+        // Act
+        var result = await import.ImportAsync([new(CompanyA, "X-1", 1m), new(CompanyC, "X-2", 2m)], default);
+
+        // Assert
+        result.Should().BeLeft();
+        _transactions.Committed.Should().Be(0);
+        Scalar("SELECT COUNT(*) FROM Invoices").Should().Be(0);
+    }
+
+    [Fact]
+    public async Task RecordPayment_IssuedInvoiceAndItsAmount_MarksItPaid()
+    {
+        // Arrange
+        var invoice = await SeedAsync(CompanyA, "P-1", 10m);
+        Execute("UPDATE Invoices SET Status = 1");
+        await using var scope = _app.Services.CreateAsyncScope();
+        var commands = scope.ServiceProvider.GetRequiredService<ICommandDispatcher>();
+
+        // Act
+        var result = await commands.DispatchAsync(new RecordPayment(invoice, 10m), default);
+
+        // Assert
+        result.Should().BeRight();
+        Scalar("SELECT COUNT(*) FROM Invoices WHERE Status = 2").Should().Be(1);
+    }
+
+    [Fact]
+    public async Task RecordPayment_AnotherAmount_IsRefused()
+    {
+        // Arrange
+        var invoice = await SeedAsync(CompanyA, "P-1", 10m);
+        Execute("UPDATE Invoices SET Status = 1");
+        await using var scope = _app.Services.CreateAsyncScope();
+        var commands = scope.ServiceProvider.GetRequiredService<ICommandDispatcher>();
+
+        // Act
+        var result = await commands.DispatchAsync(new RecordPayment(invoice, 9m), default);
+
+        // Assert
+        result.Should().BeLeft().Which.Should().BeOfType<MessageRefusedException>().Which.Code.Should().Be("invoice.other-amount");
+        Scalar("SELECT COUNT(*) FROM Invoices WHERE Status = 1").Should().Be(1);
+    }
+
+    [Fact]
+    public async Task RecordPayment_DraftInvoice_IsRefused()
+    {
+        // Arrange
+        var invoice = await SeedAsync(CompanyA, "P-1", 10m);
+        Execute("UPDATE Invoices SET Status = 0");
+        await using var scope = _app.Services.CreateAsyncScope();
+        var commands = scope.ServiceProvider.GetRequiredService<ICommandDispatcher>();
+
+        // Act
+        var result = await commands.DispatchAsync(new RecordPayment(invoice, 10m), default);
+
+        // Assert
+        result.Should().BeLeft().Which.Should().BeOfType<MessageRefusedException>().Which.Code.Should().Be("invoice.not-issued");
+        Scalar("SELECT COUNT(*) FROM Invoices WHERE Status = 0").Should().Be(1);
+    }
+
 
     /// <summary>
     /// The example's accountant role has no delete permission, so the tests decorate the local-roles provider with a direct
-    /// delete grant for company A (everything else still comes from <see cref="Registration.LocalRoles"/>).
+    /// delete grant for company A (everything else still comes from <see cref="InvoicingHost.LocalRoles"/>).
     /// </summary>
     private static void GrantDeleteForCompanyA(IServiceCollection services)
     {

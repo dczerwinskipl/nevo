@@ -38,11 +38,11 @@ warnings as errors and run by `tests/NEvo.Examples.Concepts.Tests`.
 
 | File | Shows |
 |---|---|
-| [`Domain.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Domain.cs) | Entities, the `company` scope dimension, permission definitions, scope bindings |
-| [`Registration.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Registration.cs) | `Common`, `LocalRoles`, `EmbeddedIam` and `Endpoints` |
-| [`Reports.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Reports.cs) | An unscoped permission on a message and in a service without Messaging |
-| [`InvoiceQueries.cs`](../../examples/Concepts/NEvo.Examples.Concepts/InvoiceQueries.cs) | Paging, counting, grouping, sums, reading one resource |
-| [`InvoiceCommands.cs`](../../examples/Concepts/NEvo.Examples.Concepts/InvoiceCommands.cs) | Create, update, move, delete, bulk delete and update |
+| [`Invoicing/Authorization/`](../../examples/Concepts/NEvo.Examples.Concepts/Invoicing/Authorization/InvoicingBindings.cs) | The `company` scope dimension, permission definitions, scope bindings |
+| [`Hosts/InvoicingHost.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Hosts/InvoicingHost.cs) | `Common`, `LocalRoles`, `EmbeddedIam` and `Endpoints` |
+| [`ExportReport.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Invoicing/UseCases/ExportReport.cs) | An unscoped permission on a message and in a service without Messaging |
+| [`GetInvoices.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Invoicing/UseCases/GetInvoices.cs), [`InvoiceStatistics.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Invoicing/UseCases/InvoiceStatistics.cs), [`GetInvoice.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Invoicing/UseCases/GetInvoice.cs) | Paging, counting, grouping, sums, reading one resource |
+| [`Invoicing/UseCases/`](../../examples/Concepts/NEvo.Examples.Concepts/Invoicing/UseCases/CreateInvoice.cs) | Create, update, move, delete, bulk delete and update, one file for each |
 
 ## Steps
 
@@ -60,7 +60,7 @@ warnings as errors and run by `tests/NEvo.Examples.Concepts.Tests`.
 `AddNevoAuthorization` takes the permissions (`AddPermissionsFrom`, `AddPermission<T>`), the bindings
 (`AddScopeBindings<T>`), the integrations (`AddEntityFrameworkQueries`, `AddMessageAuthorization`,
 `AddHttpIdentity`) and exactly one access source: `UseLocalRoles`, `UseNevoIam` or `UseAccessProvider<T>`. See
-`Registration.LocalRoles` and `Registration.EmbeddedIam`; only the access source differs.
+`InvoicingHost.LocalRoles` and `InvoicingHost.EmbeddedIam`; only the access source differs.
 
 Invalid definitions, a missing binding on a message and more than one access provider fail at startup.
 
@@ -76,7 +76,7 @@ binding fails at handler stage 350 with an error naming the message and the perm
 | On the message or handler | `[RequirePermission<T>]`; several are combined with AND. Enforced by `AddMessageAuthorization` at [handler stage 200](../development/messaging-pipeline.md#authorization-stages) | `CreateInvoice`, `ExportReport` |
 | In code, no resource | `authorizer.For<T>().EnsureGrantedAsync` | `ReportService` |
 | In code, one object | `EnsureAsync(resource)` (scope and all conditions) or `IsAllowedAsync(resource)` (scope and expressible conditions) | `MoveInvoiceHandler` |
-| On an HTTP endpoint | `.RequirePermission<T>()`: a presence check that complements message checks | `Registration.Endpoints` |
+| On an HTTP endpoint | `.RequirePermission<T>()`: a presence check that complements message checks | `InvoicingEndpoints.MapInvoicing` |
 
 There are no synchronous checks. A denial is `Left(PermissionDeniedException)` and a missing identity
 `Left(IdentityUnavailableException)` (both `403` over `NEvo.Messaging.Web`). A provider failure is
@@ -110,7 +110,7 @@ EF Core sources need `AddEntityFrameworkQueries`; see
 
 ### 5. The invoice scenarios
 
-With local roles, `Registration.LocalRoles` gives an accountant read and create on invoices of companies A and B and
+With local roles, `InvoicingHost.LocalRoles` gives an accountant read and create on invoices of companies A and B and
 update in A only, with no delete.
 
 The [booking system](example-app-walkthrough.md#users-roles-and-modes) is a larger application: its roles are scoped to
@@ -136,7 +136,7 @@ claim it is that claim value. `StrictGrantDiagnostics` fails startup for assignm
 
 ### 7. Embedded IAM
 
-Replace `UseLocalRoles` with `UseNevoIam()` and add `AddNevoIam` (`Registration.EmbeddedIam`). Roles, assignments and
+Replace `UseLocalRoles` with `UseNevoIam()` and add `AddNevoIam` (`InvoicingHost.EmbeddedIam`). Roles, assignments and
 grants are then managed by [commands and queries](../reference/packages/NEvo.Iam.md#management-commands-and-queries),
 optionally over HTTP with [`MapNevoIam`](../reference/packages/NEvo.Iam.Web.md). Handlers and messages do not change.
 Sign-in and token issuance are the separate [`NEvo.Iam.Identity`](../reference/packages/NEvo.Iam.Identity.md); an

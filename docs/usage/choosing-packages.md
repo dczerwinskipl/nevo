@@ -52,8 +52,8 @@ See [Cross-service messaging](cross-service-messaging.md).
   the messaging adapter and optional [inbox/outbox stores](inbox-outbox.md). Reference your
   EF database provider in the application.
 
-Registration is in `Registration.Common` of the
-[concept examples](../../examples/Concepts/NEvo.Examples.Concepts/Registration.cs); several contexts on one
+Registration is in `InvoicingHost.Common` of the
+[concept examples](../../examples/Concepts/NEvo.Examples.Concepts/Hosts/InvoicingHost.cs); several contexts on one
 connection are in [Persistence development](../development/persistence-development.md#transaction-ownership).
 
 ### Repeatable user operations

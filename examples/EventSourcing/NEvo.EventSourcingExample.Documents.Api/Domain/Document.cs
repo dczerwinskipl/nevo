@@ -2,6 +2,7 @@ using LanguageExt;
 using NEvo.Ddd;
 using NEvo.Ddd.EventSourcing;
 using NEvo.Authorization;
+using NEvo.EventSourcingExample.Documents.Api.UseCases;
 
 namespace NEvo.EventSourcingExample.Documents.Api.Domain;
 
@@ -10,6 +11,11 @@ namespace NEvo.EventSourcingExample.Documents.Api.Domain;
 /// lifecycle state: <see cref="EditableDocument"/> before approval, <see
 /// cref="ApprovedDocument"/> after.
 /// </summary>
+/// <remarks>
+/// The methods take the command, and <c>Approve</c> the identity of the caller, which is the convention of
+/// <c>NEvo.Ddd.EventSourcing</c>. It is the one exception to the rule that a domain takes nothing from messaging or
+/// authorization.
+/// </remarks>
 public abstract class Document(Guid id, string data) : IAggregateRoot<Guid>
 {
     public Guid Id { get; } = id;

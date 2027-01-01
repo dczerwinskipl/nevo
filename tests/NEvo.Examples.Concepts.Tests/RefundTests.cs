@@ -12,6 +12,9 @@ using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -23,15 +26,21 @@ using NEvo.EntityFramework;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Events;
 using NEvo.Messaging.Handling;
-using Shop.Accounts;
-using Shop.Refunds;
+using Shop.Accounts.Domain;
+using Shop.Accounts.Persistence;
+using Shop.Hosts;
+using Shop.Refunds.Authorization;
+using Shop.Refunds.Contracts;
+using Shop.Refunds.Domain;
+using Shop.Refunds.Persistence;
+using Shop.Refunds.UseCases;
 using Xunit;
 using static LanguageExt.Prelude;
 
 namespace NEvo.Examples.Concepts.Tests;
 
 /// <summary>
-/// T45 / AC50: ApproveRefund and RenameShop in examples/Concepts, built from published NEvo guidance.
+/// ApproveRefund and RenameShop in examples/Concepts, over HTTP on the composition of its host.
 /// </summary>
 public sealed class RefundTests
 {
@@ -63,7 +72,7 @@ public sealed class RefundTests
         approved!.Version.Should().NotBe(Guid.Empty).And.NotBe(seenVersion);
 
         var (order, entries, audits) = await host.ReadStateAsync(orderId);
-        order.RefundApproved.Should().BeTrue();
+        order.IsRefundApproved.Should().BeTrue();
         order.RefundedAmount.Should().Be(40m);
         entries.Should().ContainSingle(e => e.ShopId == ShopA && e.OrderId == orderId && e.Amount == 40m);
         audits.Should().ContainSingle(a => a.Operation == "refunds.approve" && a.Outcome == AuditOutcome.Succeeded);
@@ -127,7 +136,7 @@ public sealed class RefundTests
         (await ReadNevoCodeAsync(replay)).Should().Be("concurrency-conflict");
 
         var (order, entries, audits) = await host.ReadStateAsync(orderId);
-        order.RefundApproved.Should().BeFalse();
+        order.IsRefundApproved.Should().BeFalse();
         entries.Should().BeEmpty();
         audits.Should().ContainSingle(a => a.Operation == "refunds.approve" && a.Outcome == AuditOutcome.Failed);
     }
@@ -155,7 +164,7 @@ public sealed class RefundTests
         (await ReadNevoCodeAsync(response)).Should().Be("refund.more-than-paid");
 
         var (order, entries, audits) = await host.ReadStateAsync(orderId);
-        order.RefundApproved.Should().BeFalse();
+        order.IsRefundApproved.Should().BeFalse();
         entries.Should().BeEmpty();
         audits.Should().ContainSingle(a => a.Operation == "refunds.approve" && a.Outcome == AuditOutcome.Failed);
     }
@@ -185,7 +194,7 @@ public sealed class RefundTests
         (await ReadNevoCodeAsync(response)).Should().Be("refund.invalid-amount");
 
         var (order, entries, audits) = await host.ReadStateAsync(orderId);
-        order.RefundApproved.Should().BeFalse();
+        order.IsRefundApproved.Should().BeFalse();
         entries.Should().BeEmpty();
         audits.Should().ContainSingle(a => a.Operation == "refunds.approve" && a.Outcome == AuditOutcome.Failed);
     }
@@ -249,7 +258,7 @@ public sealed class RefundTests
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
         var (order, entries, audits) = await host.ReadStateAsync(orderId);
-        order.RefundApproved.Should().BeFalse();
+        order.IsRefundApproved.Should().BeFalse();
         entries.Should().BeEmpty();
         (await host.OperationCountAsync()).Should().Be(0);
         audits.Should().ContainSingle(a => a.Operation == "refunds.approve" && a.Outcome == AuditOutcome.Denied);
@@ -276,7 +285,7 @@ public sealed class RefundTests
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
         var (order, entries, _) = await host.ReadStateAsync(orderInShopB);
-        order.RefundApproved.Should().BeFalse();
+        order.IsRefundApproved.Should().BeFalse();
         entries.Should().BeEmpty();
         (await host.OperationCountAsync()).Should().Be(0);
     }
@@ -305,7 +314,7 @@ public sealed class RefundTests
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
         var (order, entries, _) = await host.ReadStateAsync(orderInShopB);
-        order.RefundApproved.Should().BeFalse();
+        order.IsRefundApproved.Should().BeFalse();
         entries.Should().BeEmpty();
         (await host.OperationCountAsync()).Should().Be(0);
     }
@@ -331,7 +340,7 @@ public sealed class RefundTests
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
         var (order, entries, audits) = await host.ReadStateAsync(orderInShopB);
-        order.RefundApproved.Should().BeFalse();
+        order.IsRefundApproved.Should().BeFalse();
         entries.Should().BeEmpty();
         audits.Should().ContainSingle(a => a.Operation == "refunds.approve" && a.Outcome == AuditOutcome.Denied);
     }
@@ -425,7 +434,7 @@ public sealed class RefundTests
         response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
 
         var (order, entries, audits) = await host.ReadStateAsync(orderId);
-        order.RefundApproved.Should().BeFalse();
+        order.IsRefundApproved.Should().BeFalse();
         order.RefundedAmount.Should().BeNull();
         entries.Should().BeEmpty();
         (await host.OperationCountAsync()).Should().Be(0);
@@ -487,9 +496,12 @@ public sealed class RefundTests
                 .AddScheme<AuthenticationSchemeOptions, HeaderUserAuthHandler>("Test", _ => { });
             builder.Services.AddAuthorization();
 
-            RefundsHostRegistration.Configure(
+            RefundsHost.Configure(
                 builder,
-                o => o.UseSqlite(keeper.ConnectionString),
+                _ => new SqliteConnection(keeper.ConnectionString),
+                (options, connection) => options.UseSqlite(connection)
+                    // Every test builds a host of its own, and EF counts them across the test run.
+                    .ConfigureWarnings(w => w.Ignore(CoreEventId.ManyServiceProvidersCreatedWarning)),
                 auth =>
                 {
                     if (mutableGrants is not null)
@@ -515,10 +527,15 @@ public sealed class RefundTests
             }
 
             var app = builder.Build();
-            RefundsHostRegistration.Map(app);
+            RefundsHost.Map(app);
 
-            using (var scope = app.Services.CreateScope())
+            await using (var scope = app.Services.CreateAsyncScope())
+            {
                 await scope.ServiceProvider.GetRequiredService<RefundsDbContext>().Database.EnsureCreatedAsync();
+                // The second DbContext of the same database: EnsureCreated would find the database and do nothing.
+                await scope.ServiceProvider.GetRequiredService<AccountsDbContext>().GetService<IRelationalDatabaseCreator>()
+                    .CreateTablesAsync();
+            }
 
             await app.StartAsync();
             var address = app.Services.GetRequiredService<IServer>()
@@ -533,7 +550,7 @@ public sealed class RefundTests
         {
             await using var scope = _app.Services.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<RefundsDbContext>();
-            var order = new RefundOrder { Id = Guid.NewGuid(), ShopId = shopId, PaidAmount = paidAmount };
+            var order = RefundOrder.Paid(Guid.NewGuid(), shopId, paidAmount);
             db.Orders.Add(order);
             await db.SaveChangesAsync();
             return (order.Id, db.VersionOf(order));
@@ -543,7 +560,7 @@ public sealed class RefundTests
         {
             await using var scope = _app.Services.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<RefundsDbContext>();
-            var shop = new Shop.Refunds.Shop { Id = shopId };
+            var shop = new Shop.Refunds.Domain.Shop { Id = shopId };
             shop.Rename(name);
             db.Shops.Add(shop);
             await db.SaveChangesAsync();
@@ -573,7 +590,7 @@ public sealed class RefundTests
             await using var scope = _app.Services.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<RefundsDbContext>();
             var order = await db.Orders.AsNoTracking().SingleAsync(x => x.Id == orderId);
-            var entries = await db.AccountEntries.AsNoTracking().Where(x => x.OrderId == orderId).ToListAsync();
+            var entries = await scope.ServiceProvider.GetRequiredService<AccountsDbContext>().AccountEntries.AsNoTracking().Where(x => x.OrderId == orderId).ToListAsync();
             var audits = await db.AuditRecords().AsNoTracking().ToListAsync();
             return (order, entries, audits);
         }
@@ -617,10 +634,10 @@ public sealed class RefundTests
         }
     }
 
-    private sealed class FailingRefundApprovedHandler : IEventHandler<RefundApproved>
+    private sealed class FailingRefundApprovedHandler : IEventHandler<RefundWasApproved>
     {
         public Task<Either<Exception, Unit>> HandleAsync(
-            RefundApproved message, IMessageContext context, CancellationToken cancellationToken) =>
+            RefundWasApproved message, IMessageContext context, CancellationToken cancellationToken) =>
             Task.FromResult<Either<Exception, Unit>>(new InvalidOperationException("Accounts ledger unavailable."));
     }
 

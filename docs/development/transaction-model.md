@@ -86,7 +86,7 @@ it never makes a closure call fail.
 The compiled examples live in `examples/Concepts/NEvo.Examples.Concepts`
 (`DirectTransactionalExecution.cs`): `InvoiceService` (closure),
 `LoginAuditService` (`RequiresNew` audit that survives the caller's rollback) and
-`ReservationJob` (`StockReservation` retried in a fresh scope).
+`IssueDraftJob` (`DraftIssuer` retried in a fresh scope).
 `tests/NEvo.Examples.Concepts.Tests` runs them on SQLite.
 
 ## Composition

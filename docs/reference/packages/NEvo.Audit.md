@@ -89,5 +89,5 @@ services.AddHealthChecks().AddCheck<NevoAuditHealthCheck>(NevoAuditHealthCheck.N
 
 ## Examples and tests
 
-`examples/Concepts/NEvo.Examples.Concepts/ConfigurationAudit.cs`; `tests/NEvo.Audit.Tests` (in-memory store: rules 1-8,
+`examples/Concepts/NEvo.Examples.Concepts/Configuration/` (its host in `Hosts/ConfigurationHost.cs`); `tests/NEvo.Audit.Tests` (in-memory store: rules 1-8,
 retry, redaction, health), `tests/NEvo.Audit.Independence.Tests`.
