@@ -364,6 +364,7 @@ its documentation, or decided by the owner. `RenameShop` shows that a command wi
 ### The UI in the monolith
 
 - The monolith serves a folder: `Ui:Path`, default `ui` next to the host, and `../web/dist` in the settings for Development. Publishing copies `web/dist` into `ui` when it exists.
+  The folder `web` becomes `NEvo.Booking.Ui` at the end of the work ([D-20](decisions.md#one-name-for-the-screens)).
 - Requests are answered in this order: endpoints, files of the folder, 404 for everything else under `/api`, `/internal`, `/iam`, `/health` and `/alive`, and for the rest the page.
 - `/config.json` gives the authority of the host's own sign-in scheme and the client `booking`. The page is sent with `no-cache`, and everything with `Content-Security-Policy: frame-ancestors 'self'`, as nginx does.
 - Without the folder the host starts, logs once how to build the UI, and answers `/` with the same sentence.
@@ -557,7 +558,7 @@ common need can be done at the same time.
 | 10 | The representative use case, written from the documentation alone | R48 | 4 |
 | 11 | NEvo: client credentials and `me` (F9, F10); Booking and the host of the console use them | A11, A14, A16, A26 | 2 |
 | 12 | The other examples: EventSourcing, Concepts, the setups, Availability by use case, the overdue list | A12, A13, A16, A18, A19, A22, A23, S1 to S3, S6, S7 | 1a, 2, 11 |
-| 12a | The Booking UI: its [name](decisions.md#one-name-for-the-screens) and its start in both setups of Aspire. After the last Task that changes screens | R43 | 9 |
+| 12a | The Booking UI: its [name](decisions.md#one-name-for-the-screens) and its start in both setups of Aspire. After the last Task that changes screens | R43 | 1a, 9, 12 |
 | 13 | Documents, scenarios in both deployments, comparison of the screens, the lists of AC37 and AC48 | | all |
 
 The front end waits for the rows 2 to 8 only. Its Tasks change in one thing: every command sends `hotelId`, and an answer has no `replayed`.

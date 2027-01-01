@@ -166,8 +166,7 @@ All are approved by the owner. Nothing else that a user notices may change witho
 - Renaming anything below the prefix of IAM. Its users stay `accounts`.
 - Screens or versions for maintenance. The maintenance commands of Availability keep their behaviour; their code is part of the audit.
 - A Compose setup for the monolith. The monolith starts as today, with the `monolith` profile of Aspire (*assumption*; the owner asked for the UI in it, not
-  for another way to start it).
-- Starting the UI of the services from Aspire. Compose and Vite stay the two ways.
+  for another way to start it). For the services the owner decided on 2027-01-01 that Aspire starts the UI too, beside Compose and Vite ([D-20](decisions.md#d-20-a-module-from-the-table-to-the-screen)).
 - Changing the rules of the domain, such as the time to confirm (D9) or no common day of old and new dates (D16).
 - Other messages between the modules, except where "Reserve again" needs it. Only their address changes (R27).
 - Keeping the old addresses of the example for a transition. The example and its UI are released together.
@@ -175,7 +174,7 @@ All are approved by the owner. Nothing else that a user notices may change witho
 ## Constraints
 
 - **Approvals.** A change of a public API in `src/`, of Nevo UI, or a further npm or NuGet package needs the owner's decision. The three packages of R17
-  and the CI step for lint are approved. The design needs no other change of CI. The HTTP API of the example
+  and the CI step for lint are approved. The only other change of CI is the path of the renamed UI ([D-20](decisions.md#d-20-a-module-from-the-table-to-the-screen)), approved on 2027-01-01. The HTTP API of the example
   may change (R8). The two [changes of the framework](backend.md#framework-changes), F1 and F2, are approved. The form of what they add is in the
   [draft of the public API](api-draft.md). F4 to F10 are [proposed](decisions.md#d-13-changes-of-nevo) with the design; each needs the approval of R35. Nothing beyond them is planned.
 - **NEvo stays optional and composable.** A simple service must not need more of NEvo because of a change made here, and the
@@ -204,7 +203,8 @@ All are approved by the owner. Nothing else that a user notices may change witho
 | `src/` | F4 to F10: `NEvo.Messaging`, `NEvo.Messaging.Cqrs`, `.Web`, `.EntityFramework`, `.Authorization`, `.Audit`, `NEvo.EntityFramework`, `NEvo.Transactions`, `NEvo.Web`, `NEvo.Iam.Identity`, `NEvo.Iam.Web`, with their tests |
 | `docs/development`, `.nevo/agents` and the generated skills | Coding conventions, testing strategy, and the instructions for design, implementation and review (R45, R49) |
 | `docs/project/known-issues.md` | Entries that are solved go |
-| `examples/BookingSystem/web` | All features, `app`, `shared`, the architecture tests, lint |
+| `examples/BookingSystem/web` | All features, `app`, `shared`, the architecture tests, lint. At the end it is renamed to `examples/BookingSystem/NEvo.Booking.Ui` ([D-20](decisions.md#d-20-a-module-from-the-table-to-the-screen)); until then every document and Task says `web` |
+| `NEvo.Booking.AppHost`, `Dockerfile`, `docker/ui.inc` | The setup `microservices` of Aspire starts the UI too; the addresses of the services are settings of its image |
 | `NEvo.Booking.Operations`, `NEvo.Booking.Operations.Api` | Removed |
 | `NEvo.Booking.Reservations`, `.Domain`, `.Api` | Commands with hotel, version and result; the new command for "Reserve again"; one file for each operation; a migration that removes the old table |
 | `NEvo.Booking.RoomManagement`, `.Domain`, `.Api` | The same for rooms and hotels |
@@ -220,7 +220,7 @@ All are approved by the owner. Nothing else that a user notices may change witho
 | `src/NEvo.Iam.AdminUi` and its tests | The option for the base path (F2) |
 | `web/iam` | Lint configuration, and the base path of the API in the configuration and the HTTP client |
 | `examples/IamConsole` | The base path in the configuration of the standalone console |
-| `.github/workflows/dotnet.yml` | Lint in the job `web`, nothing else |
+| `.github/workflows/dotnet.yml` | Lint in the job `web`, and the path of the renamed UI |
 | `docs/development` | `react-code`, `booking-frontend`, `iam-frontend`, `nevo-ui`, `local-setup`; the README of the example |
 | `docs/usage`, `docs/reference/packages` | The convention for addresses; `cross-service-messaging`, `inbox-outbox` and the page of `NEvo.Messaging.Web` name the path of dispatch; the note about the breaking change and the upgrade |
 

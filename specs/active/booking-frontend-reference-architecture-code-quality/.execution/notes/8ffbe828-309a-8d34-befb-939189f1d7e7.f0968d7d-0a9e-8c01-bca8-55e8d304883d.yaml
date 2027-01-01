@@ -1,0 +1,22 @@
+schemaVersion: 3
+id: f0968d7d-0a9e-8c01-bca8-55e8d304883d
+noteId: 8ffbe828-309a-8d34-befb-939189f1d7e7
+previous: null
+at: 2027-01-01T14:58:02.399Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 7
+  attemptId: ba73318c-431d-49da-b202-4db3e985c4cc
+  sessionId: f8187b32-cd18-44e8-8114-e19e57684bbd
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-updated
+  reason: task.md now has the guide application-modules.md as item 6, with its limits and acceptance, and D-20, the front-end folders, the address convention and both front-end documents are in the context. The folder name is the one of note 02fa1134.
+  taskId: module-layout
+  taskTitle: Publish one way to lay out, host and connect a module

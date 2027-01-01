@@ -35,3 +35,4 @@ tasks:
   - id: reference-guides
   - id: module-layout
   - id: booking-ui-hosting
+  - id: booking-ui-name-and-start

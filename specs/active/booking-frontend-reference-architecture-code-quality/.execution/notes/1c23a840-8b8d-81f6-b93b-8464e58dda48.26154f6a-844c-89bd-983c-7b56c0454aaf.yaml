@@ -1,0 +1,19 @@
+schemaVersion: 1
+id: 26154f6a-844c-89bd-983c-7b56c0454aaf
+noteId: 1c23a840-8b8d-81f6-b93b-8464e58dda48
+previous: null
+at: 2027-01-01T14:58:01.560Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 7
+  attemptId: ba73318c-431d-49da-b202-4db3e985c4cc
+  sessionId: f8187b32-cd18-44e8-8114-e19e57684bbd
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: reject
+  reason: "Replaced by a note with the same content: it named the draft booking-ui-hosting, which booking-ui-name-and-start replaces."

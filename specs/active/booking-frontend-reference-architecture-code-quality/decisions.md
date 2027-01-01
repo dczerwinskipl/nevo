@@ -243,7 +243,7 @@ keeps its id.
 | `reserve-again-command` | The new operation, in the folders of Reservations |
 | `booking-queries` | Availability |
 | `example-independence` | Concepts, EventSourcing and the permissions in the host of IamConsole. The model of `Refunds` is corrected at the same time |
-| `booking-ui-hosting` | The name of the screens and both setups of Aspire ([D-20](#d-20-a-module-from-the-table-to-the-screen)) |
+| `booking-ui-name-and-start` | The name of the screens and both setups of Aspire ([D-20](#d-20-a-module-from-the-table-to-the-screen)) |
 | `reference-guides` | The walkthrough, the guides and the READMEs show the layout as it was built |
 
 ## D-19: Own rights stay in the modules
@@ -296,7 +296,7 @@ The projects are called `NEvo.Booking.*`, but the screens were in `web`, in a pa
 `NEvo.Booking.Web` was rejected: `.Web` is the name of packages with endpoints of ASP.NET (`NEvo.Messaging.Web`, `NEvo.Iam.Web`). `web/iam` keeps its name: it is the source of packages of the framework
 (`NEvo.Iam.AdminUi` and the login pages) and no application of an example.
 
-The folder is renamed by `booking-ui-hosting`, after the last Task that changes screens. **Until then the folder is `web`**, and the other documents and Tasks that say so are right.
+The folder is renamed by `booking-ui-name-and-start`, after the last Task that changes screens. **Until then the folder is `web`**, and the other documents and Tasks that say so are right.
 
 ### How the screens are hosted
 
