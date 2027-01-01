@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: 889a7735-fd8b-8029-affb-cc02181bc4a3
+kind: issue
+title: Remove the F4 exception from the conventions once commands return results
+body: '`docs/development/coding-conventions.md`, "Evidence for the answers", 9–10, says: "Where NEvo cannot carry a result of a command yet, answer no and name that gap as the reason". That is right until F4 is built. Afterwards the sentence excuses a side channel that nobody needs any more. The Task that builds F4 (`command-results`) does not name this document. Remove the sentence there, and keep "Return the created id as the command result".'
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: 82a4e1c0-0d46-4014-a79e-9a5bfe062a22
+  sessionId: f0db58d9-f10e-4ca2-8b77-607a06e76ec7
+  taskId: review-rules
+target:
+  taskId: command-results
+refs:
+  - path: docs/development/coding-conventions.md
+    line: 106
+createdAt: 2027-01-01T00:10:41.767Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus
