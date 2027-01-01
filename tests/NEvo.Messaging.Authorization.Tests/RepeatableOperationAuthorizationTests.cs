@@ -199,32 +199,62 @@ public sealed class RepeatableOperationAuthorizationTests
     }
 
     [Fact]
-    public async Task DispatchAsync_UnauthorizedUserWithExpiredOrKnownId_Returns403BeforeOperationLookup()
+    public async Task DispatchAsync_UnauthorizedUserWithExpiredId_Returns403BeforeOperationLookup()
+    {
+        // Arrange
+        var hotelA = Guid.NewGuid();
+        var (provider, probe, store, access, _, clock) = BuildHost(hotelA);
+        await using var _ = provider;
+        access.AllowedHotel = null;
+        var expiredId = Guid.CreateVersion7(clock.GetUtcNow().AddDays(-10));
+
+        // Act
+        var result = await DispatchInFreshScopeAsync(provider, new BoundScopedCommand(hotelA, "101", expiredId));
+
+        // Assert
+        result.Should().BeLeft().Which.Should().BeAssignableTo<UnauthorizedAccessException>();
+        store.ClaimCalls.Should().Be(0);
+        probe.Count.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task DispatchAsync_ReplayAfterPermissionRevoked_Returns403BeforeOperationLookup()
+    {
+        // Arrange
+        var hotelA = Guid.NewGuid();
+        var (provider, probe, store, access, _, clock) = BuildHost(hotelA);
+        await using var _ = provider;
+        var knownId = Guid.CreateVersion7(clock.GetUtcNow());
+        await DispatchInFreshScopeAsync(provider, new BoundScopedCommand(hotelA, "101", knownId));
+        var claimsAfterFirst = store.ClaimCalls;
+        access.AllowedHotel = null;
+
+        // Act
+        var result = await DispatchInFreshScopeAsync(provider, new BoundScopedCommand(hotelA, "101", knownId));
+
+        // Assert
+        result.Should().BeLeft().Which.Should().BeAssignableTo<UnauthorizedAccessException>();
+        store.ClaimCalls.Should().Be(claimsAfterFirst);
+        probe.Count.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task DispatchAsync_UnauthorizedHotelWithKnownId_Returns403BeforeOperationLookup()
     {
         // Arrange
         var hotelA = Guid.NewGuid();
         var hotelB = Guid.NewGuid();
-        var (provider, probe, store, access, _, clock) = BuildHost(hotelA);
+        var (provider, probe, store, _, _, clock) = BuildHost(hotelA);
         await using var _ = provider;
-
         var knownId = Guid.CreateVersion7(clock.GetUtcNow());
         await DispatchInFreshScopeAsync(provider, new BoundScopedCommand(hotelA, "101", knownId));
-
         var claimsAfterFirst = store.ClaimCalls;
-        var expiredId = Guid.CreateVersion7(clock.GetUtcNow().AddDays(-10));
-
-        // Revoke permission for hotelA as well
-        access.AllowedHotel = null;
 
         // Act
-        var expiredUnauthorized = await DispatchInFreshScopeAsync(provider, new BoundScopedCommand(hotelA, "101", expiredId));
-        var replayAfterRevoke = await DispatchInFreshScopeAsync(provider, new BoundScopedCommand(hotelA, "101", knownId));
-        var otherHotel = await DispatchInFreshScopeAsync(provider, new BoundScopedCommand(hotelB, "101", knownId));
+        var result = await DispatchInFreshScopeAsync(provider, new BoundScopedCommand(hotelB, "101", knownId));
 
         // Assert
-        expiredUnauthorized.Should().BeLeft().Which.Should().BeAssignableTo<UnauthorizedAccessException>();
-        replayAfterRevoke.Should().BeLeft().Which.Should().BeAssignableTo<UnauthorizedAccessException>();
-        otherHotel.Should().BeLeft().Which.Should().BeAssignableTo<UnauthorizedAccessException>();
+        result.Should().BeLeft().Which.Should().BeAssignableTo<UnauthorizedAccessException>();
         store.ClaimCalls.Should().Be(claimsAfterFirst);
         probe.Count.Should().Be(1);
     }

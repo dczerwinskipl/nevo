@@ -4,9 +4,9 @@ type: product
 title: Repeatable operations
 status: current
 summary: >
-  End-to-end guide to opt-in repeatable user commands in NEvo: registration, scope bindings,
-  entity versions, transaction and refusal sequence, HTTP recovery codes, retention, cleanup,
-  and a before/after consumer comparison.
+  End-to-end guide to opt-in repeatable user commands in NEvo: complete compiling setup,
+  scope bindings, entity versions, transaction and refusal sequence, HTTP recovery codes,
+  retention, cleanup, and a before/after consumer comparison.
 read_when:
   - implementing a user command that can be safely repeated after a lost response
   - configuring AddOperations and AddEntityFrameworkOperations
@@ -30,15 +30,72 @@ writing custom idempotency tables, pre-dispatch runners, or duplicate authorizat
 
 ## Prerequisites
 
-- [`NEvo.Messaging`](../reference/packages/NEvo.Messaging.md) and [`NEvo.Messaging.Cqrs`](../reference/packages/NEvo.Messaging.Cqrs.md) for commands (`Command` / `Command<TResult>`) and `AddOperations()`.
-- [`NEvo.Messaging.EntityFramework`](../reference/packages/NEvo.Messaging.EntityFramework.md) and [`NEvo.EntityFramework`](../reference/packages/NEvo.EntityFramework.md) for `IOperationDbContext`, `AddEntityFrameworkOperations<TDbContext>()`, transactions, and optional shadow entity versions (`HasVersion`, `RequireVersion`, `VersionOf`).
-- [`NEvo.Messaging.Authorization`](../reference/packages/NEvo.Messaging.Authorization.md) for `IOperationCaller` (automatically registered by `AddMessageAuthorization()` using `Principal.ToKey()`) and message-level scope enforcement.
+- [`NEvo.Messaging`](../reference/packages/NEvo.Messaging.md) and [`NEvo.Messaging.Cqrs`](../reference/packages/NEvo.Messaging.Cqrs.md) for commands (`Command` / `Command<TResult>`), events, and `AddOperations()`.
+- [`NEvo.Messaging.EntityFramework`](../reference/packages/NEvo.Messaging.EntityFramework.md) and [`NEvo.EntityFramework`](../reference/packages/NEvo.EntityFramework.md) for `IOperationDbContext`, `AddEntityFrameworkOperations<TDbContext>()`, transactions, and shadow entity versions (`HasVersion`, `RequireVersion`, `VersionOf`).
+- [`NEvo.Messaging.Authorization`](../reference/packages/NEvo.Messaging.Authorization.md) and [`NEvo.Web.Authorization`](../reference/packages/NEvo.Web.Authorization.md) for `IOperationCaller` (registered by `AddMessageAuthorization()` using `Principal.ToKey()`), HTTP identity (`AddHttpIdentity()`), and message-level scope enforcement.
 - [`NEvo.Messaging.Web`](../reference/packages/NEvo.Messaging.Web.md) for `MapCommandEndpoint<TCommand, TResult>` / `MapCommandEndpoint<TCommand>` and HTTP status mapping.
-- Optional: [`NEvo.Messaging.Audit`](../reference/packages/NEvo.Messaging.Audit.md) for audited commands (`[Audited]` or `AuditAllCommands`).
+- Optional: [`NEvo.Audit.EntityFramework`](../reference/packages/NEvo.Audit.EntityFramework.md) and [`NEvo.Messaging.Audit`](../reference/packages/NEvo.Messaging.Audit.md) for audited commands (`[Audited]` or `AuditAllCommands`).
 
 ## Complete setup
 
-### 1. Add the operations table to the host `DbContext`
+Every snippet below compiles and runs together as a complete vertical slice.
+
+### 1. Define the entity, refusal, permission, and scope binding
+
+```csharp
+using LanguageExt;
+using NEvo.Authorization;
+using NEvo.Messaging.Context;
+using static LanguageExt.Prelude;
+
+public sealed class Order
+{
+    public Guid Id { get; init; }
+    public Guid ShopId { get; init; }
+    public decimal PaidAmount { get; init; }
+    public bool RefundApproved { get; private set; }
+
+    public Either<Exception, Unit> ApproveRefund(decimal amount)
+    {
+        if (RefundApproved)
+            return new MessageRefusedException("refund.already-approved", "The refund was already approved.");
+        if (amount <= 0 || amount > PaidAmount)
+            return new MessageRefusedException("refund.more-than-paid", "Refund amount exceeds what was paid.");
+
+        RefundApproved = true;
+        return unit;
+    }
+}
+
+public sealed class LedgerEntry
+{
+    public Guid Id { get; init; }
+    public Guid OrderId { get; init; }
+    public decimal Amount { get; init; }
+}
+
+public sealed class OrderNotFoundException(Guid orderId)
+    : ResourceNotFoundException($"Order '{orderId}' was not found.");
+
+public static class ShopScope
+{
+    public static readonly ScopeDimension<Guid> Shop = new("shop");
+}
+
+public sealed class ApproveRefunds : IPermissionDefinition
+{
+    public static PermissionDescriptor Descriptor { get; } =
+        Permission.Define("refunds.approve", "Approve refunds").ScopedBy(ShopScope.Shop);
+}
+
+public sealed class RefundBindings : IScopeBindingProvider
+{
+    public void Configure(ScopeBindingBuilder bindings) =>
+        bindings.For<ApproveRefund>().Dimension(ShopScope.Shop, cmd => cmd.ShopId);
+}
+```
+
+### 2. Add the operations (and optional audit) table to the host `DbContext`
 
 The operations table belongs to the host and **must share the same database connection and transaction**
 as the business `DbContext`(s) whose changes it guards. Either implement `IOperationDbContext` on your
@@ -46,12 +103,15 @@ single `DbContext`, or on a dedicated host context sharing the same connection/s
 
 ```csharp
 using Microsoft.EntityFrameworkCore;
+using NEvo.Audit.EntityFramework;
+using NEvo.EntityFramework;
 using NEvo.Messaging.EntityFramework;
 
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     : DbContext(options), IOperationDbContext
 {
     public DbSet<Order> Orders => Set<Order>();
+    public DbSet<LedgerEntry> LedgerEntries => Set<LedgerEntry>();
     public DbSet<OperationRow> Operations => Set<OperationRow>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -59,11 +119,13 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         modelBuilder.Entity<Order>(order =>
         {
             order.HasKey(x => x.Id);
-            order.HasVersion(); // optional shadow concurrency version (NEvo.EntityFramework)
+            order.HasVersion(); // shadow concurrency version (NEvo.EntityFramework)
         });
+        modelBuilder.Entity<LedgerEntry>(entry => entry.HasKey(x => x.Id));
 
         // Default schema is "nEvo"; pass a schema name to place Operations in a dedicated schema.
         modelBuilder.ApplyOperationConfiguration("operations");
+        modelBuilder.ApplyNevoAudit("audit"); // required when AddEntityFrameworkLog<AppDbContext>() is enabled
     }
 }
 ```
@@ -71,54 +133,24 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 Generate a migration after adding `ApplyOperationConfiguration`. `OperationRow` properties are
 internal to NEvo; application code never reads or writes `Operations` directly.
 
-### 2. Register services in the host
-
-```csharp
-// Database and shared transactions (enabling retry for transient lost races)
-services.AddDbContext<AppDbContext>(o => o.UseSqlServer(connectionString));
-services.AddEntityFrameworkTransactions<AppDbContext>();
-services.AddTransactionalMessaging(o =>
-{
-    o.DefaultRetryMode = TransactionRetryMode.Enabled;
-    o.Retry.RetryOnConcurrencyConflict = true;
-});
-
-// Messaging, CQRS, and repeatable operations (opt-in)
-services.AddMessages();
-services.AddCommands();
-services.AddOperations(o => o.Retention = TimeSpan.FromDays(7)); // default is 7 days
-services.AddEntityFrameworkOperations<AppDbContext>();
-
-// Authorization: AddMessageAuthorization registers IOperationCaller using Principal.ToKey()
-services.AddNevoAuthorization(auth => auth
-    .AddPermission<ApproveRefunds>()
-    .AddScopeBindings<RefundBindings>()
-    .UseLocalRoles(/* ... */)
-    .AddMessageAuthorization());
-
-// Optional: Audit
-services.AddNevoAudit(audit => audit
-    .AddEntityFrameworkLog<AppDbContext>()
-    .AddMessageAudit());
-```
-
-If any registered handler handles an `IRepeatableMessage` and `AddOperations()` was omitted,
-host startup fails (`ValidateOnStart`).
-
-### 3. Declare the command, scope binding, handler, and endpoint
+### 3. Declare the command, event, and handlers
 
 Every repeatable command implements `IRepeatableMessage` (`Guid OperationId`), carries any scope
 identifier needed by its permission binding, and (for updates/deletes) carries the `Guid Version`
-the caller last saw.
+the caller last saw. `IRepeatableMessage` is **only for single-handler messages** (commands, never
+`Event` or multi-handler messages); startup validation rejects events or multi-handler repeatable types.
 
 ```csharp
 using LanguageExt;
+using Microsoft.EntityFrameworkCore;
 using NEvo.Audit;
 using NEvo.Authorization;
 using NEvo.EntityFramework;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Cqrs.Commands;
+using NEvo.Messaging.Events;
 using NEvo.Messaging.Operations;
+using static LanguageExt.Prelude;
 
 public sealed record ApprovedRefund(Guid Version);
 
@@ -130,11 +162,7 @@ public sealed record ApproveRefund(
     Guid Version,
     Guid OperationId) : Command<ApprovedRefund>, IRepeatableMessage;
 
-public sealed class RefundBindings : IScopeBindingProvider
-{
-    public void Configure(ScopeBindingBuilder bindings) =>
-        bindings.For<ApproveRefund>().Dimension(ShopScope.Shop, cmd => cmd.ShopId);
-}
+public sealed record RefundApproved(Guid OrderId, decimal Amount) : Event;
 
 [Audited("refunds.approve")]
 public sealed class ApproveRefundHandler(AppDbContext db, IEventPublisher events, IAuditLog audit)
@@ -147,15 +175,12 @@ public sealed class ApproveRefundHandler(AppDbContext db, IEventPublisher events
         var order = await db.Orders
             .SingleOrDefaultAsync(x => x.ShopId == command.ShopId && x.Id == command.OrderId, cancellationToken);
         if (order is null)
-            return new OrderNotFoundException(command.OrderId); // derives from ResourceNotFoundException -> 404
+            return new OrderNotFoundException(command.OrderId);
 
-        return await db.RequireVersion(order, command.Version) // OutdatedVersionException -> 409 (not retried)
+        return await db.RequireVersion(order, command.Version)
+            .Bind(current => current.ApproveRefund(command.Amount).Map(_ => current))
             .BindAsync(async current =>
             {
-                var approved = current.ApproveRefund(command.Amount);
-                if (approved.IsLeft)
-                    return approved.Map(_ => new ApprovedRefund(Guid.Empty));
-
                 audit.Record(new AuditEvent("refund.approved", Target: $"order:{current.Id}"));
                 await db.SaveChangesAsync(cancellationToken);
 
@@ -165,13 +190,108 @@ public sealed class ApproveRefundHandler(AppDbContext db, IEventPublisher events
     }
 }
 
-// Endpoint: one line, no custom runner or error mapping needed.
-app.MapCommandEndpoint<ApproveRefund, ApprovedRefund>("/api/refunds/approve").RequireAuthorization();
+public sealed class RefundApprovedHandler(AppDbContext db) : IEventHandler<RefundApproved>
+{
+    public async Task<Either<Exception, Unit>> HandleAsync(
+        RefundApproved message, IMessageContext context, CancellationToken cancellationToken)
+    {
+        db.LedgerEntries.Add(new LedgerEntry { Id = Guid.NewGuid(), OrderId = message.OrderId, Amount = message.Amount });
+        await db.SaveChangesAsync(cancellationToken);
+        return unit;
+    }
+}
 ```
 
 For a repeatable command without a result (such as a deletion), inherit `Command` and implement
 `IRepeatableMessage`, return `Task<Either<Exception, Unit>>`, and map it with
 `app.MapCommandEndpoint<DeleteShop>("/api/shops/delete").RequireAuthorization()` (answers `200` with `{}`).
+
+### 4. Register services and map the endpoint in the host
+
+```csharp
+using Microsoft.EntityFrameworkCore;
+using NEvo.Audit.EntityFramework;
+using NEvo.Authorization;
+using NEvo.Messaging.Handling;
+using NEvo.Transactions;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// 1. Database and shared transactions (enabling retry for transient lost races)
+builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlServer(connectionString));
+builder.Services.AddEntityFrameworkTransactions<AppDbContext>("app");
+builder.Services.AddTransactionalExecution(o => o.DefaultStoreKey = "app");
+builder.Services.AddTransactionalMessaging(o =>
+{
+    o.DefaultRetryMode = TransactionRetryMode.Enabled;
+    o.Retry.RetryOnConcurrencyConflict = true;
+});
+
+// 2. Messaging, CQRS, events, repeatable operations (opt-in), and handler registration
+builder.Services.AddMessages();
+builder.Services.AddCommands();
+builder.Services.AddEvents();
+builder.Services.AddOperations(o => o.Retention = TimeSpan.FromDays(7)); // default is 7 days
+builder.Services.AddEntityFrameworkOperations<AppDbContext>();
+builder.Services.Configure<MessageHandlerExtractorConfiguration>(o =>
+{
+    o.Handlers.Add(typeof(ApproveRefundHandler));
+    o.Handlers.Add(typeof(RefundApprovedHandler));
+});
+
+// 3. Authentication & authorization: AddHttpIdentity() supplies the HTTP caller,
+//    AddMessageAuthorization() enforces [RequirePermission<T>] and registers IOperationCaller (Principal.ToKey()).
+builder.Services.AddAuthentication(/* your host's JWT / cookie / test scheme */);
+builder.Services.AddAuthorization();
+builder.Services.AddNevoAuthorization(auth => auth
+    .AddPermission<ApproveRefunds>()
+    .AddScopeBindings<RefundBindings>()
+    .UseLocalRoles(roles =>
+    {
+        roles.Role("shop-manager").Grants<ApproveRefunds>();
+        roles.Assign(new Principal(PrincipalKind.User, "alice"), "shop-manager",
+            a => a.Scope(ShopScope.Shop, shopId));
+    })
+    .AddHttpIdentity()
+    .AddMessageAuthorization());
+
+// 4. Optional: Audit (shares the "app" store)
+builder.Services.AddNevoAudit(audit => audit
+    .AddEntityFrameworkLog<AppDbContext>()
+    .AddMessageAudit());
+
+var app = builder.Build();
+app.UseAuthentication();
+app.UseAuthorization();
+
+// Endpoint: one line, no custom runner or error mapping needed.
+app.MapCommandEndpoint<ApproveRefund, ApprovedRefund>("/api/refunds/approve").RequireAuthorization();
+app.Run();
+```
+
+If any registered handler handles an `IRepeatableMessage` and `AddOperations()` was omitted,
+host startup fails (`ValidateOnStart`).
+
+### 5. Verify with a replay test
+
+```csharp
+[Fact]
+public async Task ApproveRefund_SentTwice_ExecutesOnceAndReturnsIdenticalBytes()
+{
+    // Arrange: seed an order, read its shadow version, and build a UUIDv7 operation id
+    var operationId = Guid.CreateVersion7(clock.GetUtcNow());
+    var body = new { shopId, orderId, amount = 50m, version = seenVersion, operationId };
+
+    // Act
+    var first = await client.PostAsJsonAsync("/api/refunds/approve", body);
+    var second = await client.PostAsJsonAsync("/api/refunds/approve", body);
+
+    // Assert
+    first.StatusCode.Should().Be(HttpStatusCode.OK);
+    second.StatusCode.Should().Be(HttpStatusCode.OK);
+    (await second.Content.ReadAsStringAsync()).Should().Be(await first.Content.ReadAsStringAsync());
+}
+```
 
 ## How an operation runs
 
@@ -204,6 +324,8 @@ sequenceDiagram
 
 ### Key rules
 
+- **Single-handler messages only.** `IRepeatableMessage` is for single-handler commands. Registering
+  an `Event` or a message with more than one handler as `IRepeatableMessage` fails startup validation.
 - **Permission before lookup.** Authorization (handler stage 200) always runs before operation age or
   store lookup (handler stage 350). An unauthorized caller gets `403` and learns nothing about whether
   the entity or operation exists, even when replaying after losing permission.
@@ -211,14 +333,21 @@ sequenceDiagram
   invoking the handler, every scoped `[RequirePermission<T>]` on a repeatable command must have a
   `For<TCommand>()` scope binding. A missing binding fails with an error naming the command and the
   permission.
-- **Fingerprint.** Computed as SHA-256 of the message type name and all public readable properties
-  except `IMessage.Id` and `IMessage.CreatedAt`. Sending the same `OperationId` with any other field
-  (including another scope id, version, payload, or command type) is refused with `409 operation.reused`
-  while keeping the original outcome intact.
-- **Caller isolation.** Keys are `(Principal.ToKey(), OperationId)`. Different users or services never
-  see or collide with each other's operation ids.
-- **Shared transaction required.** `EntityFrameworkOperationStore` fails with `TransactionGuaranteeException`
-  when no transaction is active or when the active transaction belongs to another store/connection.
+- **Fingerprint.** Computed as SHA-256 of the message type name and all public readable properties and
+  fields (including runtime types of nested polymorphic values and tuples), excluding `IMessage.Id` and
+  `IMessage.CreatedAt`. Sending the same `OperationId` with any other field (including another scope id,
+  version, payload, or command type) is refused with `409 operation.reused` while keeping the original
+  outcome intact.
+- **Caller isolation.** Keys are `(Principal.ToKey(), OperationId)`, stored in the EF store as a
+  case-sensitive SHA-256 hash so callers of any length or casing (`user:Abc` vs `user:abc`) never collide.
+- **Shared transaction required — must own its transaction.** `EntityFrameworkOperationStore` fails with
+  `TransactionGuaranteeException` when no transaction is active or when the active transaction belongs to
+  another store/connection. Dispatching a top-level `IRepeatableMessage` inside an external transaction
+  (such as `ITransactionalExecutor.ExecuteAsync`) also fails with `TransactionGuaranteeException`, because
+  the command must own its transaction so outcomes commit atomically and refusals can be recorded after
+  rollback.
+- **Nested messages.** Only an `IRepeatableMessage` sent by a handler inside **another message's** active
+  transaction passes through as an ordinary message; the outer message is the operation boundary.
 - **No persistent pending state.** Only committed successes and post-rollback final refusals remain in
   `Operations`. A rolled-back transient error, `404` (`ResourceNotFoundException`), or crashed host leaves
   no row; the caller may retry with the same `OperationId`.
@@ -228,8 +357,6 @@ sequenceDiagram
   - Same fingerprint: the caller receives that committed outcome.
   - Different fingerprint: the caller receives its own refusal.
   - Refusal write fails or times out: the refusal is still returned and the next try is judged anew.
-- **Nested messages.** An `IRepeatableMessage` dispatched inside another message's active transaction is
-  treated as an ordinary message; the outer message is the operation boundary.
 - **Audit silence on replay.** Replaying a stored success or refusal writes no audit record and tags
   `Activity.Current` with `nevo.operation.replayed = true`. Refused `operation.expired` and
   `operation.reused` requests leave one `Failed` audit record; `operation.malformed` leaves none; a
@@ -261,9 +388,9 @@ database timeouts. Ordinary commands keep `409 concurrency-conflict` and `500`.
   `400 operation.malformed`.
 - **Bounded hourly cleanup.** `AddEntityFrameworkOperations<TDbContext>()` registers a hosted service
   that runs once per hour, deleting rows whose `ExpiresAt` (`max(idTimestamp, now) + Retention`) is
-  more than **1 hour** in the past, in batches of **500**, each batch in its own transaction. Multiple
-  host instances can run cleanup concurrently. If cleanup is delayed or stopped, expiry remains
-  enforced by the UUIDv7 timestamp.
+  more than **1 hour** in the past, in batches of **500**, each batch in its own transaction on the
+  store under which `TDbContext` is registered. Multiple host instances can run cleanup concurrently.
+  If cleanup is delayed or stopped, expiry remains enforced by the UUIDv7 timestamp.
 - **Security: results must remain safe to disclose throughout retention.** The serialized JSON result
   is stored for the full retention window and returned unchanged on any authorized replay during that
   period. Never return secrets, tokens, one-time credentials, or sensitive snapshots that a caller

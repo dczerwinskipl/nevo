@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using NEvo.Core;
+using NEvo.Messaging.Events;
 using NEvo.Messaging.Handling;
 using NEvo.Messaging.Operations;
 
@@ -46,28 +47,58 @@ internal sealed class RepeatableMessageStartupValidator(
 {
     public ValidateOptionsResult Validate(string? name, RepeatableMessageRegistrationValidation options)
     {
-        if (operationsMarker is not null)
-        {
-            return ValidateOptionsResult.Success;
-        }
+        var errors = new List<string>();
+        var repeatableHandlers = new Dictionary<Type, List<MessageHandlerDescription>>();
 
-        var missing = new List<string>();
         foreach (var provider in handlerProviders)
         {
             foreach (var handler in provider.GetMessageHandlers().Values.SelectMany(h => h))
             {
                 var description = handler.HandlerDescription;
-                if (typeof(IRepeatableMessage).IsAssignableFrom(description.MessageType))
+                if (!typeof(IRepeatableMessage).IsAssignableFrom(description.MessageType))
                 {
-                    missing.Add($"'{description.MessageType.FullName}' (handler '{description.HandlerType.FullName}')");
+                    continue;
                 }
+
+                if (!repeatableHandlers.TryGetValue(description.MessageType, out var list))
+                {
+                    list = [];
+                    repeatableHandlers[description.MessageType] = list;
+                }
+
+                list.Add(description);
             }
         }
 
-        if (missing.Count > 0)
+        if (repeatableHandlers.Count == 0)
         {
-            throw new InvalidOperationException(
-                "Repeatable messages are registered without AddOperations(): " + string.Join(", ", missing.Distinct()) + ".");
+            return ValidateOptionsResult.Success;
+        }
+
+        if (operationsMarker is null)
+        {
+            var missing = repeatableHandlers
+                .SelectMany(kv => kv.Value.Select(d => $"'{d.MessageType.FullName}' (handler '{d.HandlerType.FullName}')"))
+                .Distinct();
+            errors.Add("Repeatable messages are registered without AddOperations(): " + string.Join(", ", missing) + ".");
+        }
+
+        foreach (var (messageType, handlers) in repeatableHandlers)
+        {
+            if (typeof(Event).IsAssignableFrom(messageType))
+            {
+                errors.Add($"Repeatable message '{messageType.FullName}' cannot derive from Event; IRepeatableMessage is only for single-handler messages.");
+            }
+
+            if (handlers.Count > 1)
+            {
+                errors.Add($"Repeatable message '{messageType.FullName}' has {handlers.Count} handlers; IRepeatableMessage requires exactly one handler.");
+            }
+        }
+
+        if (errors.Count > 0)
+        {
+            throw new InvalidOperationException(string.Join(Environment.NewLine, errors));
         }
 
         return ValidateOptionsResult.Success;

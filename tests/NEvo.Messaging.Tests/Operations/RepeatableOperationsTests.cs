@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NEvo.Core;
 using NEvo.Messaging.Context;
+using NEvo.Messaging.Events;
 using NEvo.Messaging.Handling;
 using NEvo.Messaging.Handling.Strategies;
 using NEvo.Messaging.Operations;
@@ -29,6 +30,17 @@ public sealed class RepeatableOperationsTests
     public sealed record OrdinaryMessage(string Name) : Message<string>;
     [Transactional(TransactionPropagation.Required)]
     public sealed record OuterRepeatable(Guid OperationId, RepeatableVoid Inner) : Message<string>, IRepeatableMessage;
+    public sealed record RepeatableEvent(Guid OperationId, string Name) : Event, IRepeatableMessage;
+
+    public abstract record ShapePayload;
+    public sealed record CirclePayload(int Radius) : ShapePayload;
+    public sealed record SquarePayload(int Side) : ShapePayload;
+
+    [Transactional(TransactionPropagation.Required)]
+    public sealed record PolymorphicRepeatable(Guid OperationId, ShapePayload Shape) : Message<string>, IRepeatableMessage;
+
+    [Transactional(TransactionPropagation.Required)]
+    public sealed record TupleRepeatable(Guid OperationId, (int Count, string Label) Pair) : Message<string>, IRepeatableMessage;
 
     private sealed class ManualTimeProvider(DateTimeOffset initial) : TimeProvider
     {
@@ -625,37 +637,147 @@ public sealed class RepeatableOperationsTests
     }
 
     [Fact]
-    public async Task ProcessMessageAsync_CompetingOutcomeDuringRefusalRecording_ReturnsCompetingOutcomeOnlyWhenFingerprintMatches()
+    public void StartupValidation_RepeatableEvent_ThrowsInvalidOperationException()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+        services.AddMessages();
+        services.AddOperations();
+        services.AddSingleton<IMessageHandlerProvider>(new StaticHandlerProvider(
+            new DelegateHandler<RepeatableEvent>((_, _, _) => Task.FromResult<Either<Exception, object>>(Unit.Default))));
+        using var provider = services.BuildServiceProvider();
+        var validator = provider.GetServices<IValidateOptions<RepeatableMessageRegistrationValidation>>().Single();
+
+        // Act
+        var act = () => validator.Validate(null, new RepeatableMessageRegistrationValidation());
+
+        // Assert
+        act.Should().Throw<InvalidOperationException>()
+            .WithMessage($"*{nameof(RepeatableEvent)}*")
+            .WithMessage("*Event*");
+    }
+
+    [Fact]
+    public void StartupValidation_RepeatableWithMultipleHandlers_ThrowsInvalidOperationException()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+        services.AddMessages();
+        services.AddOperations();
+        services.AddSingleton<IMessageHandlerProvider>(new StaticHandlerProvider(
+            new DelegateHandler<RepeatableVoid>((_, _, _) => Task.FromResult<Either<Exception, object>>(Unit.Default)),
+            new DelegateHandler<RepeatableVoid>((_, _, _) => Task.FromResult<Either<Exception, object>>(Unit.Default))));
+        using var provider = services.BuildServiceProvider();
+        var validator = provider.GetServices<IValidateOptions<RepeatableMessageRegistrationValidation>>().Single();
+
+        // Act
+        var act = () => validator.Validate(null, new RepeatableMessageRegistrationValidation());
+
+        // Assert
+        act.Should().Throw<InvalidOperationException>()
+            .WithMessage($"*{nameof(RepeatableVoid)}*")
+            .WithMessage("*exactly one handler*");
+    }
+
+    [Fact]
+    public void Fingerprint_AbstractPropertyWithDifferentDerivedValues_ProducesDistinctFingerprints()
+    {
+        // Arrange
+        var id = Guid.CreateVersion7();
+        var circle = new PolymorphicRepeatable(id, new CirclePayload(5));
+        var otherCircle = new PolymorphicRepeatable(id, new CirclePayload(9));
+        var square = new PolymorphicRepeatable(id, new SquarePayload(5));
+
+        // Act
+        var fpCircle = OperationFingerprint.Compute(circle);
+        var fpOtherCircle = OperationFingerprint.Compute(otherCircle);
+        var fpSquare = OperationFingerprint.Compute(square);
+
+        // Assert
+        fpCircle.Should().NotBe(fpOtherCircle);
+        fpCircle.Should().NotBe(fpSquare);
+        fpOtherCircle.Should().NotBe(fpSquare);
+    }
+
+    [Fact]
+    public void Fingerprint_ValueTuplePropertyWithDifferentValues_ProducesDistinctFingerprints()
+    {
+        // Arrange
+        var id = Guid.CreateVersion7();
+        var first = new TupleRepeatable(id, (1, "alpha"));
+        var second = new TupleRepeatable(id, (2, "beta"));
+
+        // Act
+        var fpFirst = OperationFingerprint.Compute(first);
+        var fpSecond = OperationFingerprint.Compute(second);
+
+        // Assert
+        fpFirst.Should().NotBe(fpSecond);
+    }
+
+    [Fact]
+    public async Task ProcessMessageAsync_RepeatableInsideExternalTransactionalExecutor_ReturnsTransactionGuaranteeException()
+    {
+        // Arrange
+        await using var rig = new TestRig();
+        var id = Guid.CreateVersion7(rig.Clock.GetUtcNow());
+
+        // Act
+        Either<Exception, SampleResult> result;
+        await using (var scope = rig.Provider.CreateAsyncScope())
+        {
+            var executor = scope.ServiceProvider.GetRequiredService<ITransactionalExecutor>();
+            var processor = scope.ServiceProvider.GetRequiredService<IMessageProcessor>();
+            var context = scope.ServiceProvider.GetRequiredService<IMessageContextProvider>().CreateContext();
+            result = await executor.ExecuteAsync(
+                ct => processor.ProcessMessageAsync(new RepeatableWithResult(id, "oak", 2), context, ct),
+                CancellationToken.None);
+        }
+
+        // Assert
+        LeftError(result).Should().BeOfType<TransactionGuaranteeException>();
+        rig.Probe.Invocations.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task ProcessMessageAsync_CompetingOutcomeDuringRefusalRecordingWithSameFingerprint_ReturnsCompetingOutcome()
     {
         // Arrange
         await using var rig = new TestRig();
         var sameId = Guid.CreateVersion7(rig.Clock.GetUtcNow());
-        var diffId = Guid.CreateVersion7(rig.Clock.GetUtcNow());
         var sameMsg = new RepeatableWithResult(sameId, "oak", 2);
-        var diffMsg = new RepeatableWithResult(diffId, "oak", 2);
         var sameFp = OperationFingerprint.Compute(sameMsg);
 
         rig.Probe.OnResult = _ => new MessageRefusedException("rule.broken", "No");
-        rig.Store.OnClaim = entry =>
-        {
-            if (entry.Code is null) return null;
-            if (entry.Key.OperationId == sameId)
-            {
-                var winner = new OperationEntry(entry.Key, sameFp, entry.ExpiresAt, Result: """{"value":"won","number":7}""");
-                return Option<OperationEntry>.Some(winner);
-            }
-
-            var other = new OperationEntry(entry.Key, "different-fingerprint", entry.ExpiresAt, Result: """{"value":"other","number":9}""");
-            return Option<OperationEntry>.Some(other);
-        };
+        rig.Store.OnClaim = entry => entry.Code is not null
+            ? Option<OperationEntry>.Some(new OperationEntry(entry.Key, sameFp, entry.ExpiresAt, Result: """{"value":"won","number":7}"""))
+            : (Either<Exception, Option<OperationEntry>>?)null;
 
         // Act
-        var sameOutcome = await rig.ProcessAsync(sameMsg);
-        var diffOutcome = await rig.ProcessAsync(diffMsg);
+        var outcome = await rig.ProcessAsync(sameMsg);
 
         // Assert
-        RightValue(sameOutcome).Should().Be(new SampleResult("won", 7));
-        LeftError(diffOutcome).Should().BeOfType<MessageRefusedException>()
+        RightValue(outcome).Should().Be(new SampleResult("won", 7));
+    }
+
+    [Fact]
+    public async Task ProcessMessageAsync_CompetingOutcomeDuringRefusalRecordingWithDifferentFingerprint_ReturnsOriginalRefusal()
+    {
+        // Arrange
+        await using var rig = new TestRig();
+        var diffId = Guid.CreateVersion7(rig.Clock.GetUtcNow());
+        var diffMsg = new RepeatableWithResult(diffId, "oak", 2);
+
+        rig.Probe.OnResult = _ => new MessageRefusedException("rule.broken", "No");
+        rig.Store.OnClaim = entry => entry.Code is not null
+            ? Option<OperationEntry>.Some(new OperationEntry(entry.Key, "different-fingerprint", entry.ExpiresAt, Result: """{"value":"other","number":9}"""))
+            : (Either<Exception, Option<OperationEntry>>?)null;
+
+        // Act
+        var outcome = await rig.ProcessAsync(diffMsg);
+
+        // Assert
+        LeftError(outcome).Should().BeOfType<MessageRefusedException>()
             .Which.Code.Should().Be("rule.broken");
     }
 
@@ -665,7 +787,6 @@ public sealed class RepeatableOperationsTests
         // Arrange
         await using var rig = new TestRig();
         var outerId = Guid.CreateVersion7(rig.Clock.GetUtcNow());
-        // Inner has an invalid UUIDv4 — must NOT be validated or claimed because it is nested!
         var inner = new RepeatableVoid(Guid.NewGuid(), "nested");
 
         // Act
@@ -694,29 +815,60 @@ public sealed class RepeatableOperationsTests
     }
 
     [Fact]
-    public async Task ProcessMessageAsync_ExhaustedRaceOrTimeout_WrapsOnlyRepeatableMessageAsTryAgain()
+    public async Task ProcessMessageAsync_ExhaustedConcurrencyRace_WrapsRepeatableMessageAsTryAgain()
     {
         // Arrange
         await using var rig = new TestRig(enableRetry: true);
         rig.Probe.OnResult = _ => new ConcurrencyConflictException("race");
-        rig.Probe.OnOrdinary = _ => new ConcurrencyConflictException("race");
-        var id1 = Guid.CreateVersion7(rig.Clock.GetUtcNow());
+        var id = Guid.CreateVersion7(rig.Clock.GetUtcNow());
 
         // Act
-        var repeatableRace = await rig.ProcessAsync(new RepeatableWithResult(id1, "oak", 1));
-        var ordinaryRace = await rig.ProcessAsync(new OrdinaryMessage("oak"));
-
-        rig.Probe.OnResult = _ => new TimeoutException("db timeout");
-        rig.Probe.OnOrdinary = _ => new TimeoutException("db timeout");
-        var id2 = Guid.CreateVersion7(rig.Clock.GetUtcNow());
-
-        var repeatableTimeout = await rig.ProcessAsync(new RepeatableWithResult(id2, "oak", 1));
-        var ordinaryTimeout = await rig.ProcessAsync(new OrdinaryMessage("oak"));
+        var result = await rig.ProcessAsync(new RepeatableWithResult(id, "oak", 1));
 
         // Assert
-        LeftError(repeatableRace).Should().BeOfType<OperationTryAgainException>();
-        LeftError(ordinaryRace).Should().BeOfType<ConcurrencyConflictException>();
-        LeftError(repeatableTimeout).Should().BeOfType<OperationTryAgainException>();
-        LeftError(ordinaryTimeout).Should().BeOfType<TimeoutException>();
+        LeftError(result).Should().BeOfType<OperationTryAgainException>();
+    }
+
+    [Fact]
+    public async Task ProcessMessageAsync_ExhaustedConcurrencyRace_KeepsOrdinaryMessageAsConcurrencyConflict()
+    {
+        // Arrange
+        await using var rig = new TestRig(enableRetry: true);
+        rig.Probe.OnOrdinary = _ => new ConcurrencyConflictException("race");
+
+        // Act
+        var result = await rig.ProcessAsync(new OrdinaryMessage("oak"));
+
+        // Assert
+        LeftError(result).Should().BeOfType<ConcurrencyConflictException>();
+    }
+
+    [Fact]
+    public async Task ProcessMessageAsync_DatabaseTimeout_WrapsRepeatableMessageAsTryAgain()
+    {
+        // Arrange
+        await using var rig = new TestRig(enableRetry: true);
+        rig.Probe.OnResult = _ => new TimeoutException("db timeout");
+        var id = Guid.CreateVersion7(rig.Clock.GetUtcNow());
+
+        // Act
+        var result = await rig.ProcessAsync(new RepeatableWithResult(id, "oak", 1));
+
+        // Assert
+        LeftError(result).Should().BeOfType<OperationTryAgainException>();
+    }
+
+    [Fact]
+    public async Task ProcessMessageAsync_DatabaseTimeout_KeepsOrdinaryMessageAsTimeoutException()
+    {
+        // Arrange
+        await using var rig = new TestRig(enableRetry: true);
+        rig.Probe.OnOrdinary = _ => new TimeoutException("db timeout");
+
+        // Act
+        var result = await rig.ProcessAsync(new OrdinaryMessage("oak"));
+
+        // Assert
+        LeftError(result).Should().BeOfType<TimeoutException>();
     }
 }

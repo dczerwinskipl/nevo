@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using LanguageExt;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using NEvo.Core;
@@ -33,7 +35,8 @@ internal sealed class EntityFrameworkOperationStore(
         {
             try
             {
-                var row = await _dbContext.Operations.FindAsync([key.Caller, key.OperationId], cancellationToken);
+                var callerHash = HashCaller(key.Caller);
+                var row = await _dbContext.Operations.FindAsync([callerHash, key.OperationId], cancellationToken);
                 if (row is null)
                 {
                     var missing = new InvalidOperationException(
@@ -83,12 +86,14 @@ internal sealed class EntityFrameworkOperationStore(
     private async Task<Either<Exception, Option<OperationEntry>>> ClaimInTransactionAsync(
         OperationEntry entry, IEfTransaction transaction, CancellationToken cancellationToken)
     {
+        var callerHash = HashCaller(entry.Key.Caller);
+
         try
         {
-            var existing = await FindCommittedAsync(entry.Key, cancellationToken);
+            var existing = await FindCommittedAsync(callerHash, entry.Key.OperationId, cancellationToken);
             if (existing is not null)
             {
-                return Option<OperationEntry>.Some(ToEntry(existing));
+                return Option<OperationEntry>.Some(ToEntry(existing, entry.Key.Caller));
             }
         }
         catch (Exception ex)
@@ -98,7 +103,7 @@ internal sealed class EntityFrameworkOperationStore(
 
         var row = new OperationRow
         {
-            Caller = entry.Key.Caller,
+            Caller = callerHash,
             OperationId = entry.Key.OperationId,
             Fingerprint = entry.Fingerprint,
             ExpiresAt = entry.ExpiresAt,
@@ -122,10 +127,10 @@ internal sealed class EntityFrameworkOperationStore(
 
             try
             {
-                var committed = await FindCommittedAsync(entry.Key, cancellationToken);
+                var committed = await FindCommittedAsync(callerHash, entry.Key.OperationId, cancellationToken);
                 if (committed is not null)
                 {
-                    return Option<OperationEntry>.Some(ToEntry(committed));
+                    return Option<OperationEntry>.Some(ToEntry(committed, entry.Key.Caller));
                 }
             }
             catch (Exception readEx)
@@ -146,14 +151,17 @@ internal sealed class EntityFrameworkOperationStore(
         }
     }
 
-    private Task<OperationRow?> FindCommittedAsync(OperationKey key, CancellationToken cancellationToken) =>
+    private Task<OperationRow?> FindCommittedAsync(string callerHash, Guid operationId, CancellationToken cancellationToken) =>
         _dbContext.Operations
             .AsNoTracking()
-            .SingleOrDefaultAsync(x => x.Caller == key.Caller && x.OperationId == key.OperationId, cancellationToken);
+            .SingleOrDefaultAsync(x => x.Caller == callerHash && x.OperationId == operationId, cancellationToken);
 
-    private static OperationEntry ToEntry(OperationRow row) =>
+    private static string HashCaller(string caller) =>
+        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(caller)));
+
+    private static OperationEntry ToEntry(OperationRow row, string caller) =>
         new(
-            new OperationKey(row.Caller, row.OperationId),
+            new OperationKey(caller, row.OperationId),
             row.Fingerprint,
             row.ExpiresAt,
             row.Code,

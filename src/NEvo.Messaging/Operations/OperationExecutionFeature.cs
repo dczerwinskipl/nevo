@@ -22,6 +22,15 @@ internal sealed class OperationExecutionFeature
 internal sealed class OperationsMarker;
 
 /// <summary>
+/// Inheritable depth counter maintained by <see cref="Handling.MessageProcessor"/> so operation middleware
+/// distinguishes a nested message dispatched by a handler from a top-level dispatch inside an external transaction.
+/// </summary>
+internal sealed class MessageProcessingDepthFeature
+{
+    public int Depth { get; set; }
+}
+
+/// <summary>
 /// Internal signal from <see cref="OperationMessageProcessingMiddleware"/> to <c>NEvo.Messaging.Web.HttpResults</c>
 /// that an exhausted concurrency race or database timeout on a repeatable operation should answer 503 <c>operation.try-again</c>.
 /// </summary>

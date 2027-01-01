@@ -87,6 +87,9 @@ public sealed class RepeatableOperationEfTests : IDisposable
     [Transactional(TransactionPropagation.Required, StoreKey = "other")]
     public sealed record WrongStoreRepeatableOrder(Guid OperationId, string Name) : Command<SavedOrder>, IRepeatableMessage;
 
+    [Transactional(TransactionPropagation.Required, StoreKey = "ops")]
+    public sealed record NamedStoreRepeatableOrder(Guid OperationId, string Name) : Command<SavedOrder>, IRepeatableMessage;
+
     public sealed record OrdinaryInboxCommand(string Name) : Command;
 
     private sealed class ManualTimeProvider(DateTimeOffset now) : TimeProvider
@@ -170,6 +173,20 @@ public sealed class RepeatableOperationEfTests : IDisposable
         }
     }
 
+    private sealed class NamedStoreRepeatableOrderHandler(OperationsTestDbContext db, Behavior behavior)
+        : ICommandHandler<NamedStoreRepeatableOrder, SavedOrder>
+    {
+        public async Task<Either<Exception, SavedOrder>> HandleAsync(
+            NamedStoreRepeatableOrder command, IMessageContext context, CancellationToken cancellationToken)
+        {
+            behavior.HandlerCalls++;
+            var id = Guid.NewGuid();
+            db.Orders.Add(new BusinessOrder { Id = id, Name = command.Name });
+            await db.SaveChangesAsync(cancellationToken);
+            return new SavedOrder(id, command.Name);
+        }
+    }
+
     private sealed class OrdinaryInboxCommandHandler(OperationsTestDbContext db, Behavior behavior)
         : ICommandHandler<OrdinaryInboxCommand>
     {
@@ -238,7 +255,10 @@ public sealed class RepeatableOperationEfTests : IDisposable
 
     private (ServiceProvider Provider, Behavior Behavior, ManualTimeProvider Clock, CommitFailureInterceptor Interceptor) BuildProvider(
         bool includeInbox = false,
-        bool includeOtherStore = false)
+        bool includeOtherStore = false,
+        bool enableRetry = false,
+        string? operationsStoreKey = null,
+        bool registerOtherAsDefault = false)
     {
         var behavior = new Behavior();
         var clock = new ManualTimeProvider(new DateTimeOffset(2027, 1, 1, 12, 0, 0, TimeSpan.Zero));
@@ -254,10 +274,10 @@ public sealed class RepeatableOperationEfTests : IDisposable
         services.AddDbContext<OperationsTestDbContext>(o => o.UseSqlite(ConnectionString).AddInterceptors(interceptor));
         services.AddEntityFrameworkTransactions(b =>
         {
-            b.AddDbContext<OperationsTestDbContext>();
+            b.AddDbContext<OperationsTestDbContext>(operationsStoreKey);
             if (includeOtherStore)
             {
-                b.AddDbContext<OtherStoreDbContext>("other");
+                b.AddDbContext<OtherStoreDbContext>(registerOtherAsDefault ? null : "other");
             }
         });
         if (includeOtherStore)
@@ -265,7 +285,18 @@ public sealed class RepeatableOperationEfTests : IDisposable
             services.AddDbContext<OtherStoreDbContext>(o => o.UseSqlite(OtherConnectionString));
         }
 
-        services.AddTransactionalMessaging();
+        services.AddTransactionalMessaging(o =>
+        {
+            if (enableRetry)
+            {
+                o.DefaultRetryMode = TransactionRetryMode.Enabled;
+                o.Retry.RetryOnConcurrencyConflict = true;
+                o.Retry.MaxRetryAttempts = 2;
+                o.Retry.BaseDelay = TimeSpan.FromMilliseconds(1);
+                o.Retry.MaxDelay = TimeSpan.FromMilliseconds(5);
+                o.Retry.UseJitter = false;
+            }
+        });
         services.AddOperations();
         services.AddEntityFrameworkOperations<OperationsTestDbContext>();
 
@@ -283,6 +314,7 @@ public sealed class RepeatableOperationEfTests : IDisposable
             o.Handlers.Add(typeof(DeleteRepeatableOrderHandler));
             o.Handlers.Add(typeof(SuppressedRepeatableOrderHandler));
             o.Handlers.Add(typeof(WrongStoreRepeatableOrderHandler));
+            o.Handlers.Add(typeof(NamedStoreRepeatableOrderHandler));
             o.Handlers.Add(typeof(OrdinaryInboxCommandHandler));
         });
 
@@ -546,6 +578,148 @@ public sealed class RepeatableOperationEfTests : IDisposable
         await using var readDb = CreateReadContext();
         (await readDb.Orders.CountAsync()).Should().Be(1);
         (await readDb.InboxProcessedMessages.CountAsync()).Should().Be(1);
+        (await readDb.Operations.CountAsync()).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task CleanupHostedService_NamedStoreAlone_RemovesExpiredRows()
+    {
+        // Arrange
+        var (provider, _, clock, _) = BuildProvider(operationsStoreKey: "ops");
+        await using var _ = provider;
+        var opId = Guid.CreateVersion7(clock.GetUtcNow());
+        var first = await DispatchAsync(provider, new NamedStoreRepeatableOrder(opId, "Named-1"));
+        first.Should().BeRight();
+
+        clock.Advance(TimeSpan.FromDays(7).Add(TimeSpan.FromHours(2)));
+        var cleaner = provider.GetServices<IHostedService>().OfType<OperationCleanupHostedService>().Single();
+
+        // Act
+        var removed = await cleaner.CleanOnceAsync(CancellationToken.None);
+
+        // Assert
+        removed.Should().Be(1);
+        await using var readDb = CreateReadContext();
+        (await readDb.Operations.CountAsync()).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task CleanupHostedService_NamedStoreNextToAnotherDefaultStore_RemovesExpiredRows()
+    {
+        // Arrange
+        var (provider, _, clock, _) = BuildProvider(includeOtherStore: true, operationsStoreKey: "ops", registerOtherAsDefault: true);
+        await using var _ = provider;
+        var opId = Guid.CreateVersion7(clock.GetUtcNow());
+        var first = await DispatchAsync(provider, new NamedStoreRepeatableOrder(opId, "Named-2"));
+        first.Should().BeRight();
+
+        clock.Advance(TimeSpan.FromDays(7).Add(TimeSpan.FromHours(2)));
+        var cleaner = provider.GetServices<IHostedService>().OfType<OperationCleanupHostedService>().Single();
+
+        // Act
+        var removed = await cleaner.CleanOnceAsync(CancellationToken.None);
+
+        // Assert
+        removed.Should().Be(1);
+        await using var readDb = CreateReadContext();
+        (await readDb.Operations.CountAsync()).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task DispatchAsync_RepeatableInsideExternalTransactionalExecutor_ReturnsTransactionGuaranteeException()
+    {
+        // Arrange
+        var (provider, behavior, clock, _) = BuildProvider();
+        await using var _ = provider;
+        var opId = Guid.CreateVersion7(clock.GetUtcNow());
+
+        // Act
+        Either<Exception, SavedOrder> result;
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            scope.ServiceProvider.GetRequiredService<IMessageContextAccessor>().MessageContext = null;
+            var executor = scope.ServiceProvider.GetRequiredService<ITransactionalExecutor>();
+            var commands = scope.ServiceProvider.GetRequiredService<ICommandDispatcher>();
+            result = await executor.ExecuteAsync(
+                ct => commands.DispatchAsync(new CreateRepeatableOrder(opId, "ExternalTx"), ct),
+                CancellationToken.None);
+        }
+
+        // Assert
+        result.Should().BeLeft().Which.Should().BeOfType<TransactionGuaranteeException>();
+        behavior.HandlerCalls.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task DispatchAsync_RepeatableWithRetryAfterTransientRace_RetriesCommitsOnceAndReplays()
+    {
+        // Arrange
+        var (provider, behavior, clock, _) = BuildProvider(enableRetry: true);
+        await using var _ = provider;
+        var opId = Guid.CreateVersion7(clock.GetUtcNow());
+        behavior.OnCreate = (cmd, db) =>
+        {
+            if (behavior.HandlerCalls == 1)
+            {
+                return new ConcurrencyConflictException("transient lost race");
+            }
+
+            var id = Guid.NewGuid();
+            db.Orders.Add(new BusinessOrder { Id = id, Name = cmd.Name });
+            db.SaveChanges();
+            return new SavedOrder(id, cmd.Name);
+        };
+
+        // Act
+        var first = await DispatchAsync(provider, new CreateRepeatableOrder(opId, "Retried"));
+        var replay = await DispatchAsync(provider, new CreateRepeatableOrder(opId, "Retried"));
+
+        // Assert
+        var saved = first.Should().BeRight().Subject;
+        replay.Should().BeRight().Which.Should().Be(saved);
+        behavior.HandlerCalls.Should().Be(2);
+
+        await using var readDb = CreateReadContext();
+        (await readDb.Orders.CountAsync()).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task DispatchAsync_RepeatableWithRetryOnOutdatedVersion_DoesNotRetryAndRecordsRefusal()
+    {
+        // Arrange
+        var (provider, behavior, clock, _) = BuildProvider(enableRetry: true);
+        await using var _ = provider;
+        var opId = Guid.CreateVersion7(clock.GetUtcNow());
+        behavior.OnCreate = (_, _) => new OutdatedVersionException("stale version");
+
+        // Act
+        var first = await DispatchAsync(provider, new CreateRepeatableOrder(opId, "Stale"));
+        behavior.OnCreate = null;
+        var replay = await DispatchAsync(provider, new CreateRepeatableOrder(opId, "Stale"));
+
+        // Assert
+        first.Should().BeLeft().Which.Should().BeOfType<OutdatedVersionException>();
+        replay.Should().BeLeft().Which.Should().BeOfType<OutdatedVersionException>();
+        behavior.HandlerCalls.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task DispatchAsync_RepeatableWithRetryAlwaysLosingRace_ReturnsTryAgainAndLeavesNoRow()
+    {
+        // Arrange
+        var (provider, behavior, clock, _) = BuildProvider(enableRetry: true);
+        await using var _ = provider;
+        var opId = Guid.CreateVersion7(clock.GetUtcNow());
+        behavior.OnCreate = (_, _) => new ConcurrencyConflictException("always loses");
+
+        // Act
+        var result = await DispatchAsync(provider, new CreateRepeatableOrder(opId, "Lost"));
+
+        // Assert
+        result.Should().BeLeft().Which.GetType().Name.Should().Be("OperationTryAgainException");
+        behavior.HandlerCalls.Should().Be(3);
+
+        await using var readDb = CreateReadContext();
         (await readDb.Operations.CountAsync()).Should().Be(0);
     }
 }

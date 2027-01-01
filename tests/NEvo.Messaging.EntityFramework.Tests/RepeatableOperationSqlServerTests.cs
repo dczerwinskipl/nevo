@@ -1,9 +1,11 @@
 using FluentAssertions.LanguageExt;
 using LanguageExt;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using NEvo.EntityFramework.Transactions;
 using NEvo.Iam.Tests;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Cqrs.Commands;
@@ -68,16 +70,42 @@ public sealed class RepeatableOperationSqlServerTests
         }
     }
 
+    /// <summary>Pauses the post-rollback refusal write right before ClaimAsync so a competing request can commit first deterministically.</summary>
+    private sealed class PausedRefusalStore(
+        IOperationStore inner,
+        TaskCompletionSource refusalWriteReached,
+        TaskCompletionSource allowRefusalWrite) : IOperationStore
+    {
+        public async Task<Either<Exception, Option<OperationEntry>>> ClaimAsync(OperationEntry entry, CancellationToken cancellationToken)
+        {
+            if (entry.Code is not null)
+            {
+                refusalWriteReached.TrySetResult();
+                await allowRefusalWrite.Task.WaitAsync(TimeSpan.FromSeconds(15), cancellationToken);
+            }
+
+            return await inner.ClaimAsync(entry, cancellationToken);
+        }
+
+        public Task<Either<Exception, Unit>> SetResultAsync(OperationKey key, string result, CancellationToken cancellationToken)
+            => inner.SetResultAsync(key, result, cancellationToken);
+
+        public Task<Either<Exception, int>> RemoveAsync(DateTimeOffset before, int atMost, CancellationToken cancellationToken)
+            => inner.RemoveAsync(before, atMost, cancellationToken);
+    }
+
     private static ServiceProvider BuildHost(
         string connectionString,
         HandlerGate gate,
+        string caller = "user:sql",
         int? commandTimeoutSeconds = null,
-        TimeProvider? clock = null)
+        TimeProvider? clock = null,
+        Action<IServiceCollection>? extra = null)
     {
         var services = new ServiceCollection();
         services.AddSingleton<ILogger<MessageHandlerAdapter>>(NullLogger<MessageHandlerAdapter>.Instance);
         services.AddSingleton(gate);
-        services.AddSingleton<IOperationCaller>(new StubCaller());
+        services.AddSingleton<IOperationCaller>(new StubCaller(caller));
         if (clock is not null)
         {
             services.AddSingleton(clock);
@@ -97,6 +125,7 @@ public sealed class RepeatableOperationSqlServerTests
         services.AddOperations();
         services.AddEntityFrameworkOperations<SqlOperationsDbContext>();
         services.Configure<MessageHandlerExtractorConfiguration>(o => o.Handlers.Add(typeof(CreateSqlOrderHandler)));
+        extra?.Invoke(services);
         return services.BuildServiceProvider();
     }
 
@@ -163,7 +192,7 @@ public sealed class RepeatableOperationSqlServerTests
     }
 
     [SqlServerFact]
-    public async Task ClaimAsync_ParallelDifferentContents_ReturnsReusedWhenFirstCommitsAndSucceedsWhenFirstRollsBack()
+    public async Task ClaimAsync_ParallelDifferentContentsWhenFirstCommits_SecondReturnsOperationReused()
     {
         // Arrange
         await using var database = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
@@ -171,40 +200,48 @@ public sealed class RepeatableOperationSqlServerTests
 
         var enteredCommit = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseCommit = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var gate1 = new HandlerGate();
-        gate1.OnHandle = async (cmd, db, ct) =>
+        var gate = new HandlerGate();
+        gate.OnHandle = async (cmd, db, ct) =>
         {
             var id = Guid.NewGuid();
             db.Orders.Add(new BusinessOrder { Id = id, Name = cmd.Name });
             await db.SaveChangesAsync(ct);
-            if (cmd.Name == "first-commits")
-            {
-                enteredCommit.TrySetResult();
-                await releaseCommit.Task.WaitAsync(TimeSpan.FromSeconds(15), ct);
-            }
-
+            enteredCommit.TrySetResult();
+            await releaseCommit.Task.WaitAsync(TimeSpan.FromSeconds(15), ct);
             return new SavedOrder(id, cmd.Name);
         };
 
-        await using var hostA = BuildHost(database.ConnectionString, gate1);
-        await using var hostB = BuildHost(database.ConnectionString, gate1);
-        var opCommit = Guid.CreateVersion7();
+        await using var hostA = BuildHost(database.ConnectionString, gate);
+        await using var hostB = BuildHost(database.ConnectionString, gate);
+        var opId = Guid.CreateVersion7();
 
-        // Act 1: first commits -> second with different contents gets operation.reused
-        var firstCommitTask = Task.Run(() => DispatchAsync(hostA, new CreateSqlOrder(opCommit, "first-commits")));
+        // Act
+        var firstTask = Task.Run(() => DispatchAsync(hostA, new CreateSqlOrder(opId, "first-commits")));
         await enteredCommit.Task.WaitAsync(TimeSpan.FromSeconds(15));
-        var secondReusedTask = Task.Run(() => DispatchAsync(hostB, new CreateSqlOrder(opCommit, "second-diff")));
+        var secondTask = Task.Run(() => DispatchAsync(hostB, new CreateSqlOrder(opId, "second-diff")));
         await Task.Delay(200);
         releaseCommit.SetResult();
 
-        var firstCommit = await firstCommitTask;
-        var secondReused = await secondReusedTask;
+        var first = await firstTask;
+        var second = await secondTask;
 
-        // Act 2: first rolls back (non-final error) -> second with different contents succeeds
+        // Assert
+        first.Should().BeRight().Which.Name.Should().Be("first-commits");
+        second.Should().BeLeft().Which.Should().BeOfType<MessageRefusedException>()
+            .Which.Code.Should().Be("operation.reused");
+    }
+
+    [SqlServerFact]
+    public async Task ClaimAsync_ParallelDifferentContentsWhenFirstRollsBack_SecondSucceedsWithOwnContents()
+    {
+        // Arrange
+        await using var database = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
+        await EnsureSchemaAsync(database.ConnectionString);
+
         var enteredRollback = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseRollback = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var gate2 = new HandlerGate();
-        gate2.OnHandle = async (cmd, db, ct) =>
+        var gate = new HandlerGate();
+        gate.OnHandle = async (cmd, db, ct) =>
         {
             if (cmd.Name == "first-fails")
             {
@@ -219,26 +256,23 @@ public sealed class RepeatableOperationSqlServerTests
             return new SavedOrder(id, cmd.Name);
         };
 
-        await using var hostC = BuildHost(database.ConnectionString, gate2);
-        await using var hostD = BuildHost(database.ConnectionString, gate2);
-        var opRollback = Guid.CreateVersion7();
+        await using var hostA = BuildHost(database.ConnectionString, gate);
+        await using var hostB = BuildHost(database.ConnectionString, gate);
+        var opId = Guid.CreateVersion7();
 
-        var firstFailTask = Task.Run(() => DispatchAsync(hostC, new CreateSqlOrder(opRollback, "first-fails")));
+        // Act
+        var firstTask = Task.Run(() => DispatchAsync(hostA, new CreateSqlOrder(opId, "first-fails")));
         await enteredRollback.Task.WaitAsync(TimeSpan.FromSeconds(15));
-        var secondWinsTask = Task.Run(() => DispatchAsync(hostD, new CreateSqlOrder(opRollback, "second-wins")));
+        var secondTask = Task.Run(() => DispatchAsync(hostB, new CreateSqlOrder(opId, "second-wins")));
         await Task.Delay(200);
         releaseRollback.SetResult();
 
-        var firstFail = await firstFailTask;
-        var secondWins = await secondWinsTask;
+        var first = await firstTask;
+        var second = await secondTask;
 
         // Assert
-        firstCommit.Should().BeRight().Which.Name.Should().Be("first-commits");
-        secondReused.Should().BeLeft().Which.Should().BeOfType<MessageRefusedException>()
-            .Which.Code.Should().Be("operation.reused");
-
-        firstFail.Should().BeLeft().Which.Should().BeOfType<ResourceNotFoundException>();
-        secondWins.Should().BeRight().Which.Name.Should().Be("second-wins");
+        first.Should().BeLeft().Which.Should().BeOfType<ResourceNotFoundException>();
+        second.Should().BeRight().Which.Name.Should().Be("second-wins");
     }
 
     [SqlServerFact]
@@ -276,51 +310,154 @@ public sealed class RepeatableOperationSqlServerTests
     }
 
     [SqlServerFact]
-    public async Task RecordRefusal_CompetingRequestWinsBeforeRefusalWrite_ReturnsCompetingOutcomeForSameContentsAndOriginalForDifferent()
+    public async Task RecordRefusal_SameContentsCommitsBeforeRefusalWrite_ReturnsCompetingResult()
     {
         // Arrange
         await using var database = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
         await EnsureSchemaAsync(database.ConnectionString);
 
-        var enteredRefusal = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var releaseRefusal = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var gateA = new HandlerGate();
-        gateA.OnHandle = async (_, _, ct) =>
+        var refusalWriteReached = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var allowRefusalWrite = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var gateA = new HandlerGate
         {
-            enteredRefusal.TrySetResult();
-            await releaseRefusal.Task.WaitAsync(TimeSpan.FromSeconds(15), ct);
-            return new MessageRefusedException("order.refused", "First refused");
+            OnHandle = (_, _, _) => Task.FromResult<Either<Exception, SavedOrder>>(new MessageRefusedException("order.refused", "First refused"))
         };
-
         var gateB = new HandlerGate();
-        await using var hostA = BuildHost(database.ConnectionString, gateA);
+
+        await using var hostA = BuildHost(database.ConnectionString, gateA, extra: services =>
+        {
+            services.Replace(ServiceDescriptor.Scoped<IOperationStore>(sp => new PausedRefusalStore(
+                new EntityFrameworkOperationStore(sp.GetRequiredService<IOperationDbContext>(), sp.GetService<IEfTransactionCoordinator>()),
+                refusalWriteReached,
+                allowRefusalWrite)));
+        });
         await using var hostB = BuildHost(database.ConnectionString, gateB);
+        var opId = Guid.CreateVersion7();
 
-        // Case 1: same contents — B waits on A's PK lock; when A rolls back, B claims and commits before A's refusal write
-        var sameOpId = Guid.CreateVersion7();
-        var taskA = Task.Run(() => DispatchAsync(hostA, new CreateSqlOrder(sameOpId, "same")));
-        await enteredRefusal.Task.WaitAsync(TimeSpan.FromSeconds(15));
-        var taskB = Task.Run(() => DispatchAsync(hostB, new CreateSqlOrder(sameOpId, "same")));
-        await Task.Delay(250);
-        releaseRefusal.SetResult();
+        // Act: A rolls back and pauses right before its refusal write; B commits with the same contents first; A resumes
+        var taskA = Task.Run(() => DispatchAsync(hostA, new CreateSqlOrder(opId, "same")));
+        await refusalWriteReached.Task.WaitAsync(TimeSpan.FromSeconds(15));
 
+        var outcomeB = await DispatchAsync(hostB, new CreateSqlOrder(opId, "same"));
+        allowRefusalWrite.SetResult();
         var outcomeA = await taskA;
-        var outcomeB = await taskB;
 
-        // Assert: either A wrote its refusal first (both get refusal) or B committed first (both get B's SavedOrder) —
-        // in every interleaving, both callers with identical contents receive the exact same committed outcome!
-        if (outcomeB.IsRight)
+        // Assert
+        var savedB = outcomeB.Should().BeRight().Subject;
+        outcomeA.Should().BeRight().Which.Should().Be(savedB);
+    }
+
+    [SqlServerFact]
+    public async Task RecordRefusal_DifferentContentsCommitsBeforeRefusalWrite_ReturnsOriginalRefusal()
+    {
+        // Arrange
+        await using var database = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
+        await EnsureSchemaAsync(database.ConnectionString);
+
+        var refusalWriteReached = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var allowRefusalWrite = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var gateA = new HandlerGate
         {
-            var savedB = outcomeB.Should().BeRight().Subject;
-            outcomeA.Should().BeRight().Which.Should().Be(savedB);
-        }
-        else
+            OnHandle = (_, _, _) => Task.FromResult<Either<Exception, SavedOrder>>(new MessageRefusedException("order.refused", "First refused"))
+        };
+        var gateB = new HandlerGate();
+
+        await using var hostA = BuildHost(database.ConnectionString, gateA, extra: services =>
         {
-            outcomeB.Should().BeLeft().Which.Should().BeOfType<MessageRefusedException>()
-                .Which.Code.Should().Be("order.refused");
-            outcomeA.Should().BeLeft().Which.Should().BeOfType<MessageRefusedException>()
-                .Which.Code.Should().Be("order.refused");
-        }
+            services.Replace(ServiceDescriptor.Scoped<IOperationStore>(sp => new PausedRefusalStore(
+                new EntityFrameworkOperationStore(sp.GetRequiredService<IOperationDbContext>(), sp.GetService<IEfTransactionCoordinator>()),
+                refusalWriteReached,
+                allowRefusalWrite)));
+        });
+        await using var hostB = BuildHost(database.ConnectionString, gateB);
+        var opId = Guid.CreateVersion7();
+
+        // Act: A rolls back and pauses before refusal write; B commits with different contents; A resumes
+        var taskA = Task.Run(() => DispatchAsync(hostA, new CreateSqlOrder(opId, "first-contents")));
+        await refusalWriteReached.Task.WaitAsync(TimeSpan.FromSeconds(15));
+
+        var outcomeB = await DispatchAsync(hostB, new CreateSqlOrder(opId, "other-contents"));
+        allowRefusalWrite.SetResult();
+        var outcomeA = await taskA;
+
+        // Assert
+        outcomeB.Should().BeRight().Which.Name.Should().Be("other-contents");
+        outcomeA.Should().BeLeft().Which.Should().BeOfType<MessageRefusedException>()
+            .Which.Code.Should().Be("order.refused");
+    }
+
+    [SqlServerFact]
+    public async Task ClaimAsync_CallersDifferingOnlyInCaseOnSqlServer_AreIndependent()
+    {
+        // Arrange
+        await using var database = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
+        await EnsureSchemaAsync(database.ConnectionString);
+
+        var gateUpper = new HandlerGate();
+        var gateLower = new HandlerGate();
+        await using var hostUpper = BuildHost(database.ConnectionString, gateUpper, caller: "user:Abc");
+        await using var hostLower = BuildHost(database.ConnectionString, gateLower, caller: "user:abc");
+        var opId = Guid.CreateVersion7();
+
+        // Act
+        var upper = await DispatchAsync(hostUpper, new CreateSqlOrder(opId, "upper-order"));
+        var lower = await DispatchAsync(hostLower, new CreateSqlOrder(opId, "lower-order"));
+
+        // Assert
+        upper.Should().BeRight().Which.Name.Should().Be("upper-order");
+        lower.Should().BeRight().Which.Name.Should().Be("lower-order");
+        gateUpper.Calls.Should().Be(1);
+        gateLower.Calls.Should().Be(1);
+    }
+
+    [SqlServerFact]
+    public async Task ClaimAsync_LongCallerKeyOver256CharsOnSqlServer_SucceedsAndReplays()
+    {
+        // Arrange
+        await using var database = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
+        await EnsureSchemaAsync(database.ConnectionString);
+
+        var longCaller = "user:" + new string('x', 400);
+        var gate = new HandlerGate();
+        await using var host = BuildHost(database.ConnectionString, gate, caller: longCaller);
+        var opId = Guid.CreateVersion7();
+
+        // Act
+        var first = await DispatchAsync(host, new CreateSqlOrder(opId, "long-caller"));
+        var second = await DispatchAsync(host, new CreateSqlOrder(opId, "long-caller"));
+
+        // Assert
+        var saved = first.Should().BeRight().Subject;
+        second.Should().BeRight().Which.Should().Be(saved);
+        gate.Calls.Should().Be(1);
+    }
+
+    [SqlServerFact]
+    public async Task RecordRefusal_LongRefusalCodeOver128CharsOnSqlServer_RecordsAndReplays()
+    {
+        // Arrange
+        await using var database = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
+        await EnsureSchemaAsync(database.ConnectionString);
+
+        var longCode = "domain." + new string('r', 200);
+        var gate = new HandlerGate
+        {
+            OnHandle = (_, _, _) => Task.FromResult<Either<Exception, SavedOrder>>(new MessageRefusedException(longCode, "Long refusal"))
+        };
+        await using var host = BuildHost(database.ConnectionString, gate);
+        var opId = Guid.CreateVersion7();
+
+        // Act
+        var first = await DispatchAsync(host, new CreateSqlOrder(opId, "long-code"));
+        gate.OnHandle = null;
+        var second = await DispatchAsync(host, new CreateSqlOrder(opId, "long-code"));
+
+        // Assert
+        first.Should().BeLeft().Which.Should().BeOfType<MessageRefusedException>()
+            .Which.Code.Should().Be(longCode);
+        second.Should().BeLeft().Which.Should().BeOfType<MessageRefusedException>()
+            .Which.Code.Should().Be(longCode);
+        gate.Calls.Should().Be(1);
     }
 
     [SqlServerFact]

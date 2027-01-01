@@ -3,6 +3,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NEvo.Core;
+using NEvo.EntityFramework.Transactions;
 using NEvo.Messaging.Operations;
 using NEvo.Transactions;
 
@@ -57,9 +58,10 @@ internal sealed class OperationCleanupHostedService(
 
             await using var scope = _scopeFactory.CreateAsyncScope();
             var executor = scope.ServiceProvider.GetService<ITransactionalExecutor>();
+            var storeKey = ResolveStoreKey(scope.ServiceProvider);
             var batch = executor is not null
                 ? await executor.ExecuteAsync<IOperationStore, int>(
-                    new TransactionPolicy(TransactionPropagation.RequiresNew, RetryMode: TransactionRetryMode.Disabled),
+                    new TransactionPolicy(TransactionPropagation.RequiresNew, StoreKey: storeKey, RetryMode: TransactionRetryMode.Disabled),
                     (store, ct) => store.RemoveAsync(cutoff, BatchSize, ct),
                     cancellationToken)
                 : await scope.ServiceProvider.GetRequiredService<IOperationStore>().RemoveAsync(cutoff, BatchSize, cancellationToken);
@@ -79,5 +81,14 @@ internal sealed class OperationCleanupHostedService(
         }
 
         return totalRemoved;
+    }
+
+    private static string? ResolveStoreKey(IServiceProvider services)
+    {
+        var registry = services.GetService<EfStoreRegistry>();
+        var dbContext = services.GetService<IOperationDbContext>();
+        return registry is not null && dbContext is not null
+            ? registry.FindStoreKey(dbContext.GetType())
+            : null;
     }
 }

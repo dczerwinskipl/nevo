@@ -21,13 +21,13 @@ internal sealed class OperationEntityTypeConfiguration(string schema) : IEntityT
     {
         builder.ToTable("Operations", schema);
         builder.HasKey(x => new { x.Caller, x.OperationId });
-        builder.Property(x => x.Caller).IsRequired().HasMaxLength(256);
+        builder.Property(x => x.Caller).IsRequired().HasMaxLength(64);
         builder.Property(x => x.OperationId).IsRequired();
         builder.Property(x => x.Fingerprint).IsRequired().HasMaxLength(64);
         builder.Property(x => x.ExpiresAt)
             .IsRequired()
             .HasConversion(v => v.UtcTicks, v => new DateTimeOffset(v, TimeSpan.Zero));
-        builder.Property(x => x.Code).HasMaxLength(128);
+        builder.Property(x => x.Code);
         builder.Property(x => x.Detail);
         builder.Property(x => x.Result);
         builder.HasIndex(x => x.ExpiresAt);

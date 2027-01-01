@@ -194,9 +194,17 @@ internal sealed class OperationMessageProcessingMiddleware(
 
         var previous = context.GetFeature<OperationExecutionFeature>();
 
-        // Sent by a handler inside the transaction of another message: treat as an ordinary message.
+        // Only a message sent by a handler inside another message's transaction passes through as an ordinary message.
+        // A top-level repeatable message dispatched inside an external transaction (e.g. ITransactionalExecutor) cannot
+        // own its transaction or record refusals separately, so it is refused.
         if (context.GetActiveTransaction() is not null)
         {
+            if (context.GetFeature<MessageProcessingDepthFeature>().Depth <= 1)
+            {
+                return new TransactionGuaranteeException(
+                    $"Repeatable message '{message.GetType().Name}' cannot run inside an external transaction; it must own its transaction.");
+            }
+
             context.SetFeature(new OperationExecutionFeature());
             try
             {

@@ -154,7 +154,7 @@ public sealed class RepeatableOperationAuditTests
     }
 
     [Fact]
-    public async Task AuditedRepeatable_ExpiredAndReused_EachWritesOneFailedRecord()
+    public async Task AuditedRepeatable_ReusedId_WritesOneFailedRecord()
     {
         // Arrange
         var (host, _, _, clock) = CreateHost();
@@ -162,37 +162,65 @@ public sealed class RepeatableOperationAuditTests
         var opId = Guid.CreateVersion7(clock.GetUtcNow());
         await DispatchAsync(host, new AuditedRepeatable(opId, "original"));
 
-        var expiredId = Guid.CreateVersion7(clock.GetUtcNow().AddDays(-10));
-
         // Act
-        await DispatchAsync(host, new AuditedRepeatable(opId, "changed"));
-        await DispatchAsync(host, new AuditedRepeatable(expiredId, "old"));
+        var reused = await DispatchAsync(host, new AuditedRepeatable(opId, "changed"));
 
         // Assert
+        reused.Should().BeLeft().Which.Should().BeOfType<MessageRefusedException>()
+            .Which.Code.Should().Be("operation.reused");
         var audits = host.Audits().Where(a => a.Operation == "settings.repeatable").ToList();
-        audits.Should().HaveCount(3);
+        audits.Should().HaveCount(2);
         audits.Count(a => a.Outcome == AuditOutcome.Succeeded).Should().Be(1);
-        audits.Count(a => a.Outcome == AuditOutcome.Failed).Should().Be(2);
+        audits.Count(a => a.Outcome == AuditOutcome.Failed).Should().Be(1);
     }
 
     [Fact]
-    public async Task AuditedRepeatable_ReplayWithoutPermission_WritesDeniedAndMalformedWritesNothing()
+    public async Task AuditedRepeatable_ExpiredId_WritesOneFailedRecord()
+    {
+        // Arrange
+        var (host, _, _, clock) = CreateHost();
+        await using var _ = host;
+        var expiredId = Guid.CreateVersion7(clock.GetUtcNow().AddDays(-10));
+
+        // Act
+        var expired = await DispatchAsync(host, new AuditedRepeatable(expiredId, "old"));
+
+        // Assert
+        expired.Should().BeLeft().Which.Should().BeOfType<MessageRefusedException>()
+            .Which.Code.Should().Be("operation.expired");
+        host.Audits().Should().ContainSingle(a => a.Operation == "settings.repeatable" && a.Outcome == AuditOutcome.Failed);
+    }
+
+    [Fact]
+    public async Task AuditedRepeatable_MalformedId_WritesNoAuditRecord()
+    {
+        // Arrange
+        var (host, _, _, _) = CreateHost();
+        await using var _ = host;
+
+        // Act
+        var malformed = await DispatchAsync(host, new AuditedRepeatable(Guid.NewGuid(), "v1"));
+
+        // Assert
+        malformed.Should().BeLeft().Which.Should().BeOfType<MalformedMessageException>();
+        host.Audits().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task AuditedRepeatable_ReplayWithoutPermission_WritesOneDeniedRecord()
     {
         // Arrange
         var (host, behavior, _, clock) = CreateHost();
         await using var _ = host;
         var opId = Guid.CreateVersion7(clock.GetUtcNow());
         await DispatchAsync(host, new AuditedRepeatable(opId, "v1"));
-
-        // Act: malformed (no audit) + replay without permission (denied)
-        var malformed = await DispatchAsync(host, new AuditedRepeatable(Guid.NewGuid(), "v1"));
-        malformed.Should().BeLeft().Which.Should().BeOfType<MalformedMessageException>();
-
         behavior.DenyPermission = true;
+
+        // Act
         var denied = await DispatchAsync(host, new AuditedRepeatable(opId, "v1"));
-        denied.Should().BeLeft().Which.Should().BeOfType<UnauthorizedAccessException>();
 
         // Assert
+        denied.Should().BeLeft().Which.Should().BeOfType<UnauthorizedAccessException>();
         var audits = host.Audits().Where(a => a.Operation == "settings.repeatable").ToList();
         audits.Should().HaveCount(2);
         audits.Count(a => a.Outcome == AuditOutcome.Succeeded).Should().Be(1);

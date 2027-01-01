@@ -732,7 +732,7 @@
         "understanding operation.malformed, operation.expired, operation.reused, and operation.try-again",
         "combining repeatable operations with permissions, audit, and optimistic entity versions"
       ],
-      "summary": "End-to-end guide to opt-in repeatable user commands in NEvo: registration, scope bindings, entity versions, transaction and refusal sequence, HTTP recovery codes, retention, cleanup, and a before/after consumer comparison.",
+      "summary": "End-to-end guide to opt-in repeatable user commands in NEvo: complete compiling setup, scope bindings, entity versions, transaction and refusal sequence, HTTP recovery codes, retention, cleanup, and a before/after consumer comparison.",
       "related": [
         "guides.commands",
         "guides.authorization",
