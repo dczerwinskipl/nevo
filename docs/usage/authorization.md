@@ -90,7 +90,7 @@ You shape it with typed operators (`Where`, `OrderBy`, `ThenBy`, `Skip`, `Take`,
 
 - **Terminals:** `ToListAsync`, `FirstOrNoneAsync`, `SingleOrNoneAsync`, `CountAsync`, `LongCountAsync`, `AnyAsync`,
   `SumAsync`, `MinAsync`, `MaxAsync`, `AverageAsync`, `ExecuteDeleteAsync`, `ExecuteUpdateAsync`.
-- **`Option` results.** "No row" is `None`, not a failure. `RequireSome(() => ..)` turns it into your not-found error,
+- **`Option` results.** "No row" is `None`, not a failure. `RequireSome(() => ..)` (in `NEvo.Core`) turns it into your not-found error,
   so an absent and an invisible row look the same (`GetInvoiceHandler`; derive the error from
   `ResourceNotFoundException` for a `404`).
 - **`Then`** is the escape hatch for the other operators that keep membership (`SkipWhile`, `TakeWhile`, `ThenInclude`,

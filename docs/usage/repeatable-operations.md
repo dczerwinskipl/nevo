@@ -38,6 +38,13 @@ writing custom idempotency tables, pre-dispatch runners, or duplicate authorizat
 
 ## Complete setup
 
+A compiled, tested version of this vertical slice — including scoped order reads via `IAuthorizer`,
+the accounts event handler, and a plain `RenameShop` command showing that ordinary commands need none
+of this machinery — lives in
+[`examples/Concepts/NEvo.Examples.Concepts/Refunds/`](../../examples/Concepts/NEvo.Examples.Concepts/README.md#repeatable-operations)
+and is exercised over HTTP in
+[`tests/NEvo.Examples.Concepts.Tests/RefundTests.cs`](../../tests/NEvo.Examples.Concepts.Tests/RefundTests.cs).
+
 Every snippet below compiles and runs together as a complete vertical slice.
 
 ### 1. Define the entity, refusal, permission, and scope binding
@@ -90,8 +97,11 @@ public sealed class ApproveRefunds : IPermissionDefinition
 
 public sealed class RefundBindings : IScopeBindingProvider
 {
-    public void Configure(ScopeBindingBuilder bindings) =>
+    public void Configure(ScopeBindingBuilder bindings)
+    {
         bindings.For<ApproveRefund>().Dimension(ShopScope.Shop, cmd => cmd.ShopId);
+        bindings.For<Order>().Dimension(ShopScope.Shop, order => order.ShopId);
+    }
 }
 ```
 
@@ -142,9 +152,9 @@ the caller last saw. `IRepeatableMessage` is **only for single-handler messages*
 
 ```csharp
 using LanguageExt;
-using Microsoft.EntityFrameworkCore;
 using NEvo.Audit;
 using NEvo.Authorization;
+using NEvo.Core;
 using NEvo.EntityFramework;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Cqrs.Commands;
@@ -165,29 +175,26 @@ public sealed record ApproveRefund(
 public sealed record RefundApproved(Guid OrderId, decimal Amount) : Event;
 
 [Audited("refunds.approve")]
-public sealed class ApproveRefundHandler(AppDbContext db, IEventPublisher events, IAuditLog audit)
+public sealed class ApproveRefundHandler(AppDbContext db, IAuthorizer authorizer, IEventPublisher events, IAuditLog audit)
     : ICommandHandler<ApproveRefund, ApprovedRefund>
 {
-    public async Task<Either<Exception, ApprovedRefund>> HandleAsync(
-        ApproveRefund command, IMessageContext context, CancellationToken cancellationToken)
-    {
-        // The scope id on the command is a caller claim: always query by both scope id and entity id.
-        var order = await db.Orders
-            .SingleOrDefaultAsync(x => x.ShopId == command.ShopId && x.Id == command.OrderId, cancellationToken);
-        if (order is null)
-            return new OrderNotFoundException(command.OrderId);
+    public Task<Either<Exception, ApprovedRefund>> HandleAsync(
+        ApproveRefund command, IMessageContext context, CancellationToken cancellationToken) =>
+        // The scope id on the command is a caller claim: scope the read and filter by both scope id and entity id.
+        authorizer.For<ApproveRefunds>().Query(db.Orders)
+            .Where(x => x.ShopId == command.ShopId && x.Id == command.OrderId)
+            .SingleOrNoneAsync(cancellationToken)
+            .RequireSome(() => new OrderNotFoundException(command.OrderId))
+            .BindAsync(order => db.RequireVersion(order, command.Version)
+                .Bind(current => current.ApproveRefund(command.Amount).Map(_ => current))
+                .BindAsync(async current =>
+                {
+                    audit.Record(new AuditEvent("refund.approved", Target: $"order:{current.Id}"));
+                    await db.SaveChangesAsync(cancellationToken);
 
-        return await db.RequireVersion(order, command.Version)
-            .Bind(current => current.ApproveRefund(command.Amount).Map(_ => current))
-            .BindAsync(async current =>
-            {
-                audit.Record(new AuditEvent("refund.approved", Target: $"order:{current.Id}"));
-                await db.SaveChangesAsync(cancellationToken);
-
-                var published = await events.PublishAsync(new RefundApproved(current.Id, command.Amount), cancellationToken);
-                return published.Map(_ => new ApprovedRefund(db.VersionOf(current)));
-            });
-    }
+                    var published = await events.PublishAsync(new RefundApproved(current.Id, command.Amount), cancellationToken);
+                    return published.Map(_ => new ApprovedRefund(db.VersionOf(current)));
+                }));
 }
 
 public sealed class RefundApprovedHandler(AppDbContext db) : IEventHandler<RefundApproved>
@@ -246,6 +253,7 @@ builder.Services.AddAuthorization();
 builder.Services.AddNevoAuthorization(auth => auth
     .AddPermission<ApproveRefunds>()
     .AddScopeBindings<RefundBindings>()
+    .AddEntityFrameworkQueries()
     .UseLocalRoles(roles =>
     {
         roles.Role("shop-manager").Grants<ApproveRefunds>();

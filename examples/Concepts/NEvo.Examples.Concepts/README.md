@@ -6,6 +6,35 @@ on their own. Those applications are the primary reference; look there first.
 The project builds with nullable reference types and warnings as errors against the real packages, and
 `tests/NEvo.Examples.Concepts.Tests` runs the examples. Documentation links to these files instead of copying code.
 
+## Running the examples
+
+Build the concept examples and run their test suite from the repository root:
+
+```bash
+dotnet build examples/Concepts/NEvo.Examples.Concepts/NEvo.Examples.Concepts.csproj
+dotnet test tests/NEvo.Examples.Concepts.Tests
+```
+
+## Repeatable operations
+
+`Refunds/` is the complete runnable path for a repeatable write command (`ApproveRefund`) alongside an ordinary command
+(`RenameShop`) that needs none of the version, operation-store, permission or audit machinery.
+
+| File | What it shows |
+|---|---|
+| `Refunds/RefundOrder.cs` | Entity with two business rules (`refund.more-than-paid`, `refund.already-approved`), `Shop`, `AccountEntry` and not-found errors |
+| `Refunds/RefundsDbContext.cs` | Single host `DbContext` with `HasVersion()`, `IOperationDbContext`, `ApplyOperationConfiguration("operations")` and `ApplyNevoAudit("audit")` |
+| `Refunds/ApproveRefund.cs` | `ApproveRefund : Command<ApprovedRefund>, IRepeatableMessage`, `[RequirePermission<ApproveRefunds>]`, `[Audited("refunds.approve")]`, scoped read via `IAuthorizer`, `RequireVersion`, `VersionOf`, and `RefundApproved` handled by the accounts handler |
+| `Refunds/RenameShop.cs` | Plain `ICommandHandler<RenameShop>` with no version, operation id, result, permission or audit |
+| `Refunds/RefundsModule.cs` | `ShopScope`, `ApproveRefunds`, `RefundBindings`, `AddRefunds()` and `MapRefunds()` (`MapCommandEndpoint`) |
+
+End-to-end HTTP tests (success, replay, stale version, both business refusals, wrong shop, denial, revoked rights, replay after
+later changes, rollback, one accounts entry and plain `RenameShop`) live in `tests/NEvo.Examples.Concepts.Tests/RefundTests.cs`.
+
+```bash
+dotnet test tests/NEvo.Examples.Concepts.Tests --filter FullyQualifiedName~RefundTests
+```
+
 ## Authorization, transactions and audit
 
 Compiled versions of the consumer examples of the IAM specification's public API draft ("Consumer usage examples"), and of the
