@@ -1,0 +1,162 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: reservation-pipeline
+kind: attempt
+step: review
+attempt: 2
+sequence: 4
+startedAt: 2027-01-01T15:25:58.243Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 3674fb88-85c3-4524-8989-268f1fa26b11
+hostData:
+  kind: agent-attempt
+  attemptId: 4d64608b-5935-45d1-8fe5-8ef4b8029874
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 8acbd258c3a2a378815ff4a60d45fd1ba8a9b53631a5683454c463c7ac3921ea
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: a90110b7540cfa93c43f10b6296f81f65c1f86bce274e271e21d793e57fa8a66
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2027-01-01T15:30:25.283Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 3674fb88-85c3-4524-8989-268f1fa26b11
+requestDigest: e7606ef3eeed1a3707d982ec203c659104041ebe7d9e26e1af454bd6947a0220
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    ## Verdict
+    Changes requested, for one thing only: a required test is red because of its own setup, a one-line fix. Nine of ten findings are verified, there is no new finding, and I found no defect in the behaviour of the product.
+
+    ## Reviewed
+    The whole commit 580aff12 against the ten findings and the design. The flat files are right: D-18 says this Task finishes with them.
+
+    ## Run by me
+    - `dotnet build tests/NEvo.Booking.Tests`: 0 errors.
+    - `Category=SqlServer` of NEvo.Booking.Tests on LocalDB, which the implementer could not run, in three parallel parts: all 53 tests, 49 passed, 4 failed, 0 skipped. Two failures are the known A25 (`RoomOperations_OnTwoHosts_...`), planned in management-pipeline. The other two belong to F5.
+    - Probes in a throwaway copy of the test project, now deleted:
+      - the failing test with its setup corrected: 4 of 4 passed, in both deployments;
+      - the SQL session killed just before the write of a reservation in the monolith, for reserve, change period and cancel, 4 rounds each: 200 every time. I had suspected that the new catch in ReserveRoom hides such an error from the retry; it does not.
+    - `git diff --check` for the commit: clean.
+
+    ## Accepted from the implementer, not run again
+    Root build, 2,982 tests without SqlServer and `docs check`. The web UI has not changed since attempt 1.
+
+    ## Review questions
+    5 and 12 are now yes: the lookup of a reservation in its hotel has one owner. 13 is still no, only because of the red case. The other answers stay as in attempt 1.
+
+    ## For the next attempt
+    After the fix, `ReservationOperationSqlTests` on SQL Server is the part to repeat; it takes less than a minute here.
+
+    ## Not covered
+    The screens in a browser, the demo script and the walkthrough commands against running hosts, the hourly cleaning timer, and a deadlock at the INSERT of a reservation.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: verified
+        text: All eight cases pass on SQL Server. The hooks also cover the reader path and the raw commit, and each test asserts that its fault fired.
+      - id: F2
+        change: verified
+        text: The upgrade test passes. It compares tables, columns and indexes, and repeats real requests from before the upgrade with their own operation ids.
+      - id: F3
+        change: verified
+        text: The deactivation has a test of its own with 503 and a successful repetition until management-pipeline, and it passes.
+      - id: F4
+        change: verified
+        text: The test expects 3 migrations, includes OperationsDbContext for the Reservations host, and passes.
+      - id: F5
+        change: still-open
+        text: |-
+          T44 is done and passes in both deployments. T48 for Change period has tests now, and the simultaneous one passes, but the sequential one fails in both deployments: Operations_SameIdentityWithDifferentDaysAfterFailedHoldAtTwoHosts_HoldsAndConfirmsSecondTry(split: true and false, proposal: True).
+          Cause, in the test only: ReservationOperationSqlTests.cs:194 creates the DispatchProbe with FailAfter = HoldRoom already set. The arrangement at line 375 makes a confirmed reservation, which sends HoldRoom too, so the setup gets the 500 and the case never reaches Change period.
+          Expected fix: create it with `new DispatchProbe()` at line 194. Line 381 already arms the failure after the arrangement. With only this change in a throwaway copy all four cases passed.
+      - id: F6
+        change: verified
+        text: The walkthrough describes the host retry, 503 only when every try loses, the room deactivation in the monolith, and the answer of room and hotel writes.
+      - id: F7
+        change: verified
+        text: The samples in both documents match the code they link, and the Repository row links ReservationLookup.cs, which loads with the claimed hotel.
+      - id: F8
+        change: verified
+        text: ReservationLookup.FindInHotelAsync is the one owner of the rule, with its reason in a comment, and the four handlers use it.
+      - id: F9
+        change: verified
+        text: The later operation gets reservation.already-made; the new SQL Server test passes in both deployments. A connection lost at the same INSERT is still retried by the host and answers 200 (4 of 4 in my probe).
+      - id: F10
+        change: verified
+        text: Scenarios and interceptors are shared in ReservationRetryScenarios.cs, and the second behaviours are tests of their own.
