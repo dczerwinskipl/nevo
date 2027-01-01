@@ -231,7 +231,7 @@ describe('proposing new dates', () => {
     expect(location.pathname).toBe(`/reservations/${ID}`);
     expect(asked[0]).toBe('GET /reservations/{id}');
     expect(sent).toEqual([
-      { path: '/reservations/change-period', body: { operationId: expect.stringMatching(/^[a-f0-9]{8}-[a-f0-9]{4}-7/), version: confirmed().version, reservationId: ID, start: '2099-01-13', end: '2099-01-16' } },
+      { path: '/reservations/change-period', body: { operationId: expect.stringMatching(/^[a-f0-9]{8}-[a-f0-9]{4}-7/), version: confirmed().version, hotelId: A, reservationId: ID, start: '2099-01-13', end: '2099-01-16' } },
     ]);
     expect(panel()).toContain('After the confirmation these days will be free again.');
     expect(button('Confirm new dates')).toBeTruthy();
@@ -534,7 +534,7 @@ describe('new dates while the reservation changes (R18, AC4, N6)', () => {
 
     await seesState('New dates unconfirmed');
     expect(sent).toEqual([
-      { path: '/reservations/change-period', body: { operationId: expect.any(String), version: confirmed().version, reservationId: ID, start: '2099-01-13', end: '2099-01-16' } },
+      { path: '/reservations/change-period', body: { operationId: expect.any(String), version: confirmed().version, hotelId: A, reservationId: ID, start: '2099-01-13', end: '2099-01-16' } },
     ]);
   });
 

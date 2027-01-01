@@ -34,6 +34,7 @@ builder.Services.AddHttpClient("rooms", client => client.Timeout = TimeSpan.From
 builder.Services.AddBookingDatabase();
 builder.Services.AddBookingDbContext<ReservationsDbContext>(ReservationsDbContext.Schema);
 builder.Services.AddBookingDbContext<MessagingDbContext>(MessagingDbContext.Schema);
+builder.Services.AddBookingOperations();
 
 // modules
 builder.Services.AddReservations();

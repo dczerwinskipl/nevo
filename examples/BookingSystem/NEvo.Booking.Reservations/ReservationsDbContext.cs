@@ -1,6 +1,6 @@
-using NEvo.Booking.Operations;
 using Microsoft.EntityFrameworkCore;
 using NEvo.Booking.Reservations.Domain;
+using NEvo.EntityFramework;
 
 namespace NEvo.Booking.Reservations;
 
@@ -16,7 +16,7 @@ public sealed class ReservationsDbContext(DbContextOptions<ReservationsDbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.HasDefaultSchema(Schema).ApplyUserOperations();
+        modelBuilder.HasDefaultSchema(Schema);
         modelBuilder.Entity<Reservation>(reservation =>
         {
             reservation.ToTable("Reservations");
@@ -27,8 +27,8 @@ public sealed class ReservationsDbContext(DbContextOptions<ReservationsDbContext
             reservation.Property(x => x.HoldId);
             reservation.Property(x => x.ConfirmBy);
             reservation.Property(x => x.Status).HasConversion<string>().HasMaxLength(16);
-            // Of two changes of the same old state one fails, so no operation works with a state that is gone.
-            reservation.Property(x => x.Version).IsConcurrencyToken();
+            // Shadow concurrency version: new on every stored change, checked on every write.
+            reservation.HasVersion();
             reservation.HasIndex(x => x.HotelId);
             reservation.ComplexProperty(x => x.Period, period =>
             {

@@ -295,52 +295,6 @@ public class ReservationTests
     }
 
     [Fact]
-    public void Version_EveryChange_GetsANewToken()
-    {
-        // Arrange
-        var reservation = AReservation();
-        var version = reservation.Version;
-
-        // Act & Assert
-        reservation.Confirm().ShouldSucceed();
-        reservation.Version.Should().NotBe(version);
-        version = reservation.Version;
-        Propose(reservation);
-        reservation.Version.Should().NotBe(version);
-        version = reservation.Version;
-        Propose(reservation, 12, 14);
-        reservation.Version.Should().NotBe(version);
-        version = reservation.Version;
-        reservation.Confirm().ShouldSucceed();
-        reservation.Version.Should().NotBe(version);
-        version = reservation.Version;
-        reservation.Cancel().ShouldSucceed();
-        reservation.Version.Should().NotBe(version);
-    }
-
-    [Fact]
-    public void Version_RefusedOrRepeatedOperation_IsNotRaised()
-    {
-        // Arrange
-        var reservation = AReservation();
-        reservation.Confirm().ShouldSucceed();
-        var version = reservation.Version;
-
-        // Act & Assert
-        reservation.Confirm().ShouldSucceed();
-        reservation.ProposePeriod(Days(10, 25), NewHold(), TimeToConfirm, Now).ShouldBeRefused();
-        reservation.Version.Should().Be(version);
-
-        reservation.Cancel().ShouldSucceed();
-        version = reservation.Version;
-        reservation.Cancel().ShouldBeRefused();
-        reservation.Confirm().ShouldBeRefused();
-        reservation.ProposePeriod(Days(22, 28), NewHold(), TimeToConfirm, Now).ShouldBeRefused();
-
-        reservation.Version.Should().Be(version);
-    }
-
-    [Fact]
     public void IsOverdue_PendingReservation_IsTrueFromTheEndOfItsTime()
     {
         // Arrange
@@ -385,7 +339,6 @@ public class ReservationTests
         var reservation = AReservation();
         reservation.Confirm().ShouldSucceed();
         var holdId = Propose(reservation);
-        var version = reservation.Version;
 
         // Act
         reservation.WithdrawProposal().ShouldSucceed();
@@ -394,7 +347,6 @@ public class ReservationTests
         reservation.DomainEvents.Should().Equal(new HoldGivenUp(reservation.Id, holdId));
         reservation.Proposal.Should().BeNull();
         (reservation.Status, reservation.Period, reservation.HoldId).Should().Be((ReservationStatus.Confirmed, Days(20, 25), Hold));
-        reservation.Version.Should().NotBe(version);
     }
 
     [Fact]
@@ -402,14 +354,12 @@ public class ReservationTests
     {
         // Arrange
         var reservation = AReservation();
-        var version = reservation.Version;
 
         // Act
         reservation.WithdrawProposal().ShouldSucceed();
 
         // Assert
         reservation.DomainEvents.Should().BeEmpty();
-        reservation.Version.Should().Be(version);
     }
 
     [Fact]

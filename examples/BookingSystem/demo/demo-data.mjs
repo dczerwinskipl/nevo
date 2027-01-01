@@ -218,7 +218,7 @@ async function reserve() {
 
   async function change(path, body) {
     const current = succeeded(await api(`${reservations}/${body.reservationId}`, token), 'Read the reservation');
-    return api(reservations + path, token, { ...body, version: current.version, operationId: operationId() });
+    return api(reservations + path, token, { ...body, hotelId: current.hotelId, version: current.version, operationId: operationId() });
   }
 
   const act = async (path, body, what) => succeeded(await change(path, body), what);

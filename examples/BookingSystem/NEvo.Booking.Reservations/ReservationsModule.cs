@@ -1,4 +1,3 @@
-using NEvo.Booking.Operations;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NEvo.Authorization;
 using NEvo.Booking.Reservations;
@@ -6,11 +5,12 @@ using NEvo.Messaging.Handling;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
-public static class ReservationsServiceCollectionExtensions
+public static class ReservationsModule
 {
     /// <summary>
-    /// Registers the handlers of Reservations and its clock. The host registers <see cref="ReservationsDbContext"/>, messaging and
-    /// authorization, says where the commands, events and queries of other modules go, and may set <see cref="ReservationOptions"/>.
+    /// Registers the handlers of Reservations and its clock. The host registers <see cref="ReservationsDbContext"/>, messaging,
+    /// repeatable operations and authorization, says where the commands, events and queries of other modules go, and may set
+    /// <see cref="ReservationOptions"/>.
     /// </summary>
     public static IServiceCollection AddReservations(this IServiceCollection services)
     {
@@ -18,7 +18,6 @@ public static class ReservationsServiceCollectionExtensions
             .Validate(o => o.TimeToConfirm > TimeSpan.Zero, "The time to confirm a reservation must be positive.")
             .ValidateOnStart();
         services.TryAddSingleton(TimeProvider.System);
-        services.AddUserOperations<ReservationsDbContext>();
         services.AddDomainEvents();
         services.AddDomainEventCheck<ReservationsDbContext>();
         services.AddReservationIntegrationEvents();

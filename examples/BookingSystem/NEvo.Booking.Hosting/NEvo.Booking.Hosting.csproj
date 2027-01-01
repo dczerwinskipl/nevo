@@ -16,6 +16,7 @@
     <ProjectReference Include="..\..\..\src\NEvo.Audit.EntityFramework\NEvo.Audit.EntityFramework.csproj" />
     <ProjectReference Include="..\..\..\src\NEvo.EntityFramework\NEvo.EntityFramework.csproj" />
     <ProjectReference Include="..\..\..\src\NEvo.Messaging.Audit\NEvo.Messaging.Audit.csproj" />
+    <ProjectReference Include="..\..\..\src\NEvo.Messaging.EntityFramework\NEvo.Messaging.EntityFramework.csproj" />
     <ProjectReference Include="..\NEvo.Booking.ServiceDefaults\NEvo.Booking.ServiceDefaults.csproj" />
   </ItemGroup>
 

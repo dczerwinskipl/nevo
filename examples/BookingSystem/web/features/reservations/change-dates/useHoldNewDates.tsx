@@ -97,7 +97,7 @@ export function useHoldNewDates(row: Reservation, chosen: ProposedPeriod | undef
     try {
       const request = unanswered && samePeriod(unanswered, sent) && unanswered.reservationId === shown.reservationId
         ? unanswered
-        : { ...sent, reservationId: shown.reservationId, version: shown.version, operationId: operationId() };
+        : { ...sent, hotelId: shown.hotelId, reservationId: shown.reservationId, version: shown.version, operationId: operationId() };
       const outcome = await mutateAsync(() => proposeDates(shown, request, request === unanswered)).catch(
         (): ActionOutcome => ({ kind: 'failed' }),
       );

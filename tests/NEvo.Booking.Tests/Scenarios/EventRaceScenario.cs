@@ -55,7 +55,7 @@ internal sealed class EventRaceScenario
         _version ??= (await reception.ReservationAsync(_reservationId)).Version;
         var path = _operation == "withdraw" ? "withdraw-change" : _operation;
         return await reception.PostAsJsonAsync($"/api/reservations/{path}",
-            new { reservationId = _reservationId, operationId = _operationId, version = _version });
+            new { hotelId = Hotels.A, reservationId = _reservationId, operationId = _operationId, version = _version });
     }
 
     /// <summary>Runs the operation and changes the room before the event is saved; returns the answer of the operation.</summary>

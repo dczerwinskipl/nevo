@@ -24,47 +24,6 @@ namespace NEvo.Booking.Reservations.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("NEvo.Booking.Operations.UserOperation", b =>
-                {
-                    b.Property<string>("UserId")
-                        .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)");
-
-                    b.Property<Guid>("OperationId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTimeOffset>("AcceptedAt")
-                        .HasColumnType("datetimeoffset");
-
-                    b.Property<string>("Code")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<long>("ExpiresAt")
-                        .HasColumnType("bigint");
-
-                    b.Property<string>("Fingerprint")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)");
-
-                    b.Property<Guid>("HotelId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("State")
-                        .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("nvarchar(10)");
-
-                    b.Property<Guid?>("Version")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.HasKey("UserId", "OperationId");
-
-                    b.HasIndex("ExpiresAt");
-
-                    b.ToTable("UserOperations", "reservations");
-                });
-
             modelBuilder.Entity("NEvo.Booking.Reservations.Domain.Reservation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -89,7 +48,8 @@ namespace NEvo.Booking.Reservations.Migrations
 
                     b.Property<Guid>("Version")
                         .IsConcurrencyToken()
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uniqueidentifier")
+                        .HasAnnotation("NEvo:EntityVersion", true);
 
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Period", "NEvo.Booking.Reservations.Domain.Reservation.Period#Period", b1 =>
                         {

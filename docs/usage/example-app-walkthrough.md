@@ -123,14 +123,16 @@ reservation() {
   if [ -n "$1" ]; then
     version=$(curl -fsS "$RESERVATIONS/api/reservations/$STAY" -H "Authorization: Bearer $RAFAL" |
       node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).version") || return
+    post "$RESERVATIONS/api/reservations$1" "$RAFAL" "{\"hotelId\":\"$HOTEL\",\"reservationId\":\"$STAY\",\"operationId\":\"$(operation)\",\"version\":\"$version\"$2}"
+  else
+    post "$RESERVATIONS/api/reservations" "$RAFAL" "{\"hotelId\":\"$HOTEL\",\"reservationId\":\"$STAY\",\"operationId\":\"$(operation)\"$2}"
   fi
-  post "$RESERVATIONS/api/reservations$1" "$RAFAL" "{\"reservationId\":\"$STAY\",\"operationId\":\"$(operation)\",\"version\":\"$version\"$2}"
 }
-reserve() { reservation "" ",\"hotelId\":\"$HOTEL\",\"roomId\":\"$ROOM\",\"start\":\"$1\",\"end\":\"$2\""; }
+reserve() { reservation "" ",\"roomId\":\"$ROOM\",\"start\":\"$1\",\"end\":\"$2\""; }
 change() { reservation /change-period ",\"start\":\"$1\",\"end\":\"$2\""; }
 ```
 
-Each answer ends with its status. Reservation, room and hotel writes return `replayed` and the opaque `version` they made (`null` after deleting a hotel). Each call above starts a new operation with a UUIDv7. For a lost answer or `503 operation.try-again`, repeat the exact JSON including the same UUID and version. A replay returns the original result, so read the entity again. Changing the request requires a new UUID (`409 operation.reused`). An expired UUID gives `409 operation.expired`. The default retention is seven days (`UserOperations:Duration`, longer than 24 hours).
+Each answer ends with its status. Reservation commands use NEvo's repeatable-operation pipeline and return `{ "version": "..." }` with the opaque version they made (identical bytes on replay; no `replayed` field). Each call above starts a new operation with a UUIDv7. For a lost answer or `503 operation.try-again`, repeat the exact JSON including the same UUID, hotel and version. A replay returns the original result, so read the entity again. Changing the request requires a new UUID (`409 operation.reused`). An expired UUID gives `409 operation.expired`. Operations are remembered per host for seven days by default (`OperationOptions.Retention`, longer than 24 hours), and store races retry up to three times automatically.
 
 ### Register, reserve, confirm
 

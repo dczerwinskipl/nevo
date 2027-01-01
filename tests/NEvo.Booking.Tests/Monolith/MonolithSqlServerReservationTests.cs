@@ -112,7 +112,7 @@ public sealed class MonolithSqlServerReservationTests
     [InlineData("cancel")]
     [InlineData("withdraw")]
     [InlineData("confirm")]
-    public async Task Operation_WhoseEventLosesARace_IsRefusedAndSucceedsWhenRepeated(string operation)
+    public async Task Operation_WhoseEventLosesARace_RetriesAndSucceeds(string operation)
     {
         // Arrange
         await using var database = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
@@ -121,14 +121,9 @@ public sealed class MonolithSqlServerReservationTests
 
         // Act
         var response = await race.RunAsync();
-        response.StatusCode.Should().Be(System.Net.HttpStatusCode.ServiceUnavailable);
-        (await response.Content.ReadAsStringAsync()).Should().Contain("operation.try-again");
 
         // Assert
-        await race.ShouldBeUnchangedAsync();
-
-        // Act & Assert
-        await (await race.OperateAsync()).ShouldBeOkAsync();
+        await response.ShouldBeOkAsync();
         await race.ShouldBeDoneAsync();
     }
 }

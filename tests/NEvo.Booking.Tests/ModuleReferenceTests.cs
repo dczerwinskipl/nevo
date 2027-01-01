@@ -94,7 +94,7 @@ public sealed class ModuleReferenceTests
 
             foreach (var reference in project.Projects.Where(p => p.Name.StartsWith("NEvo.Booking.", StringComparison.Ordinal)))
             {
-                (module is "Reservations" or "RoomManagement" && reference.Name == "NEvo.Booking.Operations" ||
+                (module == "RoomManagement" && reference.Name == "NEvo.Booking.Operations" ||
                  reference.Name == $"NEvo.Booking.{module}.Domain" || reference.Name.EndsWith(".Contracts", StringComparison.Ordinal))
                     .Should().BeTrue($"{project.Name} references {reference.Name}");
             }

@@ -39,6 +39,7 @@ public sealed class MonolithSqlServerTests
                      scope.ServiceProvider.GetRequiredService<RoomManagementDbContext>(),
                      scope.ServiceProvider.GetRequiredService<AvailabilityDbContext>(),
                      scope.ServiceProvider.GetRequiredService<ReservationsDbContext>(),
+                     scope.ServiceProvider.GetRequiredService<OperationsDbContext>(),
                      scope.ServiceProvider.GetRequiredService<AuditDbContext>()
                  })
         {
@@ -48,7 +49,7 @@ public sealed class MonolithSqlServerTests
                 .HaveCount(context switch
                 {
                     RoomManagementDbContext => 3,
-                    ReservationsDbContext => 2,
+                    ReservationsDbContext => 3,
                     _ => 1
                 }, "each context has a history of its own");
         }

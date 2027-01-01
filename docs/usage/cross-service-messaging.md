@@ -39,7 +39,7 @@ says which domain events of a reservation become events for others
 No transaction spans two services, so a command can be done at the receiver although your operation fails: the answer can be
 lost, or your own next step can fail. Where a command reserves something, undo it yourself and let the reservation also end
 by itself. The handlers of the [booking system](example-app-walkthrough.md) hold a room like this
-([`ReservationCommands.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/ReservationCommands.cs)):
+([`RoomHolds.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/RoomHolds.cs)):
 
 ```csharp
 public static async Task<Either<Exception, Unit>> ReleaseOnFailureAsync(

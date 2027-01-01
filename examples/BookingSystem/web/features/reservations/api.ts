@@ -12,6 +12,7 @@ export interface NewReservation {
 }
 
 export interface Change {
+  hotelId: string;
   reservationId: string;
   version: string;
   operationId: string;

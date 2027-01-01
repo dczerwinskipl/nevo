@@ -34,24 +34,44 @@ public static class ReservationApi
         return reservationId;
     }
 
-    public static async Task<HttpResponseMessage> ChangePeriodAsync(this HttpClient client, Guid reservationId, Days days) =>
-        await client.PostAsJsonAsync("/api/reservations/change-period", new { operationId = NewOperation(client), version = await VersionAsync(client, reservationId), reservationId, start = days.Start, end = days.End });
+    public static async Task<HttpResponseMessage> ChangePeriodAsync(this HttpClient client, Guid reservationId, Days days, Guid? hotelId = null)
+    {
+        var (hotel, version) = await TargetAsync(client, reservationId, hotelId);
+        return await client.PostAsJsonAsync("/api/reservations/change-period",
+            new { operationId = NewOperation(client), hotelId = hotel, version, reservationId, start = days.Start, end = days.End });
+    }
 
-    public static async Task<HttpResponseMessage> WithdrawChangeAsync(this HttpClient client, Guid reservationId) =>
-        await client.PostAsJsonAsync("/api/reservations/withdraw-change", new { operationId = NewOperation(client), version = await VersionAsync(client, reservationId), reservationId });
+    public static async Task<HttpResponseMessage> WithdrawChangeAsync(this HttpClient client, Guid reservationId, Guid? hotelId = null)
+    {
+        var (hotel, version) = await TargetAsync(client, reservationId, hotelId);
+        return await client.PostAsJsonAsync("/api/reservations/withdraw-change",
+            new { operationId = NewOperation(client), hotelId = hotel, version, reservationId });
+    }
 
-    public static async Task<HttpResponseMessage> ConfirmAsync(this HttpClient client, Guid reservationId) =>
-        await client.PostAsJsonAsync("/api/reservations/confirm", new { operationId = NewOperation(client), version = await VersionAsync(client, reservationId), reservationId });
+    public static async Task<HttpResponseMessage> ConfirmAsync(this HttpClient client, Guid reservationId, Guid? hotelId = null)
+    {
+        var (hotel, version) = await TargetAsync(client, reservationId, hotelId);
+        return await client.PostAsJsonAsync("/api/reservations/confirm",
+            new { operationId = NewOperation(client), hotelId = hotel, version, reservationId });
+    }
 
-    public static async Task<HttpResponseMessage> CancelAsync(this HttpClient client, Guid reservationId) =>
-        await client.PostAsJsonAsync("/api/reservations/cancel", new { operationId = NewOperation(client), version = await VersionAsync(client, reservationId), reservationId });
+    public static async Task<HttpResponseMessage> CancelAsync(this HttpClient client, Guid reservationId, Guid? hotelId = null)
+    {
+        var (hotel, version) = await TargetAsync(client, reservationId, hotelId);
+        return await client.PostAsJsonAsync("/api/reservations/cancel",
+            new { operationId = NewOperation(client), hotelId = hotel, version, reservationId });
+    }
 
-    private static async Task<string> VersionAsync(HttpClient client, Guid id)
+    private static async Task<(Guid HotelId, Guid Version)> TargetAsync(HttpClient client, Guid id, Guid? hotelId)
     {
         var response = await client.GetAsync($"/api/reservations/{id}");
-        return response.IsSuccessStatusCode
-            ? (await response.Content.ReadFromJsonAsync<ReservationView>())!.Version
-            : Guid.Empty.ToString("N"); // Exercise authorization also for hidden and unknown rows.
+        if (!response.IsSuccessStatusCode)
+        {
+            return (hotelId ?? Hotels.A, Guid.Empty); // Exercise authorization also for hidden and unknown rows.
+        }
+
+        var reservation = (await response.Content.ReadFromJsonAsync<ReservationView>())!;
+        return (hotelId ?? reservation.HotelId, Guid.Parse(reservation.Version));
     }
 
     public static Task<ReservationList> ReservationsAsync(this HttpClient client, string query = "") =>

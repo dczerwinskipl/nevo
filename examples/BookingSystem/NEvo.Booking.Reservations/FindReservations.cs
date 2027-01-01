@@ -1,6 +1,5 @@
 using System.Text.Json.Serialization;
 using LanguageExt;
-using Microsoft.EntityFrameworkCore;
 using NEvo.Authorization;
 using NEvo.Booking.Reservations.Domain;
 using NEvo.Core;
@@ -33,9 +32,6 @@ public enum ReservationView
 public sealed record FindReservations(
     Guid HotelId, ReservationView View, Guid? RoomId = null, DateOnly? Start = null, DateOnly? End = null, int Skip = 0, int Take = 20)
     : Query<ReservationPage>;
-
-[RequirePermission<ReadReservations>]
-public sealed record GetReservation(Guid ReservationId) : Query<ReservationDto>;
 
 public sealed class FindReservationsHandler(IAuthorizer authorizer, ReservationsDbContext db, IQueryDispatcher queries, TimeProvider clock)
     : IQueryHandler<FindReservations, ReservationPage>
@@ -102,8 +98,8 @@ public sealed class FindReservationsHandler(IAuthorizer authorizer, Reservations
         CancellationToken cancellationToken) =>
         order(view)
             .Skip(Math.Max(query.Skip, 0))
-            .Take(ReservationList.PageSize(query.Take))
-            .ToListAsync(cancellationToken)
+            .Take(ReservationReadModel.PageSize(query.Take))
+            .ToVersionedListAsync(cancellationToken)
             .BindAsync(page => view.CountAsync(cancellationToken)
                 .BindAsync(total => queries.ToPageAsync(page, total, cancellationToken)));
 
@@ -115,38 +111,22 @@ public sealed class FindReservationsHandler(IAuthorizer authorizer, Reservations
         AuthorizedQuery<Reservation> found, DateTimeOffset now, FindReservations query, CancellationToken cancellationToken) =>
         // A cancelled reservation has no proposal.
         found.Where(reservation => reservation.Status == ReservationStatus.Pending || reservation.Proposal != null)
-            .ToListAsync(cancellationToken)
+            .ToVersionedListAsync(cancellationToken)
             .BindAsync(open =>
             {
-                var stillHaveTime = open.Where(reservation => WaitsUntil(reservation) > now)
-                    .OrderBy(WaitsUntil)
-                    .ThenBy(reservation => reservation.Id.Value);
-                var ranOut = open.Where(reservation => WaitsUntil(reservation) <= now)
-                    .OrderByDescending(WaitsUntil)
-                    .ThenBy(reservation => reservation.Id.Value);
+                var stillHaveTime = open.Where(item => WaitsUntil(item.Reservation) > now)
+                    .OrderBy(item => WaitsUntil(item.Reservation))
+                    .ThenBy(item => item.Reservation.Id.Value);
+                var ranOut = open.Where(item => WaitsUntil(item.Reservation) <= now)
+                    .OrderByDescending(item => WaitsUntil(item.Reservation))
+                    .ThenBy(item => item.Reservation.Id.Value);
 
                 var page = stillHaveTime.Concat(ranOut)
                     .Skip(Math.Max(query.Skip, 0))
-                    .Take(ReservationList.PageSize(query.Take))
+                    .Take(ReservationReadModel.PageSize(query.Take))
                     .ToList();
                 return queries.ToPageAsync(page, open.Count, cancellationToken);
             });
 
     private static DateTimeOffset WaitsUntil(Reservation reservation) => reservation.Proposal?.ConfirmBy ?? reservation.ConfirmBy;
-}
-
-public sealed class GetReservationHandler(IAuthorizer authorizer, ReservationsDbContext db, IQueryDispatcher queries)
-    : IQueryHandler<GetReservation, ReservationDto>
-{
-    public Task<Either<Exception, ReservationDto>> HandleAsync(
-        GetReservation query, IMessageContext context, CancellationToken cancellationToken)
-    {
-        var id = new ReservationId(query.ReservationId);
-        return authorizer.VisibleReservations(db, hotelId: null)
-            .Where(reservation => reservation.Id == id)
-            .SingleOrNoneAsync(cancellationToken)
-            .RequireSome(() => new ReservationNotFoundException(query.ReservationId))
-            .BindAsync(reservation => queries.ToPageAsync([reservation], total: 1, cancellationToken))
-            .MapAsync(page => page.Items[0]);
-    }
 }

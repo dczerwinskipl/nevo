@@ -1,17 +1,127 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using NEvo.Booking.Operations;
-using NEvo.Booking.Reservations;
+using NEvo.Booking.Hosting;
+using NEvo.Messaging.Operations;
+using NEvo.Transactions;
 
 namespace NEvo.Booking.Tests.Scenarios;
 
 public abstract partial class ReservationScenarios
 {
-    private sealed record Answer(bool Replayed, string Version);
+    private sealed record SavedAnswer(Guid Version);
+
+    private const string MissingRequiredFieldHotel = "hotelId";
+    private const string MissingRequiredFieldOperation = "operationId";
+    private const string MissingRequiredFieldVersion = "version";
+
+    private async Task<(Guid RoomId, Guid ReservationId, Guid? Version)> PrepareCommandTargetAsync(string path)
+    {
+        var roomId = await _system.ARoomAsync();
+        if (path.Length == 0)
+        {
+            return (roomId, Guid.NewGuid(), null);
+        }
+
+        var reservationId = await AReservationAsync(roomId, confirmed: false);
+        if (path == "/withdraw-change")
+        {
+            await (await Reception.ChangePeriodAsync(reservationId, Latest)).ShouldBeOkAsync();
+        }
+
+        var version = Guid.Parse((await ReadAsync(reservationId)).Version);
+        return (roomId, reservationId, version);
+    }
+
+    private Task<HttpResponseMessage> PostReservationCommandAsync(
+        HttpClient client, string path, Guid hotelId, Guid reservationId, Guid roomId, Guid? version, Guid operationId, Days? days = null)
+    {
+        var period = days ?? Later;
+        object body = path.Length == 0
+            ? new { reservationId, hotelId, roomId, period.Start, period.End, operationId }
+            : path == "/change-period"
+                ? new { hotelId, reservationId, period.Start, period.End, version, operationId }
+                : new { hotelId, reservationId, version, operationId };
+        return client.PostAsJsonAsync("/api/reservations" + path, body);
+    }
+
+    private async Task<int> CountOperationRowsAsync(Guid operationId)
+    {
+        await using var scope = _system.ServicesOf(Module.Reservations).CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<OperationsDbContext>();
+        return await db.Operations.CountAsync(x => EF.Property<Guid>(x, "OperationId") == operationId);
+    }
+
+    [Theory]
+    [InlineData("", MissingRequiredFieldHotel)]
+    [InlineData("", MissingRequiredFieldOperation)]
+    [InlineData("/confirm", MissingRequiredFieldHotel)]
+    [InlineData("/confirm", MissingRequiredFieldOperation)]
+    [InlineData("/confirm", MissingRequiredFieldVersion)]
+    [InlineData("/withdraw-change", MissingRequiredFieldHotel)]
+    [InlineData("/withdraw-change", MissingRequiredFieldOperation)]
+    [InlineData("/withdraw-change", MissingRequiredFieldVersion)]
+    [InlineData("/change-period", MissingRequiredFieldHotel)]
+    [InlineData("/change-period", MissingRequiredFieldOperation)]
+    [InlineData("/change-period", MissingRequiredFieldVersion)]
+    [InlineData("/cancel", MissingRequiredFieldHotel)]
+    [InlineData("/cancel", MissingRequiredFieldOperation)]
+    [InlineData("/cancel", MissingRequiredFieldVersion)]
+    public async Task Command_MissingRequiredField_Returns400WithoutCode(string path, string omitted)
+    {
+        // Arrange
+        var (roomId, reservationId, version) = await PrepareCommandTargetAsync(path);
+        var fields = new Dictionary<string, object?>
+        {
+            ["reservationId"] = reservationId,
+            ["hotelId"] = Hotels.A,
+            ["roomId"] = roomId,
+            ["start"] = Later.Start,
+            ["end"] = Later.End,
+            ["version"] = version ?? Guid.NewGuid(),
+            ["operationId"] = Guid.CreateVersion7()
+        };
+        fields.Remove(omitted);
+
+        // Act
+        var response = await Reception.PostAsJsonAsync("/api/reservations" + path, fields);
+        var body = await response.Content.ReadAsStringAsync();
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        body.Should().NotContain("nevoCode").And.NotContain("operation.malformed");
+    }
+
+    [Theory]
+    [InlineData("/confirm")]
+    [InlineData("/withdraw-change")]
+    [InlineData("/change-period")]
+    [InlineData("/cancel")]
+    public async Task Command_InvalidVersionFormat_Returns400WithoutCode(string path)
+    {
+        // Arrange
+        var (_, reservationId, _) = await PrepareCommandTargetAsync(path);
+        var url = "/api/reservations" + path;
+        var operationId = Guid.CreateVersion7();
+
+        // Act
+        var nullVersion = await Reception.PostAsJsonAsync(url, new
+        {
+            hotelId = Hotels.A, reservationId, Later.Start, Later.End, version = (string?)null, operationId
+        });
+        var badVersion = await Reception.PostAsJsonAsync(url, new
+        {
+            hotelId = Hotels.A, reservationId, Later.Start, Later.End, version = "bad", operationId
+        });
+
+        // Assert
+        nullVersion.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        badVersion.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await badVersion.Content.ReadAsStringAsync()).Should().NotContain("nevoCode");
+    }
 
     [Theory]
     [InlineData("")]
@@ -19,60 +129,246 @@ public abstract partial class ReservationScenarios
     [InlineData("/withdraw-change")]
     [InlineData("/change-period")]
     [InlineData("/cancel")]
-    public async Task Write_AfterAnEdit_ReplaysOnlyTheOriginalOperation(string path)
+    public async Task Command_MalformedOperationId_Returns400WithMalformedCodeAndRecordsNothing(string path)
     {
-        var roomId = await _system.ARoomAsync();
-        var creating = path.Length == 0;
-        var reservationId = creating ? Guid.NewGuid() : await AReservationAsync(roomId, false);
-        if (path == "/withdraw-change")
-            await (await Reception.ChangePeriodAsync(reservationId, Latest)).ShouldBeOkAsync();
-        var version = creating ? null : (await ReadAsync(reservationId)).Version;
-        var id = Guid.CreateVersion7();
-        var url = "/api/reservations" + path;
-        Task<HttpResponseMessage> Send(HttpClient client, Guid operationId, string? seen, Guid target) =>
-            client.PostAsJsonAsync(url, new { reservationId = target, operationId, version = seen,
-                hotelId = Hotels.A, roomId, Later.Start, Later.End });
+        // Arrange
+        var (roomId, reservationId, version) = await PrepareCommandTargetAsync(path);
+        var notV7 = Guid.NewGuid();
 
-        (await Send(Reception, Guid.NewGuid(), version, reservationId)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var missing = await Reception.PostAsJsonAsync(url, new { reservationId, version, hotelId = Hotels.A, roomId });
-        missing.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await missing.Content.ReadAsStringAsync()).Should().Contain("operation.malformed");
-        if (!creating)
-        {
-            (await Send(Reception, id, null, reservationId)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
-            (await Send(Reception, id, "bad", reservationId)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        }
+        // Act
+        var response = await PostReservationCommandAsync(Reception, path, Hotels.A, reservationId, roomId, version, notV7);
+        var body = await response.Content.ReadAsStringAsync();
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        body.Should().Contain("operation.malformed");
+        (await CountOperationRowsAsync(notV7)).Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("/confirm")]
+    [InlineData("/withdraw-change")]
+    [InlineData("/change-period")]
+    [InlineData("/cancel")]
+    public async Task Command_UnauthorizedForExistingAndAbsentHotel_ReturnsIdentical403BytesAndRecordsNothing(string path)
+    {
+        // Arrange
+        var (roomId, reservationId, version) = await PrepareCommandTargetAsync(path);
+        var absentHotel = Guid.NewGuid();
+        var existingId = Guid.CreateVersion7();
+        var absentId = Guid.CreateVersion7();
+
+        // Act
+        var forExisting = await PostReservationCommandAsync(Reception, path, Hotels.B, reservationId, roomId, version, existingId);
+        var forAbsent = await PostReservationCommandAsync(Reception, path, absentHotel, reservationId, roomId, version, absentId);
+        var existingBytes = await forExisting.Content.ReadAsByteArrayAsync();
+        var absentBytes = await forAbsent.Content.ReadAsByteArrayAsync();
+
+        // Assert
+        forExisting.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        forAbsent.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        absentBytes.Should().Equal(existingBytes);
+        (await CountOperationRowsAsync(existingId)).Should().Be(0);
+        (await CountOperationRowsAsync(absentId)).Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData("/confirm")]
+    [InlineData("/withdraw-change")]
+    [InlineData("/change-period")]
+    [InlineData("/cancel")]
+    public async Task Command_WrongHotelWithRightForNamedHotel_Returns404AndChangesNothing(string path)
+    {
+        // Arrange
+        var (roomId, reservationId, version) = await PrepareCommandTargetAsync(path);
+        var before = await ReadAsync(reservationId);
+        var managerOfB = _system.Reservations(Users.ManagerOfB);
+        var operationId = Guid.CreateVersion7();
+
+        // Act
+        var response = await PostReservationCommandAsync(managerOfB, path, Hotels.B, reservationId, roomId, version, operationId);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await ReadAsync(reservationId)).Should().Be(before);
+        (await CountOperationRowsAsync(operationId)).Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData("/confirm")]
+    [InlineData("/withdraw-change")]
+    [InlineData("/change-period")]
+    [InlineData("/cancel")]
+    public async Task Command_StaleVersionWithBrokenRule_RefusesAsConflictBeforeBusinessRule(string path)
+    {
+        // Arrange
+        var (roomId, reservationId, staleVersion) = await PrepareCommandTargetAsync(path);
+        await (await Reception.CancelAsync(reservationId)).ShouldBeOkAsync();
+        var operationId = Guid.CreateVersion7();
+
+        // Act
+        var response = await PostReservationCommandAsync(Reception, path, Hotels.A, reservationId, roomId, staleVersion, operationId);
+
+        // Assert
+        await response.ShouldBeRefusedAsync("concurrency-conflict");
+    }
+
+    [Theory]
+    [InlineData("/confirm")]
+    [InlineData("/withdraw-change")]
+    [InlineData("/change-period")]
+    [InlineData("/cancel")]
+    public async Task Command_StaleVersionWithoutPermission_Returns403BeforeConflict(string path)
+    {
+        // Arrange
+        var (roomId, reservationId, staleVersion) = await PrepareCommandTargetAsync(path);
+        await (await Reception.CancelAsync(reservationId)).ShouldBeOkAsync();
         var denied = _system.Reservations(Users.Nobody);
-        (await Send(denied, id, version, reservationId)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        await using var scope = _system.ServicesOf(Module.Reservations).CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<ReservationsDbContext>();
-        var records = db.Set<UserOperation>().Where(x => x.OperationId == id);
-        (await records.AnyAsync()).Should().BeFalse();
+        var operationId = Guid.CreateVersion7();
 
-        // Reservations has no audit of its own. Holding or releasing a room must not add maintenance entries.
-        var before = (await _system.AvailabilityAuditAsync()).Count;
-        var response = await Send(Reception, id, version, reservationId);
-        (await _system.AvailabilityAuditAsync()).Should().HaveCount(before);
-        await response.ShouldBeOkAsync();
-        var first = (await response.Content.ReadFromJsonAsync<Answer>())!;
-        first.Replayed.Should().BeFalse();
-        first.Version.Should().Be((await ReadAsync(reservationId)).Version).And.NotBe(version);
+        // Act
+        var response = await PostReservationCommandAsync(denied, path, Hotels.A, reservationId, roomId, staleVersion, operationId);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await CountOperationRowsAsync(operationId)).Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("/confirm")]
+    [InlineData("/withdraw-change")]
+    [InlineData("/change-period")]
+    [InlineData("/cancel")]
+    public async Task Command_FirstAndReplayAfterLaterEdit_ReturnsIdenticalBytesWithoutReplayedAndWritesNoAudit(string path)
+    {
+        // Arrange
+        var (roomId, reservationId, version) = await PrepareCommandTargetAsync(path);
+        var operationId = Guid.CreateVersion7();
+        var auditBefore = (await _system.AvailabilityAuditAsync()).Count;
+
+        // Act
+        var firstResponse = await PostReservationCommandAsync(Reception, path, Hotels.A, reservationId, roomId, version, operationId);
+        await firstResponse.ShouldBeOkAsync();
+        var firstBytes = await firstResponse.Content.ReadAsByteArrayAsync();
+        var firstText = Encoding.UTF8.GetString(firstBytes);
+        var first = (await firstResponse.Content.ReadFromJsonAsync<SavedAnswer>())!;
+
         if (path != "/cancel")
+        {
             await (await Reception.CancelAsync(reservationId)).ShouldBeOkAsync();
-        var present = await ReadAsync(reservationId);
-        var audit = (await _system.AvailabilityAuditAsync()).Count;
-        var replay = await Send(Reception, id, version, reservationId);
-        (await replay.Content.ReadFromJsonAsync<Answer>()).Should().Be(first with { Replayed = true });
-        (await _system.AvailabilityAuditAsync()).Should().HaveCount(audit);
-        (await ReadAsync(reservationId)).Should().Be(present);
-        (await records.CountAsync()).Should().Be(1);
-        (await Send(denied, id, version, reservationId)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        await (await Send(Reception, id, first.Version, creating ? Guid.NewGuid() : reservationId))
-            .ShouldBeRefusedAsync("operation.reused");
-        var fresh = Guid.CreateVersion7();
-        for (var i = 0; i < 2; i++)
-            await (await Send(Reception, fresh, version, reservationId))
-                .ShouldBeRefusedAsync(creating ? "reservation.already-made" : "concurrency-conflict");
+        }
+
+        var presentAfterEdit = await ReadAsync(reservationId);
+        var replayResponse = await PostReservationCommandAsync(Reception, path, Hotels.A, reservationId, roomId, version, operationId);
+        await replayResponse.ShouldBeOkAsync();
+        var replayBytes = await replayResponse.Content.ReadAsByteArrayAsync();
+
+        // Assert
+        firstText.Should().NotContain("replayed");
+        first.Version.ToString().Should().NotBe(version?.ToString());
+        if (path == "/cancel")
+        {
+            first.Version.ToString().Should().Be(presentAfterEdit.Version);
+        }
+
+        replayBytes.Should().Equal(firstBytes);
+        (await ReadAsync(reservationId)).Should().Be(presentAfterEdit);
+        (await CountOperationRowsAsync(operationId)).Should().Be(1);
+        (await _system.AvailabilityAuditAsync()).Should().HaveCount(auditBefore);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("/confirm")]
+    [InlineData("/withdraw-change")]
+    [InlineData("/change-period")]
+    [InlineData("/cancel")]
+    public async Task Command_SameIdentityWithChangedHotel_RefusesAsReusedAndKeepsOriginal(string path)
+    {
+        // Arrange
+        var (roomId, reservationId, version) = await PrepareCommandTargetAsync(path);
+        var managerOfBoth = _system.Reservations(Users.ManagerOfBoth);
+        var operationId = Guid.CreateVersion7();
+        var first = await PostReservationCommandAsync(managerOfBoth, path, Hotels.A, reservationId, roomId, version, operationId);
+        await first.ShouldBeOkAsync();
+        var firstBytes = await first.Content.ReadAsByteArrayAsync();
+
+        // Act
+        var reused = await PostReservationCommandAsync(managerOfBoth, path, Hotels.B, reservationId, roomId, version, operationId);
+
+        // Assert
+        await reused.ShouldBeRefusedAsync("operation.reused");
+        var replay = await PostReservationCommandAsync(managerOfBoth, path, Hotels.A, reservationId, roomId, version, operationId);
+        await replay.ShouldBeOkAsync();
+        (await replay.Content.ReadAsByteArrayAsync()).Should().Equal(firstBytes);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("/confirm")]
+    [InlineData("/withdraw-change")]
+    [InlineData("/change-period")]
+    [InlineData("/cancel")]
+    public async Task Command_SameIdentityWithDifferentContents_RefusesAsReusedAndKeepsOriginal(string path)
+    {
+        // Arrange
+        var (roomId, reservationId, version) = await PrepareCommandTargetAsync(path);
+        var operationId = Guid.CreateVersion7();
+        var first = await PostReservationCommandAsync(Reception, path, Hotels.A, reservationId, roomId, version, operationId);
+        await first.ShouldBeOkAsync();
+        var firstAnswer = (await first.Content.ReadFromJsonAsync<SavedAnswer>())!;
+
+        // Act
+        var reused = await PostReservationCommandAsync(
+            Reception, path, Hotels.A, path.Length == 0 ? Guid.NewGuid() : reservationId, roomId, firstAnswer.Version, operationId);
+
+        // Assert
+        await reused.ShouldBeRefusedAsync("operation.reused");
+    }
+
+    [Fact]
+    public async Task Command_SameIdentityForDifferentKindOfOperation_RefusesAsReused()
+    {
+        // Arrange
+        var roomId = await _system.ARoomAsync();
+        var reservationId = Guid.NewGuid();
+        var operationId = Guid.CreateVersion7();
+        var created = await PostReservationCommandAsync(Reception, "", Hotels.A, reservationId, roomId, version: null, operationId, Stay);
+        await created.ShouldBeOkAsync();
+        var version = (await created.Content.ReadFromJsonAsync<SavedAnswer>())!.Version;
+
+        // Act
+        var response = await PostReservationCommandAsync(Reception, "/confirm", Hotels.A, reservationId, roomId, version, operationId);
+
+        // Assert
+        await response.ShouldBeRefusedAsync("operation.reused");
+        (await ReadAsync(reservationId)).Status.Should().Be("Pending");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("/confirm")]
+    [InlineData("/withdraw-change")]
+    [InlineData("/change-period")]
+    [InlineData("/cancel")]
+    public async Task Command_FreshIdentityWithStaleVersionOrExistingId_RefusesWithoutChangingState(string path)
+    {
+        // Arrange
+        var (roomId, reservationId, version) = await PrepareCommandTargetAsync(path);
+        await (await PostReservationCommandAsync(Reception, path, Hotels.A, reservationId, roomId, version, Guid.CreateVersion7()))
+            .ShouldBeOkAsync();
+        var expectedCode = path.Length == 0 ? "reservation.already-made" : "concurrency-conflict";
+        var freshId = Guid.CreateVersion7();
+
+        // Act
+        var first = await PostReservationCommandAsync(Reception, path, Hotels.A, reservationId, roomId, version, freshId);
+        var replay = await PostReservationCommandAsync(Reception, path, Hotels.A, reservationId, roomId, version, freshId);
+
+        // Assert
+        await first.ShouldBeRefusedAsync(expectedCode);
+        await replay.ShouldBeRefusedAsync(expectedCode);
     }
 
     [Theory]
@@ -82,22 +378,30 @@ public abstract partial class ReservationScenarios
     [InlineData(true, true)]
     public async Task Hold_SameUuidForTwoUsers_KeepsIndependentPeriods(bool proposal, bool reverse)
     {
+        // Arrange
         var roomId = await _system.ARoomAsync();
         var operationId = Guid.CreateVersion7();
         var other = _system.Reservations(Users.ManagerOfA);
-        async Task<Guid> Hold(HttpClient client, Days original, Days days)
+        var path = proposal ? "/change-period" : "";
+
+        async Task<Guid> HoldAsync(HttpClient client, Days original, Days days)
         {
-            var reservationId = proposal ? await AReservationAsync(roomId, true, original) : Guid.NewGuid();
-            var version = proposal ? (await ReadAsync(reservationId)).Version : null;
-            var url = proposal ? "/api/reservations/change-period" : "/api/reservations";
-            var request = new { operationId, reservationId, version, hotelId = Hotels.A, roomId, days.Start, days.End };
-            await (await client.PostAsJsonAsync(url, request)).ShouldBeOkAsync();
-            (await (await client.PostAsJsonAsync(url, request)).Content.ReadFromJsonAsync<Answer>())!.Replayed.Should().BeTrue();
+            var reservationId = proposal ? await AReservationAsync(roomId, confirmed: true, original) : Guid.NewGuid();
+            Guid? version = proposal ? Guid.Parse((await ReadAsync(reservationId)).Version) : null;
+            var firstResponse = await PostReservationCommandAsync(client, path, Hotels.A, reservationId, roomId, version, operationId, days);
+            await firstResponse.ShouldBeOkAsync();
+            var firstBytes = await firstResponse.Content.ReadAsByteArrayAsync();
+            var replayResponse = await PostReservationCommandAsync(client, path, Hotels.A, reservationId, roomId, version, operationId, days);
+            await replayResponse.ShouldBeOkAsync();
+            (await replayResponse.Content.ReadAsByteArrayAsync()).Should().Equal(firstBytes);
             return reservationId;
         }
 
-        var first = await Hold(reverse ? other : Reception, Stay, Later);
-        var second = await Hold(reverse ? Reception : other, new Days(16, 18), Latest);
+        // Act
+        var first = await HoldAsync(reverse ? other : Reception, Stay, Later);
+        var second = await HoldAsync(reverse ? Reception : other, new Days(16, 18), Latest);
+
+        // Assert
         await ShouldBeTakenAsync(roomId, Later, Latest);
         await (await other.ConfirmAsync(first)).ShouldBeOkAsync();
         await (proposal ? await Reception.WithdrawChangeAsync(second) : await Reception.CancelAsync(second)).ShouldBeOkAsync();
@@ -108,25 +412,30 @@ public abstract partial class ReservationScenarios
     [Fact]
     public async Task Operations_AfterExpiry_AreNeverAppliedEvenAfterCleanup()
     {
+        // Arrange
         var roomId = await _system.ARoomAsync();
-        var operationId = Guid.CreateVersion7();
+        var operationId = Guid.CreateVersion7(_system.Clock.GetUtcNow());
+        var unknown = Guid.CreateVersion7(_system.Clock.GetUtcNow());
         var reservationId = Guid.NewGuid();
-        Task<HttpResponseMessage> Send(Guid id) => Reception.PostAsJsonAsync("/api/reservations",
-            new { roomId, reservationId, hotelId = Hotels.A, operationId = id, Stay.Start, Stay.End });
+        Task<HttpResponseMessage> Send(Guid id) =>
+            PostReservationCommandAsync(Reception, "", Hotels.A, reservationId, roomId, version: null, id, Stay);
+
         await (await Send(operationId)).ShouldBeOkAsync();
-        var unknown = Guid.CreateVersion7();
-        await using var scope = _system.ServicesOf(Module.Reservations).CreateAsyncScope();
-        var services = scope.ServiceProvider;
-        var rows = services.GetRequiredService<ReservationsDbContext>().Set<UserOperation>();
-        var cleanup = services.GetServices<IHostedService>().OfType<OperationCleanup<ReservationsDbContext>>().Single();
+
+        // Act & Assert: after 7d 30m it is expired, but still inside the 1h cleanup grace period.
         _system.Clock.Advance(TimeSpan.FromDays(7) + TimeSpan.FromMinutes(30));
         await (await Send(operationId)).ShouldBeRefusedAsync("operation.expired");
-        await cleanup.CleanAsync(default);
-        (await rows.AnyAsync()).Should().BeTrue();
-        await (await Send(Guid.CreateVersion7(_system.Clock.GetUtcNow()))).ShouldBeRefusedAsync("reservation.already-made");
+        await RunOperationCleanupAsync();
+        (await CountOperationRowsAsync(operationId)).Should().Be(1);
+
+        var refusedId = Guid.CreateVersion7(_system.Clock.GetUtcNow());
+        await (await Send(refusedId)).ShouldBeRefusedAsync("reservation.already-made");
+
+        // After the 1h grace period, the expired row is removed while the newer refusal stays.
         _system.Clock.Advance(TimeSpan.FromHours(1));
-        await cleanup.CleanAsync(default);
-        (await rows.SingleAsync()).State.Should().Be(Outcome.Refused);
+        await RunOperationCleanupAsync();
+        (await CountOperationRowsAsync(operationId)).Should().Be(0);
+        (await CountOperationRowsAsync(refusedId)).Should().Be(1);
         await (await Send(operationId)).ShouldBeRefusedAsync("operation.expired");
         await (await Send(unknown)).ShouldBeRefusedAsync("operation.expired");
     }
@@ -134,86 +443,93 @@ public abstract partial class ReservationScenarios
     [Fact]
     public async Task NoOp_CurrentAndStale_OnlyAcceptsTheSeenVersion()
     {
-        var reservationId = await AReservationAsync(await _system.ARoomAsync(), true);
-        var version = (await ReadAsync(reservationId)).Version;
+        // Arrange
+        var reservationId = await AReservationAsync(await _system.ARoomAsync(), confirmed: true);
+        var version = Guid.Parse((await ReadAsync(reservationId)).Version);
+
+        // Act & Assert
         foreach (var path in new[] { "/confirm", "/withdraw-change" })
         {
-            Task<HttpResponseMessage> Send(string seen) => Reception.PostAsJsonAsync("/api/reservations" + path,
-                new { reservationId, version = seen, operationId = Guid.CreateVersion7() });
-            await (await Send(version)).ShouldBeOkAsync();
-            await (await Send(Guid.NewGuid().ToString("N"))).ShouldBeRefusedAsync("concurrency-conflict");
-            (await ReadAsync(reservationId)).Version.Should().Be(version);
+            var current = await PostReservationCommandAsync(Reception, path, Hotels.A, reservationId, Guid.Empty, version, Guid.CreateVersion7());
+            await current.ShouldBeOkAsync();
+            (await current.Content.ReadFromJsonAsync<SavedAnswer>())!.Version.Should().Be(version);
+
+            var stale = await PostReservationCommandAsync(Reception, path, Hotels.A, reservationId, Guid.Empty, Guid.NewGuid(), Guid.CreateVersion7());
+            await stale.ShouldBeRefusedAsync("concurrency-conflict");
+            (await ReadAsync(reservationId)).Version.Should().Be(version.ToString());
         }
     }
 
     [Fact]
     public async Task Reserve_AfterTheRoomIsFree_ReplaysTheRefusal()
     {
+        // Arrange
         var roomId = await _system.ARoomAsync();
-        var held = await AReservationAsync(roomId, false);
+        var held = await AReservationAsync(roomId, confirmed: false);
         var reservationId = Guid.NewGuid();
-        var id = Guid.CreateVersion7();
-        Task<HttpResponseMessage> Send(Guid operationId, Days days) => Reception.PostAsJsonAsync("/api/reservations",
-            new { roomId, reservationId, hotelId = Hotels.A, operationId, days.Start, days.End });
+        var operationId = Guid.CreateVersion7();
 
-        await (await Send(id, Stay)).ShouldBeRefusedAsync("room.not-available");
+        // Act
+        await (await PostReservationCommandAsync(Reception, "", Hotels.A, reservationId, roomId, null, operationId, Stay))
+            .ShouldBeRefusedAsync("room.not-available");
         await (await Reception.CancelAsync(held)).ShouldBeOkAsync();
         await ShouldBecomeFreeAsync(roomId, Stay);
-        await (await Send(id, Stay)).ShouldBeRefusedAsync("room.not-available");
-        await (await Send(id, Later)).ShouldBeRefusedAsync("operation.reused");
-        await (await Send(Guid.CreateVersion7(), Stay)).ShouldBeOkAsync();
+
+        // Assert
+        await (await PostReservationCommandAsync(Reception, "", Hotels.A, reservationId, roomId, null, operationId, Stay))
+            .ShouldBeRefusedAsync("room.not-available");
+        await (await PostReservationCommandAsync(Reception, "", Hotels.A, reservationId, roomId, null, operationId, Later))
+            .ShouldBeRefusedAsync("operation.reused");
+        await (await PostReservationCommandAsync(Reception, "", Hotels.A, reservationId, roomId, null, Guid.CreateVersion7(), Stay))
+            .ShouldBeOkAsync();
     }
 
     [Fact]
     public async Task Operations_FutureIdentity_AllowsWithinOneDayAndRefusesBeyondOneDayWithoutRecording()
     {
+        // Arrange
         var roomId = await _system.ARoomAsync();
         var now = _system.Clock.GetUtcNow();
         var inside = Guid.CreateVersion7(now.AddHours(23));
         var outside = Guid.CreateVersion7(now.AddDays(1).AddMinutes(1));
 
-        Task<HttpResponseMessage> Send(Guid operationId) => Reception.PostAsJsonAsync("/api/reservations",
-            new { roomId, reservationId = Guid.NewGuid(), hotelId = Hotels.A, operationId, Stay.Start, Stay.End });
+        // Act
+        var tooFar = await PostReservationCommandAsync(Reception, "", Hotels.A, Guid.NewGuid(), roomId, null, outside, Stay);
+        var accepted = await PostReservationCommandAsync(Reception, "", Hotels.A, Guid.NewGuid(), roomId, null, inside, Stay);
 
-        var tooFar = await Send(outside);
+        // Assert
         tooFar.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await tooFar.Content.ReadAsStringAsync()).Should().Contain("operation.malformed");
+        (await CountOperationRowsAsync(outside)).Should().Be(0);
 
-        await using var scope = _system.ServicesOf(Module.Reservations).CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<ReservationsDbContext>();
-        (await db.Set<UserOperation>().AnyAsync(x => x.OperationId == outside)).Should().BeFalse();
-
-        await (await Send(inside)).ShouldBeOkAsync();
-        (await db.Set<UserOperation>().AnyAsync(x => x.OperationId == inside)).Should().BeTrue();
+        await accepted.ShouldBeOkAsync();
+        (await CountOperationRowsAsync(inside)).Should().Be(1);
     }
 
     [Fact]
     public async Task Operations_UnreadableBody_Returns4xxWithoutCode()
     {
+        // Act
         var noBody = await Reception.PostAsync("/api/reservations", null);
+        using var badJson = new StringContent("{", Encoding.UTF8, "application/json");
+        var malformedJson = await Reception.PostAsync("/api/reservations/confirm", badJson);
+
+        // Assert
         ((int)noBody.StatusCode).Should().BeInRange(400, 499);
         (await noBody.Content.ReadAsStringAsync()).Should().NotContain("nevoCode").And.NotContain("operation.malformed");
-
-        using var badJson = new StringContent("{", System.Text.Encoding.UTF8, "application/json");
-        var malformedJson = await Reception.PostAsync("/api/reservations/confirm", badJson);
         malformedJson.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await malformedJson.Content.ReadAsStringAsync()).Should().NotContain("nevoCode").And.NotContain("operation.malformed");
     }
 
-    [Fact]
-    public async Task Operations_SameIdentityForDifferentKindOfOperation_RefusesAsReused()
+    private async Task RunOperationCleanupAsync()
     {
-        var roomId = await _system.ARoomAsync();
-        var reservationId = Guid.NewGuid();
-        var id = Guid.CreateVersion7();
-
-        var created = await Reception.PostAsJsonAsync("/api/reservations",
-            new { roomId, reservationId, hotelId = Hotels.A, operationId = id, Stay.Start, Stay.End });
-        await created.ShouldBeOkAsync();
-        var version = (await created.Content.ReadFromJsonAsync<Answer>())!.Version;
-
-        await (await Reception.PostAsJsonAsync("/api/reservations/confirm",
-            new { reservationId, operationId = id, version })).ShouldBeRefusedAsync("operation.reused");
-        (await ReadAsync(reservationId)).Status.Should().Be("Pending");
+        await using var scope = _system.ServicesOf(Module.Reservations).CreateAsyncScope();
+        var executor = scope.ServiceProvider.GetRequiredService<ITransactionalExecutor>();
+        var cutoff = _system.Clock.GetUtcNow() - TimeSpan.FromHours(1);
+        var removed = await executor.ExecuteAsync<IOperationStore, int>(
+            new TransactionPolicy(TransactionPropagation.RequiresNew, StoreKey: BookingDatabase.StoreKey, RetryMode: TransactionRetryMode.Disabled),
+            (store, ct) => store.RemoveAsync(cutoff, 500, ct),
+            CancellationToken.None);
+        removed.IfLeft(error => throw error);
     }
 }

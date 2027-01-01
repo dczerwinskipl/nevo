@@ -209,7 +209,7 @@ describe('reserving from the summary', () => {
     await press('Reserve room');
     await sees(() => expect(panel()).toContain('Could not reserve room A 101'));
     write('/reservations', sent[0]!.body);
-    instead.set('POST /reservations', () => ({ body: { replayed: true, version: row().version } }));
+    instead.set('POST /reservations', () => ({ body: { version: row().version } }));
     await pause();
     await press('Reserve room');
     await seesState('Unconfirmed');
@@ -337,7 +337,7 @@ describe('confirming', () => {
     await press('Confirm reservation');
 
     await seesState('Confirmed');
-    expect(sent).toEqual([{ path: '/reservations/confirm', body: { reservationId: ID, version: row().version, operationId: expect.any(String) } }]);
+    expect(sent).toEqual([{ path: '/reservations/confirm', body: { hotelId: A, reservationId: ID, version: row().version, operationId: expect.any(String) } }]);
     expect(asked[0]).toBe('GET /reservations/{id}');
     expect(asked.some((request) => request.includes('view=Waiting'))).toBe(true);
     expect(focusedState()).toBe(true);
@@ -502,7 +502,7 @@ describe('confirming', () => {
     await sees(() => expect(panel()).toContain('Could not confirm the reservation'));
     await pause();
 
-    instead.set('POST /reservations/confirm', () => ({ body: { replayed: true, version: row().version } }));
+    instead.set('POST /reservations/confirm', () => ({ body: { version: row().version } }));
     await press('Confirm reservation');
 
     await seesState('Confirmed');
@@ -526,7 +526,7 @@ describe('confirming', () => {
     expect(panel()).toContain('Could not confirm');
     instead.delete('GET /reservations/{id}');
     await pause();
-    instead.set('POST /reservations/confirm', () => ({ body: { replayed: true, version: row().version } }));
+    instead.set('POST /reservations/confirm', () => ({ body: { version: row().version } }));
     await press('Confirm reservation');
 
     await seesState('Confirmed');
@@ -660,7 +660,7 @@ describe('cancelling', () => {
     await cancel();
 
     await seesState('Cancelled');
-    expect(sent).toEqual([{ path: '/reservations/cancel', body: { reservationId: ID, version: row().version, operationId: expect.any(String) } }]);
+    expect(sent).toEqual([{ path: '/reservations/cancel', body: { hotelId: A, reservationId: ID, version: row().version, operationId: expect.any(String) } }]);
     expect(focusedState()).toBe(true);
     expect(document.body.textContent).toContain('Reservation cancelled');
     expect(button('New reservation in these dates')).toBeTruthy();
@@ -727,7 +727,7 @@ describe('cancelling', () => {
     await pause();
 
     // The question stays open after a failure.
-    instead.set('POST /reservations/cancel', () => ({ body: { replayed: true, version: row().version } }));
+    instead.set('POST /reservations/cancel', () => ({ body: { version: row().version } }));
     await press('Cancel reservation');
 
     await seesState('Cancelled');
@@ -767,7 +767,7 @@ describe('reserving again', () => {
     expect(posts()).toEqual(['/reservations', '/reservations/cancel']);
     expect(made()).toMatchObject({ hotelId: A, roomId: ROOM_1, start: '2099-01-05', end: '2099-01-08' });
     expect(made().reservationId).not.toBe(ID);
-    expect(sent[1]!.body).toEqual({ reservationId: ID, version: row().version, operationId: expect.any(String) });
+    expect(sent[1]!.body).toEqual({ hotelId: A, reservationId: ID, version: row().version, operationId: expect.any(String) });
     expect(window.location.pathname).toBe(`/reservations/${made().reservationId}`);
     await sees(() => expect(focusedState()).toBe(true));
   });

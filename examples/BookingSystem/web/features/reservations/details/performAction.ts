@@ -42,7 +42,7 @@ async function reserveAgain(shown: Reservation): Promise<ActionOutcome> {
     const present = await getReservation(reservationId);
     if (present.status !== 'Cancelled') {
       if (contentOf(present) === contentOf(shown)) {
-        await cancelReservation({ reservationId, version: shown.version, operationId: operationId() });
+        await cancelReservation({ hotelId: shown.hotelId, reservationId, version: shown.version, operationId: operationId() });
       } else {
         oldKept = true;
       }
@@ -71,7 +71,7 @@ export async function performAction(
       const present = await getReservation(shown.reservationId);
       if (contentOf(present) !== contentOf(shown)) return { kind: 'changed', present };
     }
-    const request = { operationId, reservationId: shown.reservationId, version: shown.version };
+    const request = { hotelId: shown.hotelId, operationId, reservationId: shown.reservationId, version: shown.version };
     if (action === 'reserveAgain') {
       return await reserveAgain(shown);
     }

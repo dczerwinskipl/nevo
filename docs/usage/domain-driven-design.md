@@ -101,7 +101,7 @@ You can test it without a host: call the method and compare `DomainEvents`.
 ### 4. Dispatch in the command handler
 
 Change, save, dispatch. Saving first finds an own error or a lost race before anything reaches another module
-([`ReservationCommands.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/ReservationCommands.cs)):
+([`WithdrawPeriodChange.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/WithdrawPeriodChange.cs)):
 
 ```csharp
 public Task<Either<Exception, Unit>> HandleAsync(WithdrawPeriodChange command, IMessageContext context, CancellationToken cancellationToken) =>
@@ -119,7 +119,7 @@ like every handler, with `MessageHandlerExtractorConfiguration`.
 ### 5. Register the module and configure the host
 
 A module registers itself with one call of the host
-([Reservations](../../examples/BookingSystem/NEvo.Booking.Reservations/ServiceCollectionExtensions.cs)):
+([Reservations](../../examples/BookingSystem/NEvo.Booking.Reservations/ReservationsModule.cs)):
 
 ```csharp
 services.AddDomainEvents();
@@ -365,7 +365,7 @@ protected override void ConfigureConventions(ModelConfigurationBuilder configura
 | Override `ToString()` with `Value.ToString()` | Otherwise audit targets and `"hotel " + id` read `HotelId { Value = … }` |
 | Bind a permission scope with a cast: `reservation => (Guid)reservation.HotelId` | The cast works in queries, object checks and bulk updates |
 | Compare ids in `Where`; never `id.Value` | `Id.Value` inside an EF Core `Where` fails at run time |
-| Sort **in memory** by `.Value` | `ITypedId` is not `IComparable`. `OrderBy(x => x.Id)` translates in an EF Core query but throws `InvalidOperationException` on a list, as in [`WaitingPageAsync`](../../examples/BookingSystem/NEvo.Booking.Reservations/ScreenReservationQueries.cs) |
+| Sort **in memory** by `.Value` | `ITypedId` is not `IComparable`. `OrderBy(x => x.Id)` translates in an EF Core query but throws `InvalidOperationException` on a list, as in [`WaitingPageAsync`](../../examples/BookingSystem/NEvo.Booking.Reservations/FindReservations.cs) |
 
 The column is the same as for a `Guid`, so typed ids need no migration.
 
@@ -446,7 +446,7 @@ services.AddCustomDomainEventCheck<RoomFilesCheck>();
 | Domain service | Application code: a plain class | For a rule of two aggregates that belongs to neither | [`MoneyTransfer`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/MoneyTransfer.cs) |
 | Domain policy | Application code: an interface of your own | For a rule that varies; the host picks one | [`TransferFeePolicy`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/TransferFeePolicy.cs) |
 | Factory | Application code: a static method | A class is worth it only when making the object needs services or other data | [`Wallet.Open`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/Wallet.cs), [`Reservation.Reserve`](../../examples/BookingSystem/NEvo.Booking.Reservations.Domain/Reservation.cs) |
-| Repository | Application code: extension methods on the `DbContext`. A generic repository is not recommended | The `DbContext` already is one. Load through the permission, so no caller forgets it | [`WalletPersistence.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/WalletPersistence.cs), [`ReservationPersistence.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/ReservationPersistence.cs) |
+| Repository | Application code: extension methods on the `DbContext`. A generic repository is not recommended | The `DbContext` already is one. Load through the permission, so no caller forgets it | [`WalletPersistence.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/WalletPersistence.cs), [`ReservationReadModel.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/ReservationReadModel.cs) |
 | Specification | Application code: a named expression. A base class is not recommended | An expression translates to SQL as it is | [`WalletSpecifications`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/WalletSpecifications.cs) |
 
 ## Constraints and failure modes

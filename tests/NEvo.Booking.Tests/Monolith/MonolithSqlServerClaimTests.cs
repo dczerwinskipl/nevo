@@ -44,7 +44,7 @@ public sealed class MonolithSqlServerClaimTests
 
     [SqlServerFact]
     [Trait("Category", "SqlServer")]
-    public async Task Hold_SimultaneousReadsOfTheSameState_LoseAsAConflict()
+    public async Task Hold_SimultaneousReadsOfTheSameState_ResolveAfterHostRetries()
     {
         // Arrange
         await using var database = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
@@ -65,20 +65,21 @@ public sealed class MonolithSqlServerClaimTests
             together.Expect(Writers);
             var results = await Task.WhenAll(holds.Select(hold => Task.Run(() => system.SendAsync(hold))));
 
-            results.Should().ContainSingle(r => r == "ok", $"round {round}: {string.Join(", ", results)}");
-            results.Where(r => r != "ok").Should().OnlyContain(r => r == "concurrency-conflict", $"round {round}");
-
-            // A refused one for other days succeeds when it is repeated.
-            foreach (var hold in holds.Where((_, i) => results[i] != "ok"))
+            if (overlapping)
             {
-                (await system.SendAsync(hold)).Should().Be(overlapping ? "room.not-available" : "ok", $"round {round}");
+                results.Should().ContainSingle(r => r == "ok", $"round {round}: {string.Join(", ", results)}");
+                results.Where(r => r != "ok").Should().OnlyContain(r => r == "room.not-available" || r == "concurrency-conflict", $"round {round}");
+            }
+            else
+            {
+                results.Should().OnlyContain(r => r == "ok", $"round {round}: {string.Join(", ", results)}");
             }
         }
     }
 
     [SqlServerFact]
     [Trait("Category", "SqlServer")]
-    public async Task ConfirmClaim_OverlappingAnotherClaim_IsRefusedAndSucceedsWhenRepeated()
+    public async Task ConfirmClaim_OverlappingAnotherClaim_RetriesAndSucceeds()
     {
         // Arrange
         await using var database = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
@@ -92,13 +93,12 @@ public sealed class MonolithSqlServerClaimTests
         var confirm = new ConfirmClaim(hold.HoldId);
 
         // Act & Assert
-        (await system.SendAsync(confirm)).Should().Be("concurrency-conflict");
         (await system.SendAsync(confirm)).Should().Be("ok");
     }
 
     [SqlServerFact]
     [Trait("Category", "SqlServer")]
-    public async Task PlanMaintenance_LosingToAHold_IsRefusedAndStoresNothing()
+    public async Task PlanMaintenance_LosingToAHold_RetriesAndRefusesAsNotAvailable()
     {
         // Arrange
         await using var database = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
@@ -113,7 +113,7 @@ public sealed class MonolithSqlServerClaimTests
         var plan = await planner.PlanAsync(Guid.NewGuid(), room, new(10, 15));
 
         // Assert
-        await plan.ShouldBeRefusedAsync("concurrency-conflict");
+        await plan.ShouldBeRefusedAsync("room.not-available");
         (await planner.FreeRoomsAsync(new(10, 15))).Should().BeEmpty("the hold has the days");
         (await system.AvailabilityAuditAsync()).Where(r => r.Operation == "maintenance.plan")
             .Should().ContainSingle().Which.Outcome.Should().Be(AuditOutcome.Failed);

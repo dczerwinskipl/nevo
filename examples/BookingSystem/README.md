@@ -78,7 +78,7 @@ Open <http://localhost:7210> for the monolith or <http://localhost:7209> for Vit
 | `NEvo.Booking.<Module>.Contracts` | Commands, events, queries and refusal codes that other modules use |
 | `NEvo.Booking.<Module>` | Handlers, `DbContext` with migrations, permissions |
 | `NEvo.Booking.<Module>.Api` | HTTP endpoints of the module |
-| `NEvo.Booking.Hosting` | What every host needs, split or not: database, audit log, sign-in, Swagger |
+| `NEvo.Booking.Hosting` | What every host needs, split or not: database, host operations store, audit log, sign-in, Swagger |
 | `NEvo.Booking.Monolith` | The host of all modules, with embedded IAM |
 | `NEvo.Booking.<Module>.Service` | The host of one module |
 | `NEvo.Booking.ServiceHosting` | What only a split needs: inbox, outbox, `/internal/messages/dispatch`, calls with client credentials |

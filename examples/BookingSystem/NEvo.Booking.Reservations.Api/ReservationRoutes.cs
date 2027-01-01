@@ -17,16 +17,11 @@ public static class ReservationRoutes
             .RequireAuthorization();
         // The constraint: a last part that is not an id is 404, and no fixed path above is read as one.
         app.MapQueryEndpoint<GetReservation, ReservationDto>("/api/reservations/{reservationId:guid}").RequireAuthorization();
-        app.MapUserOperation<ReserveRoom, ReservationsDbContext>("/api/reservations",
-            (access, command, ct) => access.CreationAsync(command, ct));
-        app.MapUserOperation<ChangeReservationPeriod, ReservationsDbContext>("/api/reservations/change-period",
-            (access, command, ct) => access.ReservationAsync(command.ReservationId, ct));
-        app.MapUserOperation<WithdrawPeriodChange, ReservationsDbContext>("/api/reservations/withdraw-change",
-            (access, command, ct) => access.ReservationAsync(command.ReservationId, ct));
-        app.MapUserOperation<ConfirmReservation, ReservationsDbContext>("/api/reservations/confirm",
-            (access, command, ct) => access.ReservationAsync(command.ReservationId, ct));
-        app.MapUserOperation<CancelReservation, ReservationsDbContext>("/api/reservations/cancel",
-            (access, command, ct) => access.ReservationAsync(command.ReservationId, ct));
+        app.MapCommandEndpoint<ReserveRoom, SavedReservation>("/api/reservations").RequireAuthorization();
+        app.MapCommandEndpoint<ChangeReservationPeriod, SavedReservation>("/api/reservations/change-period").RequireAuthorization();
+        app.MapCommandEndpoint<WithdrawPeriodChange, SavedReservation>("/api/reservations/withdraw-change").RequireAuthorization();
+        app.MapCommandEndpoint<ConfirmReservation, SavedReservation>("/api/reservations/confirm").RequireAuthorization();
+        app.MapCommandEndpoint<CancelReservation, SavedReservation>("/api/reservations/cancel").RequireAuthorization();
         return app;
     }
 

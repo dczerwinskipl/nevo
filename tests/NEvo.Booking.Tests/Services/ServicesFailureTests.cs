@@ -57,9 +57,10 @@ public sealed class ServicesFailureTests
         await using var next = system.AnotherReservationsHost();
         var reception = next.Client(system.Token(Module.Reservations, Users.ReceptionOfA));
         var manager = next.Client(system.Token(Module.Reservations, Users.ManagerOfA));
-        await (await reception.PostAsJsonAsync(url, b)).ShouldBeRefusedAsync("operation.reused");
+        // D-14: a failed try leaves no operation record; both callers retry their own operations, and reuse is refused only after an outcome.
         await (await manager.PostAsJsonAsync(url, b)).ShouldBeOkAsync();
         await (await reception.PostAsJsonAsync(url, a)).ShouldBeOkAsync();
+        await (await reception.PostAsJsonAsync(url, b)).ShouldBeRefusedAsync("operation.reused");
         await system.ShouldBeTakenAsync(roomId, Later);
         await system.ShouldBeTakenAsync(roomId, last);
     }
@@ -80,10 +81,6 @@ public sealed class ServicesFailureTests
         (await broken.Reception.PostAsJsonAsync("/api/reservations",
             new { reservationId, hotelId = Hotels.A, roomId, Stay.Start, Stay.End, operationId }))
             .StatusCode.Should().Be(HttpStatusCode.InternalServerError);
-        if (!sameDays)
-        {
-            await system.RemoveOpenOperationAsync(operationId);
-        }
 
         (broken.Commands.FailAfter, broken.Commands.SkipRelease) = (null, false);
 
@@ -120,18 +117,14 @@ public sealed class ServicesFailureTests
         var targetDays = sameDays ? Later : Latest;
         (broken.Commands.FailAfter, broken.Commands.SkipRelease) = (typeof(HoldRoom), true);
         (await broken.Reception.PostAsJsonAsync("/api/reservations/change-period",
-            new { reservationId, Later.Start, Later.End, operationId, version }))
+            new { hotelId = Hotels.A, reservationId, Later.Start, Later.End, operationId, version }))
             .StatusCode.Should().Be(HttpStatusCode.InternalServerError);
-        if (!sameDays)
-        {
-            await system.RemoveOpenOperationAsync(operationId);
-        }
 
         (broken.Commands.FailAfter, broken.Commands.SkipRelease) = (null, false);
 
         // Act
         await (await broken.Reception.PostAsJsonAsync("/api/reservations/change-period",
-            new { reservationId, targetDays.Start, targetDays.End, operationId, version }))
+            new { hotelId = Hotels.A, reservationId, targetDays.Start, targetDays.End, operationId, version }))
             .ShouldBeOkAsync();
 
         // Assert
@@ -176,10 +169,6 @@ public sealed class ServicesFailureTests
             .StatusCode.Should().Be(HttpStatusCode.InternalServerError);
         var firstHoldEnvelope = broken.Network.SentOf(nameof(HoldRoom)).Skip(holdsBefore).First().Body;
         var firstHoldId = ExtractHoldId(firstHoldEnvelope);
-        if (!sameDays)
-        {
-            await system.RemoveOpenOperationAsync(operationId);
-        }
 
         (broken.Commands.FailAfter, broken.Commands.SkipRelease) = (null, false);
         await (await broken.Reception.PostAsJsonAsync(url,
@@ -760,4 +749,124 @@ public sealed class ServicesFailureTests
         Payload = JsonSerializer.Serialize(new ReleaseHold(holdId)),
         Headers = new Dictionary<string, string>()
     });
+
+    [Fact]
+    public async Task Cancel_StaleVersion_IsJudgedOnceWithoutHiddenRetry()
+    {
+        // Arrange
+        var loads = new ReservationLoadCounter();
+        await using var system = await ServicesSystem.StartAsync(new(Users.All)
+        {
+            ConfigureReservations = settings => settings.Interceptors = [loads]
+        });
+        var reception = system.Reservations(Users.ReceptionOfA);
+        var roomId = await system.ARoomAsync();
+        var reservationId = await reception.ReservedAsync(Hotels.A, roomId, Stay);
+        var staleVersion = Guid.NewGuid();
+        var operationId = Guid.CreateVersion7();
+        loads.Armed = true;
+
+        // Act
+        var response = await reception.PostAsJsonAsync("/api/reservations/cancel",
+            new { hotelId = Hotels.A, reservationId, version = staleVersion, operationId });
+
+        // Assert
+        await response.ShouldBeRefusedAsync("concurrency-conflict");
+        loads.Count.Should().Be(1, "T43: an outdated version is final and must never be retried by the host");
+    }
+
+    [Fact]
+    public async Task Reserve_ExhaustedConcurrencyRetries_Returns503TryAgainWithoutRecordingAndAllowsRetry()
+    {
+        // Arrange
+        var conflict = new AlwaysConcurrencyConflict();
+        await using var system = await ServicesSystem.StartAsync(new(Users.All)
+        {
+            ConfigureReservations = settings => settings.Interceptors = [conflict]
+        });
+        var reception = system.Reservations(Users.ReceptionOfA);
+        var roomId = await system.ARoomAsync();
+        var reservationId = Guid.NewGuid();
+        var operationId = Guid.CreateVersion7();
+        var body = new { reservationId, hotelId = Hotels.A, roomId, Stay.Start, Stay.End, operationId };
+        conflict.Armed = true;
+
+        // Act
+        var exhausted = await reception.PostAsJsonAsync("/api/reservations", body);
+
+        // Assert
+        exhausted.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+        (await exhausted.Content.ReadAsStringAsync()).Should().Contain("operation.try-again");
+        conflict.Attempts.Should().Be(4, "1 initial try plus 3 host retries");
+        await using (var scope = system.ReservationsHost.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<NEvo.Booking.Hosting.OperationsDbContext>();
+            (await db.Operations.CountAsync(x => EF.Property<Guid>(x, "OperationId") == operationId)).Should().Be(0);
+        }
+
+        // Act: once the store race clears, retrying the exact same OperationId succeeds.
+        conflict.Armed = false;
+        await (await reception.PostAsJsonAsync("/api/reservations", body)).ShouldBeOkAsync();
+    }
+
+    [Fact]
+    public async Task Operations_SameUserLosingRightAfterCompletion_Returns403WithoutLeakingReplay()
+    {
+        // Arrange
+        await using var system = await ServicesSystem.StartAsync(new(Users.All) { Mode = BookingRoleSources.ClaimsRoles });
+        var reception = system.Reservations(Users.ReceptionOfA);
+        var roomId = await system.ARoomAsync();
+        var reservationId = Guid.NewGuid();
+        var operationId = Guid.CreateVersion7();
+        var body = new { reservationId, hotelId = Hotels.A, roomId, Stay.Start, Stay.End, operationId };
+        await (await reception.PostAsJsonAsync("/api/reservations", body)).ShouldBeOkAsync();
+
+        // Act: same user identity, now with a token carrying no hotel A role.
+        var revokedUser = new User(Users.ReceptionOfA.Name, null);
+        var replay = await system.Reservations(revokedUser).PostAsJsonAsync("/api/reservations", body);
+
+        // Assert
+        replay.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await replay.Content.ReadAsStringAsync()).Should().NotContain("replayed").And.NotContain("version");
+    }
+
+    private sealed class ReservationLoadCounter : Microsoft.EntityFrameworkCore.Diagnostics.DbCommandInterceptor
+    {
+        public bool Armed { get; set; }
+        public int Count { get; private set; }
+
+        public override ValueTask<Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<System.Data.Common.DbDataReader>> ReaderExecutingAsync(
+            System.Data.Common.DbCommand command,
+            Microsoft.EntityFrameworkCore.Diagnostics.CommandEventData eventData,
+            Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<System.Data.Common.DbDataReader> result,
+            CancellationToken cancellationToken = default)
+        {
+            if (Armed && eventData.Context is NEvo.Booking.Reservations.ReservationsDbContext && command.CommandText.Contains("SELECT"))
+            {
+                Count++;
+            }
+
+            return ValueTask.FromResult(result);
+        }
+    }
+
+    private sealed class AlwaysConcurrencyConflict : Microsoft.EntityFrameworkCore.Diagnostics.SaveChangesInterceptor
+    {
+        public bool Armed { get; set; }
+        public int Attempts { get; private set; }
+
+        public override ValueTask<Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int>> SavingChangesAsync(
+            Microsoft.EntityFrameworkCore.Diagnostics.DbContextEventData eventData,
+            Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            if (Armed && eventData.Context is NEvo.Booking.Reservations.ReservationsDbContext)
+            {
+                Attempts++;
+                throw new DbUpdateConcurrencyException("Simulated persistent store race.");
+            }
+
+            return ValueTask.FromResult(result);
+        }
+    }
 }

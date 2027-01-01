@@ -22,6 +22,7 @@ builder.Services.AddBookingDatabase();
 builder.Services.AddBookingDbContext<RoomManagementDbContext>(RoomManagementDbContext.Schema);
 builder.Services.AddBookingDbContext<AvailabilityDbContext>(AvailabilityDbContext.Schema);
 builder.Services.AddBookingDbContext<ReservationsDbContext>(ReservationsDbContext.Schema);
+builder.Services.AddBookingOperations();
 builder.Services.AddBookingAudit("booking-monolith", log => log
     .TrackChangesIn<RoomManagementDbContext>()
     .TrackChangesIn<AvailabilityDbContext>());

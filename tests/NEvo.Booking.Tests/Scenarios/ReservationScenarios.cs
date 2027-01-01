@@ -64,7 +64,7 @@ public abstract partial class ReservationScenarios : IAsyncLifetime
             .GetProperty("version").GetString();
         var operationId = Guid.CreateVersion7();
         Task<HttpResponseMessage> Send(Days days, Guid id) => Reception.PostAsJsonAsync(
-            "/api/reservations/change-period", new { reservationId, version, operationId = id, days.Start, days.End });
+            "/api/reservations/change-period", new { hotelId = Hotels.A, reservationId, version, operationId = id, days.Start, days.End });
 
         await (await Send(Later, operationId)).ShouldBeOkAsync();
         await (await Send(Latest, operationId)).ShouldBeRefusedAsync("operation.reused");
@@ -681,10 +681,21 @@ public abstract partial class ReservationScenarios : IAsyncLifetime
         {
             foreach (var response in new[]
                      {
-                         await receptionOfB.ChangePeriodAsync(id, Later),
-                         await receptionOfB.WithdrawChangeAsync(id),
-                         await receptionOfB.ConfirmAsync(id),
-                         await receptionOfB.CancelAsync(id)
+                         await receptionOfB.ChangePeriodAsync(id, Later, Hotels.A),
+                         await receptionOfB.WithdrawChangeAsync(id, Hotels.A),
+                         await receptionOfB.ConfirmAsync(id, Hotels.A),
+                         await receptionOfB.CancelAsync(id, Hotels.A)
+                     })
+            {
+                response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+            }
+
+            foreach (var response in new[]
+                     {
+                         await receptionOfB.ChangePeriodAsync(id, Later, Hotels.B),
+                         await receptionOfB.WithdrawChangeAsync(id, Hotels.B),
+                         await receptionOfB.ConfirmAsync(id, Hotels.B),
+                         await receptionOfB.CancelAsync(id, Hotels.B)
                      })
             {
                 response.StatusCode.Should().Be(HttpStatusCode.NotFound);

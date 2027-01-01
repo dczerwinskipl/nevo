@@ -102,7 +102,7 @@ public sealed class MonolithHostTests
                                       || p.Contains("dispatch", StringComparison.OrdinalIgnoreCase));
         system.SqliteTables().Should().BeEquivalentTo(
             "Rooms", "KnownRooms", "Claims", "Maintenances", "Reservations",
-            "rooms_UserOperations", "reservations_UserOperations", "Hotels", "audit_records");
+            "rooms_UserOperations", "Operations", "Hotels", "audit_records");
     }
 
     [Fact]

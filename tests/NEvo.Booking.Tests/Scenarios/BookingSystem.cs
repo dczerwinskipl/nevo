@@ -62,12 +62,13 @@ public static class Users
 {
     public static readonly User ManagerOfA = new("manager-a", "hotel-manager", Hotels.A);
     public static readonly User ManagerOfB = new("manager-b", "hotel-manager", Hotels.B);
+    public static readonly User ManagerOfBoth = new("manager-both", "hotel-manager", Hotels.A, Hotels.B);
     public static readonly User ReceptionOfA = new("reception-a", "reception", Hotels.A);
     public static readonly User ReceptionOfB = new("reception-b", "reception", Hotels.B);
     public static readonly User PlannerOfA = new("planner-a", "maintenance-planner", Hotels.A);
     public static readonly User Nobody = new("nobody", null);
 
-    public static IReadOnlyList<User> All { get; } = [ManagerOfA, ManagerOfB, ReceptionOfA, ReceptionOfB, PlannerOfA, Nobody];
+    public static IReadOnlyList<User> All { get; } = [ManagerOfA, ManagerOfB, ManagerOfBoth, ReceptionOfA, ReceptionOfB, PlannerOfA, Nobody];
 }
 
 /// <summary>
