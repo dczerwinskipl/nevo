@@ -1,0 +1,147 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: entity-versions
+kind: attempt
+step: implement
+attempt: 2
+sequence: 3
+startedAt: 2027-01-01T09:22:57.637Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-medium
+    modelTitle: Gemini Neon (Medium)
+    sessionId: afcad5e5-05cd-453d-8e8d-7edf4013e7d0
+hostData:
+  kind: agent-attempt
+  attemptId: d70bebfb-8745-4e4f-8c74-351010baa56a
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 2b6f54786a0965a7a8c43f0fa9a5f636b28c34548d39d35c973decf762fb0f34
+  launch:
+    session: reuse
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: a40ee4b40e4f02f25bac6d8f71097010b056e0d08cc9ed53765cd0c66883251b
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Unrestricted (local host)
+  reportedModel: gemini-4-neon-medium
+endedAt: 2027-01-01T09:34:04.988Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-medium
+    modelTitle: Gemini Neon (Medium)
+    sessionId: afcad5e5-05cd-453d-8e8d-7edf4013e7d0
+requestDigest: 3cdc16fdb028016c0f5945e04cc30e4e0904bd89d35c3f7ad7e6097b5cbc881c
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Attempt 2: Addressed review findings F1–F5
+
+    - **F1 (blocking — owned types)**:
+      - Updated `EntityVersionInterceptor.AdvanceVersions` in `src/NEvo.EntityFramework/EntityVersions.cs` to snapshot tracked entries, check `Added`/`Modified`/`Deleted` owned entries (`entry.Metadata.IsOwned()`), and walk up their `FindOwnership()` principal keys to the owning entity. When a versioned owner (`NEvo:EntityVersion = true`) is `Added`, `Modified`, or `Unchanged`, its shadow `Version` is assigned a new `Guid.NewGuid()`. `Deleted` owners are not modified so `DELETE ... WHERE Version = @original` keeps checking the original concurrency token. Unchanged saves do not touch any entry.
+      - Added 6 R44 tests in `tests/NEvo.EntityFramework.Tests/EntityVersionsTests.cs`:
+        - `Update_WhenOwnedTypeInSameRowChanges_AssignsNewVersionAndRefusesOldVersion`
+        - `Update_WhenNestedOwnedTypeChanges_AssignsNewVersion`
+        - `Update_WhenOptionalOwnedReferenceIsCleared_AssignsNewVersion`
+        - `Update_WhenOwnedJsonCollectionChanges_AssignsNewVersionAndRefusesOldVersion`
+        - `Update_WhenOwnedTableCollectionChanges_AssignsNewVersion`
+        - `Save_WhenOwnedPartsAreUnchanged_KeepsExistingVersion`
+      - **Observed failure before fix**: ran `dotnet test tests/NEvo.EntityFramework.Tests --filter EntityVersionsTests` before editing `EntityVersions.cs`; all 5 new owned-type mutation tests failed (version remained unchanged / stale check not triggered) while the unchanged test passed. After editing `EntityVersions.cs` (and adding an explicit `Id` key on `OwnedNote` for SQLite composite key support), all 17 `EntityVersionsTests` passed.
+    - **F2 (minor — doc section placement)**: Moved `## Entity versions` in `docs/reference/packages/NEvo.EntityFramework.md` after `Telemetry` and before `## Transient database errors`, keeping `MigrationBackgroundService` and `Telemetry` under `## Public surface`.
+    - **F3 (minor — doc non-maintained cases)**: Added a bullet under `## Entity versions` in `docs/reference/packages/NEvo.EntityFramework.md` documenting plain `AddDbContext` (no interceptor; `Version` stays `Guid.Empty`) and `ExecuteUpdate`/`ExecuteDelete`/raw SQL (bypass interceptor; must update `Version` themselves), plus owned types vs ordinary child entities.
+    - **F4 (minor — testing-strategy.md)**: Added `NEvo.EntityFramework.Tests` and `dotnet test tests/NEvo.EntityFramework.Tests --filter Category=SqlServer` to `docs/development/testing-strategy.md`.
+    - **F5 (minor — R44 test split)**: Split `Save_WhenEntityDoesNotOptInWithHasVersion_LeavesEntityAndClrVersionUntouched` into `Save_WhenEntityDoesNotOptInWithHasVersion_LeavesClrVersionUntouched` and `VersionOfAndRequireVersion_WhenEntityDoesNotOptIn_ThrowInvalidOperationException`.
+
+    ## Checks and results (after last edit)
+
+    - **SQL Server instance**: Temporary Docker container `mcr.microsoft.com/mssql/server:2022-latest` (`Microsoft SQL Server 2022 (RTM-CU26) (KB5093420) - 16.0.4265.3 (X64) Developer Edition (64-bit) on Linux (Ubuntu 22.04.5 LTS)`), started on an ephemeral loopback port, verified ready, and removed automatically in `finally` (`docker rm -f`).
+    - `nevo-specflow docs check`: OK — 76 documents, corpus valid, index current.
+    - `dotnet build`: succeeded, 0 errors (5 pre-existing warnings).
+    - `dotnet test tests/NEvo.EntityFramework.Tests --filter Category=SqlServer --no-build`: **2 passed, 0 failed, 0 skipped**.
+    - `dotnet test tests/NEvo.Ddd.EntityFramework.Tests --filter Category=SqlServer --no-build`: **19 passed, 0 failed, 0 skipped**.
+    - Root `dotnet test --no-build` (with `NEVO_TEST_SQLSERVER` set to the SQL Server 2022 container): 27 test projects, **2,831 passed, 2 failed, 0 skipped**:
+      - 26 of 27 test projects passed with 0 failures and 0 skipped (`NEvo.EntityFramework.Tests` 48/48, `NEvo.Ddd.EntityFramework.Tests` 67/67, `NEvo.Transactions.Tests` 125/125, `NEvo.Messaging.Web.Tests` 278/278, `NEvo.Authorization.Tests` 209/209, `NEvo.Iam.Tests` 224/224, `NEvo.Iam.Identity.Tests` 201/201, `NEvo.Messaging.EntityFramework.Tests` 273/273, etc.).
+      - `NEvo.Booking.Tests`: 613 passed, 2 pre-existing failures (`RoomManagementOperationSqlTests.RoomOperations_OnTwoHosts_SurviveDuplicateRequestsAndKilledTransactions`, `split: True/False`, `409 hotel.has-rooms`, tracked in note `a95d70e0-62ad-8d50-a4ea-01a4e032994c`).
+    - `git diff --check`: clean.
+    - Not run: front-end tests (`web/iam`, `examples/BookingSystem/web`) and `NEvo.Iam.AdminUi.Tests` (no front-end or AdminUi files changed).
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: addressed
+        text: Updated EntityVersionInterceptor.AdvanceVersions in src/NEvo.EntityFramework/EntityVersions.cs to walk from any Added, Modified or Deleted owned entry (entry.Metadata.IsOwned()) up through its ownership foreign key(s) to the owning entity, advancing the owner's shadow Version when it opted in with HasVersion() and is Added, Modified or Unchanged (leaving Deleted owners untouched). Unchanged saves remain no-ops. Added 6 R44 tests in tests/NEvo.EntityFramework.Tests/EntityVersionsTests.cs covering same-row OwnsOne mutation and stale refusal, nested OwnsOne, clearing an optional OwnsOne reference to null, OwnsMany().ToJson(), OwnsMany() in an owned table, and unchanged owned parts (all 5 mutation tests were observed failing before the fix and passing afterwards). Documented owned-type behavior and ordinary child entity boundaries in docs/reference/packages/NEvo.EntityFramework.md.
+      - id: F2
+        change: addressed
+        text: Moved the "Entity versions" section in docs/reference/packages/NEvo.EntityFramework.md after the Telemetry paragraph and before "Transient database errors" so MigrationBackgroundService and Telemetry stay under "Public surface".
+      - id: F3
+        change: addressed
+        text: Added a bullet under "Entity versions" in docs/reference/packages/NEvo.EntityFramework.md explaining that a DbContext registered only with plain AddDbContext has no interceptor (Version stays Guid.Empty and RequireVersion keeps accepting it), and that ExecuteUpdate, ExecuteDelete and raw SQL bypass the interceptor and must update the Version column themselves.
+      - id: F4
+        change: addressed
+        text: Updated docs/development/testing-strategy.md to mention entity-version SQL Server tests in the NEvo.EntityFramework.Tests project description, in the "SQL Server tests" prose, and in the Category=SqlServer command list.
+      - id: F5
+        change: addressed
+        text: "Split Save_WhenEntityDoesNotOptInWithHasVersion_LeavesEntityAndClrVersionUntouched in tests/NEvo.EntityFramework.Tests/EntityVersionsTests.cs into two single-behaviour R44 tests: Save_WhenEntityDoesNotOptInWithHasVersion_LeavesClrVersionUntouched and VersionOfAndRequireVersion_WhenEntityDoesNotOptIn_ThrowInvalidOperationException."

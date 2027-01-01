@@ -92,20 +92,92 @@ internal sealed class EntityVersionInterceptor : SaveChangesInterceptor
             return;
         }
 
-        foreach (var entry in context.ChangeTracker.Entries())
+        var entries = context.ChangeTracker.Entries().ToList();
+        var toAdvance = new System.Collections.Generic.HashSet<EntityEntry>();
+
+        foreach (var entry in entries)
         {
-            if (entry.State is not (EntityState.Added or EntityState.Modified))
+            if (entry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted))
             {
                 continue;
             }
 
-            var property = entry.Metadata.FindProperty(EntityVersions.PropertyName);
-            if (property?.FindAnnotation(EntityVersions.AnnotationName)?.Value is not true)
+            if (entry.State is EntityState.Added or EntityState.Modified && HasVersionAnnotation(entry))
             {
-                continue;
+                toAdvance.Add(entry);
             }
 
-            entry.Property(property).CurrentValue = Guid.NewGuid();
+            if (entry.Metadata.IsOwned())
+            {
+                var owner = FindOwner(entry, entries);
+                while (owner is not null)
+                {
+                    if (owner.State is EntityState.Added or EntityState.Modified or EntityState.Unchanged
+                        && HasVersionAnnotation(owner))
+                    {
+                        toAdvance.Add(owner);
+                        break;
+                    }
+
+                    owner = owner.Metadata.IsOwned() ? FindOwner(owner, entries) : null;
+                }
+            }
         }
+
+        foreach (var entry in toAdvance)
+        {
+            entry.Property(EntityVersions.PropertyName).CurrentValue = Guid.NewGuid();
+        }
+    }
+
+    private static bool HasVersionAnnotation(EntityEntry entry)
+        => entry.Metadata.FindProperty(EntityVersions.PropertyName)
+            ?.FindAnnotation(EntityVersions.AnnotationName)?.Value is true;
+
+    private static EntityEntry? FindOwner(EntityEntry owned, List<EntityEntry> entries)
+    {
+        var ownership = owned.Metadata.FindOwnership();
+        if (ownership is null)
+        {
+            return null;
+        }
+
+        var fkProps = ownership.Properties;
+        var pkProps = ownership.PrincipalKey.Properties;
+        var principalType = ownership.PrincipalEntityType;
+
+        var fkValues = new object?[fkProps.Count];
+        for (var i = 0; i < fkProps.Count; i++)
+        {
+            var prop = owned.Property(fkProps[i]);
+            fkValues[i] = owned.State == EntityState.Deleted ? prop.OriginalValue : prop.CurrentValue;
+        }
+
+        foreach (var candidate in entries)
+        {
+            if (!principalType.IsAssignableFrom(candidate.Metadata))
+            {
+                continue;
+            }
+
+            var match = true;
+            for (var i = 0; i < pkProps.Count; i++)
+            {
+                var pkProp = candidate.Property(pkProps[i]);
+                var pkValue = candidate.State == EntityState.Deleted ? pkProp.OriginalValue : pkProp.CurrentValue;
+                if (!Equals(fkValues[i], pkValue))
+                {
+                    match = false;
+                    break;
+                }
+            }
+
+            if (match)
+            {
+                return candidate;
+            }
+        }
+
+        return null;
     }
 }

@@ -36,7 +36,7 @@ tests/
   NEvo.Core.Tests              Middleware ordering, guard clauses, functional extensions
   NEvo.Messaging.Tests         Message processing pipeline mechanics
   NEvo.Messaging.Cqrs.Tests    Command/Query adapter, factory, strategy, dispatcher, and registration behavior
-  NEvo.EntityFramework.Tests   Local transactions, shared connections and migrations
+  NEvo.EntityFramework.Tests   Local transactions, shared connections, migrations and entity versions (SQLite and SQL Server)
   NEvo.Messaging.EntityFramework.Tests  Inbox, outbox and transactional dispatch scenarios
   NEvo.Messaging.Authorization.Tests    Permission checks and middleware stage ordering
   NEvo.Ddd.Tests               Aggregate base class, typed ids, refusals, no references
@@ -89,12 +89,14 @@ Server, and `NEvo.Iam.Identity.Tests` runs protocol flows, revocation, pruning a
 its own SQL Server composition. `NEvo.Messaging.EntityFramework.Tests` runs there the outbox: the order of publishing and the
 upgrade of the table (`OutboxTableTests`), leases taken at the same time (`OutboxDeliveryStoreTests`), the worker
 (`OutboxDeliveryWorkerTests`), delivery over REST (`OutboxOverRestTests`) and isolated event handlers. All have the trait `Category=SqlServer` and a new database per test, dropped afterwards. The races include role concurrency, startup synchronization and the system-role upgrade
-(`SystemRoleUpgradeSqlServerTests`). `NEvo.Ddd.EntityFramework.Tests` runs the check for forgotten events there too:
+(`SystemRoleUpgradeSqlServerTests`). `NEvo.Ddd.EntityFramework.Tests` runs the check for forgotten events there too, and `NEvo.EntityFramework.Tests` runs
+concurrent entity-version writes and retries (`EntityVersionsSqlServerTests`):
 
 ```bash
 dotnet test tests/NEvo.Iam.Tests --filter Category=SqlServer
 dotnet test tests/NEvo.Iam.Identity.Tests --filter Category=SqlServer
 dotnet test tests/NEvo.Booking.Tests --filter Category=SqlServer      # ExampleHostTests, MonolithSqlServer*Tests, ServicesSqlServerTests
+dotnet test tests/NEvo.EntityFramework.Tests --filter Category=SqlServer
 dotnet test tests/NEvo.Messaging.EntityFramework.Tests --filter Category=SqlServer
 dotnet test tests/NEvo.Ddd.EntityFramework.Tests --filter Category=SqlServer
 ```

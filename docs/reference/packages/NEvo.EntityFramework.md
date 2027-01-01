@@ -67,6 +67,28 @@ It does not look below any other exception, so a wrapper of your own stays what 
 With `RetryOnConcurrencyConflict` on, the general conflict is retried like the EF Core one.
 See [what changes for existing code](NEvo.Transactions.md#what-changes-for-existing-code).
 
+```csharp
+public class MigrationBackgroundService<TDbContext>(
+    ILogger<MigrationBackgroundService<TDbContext>> logger,
+    IServiceProvider serviceProvider
+) : BackgroundService where TDbContext : DbContext;
+```
+
+On start, it retries `TDbContext.Database.MigrateAsync()` up to 10 times, waiting
+`retryAttempt` seconds between attempts (1s, 2s, ... up to 10s) via Polly, logging a
+warning on each retry. Each attempt runs in its own DI scope
+(`serviceProvider.CreateScope()`).
+
+```csharp
+public static class Telemetry
+{
+    public static string Migration = "NEvo.EntityFramework.Migration";
+}
+```
+
+Used as the `ActivitySource` name for both the outer "Migrating database" and
+per-attempt "Migrating database attempt" spans.
+
 ## Entity versions
 
 `NEvo.EntityFramework.EntityVersions` provides an opt-in shadow concurrency token so domain
@@ -95,7 +117,10 @@ return await db.RequireVersion(room, command.Version).BindAsync(async current =>
 - `HasVersion<TEntity>` configures a `Guid` shadow property named `"Version"` as a
   non-database-generated concurrency token.
 - An interceptor registered by `AddTransactionalDbContext` (and `AddEntityFrameworkTransactions`)
-  assigns a new random `Guid` whenever a configured entity is inserted or modified.
+  assigns a new random `Guid` whenever a configured entity is inserted or modified, or when
+  an owned part of it (in the same row, nested, mapped to JSON, or in an owned table) is
+  added, modified or deleted (including clearing an optional owned reference). Ordinary child
+  entities are not owned types and do not advance the parent's version.
 - Unchanged saves do not advance the version. Deleting and recreating an entity with the same
   key assigns a new random version, so a stale version from before the deletion is rejected.
 - `VersionOf<TEntity>` reads the current tracked shadow version; `RequireVersion<TEntity>`
@@ -106,30 +131,13 @@ return await db.RequireVersion(room, command.Version).BindAsync(async current =>
   `ConcurrencyConflictException`. With `RetryOnConcurrencyConflict` enabled, the transaction
   engine retries the lost database race in a fresh scope, where `RequireVersion` sees the new
   version and returns `OutdatedVersionException` without retrying again.
+- **When the version is not maintained automatically:** a `DbContext` registered only with
+  plain `AddDbContext` (without `AddTransactionalDbContext` or `AddEntityFrameworkTransactions`)
+  has no interceptor, so the shadow `Version` stays `Guid.Empty` and `RequireVersion` keeps
+  accepting it. Bulk operations (`ExecuteUpdate`, `ExecuteDelete`) and raw SQL also bypass
+  `SaveChanges` and its interceptor, so any such write must set the `Version` column itself.
 - **Compatibility:** purely additive. Entities without `HasVersion()` — including entities that
   declare their own CLR `Version` property — are untouched.
-
-```csharp
-public class MigrationBackgroundService<TDbContext>(
-    ILogger<MigrationBackgroundService<TDbContext>> logger,
-    IServiceProvider serviceProvider
-) : BackgroundService where TDbContext : DbContext;
-```
-
-On start, it retries `TDbContext.Database.MigrateAsync()` up to 10 times, waiting
-`retryAttempt` seconds between attempts (1s, 2s, ... up to 10s) via Polly, logging a
-warning on each retry. Each attempt runs in its own DI scope
-(`serviceProvider.CreateScope()`).
-
-```csharp
-public static class Telemetry
-{
-    public static string Migration = "NEvo.EntityFramework.Migration";
-}
-```
-
-Used as the `ActivitySource` name for both the outer "Migrating database" and
-per-attempt "Migrating database attempt" spans.
 
 ## Transient database errors
 

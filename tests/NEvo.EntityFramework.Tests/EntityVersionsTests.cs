@@ -157,7 +157,7 @@ public sealed class EntityVersionsTests : IDisposable
     }
 
     [Fact]
-    public async Task Save_WhenEntityDoesNotOptInWithHasVersion_LeavesEntityAndClrVersionUntouched()
+    public async Task Save_WhenEntityDoesNotOptInWithHasVersion_LeavesClrVersionUntouched()
     {
         // Arrange
         await using var provider = BuildProvider();
@@ -178,14 +178,36 @@ public sealed class EntityVersionsTests : IDisposable
 
         // Assert
         result.Should().BeRight().Which.Should().Be(7);
+    }
 
-        await using var inspectScope = provider.CreateAsyncScope();
-        var inspectDb = inspectScope.ServiceProvider.GetRequiredService<VersionedDb>();
-        var loaded = await inspectDb.Counters.SingleAsync(x => x.Id == 1);
-        var versionOfUnopted = () => inspectDb.VersionOf(loaded);
-        var requireVersionUnopted = () => inspectDb.RequireVersion(loaded, Guid.Empty);
-        versionOfUnopted.Should().Throw<InvalidOperationException>();
-        requireVersionUnopted.Should().Throw<InvalidOperationException>();
+    [Fact]
+    public async Task VersionOfAndRequireVersion_WhenEntityDoesNotOptIn_ThrowInvalidOperationException()
+    {
+        // Arrange
+        await using var provider = BuildProvider();
+        await using (var seedScope = provider.CreateAsyncScope())
+        {
+            var executor = seedScope.ServiceProvider.GetRequiredService<ITransactionalExecutor>();
+            var seeded = await executor.ExecuteAsync<VersionedDb, Unit>(TransactionPolicy.Required, async (db, ct) =>
+            {
+                db.Counters.Add(new CounterItem { Id = 1, Name = "initial", Version = 7 });
+                await db.SaveChangesAsync(ct);
+                return Unit.Default;
+            });
+            seeded.IsRight.Should().BeTrue();
+        }
+
+        await using var scope = provider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<VersionedDb>();
+        var loaded = await db.Counters.SingleAsync(x => x.Id == 1);
+
+        // Act
+        var versionOf = () => db.VersionOf(loaded);
+        var requireVersion = () => db.RequireVersion(loaded, Guid.Empty);
+
+        // Assert
+        versionOf.Should().Throw<InvalidOperationException>();
+        requireVersion.Should().Throw<InvalidOperationException>();
     }
 
     [Fact]
@@ -352,6 +374,180 @@ public sealed class EntityVersionsTests : IDisposable
         attempts.Should().Be(2);
     }
 
+    [Fact]
+    public async Task Update_WhenOwnedTypeInSameRowChanges_AssignsNewVersionAndRefusesOldVersion()
+    {
+        // Arrange
+        await using var provider = BuildProvider();
+        var initialVersion = await SeedOwnedItemAsync(provider, 1, "Warsaw", "00-001");
+
+        // Act
+        await using var updateScope = provider.CreateAsyncScope();
+        var updateExecutor = updateScope.ServiceProvider.GetRequiredService<ITransactionalExecutor>();
+        var updated = await updateExecutor.ExecuteAsync<VersionedDb, Guid>(TransactionPolicy.Required, async (db, ct) =>
+        {
+            var owner = await db.OwnedItems.SingleAsync(x => x.Id == 1, ct);
+            return await db.RequireVersion(owner, initialVersion).BindAsync(async current =>
+            {
+                current.Home!.City = "Krakow";
+                await db.SaveChangesAsync(ct);
+                return Either<Exception, Guid>.Right(db.VersionOf(current));
+            });
+        });
+
+        await using var staleScope = provider.CreateAsyncScope();
+        var staleExecutor = staleScope.ServiceProvider.GetRequiredService<ITransactionalExecutor>();
+        var staleAttempt = await staleExecutor.ExecuteAsync<VersionedDb, Guid>(TransactionPolicy.Required, async (db, ct) =>
+        {
+            var owner = await db.OwnedItems.SingleAsync(x => x.Id == 1, ct);
+            return await db.RequireVersion(owner, initialVersion).BindAsync(async current =>
+            {
+                current.Home = new OwnedAddress { City = "Gdansk", Postal = new OwnedPostal { Code = "80-001" } };
+                await db.SaveChangesAsync(ct);
+                return Either<Exception, Guid>.Right(db.VersionOf(current));
+            });
+        });
+
+        // Assert
+        var nextVersion = updated.Should().BeRight().Subject;
+        nextVersion.Should().NotBe(initialVersion);
+        staleAttempt.Should().BeLeft().Which.Should().BeOfType<OutdatedVersionException>();
+    }
+
+    [Fact]
+    public async Task Update_WhenNestedOwnedTypeChanges_AssignsNewVersion()
+    {
+        // Arrange
+        await using var provider = BuildProvider();
+        var initialVersion = await SeedOwnedItemAsync(provider, 1, "Warsaw", "00-001");
+
+        // Act
+        await using var scope = provider.CreateAsyncScope();
+        var executor = scope.ServiceProvider.GetRequiredService<ITransactionalExecutor>();
+        var updated = await executor.ExecuteAsync<VersionedDb, Guid>(TransactionPolicy.Required, async (db, ct) =>
+        {
+            var owner = await db.OwnedItems.SingleAsync(x => x.Id == 1, ct);
+            owner.Home!.Postal!.Code = "00-002";
+            await db.SaveChangesAsync(ct);
+            return db.VersionOf(owner);
+        });
+
+        // Assert
+        updated.Should().BeRight().Which.Should().NotBe(initialVersion);
+    }
+
+    [Fact]
+    public async Task Update_WhenOptionalOwnedReferenceIsCleared_AssignsNewVersion()
+    {
+        // Arrange
+        await using var provider = BuildProvider();
+        var initialVersion = await SeedOwnedItemAsync(provider, 1, "Warsaw", "00-001");
+
+        // Act
+        await using var scope = provider.CreateAsyncScope();
+        var executor = scope.ServiceProvider.GetRequiredService<ITransactionalExecutor>();
+        var updated = await executor.ExecuteAsync<VersionedDb, Guid>(TransactionPolicy.Required, async (db, ct) =>
+        {
+            var owner = await db.OwnedItems.SingleAsync(x => x.Id == 1, ct);
+            owner.Home = null;
+            await db.SaveChangesAsync(ct);
+            return db.VersionOf(owner);
+        });
+
+        // Assert
+        updated.Should().BeRight().Which.Should().NotBe(initialVersion);
+    }
+
+    [Fact]
+    public async Task Update_WhenOwnedJsonCollectionChanges_AssignsNewVersionAndRefusesOldVersion()
+    {
+        // Arrange
+        await using var provider = BuildProvider();
+        var initialVersion = await SeedOwnedItemAsync(provider, 1, "Warsaw", "00-001");
+
+        // Act
+        await using var scope = provider.CreateAsyncScope();
+        var executor = scope.ServiceProvider.GetRequiredService<ITransactionalExecutor>();
+        var updated = await executor.ExecuteAsync<VersionedDb, Guid>(TransactionPolicy.Required, async (db, ct) =>
+        {
+            var owner = await db.OwnedItems.SingleAsync(x => x.Id == 1, ct);
+            owner.Tags.Add(new OwnedTag { Label = "vip" });
+            await db.SaveChangesAsync(ct);
+            return db.VersionOf(owner);
+        });
+
+        await using var checkScope = provider.CreateAsyncScope();
+        var checkDb = checkScope.ServiceProvider.GetRequiredService<VersionedDb>();
+        var loaded = await checkDb.OwnedItems.SingleAsync(x => x.Id == 1);
+        var staleCheck = checkDb.RequireVersion(loaded, initialVersion);
+
+        // Assert
+        updated.Should().BeRight().Which.Should().NotBe(initialVersion);
+        staleCheck.Should().BeLeft().Which.Should().BeOfType<OutdatedVersionException>();
+    }
+
+    [Fact]
+    public async Task Update_WhenOwnedTableCollectionChanges_AssignsNewVersion()
+    {
+        // Arrange
+        await using var provider = BuildProvider();
+        var initialVersion = await SeedOwnedItemAsync(provider, 1, "Warsaw", "00-001");
+
+        // Act
+        await using var scope = provider.CreateAsyncScope();
+        var executor = scope.ServiceProvider.GetRequiredService<ITransactionalExecutor>();
+        var updated = await executor.ExecuteAsync<VersionedDb, Guid>(TransactionPolicy.Required, async (db, ct) =>
+        {
+            var owner = await db.OwnedItems.SingleAsync(x => x.Id == 1, ct);
+            owner.Notes.Add(new OwnedNote { Id = 1, Text = "first" });
+            await db.SaveChangesAsync(ct);
+            return db.VersionOf(owner);
+        });
+
+        // Assert
+        updated.Should().BeRight().Which.Should().NotBe(initialVersion);
+    }
+
+    [Fact]
+    public async Task Save_WhenOwnedPartsAreUnchanged_KeepsExistingVersion()
+    {
+        // Arrange
+        await using var provider = BuildProvider();
+        var initialVersion = await SeedOwnedItemAsync(provider, 1, "Warsaw", "00-001");
+
+        // Act
+        await using var scope = provider.CreateAsyncScope();
+        var executor = scope.ServiceProvider.GetRequiredService<ITransactionalExecutor>();
+        var saved = await executor.ExecuteAsync<VersionedDb, Guid>(TransactionPolicy.Required, async (db, ct) =>
+        {
+            var owner = await db.OwnedItems.SingleAsync(x => x.Id == 1, ct);
+            owner.Home!.City = "Warsaw";
+            await db.SaveChangesAsync(ct);
+            return db.VersionOf(owner);
+        });
+
+        // Assert
+        saved.Should().BeRight().Which.Should().Be(initialVersion);
+    }
+
+    private static async Task<Guid> SeedOwnedItemAsync(IServiceProvider provider, int id, string city, string postalCode)
+    {
+        await using var scope = provider.CreateAsyncScope();
+        var executor = scope.ServiceProvider.GetRequiredService<ITransactionalExecutor>();
+        var created = await executor.ExecuteAsync<VersionedDb, Guid>(TransactionPolicy.Required, async (db, ct) =>
+        {
+            var owner = new VersionedOwner
+            {
+                Id = id,
+                Home = new OwnedAddress { City = city, Postal = new OwnedPostal { Code = postalCode } }
+            };
+            db.OwnedItems.Add(owner);
+            await db.SaveChangesAsync(ct);
+            return db.VersionOf(owner);
+        });
+        return created.Should().BeRight().Subject;
+    }
+
     private static async Task<Guid> SeedItemAsync(IServiceProvider provider, int id, string name)
     {
         await using var scope = provider.CreateAsyncScope();
@@ -380,10 +576,41 @@ public sealed class EntityVersionsTests : IDisposable
         public int Version { get; set; }
     }
 
+    public sealed class VersionedOwner
+    {
+        public int Id { get; set; }
+        public OwnedAddress? Home { get; set; }
+        public List<OwnedTag> Tags { get; set; } = [];
+        public List<OwnedNote> Notes { get; set; } = [];
+    }
+
+    public sealed class OwnedAddress
+    {
+        public string City { get; set; } = "";
+        public OwnedPostal? Postal { get; set; }
+    }
+
+    public sealed class OwnedPostal
+    {
+        public string Code { get; set; } = "";
+    }
+
+    public sealed class OwnedTag
+    {
+        public string Label { get; set; } = "";
+    }
+
+    public sealed class OwnedNote
+    {
+        public int Id { get; set; }
+        public string Text { get; set; } = "";
+    }
+
     public sealed class VersionedDb(DbContextOptions<VersionedDb> options) : DbContext(options)
     {
         public DbSet<VersionedItem> Items => Set<VersionedItem>();
         public DbSet<CounterItem> Counters => Set<CounterItem>();
+        public DbSet<VersionedOwner> OwnedItems => Set<VersionedOwner>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -398,6 +625,21 @@ public sealed class EntityVersionsTests : IDisposable
             {
                 entity.HasKey(x => x.Id);
                 entity.Property(x => x.Id).ValueGeneratedNever();
+            });
+
+            modelBuilder.Entity<VersionedOwner>(entity =>
+            {
+                entity.HasKey(x => x.Id);
+                entity.Property(x => x.Id).ValueGeneratedNever();
+                entity.HasVersion();
+                entity.OwnsOne(x => x.Home, home => home.OwnsOne(h => h.Postal));
+                entity.OwnsMany(x => x.Tags, tags => tags.ToJson());
+                entity.OwnsMany(x => x.Notes, notes =>
+                {
+                    notes.WithOwner().HasForeignKey("OwnerId");
+                    notes.HasKey("OwnerId", nameof(OwnedNote.Id));
+                    notes.Property(n => n.Id).ValueGeneratedNever();
+                });
             });
         }
     }
