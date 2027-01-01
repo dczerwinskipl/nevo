@@ -1,0 +1,156 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: identity-services
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2027-01-01T10:01:52.476Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 3492d136-7389-44b2-89b3-8a7773240841
+hostData:
+  kind: agent-attempt
+  attemptId: f8af607e-ae46-4613-9025-88246f49c4c6
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 64daf1a8ddd2089a165e134df2d52cd59133223794596cf90ffcc40b34813755
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: a90110b7540cfa93c43f10b6296f81f65c1f86bce274e271e21d793e57fa8a66
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2027-01-01T10:08:10.544Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 3492d136-7389-44b2-89b3-8a7773240841
+requestDigest: cd10e412654f7f84098ee798db53f1f280f228f6e9f1321ea2723cfd73019881
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    ## Verdict
+    Changes requested, for one blocking finding: the test for a failing grant source does not test it. The production code is correct and follows F9, F10 and the approved design. The four minor findings are about documentation and the console's mail sender; correct them in the same attempt.
+
+    ## Reviewed
+    The whole commit eccb6cf0: both APIs, the handler and its endpoint, Booking's service calls and setup, the independent console host, the Dockerfile, the tests and the changed pages. Package references are unchanged except for the four links removed from the console host.
+
+    Questions 1 to 12 of the role: yes, or not applicable (11). Question 13: no for the test in the blocking finding, yes for the others. The 403 test answers from a middleware, as the approved `MyRightsFailureTests` do. That is accepted: NEvo turns every failure of the access provider into a 500, so a refusal cannot come from the grant store.
+
+    ## Checks
+    **Accepted from the implementer, not run again:** `dotnet test` without `Category=SqlServer`, `NEvo.Iam.AdminUi.Tests`, the four commands in `web/iam`, `nevo-specflow docs check`, the Docker image.
+
+    **Run by me, because nobody had:**
+    - `dotnet test tests/NEvo.Iam.Identity.Tests --filter Category=SqlServer`: 14 of 14 pass. `dotnet test tests/NEvo.Iam.Tests --filter Category=SqlServer`: 33 of 33 pass. LocalDB starts in this session.
+    - The real `NEvo.IamConsole.Host` in Development on an empty SQLite database, then again on the same one: it creates the administrator and the client, `admin` signs in, `/iam/me` gives the unchanged JSON, and 401 without a token.
+    - The actual console of that host in a headless browser, signed in as `admin`: it loads `/iam/me` with 200 and shows the users. A changed redirect address was taken over at the start.
+
+    **Run by me for a specific doubt,** in scratch copies that are removed again:
+    - Grant failures ignored in the handler: all 7 `OwnProfileTests` still pass (the blocking finding).
+    - Only the grant queries fail, handler unchanged: 500, as required.
+    - The hang test with another name for the token client: no hang (the finding about `NEvo.Web.md`).
+
+    `dotnet build NEvo.sln` and the build of the console host: 0 errors. `git diff --check`: clean.
+
+    ## Not covered
+    - The console host outside Development, and its mail sender against a mail server.
+    - The console at the prefix `/api/iam` in a browser. The endpoint is tested at both prefixes, and Booking's route map has it.
+    - No automated test holds the console host's setup. The Task `example-independence` has the check of references between examples in its scope.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: tests/NEvo.Iam.Identity.Tests/OwnProfileTests.cs:111
+        severity: blocking
+        text: 'Me_WhenGrantSourceFailsUnexpectedly_Returns500 never reaches the grant source. Its interceptor fails every reader, so the request already ends at the account lookup (users.FindByIdAsync), before the loop over the permissions. No other test covers a failure inside that loop, which is the place of A11. Evidence: in a scratch copy I replaced "return grants.LeftAsEnumerable().First();" in GetOwnProfileHandler by "continue;", so that a failed grant store gives 200 with permissions missing. All 7 OwnProfileTests still passed. Impact: T38 and the 500 that task.md asks for are not protected, and a regression would silently show a user fewer rights than they have. The present code is correct: with only the grant queries failing it answers 500. Expected fix: fail only the commands that read the grants (for example those whose text names RoleAssignments or DirectGrants), assert that such a command was reached, and see the test fail with the change above. A replaced IAccessProvider does not work here, IamStartupValidator refuses it.'
+      - id: F2
+        change: raised
+        place: web/iam/README.md:60
+        severity: minor
+        text: 'The README still says that GET <apiBasePath>/me "is in the example host (OwnProfile.cs), not in the library, and the console does not start without it", as an open need of the API. The file is deleted and F10 put the endpoint into NEvo.Iam.Identity. task.md asks for the READMEs. Impact: a reader is sent to a missing file and writes an endpoint that now collides with the one of NEvo. Expected fix: remove the point from the list of what the API needs, and keep the sentence about admin/shared/rights.ts where it still helps, with MapNevoIamIdentity as the source of /me.'
+      - id: F3
+        change: raised
+        place: examples/IamConsole/NEvo.IamConsole.Host/PasswordMail.cs:81
+        severity: minor
+        text: "The new mail sender lost the check of the recipient that the linked one had: MailAddress also parses \"name <address>\", and the account must hold the address alone (see SendAsync in examples/BookingSystem/NEvo.Booking.Identity.Api/PasswordMail.cs). Now new MailAddress(message.To) takes such a value and sends the password link to the address inside it. The message also no longer says that the link works once and for how long, and the reasons for the queue (the response time does not tell which accounts exist) and for PublicUrl (the host name of a request is chosen by the caller) are gone, although this is an example to learn from. Expected fix: restore the check with its comment, one sentence about the link's lifetime, and the two short reasons. The two languages can stay out."
+      - id: F4
+        change: raised
+        place: docs/reference/packages/NEvo.Web.md:162
+        severity: minor
+        text: "The known issue was removed, but the hang remains for a strategy set by hand whose token client has the name of the client it authenticates; the new test CreateClient_WhenOptionsConfigureOAuthWithSameClient_HangsOnFirstCall shows exactly that. The page calls manual strategies supported and no longer warns. I ran the same set-up with another name for the token client and it did not hang, so the name is the cause. Expected fix: one sentence next to the advice about manual strategies: give the strategy a client name of its own, never the one it authenticates, or the first call waits for itself; AddClientCredentials does this for you."
+      - id: F5
+        change: raised
+        place: docs/reference/packages/NEvo.Iam.Identity.md:347
+        severity: minor
+        text: '"otherwise ASP.NET Core refuses the duplicate route", and "duplicate route registration errors" in the proposed footer, read as if the host failed at the start. Two endpoints with the same pattern and method register without an error; routing fails with AmbiguousMatchException at each request to {prefix}/me. Impact: whoever upgrades sees a host that starts and a console that does not. Expected fix: say that the host starts and every GET {prefix}/me then fails as ambiguous until the own mapping is removed, and use the same words in the footer that you hand over.'
