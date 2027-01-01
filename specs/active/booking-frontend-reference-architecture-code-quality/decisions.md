@@ -24,7 +24,7 @@ The non-obvious choices of the design, with what was given up. "Owner" marks wha
 | D-15 | The scope is in the command; the pipeline judges it alone | Q10 | Approved on 2027-01-01 |
 | D-16 | An answer has the result of the command and nothing about a replay | Q16 | Approved on 2027-01-01 |
 | D-17 | An identity that is refused leaves one failed record of the audit | Q18 | **Owner, with this design** |
-| D-18 | The backend has one file for each operation | – | – |
+| D-18 | Every module of the examples has the same folders, and one file for each operation | – | Owner, 2027-01-01 |
 | D-19 | What the modules share about own rights stays in the modules | Q14 | – |
 
 ## D-1: Record of operations
@@ -179,10 +179,70 @@ Approved by the owner on 2027-01-01. The first answer and the one of a replay ar
 An audited operation whose identity is too old, or was used for something else, leaves **one failed record** (Q18). It is a request that was authorized and refused, like any other refusal, and somebody who
 reads the audit should see it. A replay of a remembered refusal leaves none. Nothing extra is needed: this is what the audit does by itself.
 
-## D-18: One file for each operation
+## D-18: One layout for every example module
 
-The modules have 10 to 14 operations. A folder for each would mostly hold one file. So an operation is a file with its name, and a folder comes with the second file. What several operations share stays beside
-them under the name of what it is (`RoomHolds.cs`), not of its kind (`Helpers.cs`). In the domain, classes stay as they are: one aggregate is one unit.
+**Decided by the owner on 2027-01-01.** It replaces the flat layout this decision had before. One file for each operation stays.
+
+**Why.** The same part stood in another place in almost every example: permissions in the root, in a folder, in the registration, with the repository or with the entity. A reader has to know where to
+look without searching (R40, R43).
+
+```
+<Module>/
+  <Module>Module.cs       Add<Module>(): registration only
+  <Module>Endpoints.cs    Map<Module>(): addresses only
+  Authorization/          <Module>Permissions.cs, <Module>Scopes.cs, <Module>Bindings.cs
+  Domain/                 aggregates and entities, ids, refusals, domain events
+    Services/             a rule of several aggregates that belongs to none of them
+    Policies/             a rule that varies: an interface with its variants
+  UseCases/               one file for each operation: message, result, handler. What several share stands beside them
+  Integration/            mappings to integration events, handlers of the events of other modules
+  Contracts/              what other modules may use: integration events, and messages they may send
+  Persistence/            DbContext, mapping, reading through the permission, migrations
+```
+
+1. The names are fixed. A module leaves out a folder it does not need, and never names it differently. `Services` and `Policies` are there only when the module has one.
+2. A folder is used for one file too.
+3. The namespace follows the folder.
+4. `Domain`, `Contracts` and the endpoints may be projects of their own, as in Booking (`.Domain`, `.Contracts`, `.Api`). The part keeps its name and its contents.
+5. The composition of a host stands in the host, never in a module. A permission that a host defines itself stands in an `Authorization/` folder of the host.
+6. `Domain/` takes nothing from messaging, persistence or authorization.
+
+What several operations share keeps the name of what it is (`RoomHolds.cs`), not of its kind (`Helpers.cs`).
+
+**The domain decides, the handler puts the steps in order.**
+
+| | Domain: aggregate, service, policy | Application: handler of the use case |
+|---|---|---|
+| Decides | whether the change is allowed, and what it changes | in which order the steps run |
+| Knows | the aggregates and values it is given | `DbContext`, permission, version the user saw, other modules, clock, settings |
+| Does | checks the rules, changes the state, raises domain events | loads, calls the domain, saves, dispatches the events, returns the result |
+| Answers | `Either<Refusal, T>` | `Either<Exception, T>`; turns a `Refusal` into the exception |
+
+To find the place of a piece of code, ask in this order:
+
+1. Would the rule still hold without a database, HTTP and a second module? Then it is domain.
+2. Does it concern one aggregate? It stands on the aggregate. Several? A domain service. Does it vary by configuration or customer? A policy.
+3. Is it about the order of steps, repeating, cleaning up, or asking another module? It is application: in the handler, or beside the use cases when several need it.
+
+`TransferMoney` in Concepts is the model: the handler loads two wallets and calls the domain service `MoneyTransfer`, which asks `ITransferFeePolicy` for the fee. `RoomHolds` looks like a domain
+service and is none, because it asks Availability. It belongs in `UseCases/`. A domain service that changes several aggregates means one transaction over all of them, so it stays inside one module;
+between modules use an integration event or a command. A `*Service` that loads and saves is a handler with another name.
+
+**A difference that stays.** In EventSourcing the methods of the aggregate take the command, and may take the identity of the caller: that is the convention of `NEvo.Ddd.EventSourcing` and what the
+example shows. Rule 6 has this one exception, and the walkthrough of EventSourcing says so.
+
+**Where it applies.** All modules under `examples`. `src` stays as it is, because a namespace of a package is public API. Moving files changes no behaviour, no address and no code, and a moved migration
+keeps its id.
+
+| Task | Its part |
+|---|---|
+| `module-layout` | The rule in the coding conventions, the guide and the questions of the review. It comes before the Tasks below |
+| `reservation-pipeline` | Finishes with the flat files it was designed with |
+| `management-pipeline` | RoomManagement, and the files of Reservations |
+| `reserve-again-command` | The new operation, in the folders of Reservations |
+| `booking-queries` | Availability |
+| `example-independence` | Concepts, EventSourcing and the permissions in the host of IamConsole. The model of `Refunds` is corrected at the same time |
+| `reference-guides` | The walkthrough, the guides and the READMEs show the layout as it was built |
 
 ## D-19: Own rights stay in the modules
 

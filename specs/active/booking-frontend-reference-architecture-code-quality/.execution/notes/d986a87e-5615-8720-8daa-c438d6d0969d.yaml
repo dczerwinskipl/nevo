@@ -1,0 +1,28 @@
+schemaVersion: 1
+id: d986a87e-5615-8720-8daa-c438d6d0969d
+kind: issue
+title: "Module layout (D-18): RoomManagement, and the files of Reservations"
+body: |-
+  The owner decided on 2027-01-01 (decision 1ebd2112) that every module under `examples` has the same folders. The rule is D-18 in `decisions.md`, in its new text. Your task.md names D-18, so this is your scope:
+
+  - **Start only when `module-layout` is finished.** SpecFlow does not enforce it, because this Task was approved before. It writes the rule into the coding conventions and adds review questions 14 and 15.
+  - Put RoomManagement into the folders: `Authorization/`, `UseCases/`, `Persistence/`, and `Integration/` if it has a mapping. `ServiceCollectionExtensions.cs` becomes `RoomManagementModule.cs`, and the class with the addresses in `.Api` becomes `RoomManagementEndpoints`.
+  - Move the files of Reservations too. `reservation-pipeline` leaves them flat, as it was designed. `RoomHolds.cs` goes to `UseCases/`, not to the domain. `ReservationPermissions.cs` is divided into permissions, scopes and bindings. The addresses become `ReservationsEndpoints`.
+  - `CallRoomManagement` goes to `Authorization/` in the host that defines it.
+  - Move in a step of its own, before or after the change of behaviour, so that a reviewer can tell the two apart. Migrations keep their ids; check that an existing database still starts and that no model change is pending.
+  - Check by types, with a counterexample that fails: permissions, scopes and bindings are in `*.Authorization`, and the domain references no messaging, persistence or authorization.
+  - Correct the links in `docs/` to the files that moved.
+source:
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 6
+  attemptId: db077d2e-85ab-41a6-9955-8e99d02bf269
+  sessionId: f8187b32-cd18-44e8-8114-e19e57684bbd
+target:
+  taskId: management-pipeline
+refs: []
+createdAt: 2027-01-01T14:45:09.902Z
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus

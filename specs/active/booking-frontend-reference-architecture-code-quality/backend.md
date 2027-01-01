@@ -319,15 +319,17 @@ the command to make a hold longer.
 | the `.Domain` projects | the version goes; `ReserveAgain`; the rule for a proposal of the same days; the rule for holds in Availability |
 | the `.Api` projects | one `MapCommandEndpoint` or `MapQueryEndpoint` for each address |
 
-**By use case** (R40, A18). Each module has one file for each operation, named after it, with the message, its result, the validation and the handler: `ReserveRoom.cs`, `ConfirmReservation.cs`,
-`FindReservations.cs`, `ChangeRoom.cs`, `PlanMaintenance.cs`. A folder comes only when an operation has several files. Beside them stay the files that belong to all operations:
+**By use case** (R40, A18). Each operation has one file, named after it, with the message, its result, the validation and the handler: `ReserveRoom.cs`, `ConfirmReservation.cs`,
+`FindReservations.cs`, `ChangeRoom.cs`, `PlanMaintenance.cs`. These files stand in `UseCases/`, and every module has the same folders
+([D-18](decisions.md#d-18-one-layout-for-every-example-module)). In Booking the domain, the contracts and the endpoints stay projects of their own. For Reservations it means:
 
-| File | Contents |
+| Place in `NEvo.Booking.Reservations` | Contents |
 |---|---|
-| `ReservationsModule.cs` | what the host calls: handlers, permissions, bindings |
-| `ReservationsDbContext.cs` | the mapping |
-| `ReservationPermissions.cs` | permissions, scope and bindings |
-| `RoomHolds.cs` | asking Availability for a hold, and giving it up after a failure: used by three operations |
+| `ReservationsModule.cs` | what the host calls: registration only |
+| `Authorization/` | permissions, scope and bindings |
+| `UseCases/` | the operations, and beside them what they share: `RoomHolds.cs`, which asks Availability for a hold and gives it up after a failure |
+| `Integration/` | the mappings to integration events |
+| `Persistence/` | `ReservationsDbContext`, the reading through the permission, the migrations |
 
 ### The representative use case
 
@@ -352,6 +354,9 @@ examples/Concepts/NEvo.Examples.Concepts/Refunds/
   RefundOrder.cs         the entity and its two rules
 tests/NEvo.Examples.Concepts.Tests/RefundTests.cs
 ```
+
+The tree shows what was built first. `example-independence` moves the files into the folders of [D-18](decisions.md#d-18-one-layout-for-every-example-module) and corrects the model: an aggregate that
+raises a domain event and answers with a `Refusal`, a mapping to `RefundApproved`, permissions in `Authorization/`, and the composition of the host outside both modules. What `RefundTests` holds stays.
 
 It is written from the documentation alone, by an agent that has not read Booking. What that agent had to know, guess or look up in `src/` goes into its result, and each point is repaired in NEvo or
 its documentation, or decided by the owner. `RenameShop` shows that a command without these needs looks as it did before.
@@ -484,6 +489,7 @@ minutes unless configured otherwise.
 | The gateway | `/internal/…`, `/api/iam`, `/api/swagger` and unknown paths under `/api` give 404 at the web host of the services |
 | Hybrid deployment | A test host with several modules, with dispatch switched on and off |
 | Protection of dispatch | The existing tests, at the new path: a user and an unknown service are refused |
+| The layout of a module ([D-18](decisions.md#d-18-one-layout-for-every-example-module)) | By types, for each module, with a counterexample that fails: permissions, scopes and bindings are in `*.Authorization`, and the domain references no messaging, persistence or authorization, except the aggregate of EventSourcing. The rest is a question of the review |
 | F1 | Tests of the package: sender and receiver with the default, both with the same explicit path, a full `BaseAddress` as today, and a receiver with both paths |
 | F2 | Tests of the package and of the console: default, a path of its own, and a `config.json` without the property. Both consoles use the same built files |
 | Swagger | Signing in from `/api/swagger` works in each host in Development |
@@ -523,6 +529,8 @@ hotels. The last Task replaces the right column by the names of the tests.
 | `docs/development/messaging-pipeline.md`, `processing-model.md`, `failure-semantics.md`, `extension-points.md`, `transaction-model.md` | The two steps at 350, `OutdatedVersionException`, what is repeated and what is not |
 | `docs/development/inbox-outbox.md` | The new path; that the inbox does not remember operations of users, with the difference in one table |
 | `development.coding-conventions`, `development.testing-strategy`, the instructions of the agents | The rules of R44, R45 and R49, as [questions with a yes or no](audit.md#guidance-that-can-be-checked) |
+| `development.coding-conventions`, `docs/usage/domain-driven-design.md`, the instructions of the agents | The layout of a module, and the border between the domain and a handler ([D-18](decisions.md#d-18-one-layout-for-every-example-module)) |
+| `docs/usage/repeatable-operations.md` | The refund as it is after the correction of its model |
 | `docs/usage/event-sourcing.md`, the walkthrough of EventSourcing | A document that does not exist is 404 |
 | `docs/project/known-issues.md` | Entries that are solved go |
 | `docs/reference/packages` | `NEvo.Messaging.Web` with the breaking change and the upgrade, `NEvo.Iam.AdminUi` with the option; every package of F4 to F10, with the notes for the upgrade of F4 and F10 |
@@ -536,17 +544,18 @@ common need can be done at the same time.
 | # | Part | Repairs | Needs |
 |---|---|---|---|
 | 1 | Guidance: the [questions](audit.md#guidance-that-can-be-checked) for designer, implementer and reviewer, tried on the old draft and the present write path | A20, R45, R49 | – |
+| 1a | The [layout of a module](decisions.md#d-18-one-layout-for-every-example-module): the convention, the guide and the questions of the review. Before row 7 | R40, R43 | 1 |
 | 2 | NEvo: results of commands, `ToHttpResult`, queries without parameters (F4, F7, F8); `my-rights` uses them | A7, A9, A10 | – |
 | 3 | NEvo: the version of an entity (F6) | A8 | – |
 | 4 | NEvo: repeatable operations (F5), with cleaning, guide and tests of the package | A1 to A6, A24 | 2, 3 |
 | 5 | Booking: a hold for each try, in Availability and Reservations | D-5 | – |
 | 6 | Booking, Reservations: the new way, by use case; the table of the host; repetition of lost races; `hotelId` in UI, demo and documents | A1 to A8, A18, A21 | 4, 5 |
-| 7 | Booking, rooms and hotels: the same; the two old projects go. This is what becomes of `management-writes` | A1 to A9, A18, A21, A24, A25 | 6 |
+| 7 | Booking, rooms and hotels: the same, in the new folders; the files of Reservations move too; the two old projects go. This is what becomes of `management-writes` | A1 to A9, A18, A21, A24, A25 | 6 |
 | 8 | "Reserve again" (`reserve-again`, with the new form) | R15 | 6 |
 | 9 | **The front end goes on**: `web-core`, `management-ui`, `reservation-ui`, as planned | | 7, 8 |
 | 10 | The representative use case, written from the documentation alone | R48 | 4 |
 | 11 | NEvo: client credentials and `me` (F9, F10); Booking and the host of the console use them | A11, A14, A16, A26 | 2 |
-| 12 | The other examples: EventSourcing, Concepts, the setups, Availability by use case, the overdue list | A12, A13, A16, A18, A19, A22, A23, S1 to S3, S6, S7 | 2, 11 |
+| 12 | The other examples: EventSourcing, Concepts, the setups, Availability by use case, the overdue list | A12, A13, A16, A18, A19, A22, A23, S1 to S3, S6, S7 | 1a, 2, 11 |
 | 13 | Documents, scenarios in both deployments, comparison of the screens, the lists of AC37 and AC48 | | all |
 
 The front end waits for the rows 2 to 8 only. Its Tasks change in one thing: every command sends `hotelId`, and an answer has no `replayed`.

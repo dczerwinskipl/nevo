@@ -1,0 +1,24 @@
+schemaVersion: 3
+id: 304a8f64-c225-806b-b3ca-3b98f2463e4d
+noteId: ba492df2-4c30-849a-9da4-6ab57f1d538a
+previous: null
+at: 2027-01-01T14:45:15.075Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 6
+  attemptId: db077d2e-85ab-41a6-9955-8e99d02bf269
+  sessionId: f8187b32-cd18-44e8-8114-e19e57684bbd
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: D-18 now has Domain/Services, Domain/Policies, the border between domain and handler, the three questions for the place, and the limits. Task module-layout publishes them in the conventions and in step 10 of the DDD guide, with review question 15. The notes to management-pipeline and example-independence place RoomHolds and divide Patterns.
+  taskId: module-layout
+  refs:
+    - path: specs/active/booking-frontend-reference-architecture-code-quality/decisions.md
+  taskTitle: Make one module layout the rule for every example

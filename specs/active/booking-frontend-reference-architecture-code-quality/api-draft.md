@@ -32,6 +32,14 @@ public static RouteGroupBuilder MapMessagesEndpoints<T>(this T routeBuilder, Act
 Usage:
 
 ```csharp
+// a permission of the receiving host, granted to the calling services and to no user.
+// Registered there with AddNevoAuthorization(auth => auth.AddPermission<ReceiveMessages>())
+public sealed class ReceiveMessages : IPermissionDefinition
+{
+    public static PermissionDescriptor Descriptor { get; } =
+        Permission.Define("messages.receive", "Send messages to this host").InGroup("services");
+}
+
 // receiver
 app.MapMessagesEndpoints().RequirePermission<ReceiveMessages>();
 

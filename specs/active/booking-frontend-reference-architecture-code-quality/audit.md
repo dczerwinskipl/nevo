@@ -167,7 +167,7 @@ What becomes of each finding. "Row" is the row of the [order of the work](backen
 | A15 | Stays in the modules ([D-19](decisions.md#d-19-own-rights-stay-in-the-modules)) | – | – | – |
 | A16 | `me` comes from NEvo. The host of the console gets a setup and a mail sender of its own, as small as it needs them. EventSourcing maps its own health check and drops the reference | the examples | a test on references: no example names another one | 11, 12 |
 | A17 | **Dropped.** The tests need it: without it more than 100 of them fail in one process. One logger for all hosts was tried and does not help, and NEvo.Iam refuses later options on purpose. It is one line that says why it is there | – | – | – |
-| A18 | One file for each operation ([D-18](decisions.md#d-18-one-file-for-each-operation)) | Booking, guidance | the review looks for one operation of each module (AC44) | 6, 7, 12 |
+| A18 | One file for each operation, and the same folders in every module ([D-18](decisions.md#d-18-one-layout-for-every-example-module)) | Booking, guidance | the review looks for one operation of each module (AC44) | 6, 7, 12 |
 | A19 | The placeholders do real work or go; a loop instead of the fold; the audit of NEvo instead of an `IAuditLog` of its own; no numbers of old Specifications, in the README too | Concepts | the tests of Concepts | 12 |
 | A20 | [Questions with a yes or no](#guidance-that-can-be-checked) for design, implementation and review | guidance | the trial of AC47 and AC51 | 1 |
 | A21 | One behaviour for each test, with three parts. One scenario for each guarantee, and a table of commands instead of three copies | tests | the list of AC48 | 6, 7 |
@@ -276,7 +276,14 @@ three roles as this list.
 | 12 | Is an operation in one place that has its name? | | x | x |
 | 13 | Does each test check one behaviour, and did somebody see it fail? | | x | x |
 
-**Automated** (by types and references, in `ModuleReferenceTests` and next to it): 7 for constructors and methods of modules and endpoints; handlers that are not registered (S7); references between examples (A16).
+Two questions came with the [layout of a module](decisions.md#d-18-one-layout-for-every-example-module) on 2027-01-01. They stand at the end, so the numbers above stay valid:
+
+| # | Question | Design | Implementation | Review |
+|---|---|---|---|---|
+| 14 | Does every part of a module stand in the folder that has its name, with its namespace? | x | x | x |
+| 15 | Does the domain hold every business rule without loading, saving or calling another module, and does the handler only put the steps in order? | x | x | x |
+
+**Automated** (by types and references, in `ModuleReferenceTests` and next to it): 7 for constructors and methods of modules and endpoints; handlers that are not registered (S7); references between examples (A16); the place of permissions, and what the domain references (14, 15 in part).
 **Not automated**, because a tool would have to understand the intention: all others. Counting lines or parameters is deliberately not among them.
 
 **Tried on paper** with the old [draft](decisions.md#d-1-record-of-operations) `(access, command, ct) => access.ReservationAsync(command.ReservationId, ct)` and the present write path:

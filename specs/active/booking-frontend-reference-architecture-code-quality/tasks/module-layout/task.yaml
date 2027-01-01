@@ -1,0 +1,43 @@
+schemaVersion: 1
+id: module-layout
+title: Make one module layout the rule for every example
+type: documentation
+status: draft
+dependsOn:
+  - review-rules
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 6
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    required: true
+  - kind: specification-document
+    id: decisions
+    section: d-18-one-layout-for-every-example-module
+    required: true
+  - kind: specification-document
+    id: note-hsvzw5
+    section: guidance-that-can-be-checked
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: f1-the-path-of-dispatch-nevo-messaging-web
+    required: true
+  - kind: project-document
+    id: development.coding-conventions
+    required: true
+  - kind: project-document
+    id: guides.domain-driven-design
+    required: true
+  - kind: project-document
+    id: packages.nevo-messaging-web
+    required: true
+  - kind: project-document
+    id: guides.cross-service-messaging
+    required: true

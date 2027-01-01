@@ -1,0 +1,24 @@
+schemaVersion: 3
+id: 38561b19-9335-8512-9d88-e67fceac4398
+noteId: c2f0edb6-841b-88ce-89e2-f7e8c5bd53a5
+previous: null
+at: 2027-01-01T14:45:15.934Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 6
+  attemptId: db077d2e-85ab-41a6-9955-8e99d02bf269
+  sessionId: f8187b32-cd18-44e8-8114-e19e57684bbd
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: "The API draft is corrected in this step: F1 now defines ReceiveMessages as a permission of the receiving host. The package page of NEvo.Messaging.Web uses the type without a definition in two snippets; Task module-layout repairs that and compiles the snippet."
+  taskId: module-layout
+  refs:
+    - path: specs/active/booking-frontend-reference-architecture-code-quality/api-draft.md
+  taskTitle: Make one module layout the rule for every example

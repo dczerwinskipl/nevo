@@ -1,0 +1,125 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+kind: attempt
+step: breakdown
+attempt: 6
+sequence: 22
+startedAt: 2027-01-01T14:41:29.685Z
+actor:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f8187b32-cd18-44e8-8114-e19e57684bbd
+hostData:
+  kind: agent-attempt
+  attemptId: db077d2e-85ab-41a6-9955-8e99d02bf269
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: task-planner
+      title: Task planner
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-task-planner/SKILL.md
+      sha256: 94b10f761277f0b20ddc529d2977ec412ef474c248f7b6dcd45509f96830aeb4
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2027-01-01T14:45:39.168Z
+finishedBy:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f8187b32-cd18-44e8-8114-e19e57684bbd
+requestDigest: 83c3dc086919452f559a35ce20539d9f5007d46b67d2e0b50447fd32c197b13b
+outcome:
+  kind: transition
+  transition: proposed
+  feedback: |-
+    One new draft Task, `module-layout` (documentation). It handles the two notes the owner named, ba492df2 and c2f0edb6, and carries out the decision on c191dbff. No other Task was changed: the finished ones stay, and the approved ones cannot be edited in this step.
+
+    **What the owner approves**
+
+    - `module-layout`: the decided folders, the border between domain and handler, and review questions 14 and 15 go into the coding conventions, the DDD guide and the instructions of the agents. It also defines `ReceiveMessages` on the page of `NEvo.Messaging.Web`.
+    - D-18 in `decisions.md` with the new layout instead of the flat one, including `Domain/Services` and `Domain/Policies`. `backend.md` (where the code is, the refund example, documentation, verification, order of the work), `audit.md` (A18, questions 14 and 15) and `api-draft.md` (F1 defines `ReceiveMessages`) follow it.
+
+    **How the layout reaches the approved Tasks.** `management-pipeline`, `reserve-again-command` and `booking-queries` name D-18 in their task.md, so its new text is their scope. Each of them, and `example-independence` and `reference-guides`, also got a note with its part. The last two do not name D-18 and bring it in with `tasks propose-change`.
+
+    **Order: one thing is not enforced.** `module-layout` has to be finished before `management-pipeline` starts. The approved Task cannot get the dependency here, so it is written in D-18, in the new Task and in the note. `module-layout` can start at once, beside `reservation-pipeline`.
+
+    **Assumptions, small and easy to change**
+
+    - The names of the folders are the proposed ones, because the owner adopted the proposal as it is.
+    - A permission that a host defines itself stands in `Authorization/` of that host (`CallAvailability`, `CallRoomManagement`, IamConsole).
+    - `Contracts/` also holds messages that other modules may send, as the contract projects of Booking do today.
+    - `Patterns/` in Concepts becomes the module Wallets. A file that shows one technique and is no module stays a single file.
+    - Aggregates of EventSourcing keep taking the command and the identity: the convention of `NEvo.Ddd.EventSourcing`. It is the one exception to rule 6.
+    - The new questions stand behind question 13, so the present numbers stay valid.
+
+    **Risk.** `example-independence` was large and now also has the layout of Concepts and EventSourcing and the correction of the refund example (c6f2d5eb). Its note says how to divide it if it does not fit one review.
+
+    **Checks**
+
+    - `nevo-specflow specs documents validate`: Valid. All links between the documents resolve.
+    - `nevo-specflow notes list --status open --specification`: none. 18 open notes, all given to Tasks.
+    - Planning only: no code changed, no build or test run.
+  artifacts: []

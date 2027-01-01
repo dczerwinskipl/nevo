@@ -33,3 +33,4 @@ tasks:
   - id: stay-ui
   - id: acceptance-runs
   - id: reference-guides
+  - id: module-layout
