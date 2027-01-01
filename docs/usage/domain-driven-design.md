@@ -37,7 +37,8 @@ All of it is optional. A module that does not use it gets no new dependency and 
 ### 1. Decide whether a module needs it
 
 Use it where a module **decides** something: rules that depend on the current state, a refusal the business can name,
-consequences that follow from a change. Leave it out where a module only creates, reads, updates and deletes data.
+consequences that follow from a change. Leave it out where a module only creates, reads, updates and deletes data:
+[Application modules](application-modules.md#plain-data) shows such a module from the table to the screen.
 
 The [booking system](example-app-walkthrough.md) has both:
 
@@ -453,6 +454,26 @@ services.AddCustomDomainEventCheck<RoomFilesCheck>();
 | Factory | Application code: a static method | A class is worth it only when making the object needs services or other data | [`Wallet.Open`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/Wallet.cs), [`Reservation.Reserve`](../../examples/BookingSystem/NEvo.Booking.Reservations.Domain/Reservation.cs) |
 | Repository | Application code: extension methods on the `DbContext`. A generic repository is not recommended | The `DbContext` already is one. Load with the claimed scope so no caller forgets it | [`WalletPersistence.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/WalletPersistence.cs), [`ReservationLookup.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/ReservationLookup.cs) |
 | Specification | Application code: a named expression. A base class is not recommended | An expression translates to SQL as it is | [`WalletSpecifications`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/WalletSpecifications.cs) |
+
+#### Where a domain service and a policy stand
+
+In a module under `examples` both are part of the domain, in `Domain/Services` and `Domain/Policies`, and only when the
+module has one ([layout of a module](../development/coding-conventions.md#layout-of-a-module)). A rule of one aggregate
+stays on the aggregate.
+
+[`MoneyTransfer`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/MoneyTransfer.cs) is the model: it gets two
+loaded wallets, checks the rule that concerns both, changes them, and asks
+[`ITransferFeePolicy`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/TransferFeePolicy.cs) for the fee. The
+handler of [`TransferMoney`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/TransferMoney.cs) loads the wallets
+and calls it.
+
+A domain service loads nothing, saves nothing and calls nobody, and it knows no permission, clock or setting.
+[`RoomHolds`](../../examples/BookingSystem/NEvo.Booking.Reservations/RoomHolds.cs) is the counterexample: it looks like a
+domain service, but it asks Availability and releases a hold after a failure. That is application code, beside the use
+cases.
+
+It stays inside one module: changing several aggregates means one transaction over all of them. Between modules use an
+integration event or a command.
 
 ## Constraints and failure modes
 

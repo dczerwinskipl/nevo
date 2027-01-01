@@ -63,5 +63,6 @@ in the lists.
 
 ## Next steps
 
+[Application modules](application-modules.md#connection) connects a module and its screens to a host at these addresses.
 [Cross-service messaging](cross-service-messaging.md), also for a
 [host with several modules](cross-service-messaging.md#a-host-with-several-modules) that receives messages.

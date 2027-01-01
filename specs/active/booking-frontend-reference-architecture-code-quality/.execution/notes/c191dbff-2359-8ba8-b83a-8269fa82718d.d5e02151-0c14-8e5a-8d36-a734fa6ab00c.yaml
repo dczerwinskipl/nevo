@@ -1,0 +1,24 @@
+schemaVersion: 2
+id: d5e02151-0c14-8e5a-8d36-a734fa6ab00c
+noteId: c191dbff-2359-8ba8-b83a-8269fa82718d
+previous: 51c9af87-6b7f-823a-9096-206ee338a08a
+at: 2027-01-01T16:02:00.709Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: bd719c4e-1971-4545-b13a-e9447d3ecddb
+  sessionId: 46b76733-ca7c-46bd-84f1-250bc6552243
+  taskId: module-layout
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "The layout of D-18 is published in development.coding-conventions with question 14, in the role instructions and in the DDD guide. No example file is moved: the later Tasks do that; src is left as it is."
+  refs:
+    - path: docs/development/coding-conventions.md
+  decision: 1ebd2112-5c01-8cd6-b243-d1839336a4bc

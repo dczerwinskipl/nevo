@@ -122,7 +122,15 @@ The default path of dispatch is `/internal/messages/dispatch`. A receiver withou
 only the host reaches it with `MessagesEndpoint.AddressAt`:
 
 ```csharp
-// receiver, with a permission of the application that only other services have
+// a permission of the receiving host, granted to the calling services and to no user.
+// Registered there with AddNevoAuthorization(auth => auth.AddPermission<ReceiveMessages>())
+public sealed class ReceiveMessages : IPermissionDefinition
+{
+    public static PermissionDescriptor Descriptor { get; } =
+        Permission.Define("messages.receive", "Send messages to this host").InGroup("services");
+}
+
+// receiver
 app.MapMessagesEndpoints().RequirePermission<ReceiveMessages>();
 
 // sender
@@ -157,7 +165,8 @@ and sends them later. Commands and queries between the hosts fail in this time. 
 | Together | Receiver and senders are changed, built again and deployed in one release. | commands and queries fail while the versions are mixed; events are delivered later |
 | Not at all | The receiver names `/api/messages` explicitly. Senders stay unchanged. | none |
 
-For the way in steps, give both mappings the same protection and the same options:
+For the way in steps, give both mappings the same protection and the same options. `ReceiveMessages` is the permission
+above, and `Configure` is your method that sets the options:
 
 ```csharp
 app.MapMessagesEndpoints(Configure, "/api/messages").RequirePermission<ReceiveMessages>(); // until every sender has moved

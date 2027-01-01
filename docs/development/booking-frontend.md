@@ -25,7 +25,8 @@ related:
 `examples/BookingSystem/web` has the screens of the booking system for reception and hotel managers. It is a project of its
 own: it takes the packed Nevo UI and HTTP client from `web/iam/vendor` and copies the small parts it shares with the console
 (sign-in, configuration, languages, theme, page frame). [React code](react-code.md) has the rules for every front end; this
-document has what they mean here.
+document has what they mean here. [Application modules](../usage/application-modules.md) says what of a module of the
+backend belongs where in this front end, and how its screens are hosted.
 
 ## Commands
 

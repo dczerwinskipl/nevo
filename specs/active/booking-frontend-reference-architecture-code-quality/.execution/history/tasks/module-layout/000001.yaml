@@ -1,0 +1,163 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: module-layout
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2027-01-01T15:55:47.888Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 46b76733-ca7c-46bd-84f1-250bc6552243
+hostData:
+  kind: agent-attempt
+  attemptId: bd719c4e-1971-4545-b13a-e9447d3ecddb
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: a234415b59572e4ac2f07b37b39925349f966403fdba55090763f37f4220bbfa
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: a40ee4b40e4f02f25bac6d8f71097010b056e0d08cc9ed53765cd0c66883251b
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+  configurationChanges:
+    - at: 2027-01-01T16:03:34.063Z
+      profile:
+        path: .agents/skills/nevo-agents-implementer/SKILL.md
+        sha256: fd81ce8b9d026196f64d7f1ea3353139450492ee326d50a2497aed1fc4f97e1b
+endedAt: 2027-01-01T16:03:56.349Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 46b76733-ca7c-46bd-84f1-250bc6552243
+requestDigest: 1e9d3462f13a7f8d5e77d8d11e53539d62e46ee0e7b67b73f0b5633d383f75f3
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done
+    - `development.coding-conventions`: "Layout of a module" (tree and six rules equal to D-18, EventSourcing exception, `src` not covered, border table and three questions, one good and one bad example for each part), questions 14 and 15 with evidence, "Limits of automation".
+    - Role instructions: designer answers 1-6, 9, 11, 14, 15; implementer 5-15; reviewer 1-15. Projections rebuilt.
+    - DDD guide: "Where a domain service and a policy stand" under step 10; links to the new guide.
+    - `NEvo.Messaging.Web.md`: `ReceiveMessages` defined in the first F1 snippet; `Configure` of the in-steps snippet explained. The other types of the F1 snippets exist (`HoldRoom`, `GetRoomNames`, `RoomName`).
+    - New `docs/usage/application-modules.md`, linked from the usage README, the DDD guide, the address convention, `development.react-code` and `development.booking-frontend`.
+
+    ## Questions 14 and 15, tried
+    14 on `examples/Concepts/.../Refunds/`: **No**. Places:
+    - `ApproveRefund.cs`, `RenameShop.cs` -> `UseCases/`; `RefundApproved` (in `ApproveRefund.cs`, used by Accounts) -> `Contracts/`.
+    - `RefundOrder.cs`: `RefundOrder`, `Shop` -> `Domain/`, with domain refusals in place of `MessageRefusedException`; the two not-found exceptions derive from a messaging type, so -> `UseCases/`.
+    - `RefundsDbContext.cs` -> `Persistence/`.
+    - `RefundsModule.cs`: scope, permission, bindings -> `Authorization/RefundsScopes.cs`, `RefundsPermissions.cs`, `RefundsBindings.cs`; `MapRefunds` -> `RefundsEndpoints.cs`; `AddRefunds` stays.
+    - `RefundsHostRegistration.cs` -> the host (rule 5).
+    - Namespaces follow the folders.
+
+    15 on `TransferMoney` with `MoneyTransfer`: **Yes**. The handler loads both wallets through the permission and calls the service; the service decides and changes, loads and saves nothing and calls no module; the command's transaction stores the result.
+
+    I answered these myself; no blind trial.
+
+    ## Checks
+    - `npm --prefix tools/agents run agents:build`: OK. `agents:check`: OK, projections current.
+    - `nevo-specflow docs check --write`: OK, 78 documents, index current (run after the last edit). `git diff --check`: clean. Relative links and anchors of the changed Markdown outside `specs/`: 0 broken (own script).
+    - C#: every C# block of the new guide and the `ReceiveMessages` snippet built in `.nevo/local/scratch/ml/host` against the projects of this repository: 0 errors, 0 warnings. The `Program.cs` lines were built as a composition file I wrote for it. The first build found that `ToListAsync`/`CountAsync` of NEvo return `Either`; the guide was corrected.
+    - Not asked, also done: the guide's `api.ts`, hook and form type-checked with `npm run typecheck` in a temporary folder of `web/features` (removed again; a deliberate error there was reported, so the folder was checked); its `vite.config.ts` block with `tsc`.
+    - Hosting blocks compared line by line with the sources. Only differences: `NEvo.Booking.Ui` as the folder name, and in `BookingUi` the authority key written out and a message without the `web` path. The vite block leaves out the theme plugins and says so.
+    - "Connection" compared with `Program.cs`, `MonolithAuthorization.cs`, `BookingUi.cs`, `ui.inc`, `vite.config.ts`, `Dockerfile`, the console host and the services of RoomManagement and Reservations.
+    - Paper trial with an invented "guests" module: the tables name the backend files, the monolith lines and the front-end files and lines. Done by me, who wrote the guide, so it is weak evidence.
+    - Not run: `dotnet test`, `npm test` (no code changed); no host, container or screen was started, and the guide's code was compiled but not executed.
+
+    ## Findings (code not changed)
+    - D-20 writes `MapReservationsEndpoints`; the code has `MapReservationEndpoints`.
+    - D-20's nginx snippet uses `${ROOM_MANAGEMENT_URL}`; `ui.inc` has fixed `http://network:72xx`. The guide shows the file as it is. `booking-ui-name-and-start` owns the change.
+    - D-20 says to stop the Aspire resource `Ui` before `npm run dev`; it does not exist yet, so the guide stops the Compose service `ui`.
+    - "The check of the handlers" exists for Reservations only (`ReservationsArchitectureTests`). `ModuleReferenceTests` finds a module by its `.Domain` project and lists service projects by name. The guide says both.
+    - RoomManagement still uses `MapUserOperation`, keeps `Version` on the entity and its service has no `AddBookingOperations`. The guide says its files are not in the shown form yet.
+
+    ## Assumptions
+    - Rule 3 applies to registration and endpoint classes of example modules too: the guide puts them in the module's namespace, not in `Microsoft.Extensions.DependencyInjection`/`Microsoft.AspNetCore.Routing` as existing modules and the DI shape for packages do. Recorded as a note for `management-pipeline`.
+    - The guide's `Hotel` has a public constructor and no `Add` factory, because only renaming and the list are shown.
+    - The guide's list of files also names `launchSettings.json` bootstrap grants, which D-20's six steps do not.
+
+    ## Agent instructions: committed by the owner
+    The three role instructions and their eight generated skills are in commit `5ab367de`, made by the owner because an attempt may not commit them. Review that commit with this attempt's commit. `agents:check` and `docs check` were run again after it: both OK.
+
+    ## Questions 5-15 for the C# of the new guide
+    - 5 yes: each type is a message, result, handler, entity, refusal, exception or registration; no helper wraps another.
+    - 6 yes: `RenameHotel` and `GetHotels` go through NEvo's command and query endpoints, with nothing before dispatch.
+    - 7 yes: constructor parameters only; no `IServiceProvider`.
+    - 8 yes: refusals, not-found and an outdated version stay `Left`. The handler tests the null of `SingleOrDefaultAsync` at once and answers `Left`; it passes no null on.
+    - 9 yes: `SavedHotel` is the return value.
+    - 10 yes: not-found and outdated version have types of their own; business refusals share one HTTP answer, and only the screen chooses a text by code.
+    - 11 yes: `Hotel` has no version or operation id; the version is a shadow property.
+    - 12 yes: one file for each operation.
+    - 13 not applicable: the guide has no test.
+    - 14 yes: each block names its file and folder, with the matching namespace; `Hotel.cs` is in the `.Domain` project (rule 4).
+    - 15 yes: the name rules are in `Hotel.Rename`; the handler loads, calls, saves and returns.
+  artifacts: []

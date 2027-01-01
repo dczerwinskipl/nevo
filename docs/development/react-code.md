@@ -23,7 +23,8 @@ related:
 
 These rules apply to every front end in this repository. [IAM front end](iam-frontend.md) shows them in a working application, with its
 own list of features, directions and commands. A new front end starts with the same structure and gets a document like that one when it has
-rules of its own.
+rules of its own. Where the front end of an application stands, and how it is hosted, is in
+[Application modules](../usage/application-modules.md).
 
 One idea is behind all of them: **what changes for the same reason is in one place, and nothing else is there.**
 

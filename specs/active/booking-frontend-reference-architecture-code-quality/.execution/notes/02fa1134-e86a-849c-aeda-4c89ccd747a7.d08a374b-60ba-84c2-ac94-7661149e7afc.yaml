@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: d08a374b-60ba-84c2-ac94-7661149e7afc
+noteId: 02fa1134-e86a-849c-aeda-4c89ccd747a7
+previous: a29c8cac-fbfd-8800-94b4-65726eea7508
+at: 2027-01-01T16:02:05.354Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: bd719c4e-1971-4545-b13a-e9447d3ecddb
+  sessionId: 46b76733-ca7c-46bd-84f1-250bc6552243
+  taskId: module-layout
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: The guide uses NEvo.<System>.Ui, says the folder is still web, and has Hosting with the four ways; it says Aspire does not start the screens of the services yet.
+  refs:
+    - path: docs/usage/application-modules.md

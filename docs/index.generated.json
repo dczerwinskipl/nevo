@@ -286,6 +286,7 @@
       "file": "docs/development/coding-conventions.md",
       "read_when": [
         "writing new code in any NEvo package",
+        "laying out a module under examples, or deciding between its domain and a handler",
         "reviewing a pull request",
         "deciding how to signal a failure"
       ],
@@ -523,6 +524,27 @@
       ],
       "summary": "The recommended convention for the addresses of a NEvo application: one prefix for each module, the same in a modular monolith and in services, Swagger and IAM under /api, and messages between hosts under /internal. With the addresses of the booking system example.",
       "related": []
+    },
+    {
+      "id": "guides.application-modules",
+      "type": "product",
+      "title": "Application modules",
+      "status": "current",
+      "file": "docs/usage/application-modules.md",
+      "read_when": [
+        "adding a module to an application that has screens",
+        "deciding where the front end of a module goes or how it is hosted",
+        "connecting a module to a monolith or moving it into a service of its own",
+        "writing a module that only creates, reads, changes and deletes data"
+      ],
+      "summary": "How a module of an application gets to the screen: where its screens go, four ways to host them, the lines that connect it to a monolith or a service of its own, and a module that only keeps data, from the endpoint to the table and the screen.",
+      "related": [
+        "guides.domain-driven-design",
+        "guides.api-addresses",
+        "guides.repeatable-operations",
+        "development.booking-frontend",
+        "development.react-code"
+      ]
     },
     {
       "id": "guides.audit",

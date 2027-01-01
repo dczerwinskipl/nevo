@@ -60,6 +60,7 @@ Regenerate with `nevo-specflow docs check --write`. Human-authored navigation li
 | ID | Title | Status | Summary |
 |---|---|---|---|
 | `guides.api-addresses` | [Addresses of an HTTP API](usage/api-addresses.md) | current | The recommended convention for the addresses of a NEvo application: one prefix for each module, the same in a modular monolith and in services, Swagger and IAM under /api, and messages between hosts under /internal. With the addresses of the booking system example. |
+| `guides.application-modules` | [Application modules](usage/application-modules.md) | current | How a module of an application gets to the screen: where its screens go, four ways to host them, the lines that connect it to a monolith or a service of its own, and a module that only keeps data, from the endpoint to the table and the screen. |
 | `guides.audit` | [Audit](usage/audit.md) | current | Auditing application operations with NEvo.Audit: one success record atomic with the change, one failure record after the final outcome, automatic change events for recorded entities, direct and message-handler use. |
 | `guides.authorization` | [Authorization](usage/authorization.md) | current | Permissions, registration, message and handler checks, authorized queries and updates, local roles and embedded IAM, built on the compiled concept examples. |
 | `guides.choosing-packages` | [Choosing packages](usage/choosing-packages.md) | current | Which NEvo packages to reference for a given use case, grounded in the package classification groupings. |
