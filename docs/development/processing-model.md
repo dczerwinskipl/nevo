@@ -28,10 +28,15 @@ independent of [middleware stage ordering](messaging-pipeline.md).
 
 | Strategy | Applies to | Behavior |
 |---|---|---|
-| `CommandProcessingStrategy` | `Command` (the CQRS base record, from `NEvo.Messaging.Cqrs`) | Resolves one handler, returns Unit |
+| `CommandProcessingStrategy` | `Command` and `Command<TResult>` (from `NEvo.Messaging.Cqrs`) | Resolves one handler; returns `Unit` for `Command` or `TResult` for `Command<TResult>` |
 | `QueryProcessingStrategy` | `Query<TResult>` | Resolves one handler and returns its typed result |
 | `SequentialEventProcessingStrategy` | Events (default) | Resolves all handlers, runs them in sequence |
 | `ParallelEventProcessingStrategy` | Events (opt-in) | Resolves all handlers, runs them in parallel |
+
+Commands that implement `IRepeatableMessage` use the same `CommandProcessingStrategy` and handler resolution;
+idempotency is handled orthogonally by the stage-350 operation middlewares (see
+[Operation stages](messaging-pipeline.md#operation-stages)). A registered handler for an `IRepeatableMessage`
+without `AddOperations()` fails startup validation (`ValidateOnStart`) and runtime dispatch.
 
 The old `ForceSingleThread()` switch was removed. NEvo resolves
 `EventExecutionMode` from `EventProcessingOptions.ForEvent<TEvent>`, then

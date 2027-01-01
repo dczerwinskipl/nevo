@@ -721,6 +721,27 @@
       "related": []
     },
     {
+      "id": "guides.repeatable-operations",
+      "type": "product",
+      "title": "Repeatable operations",
+      "status": "current",
+      "file": "docs/usage/repeatable-operations.md",
+      "read_when": [
+        "implementing a user command that can be safely repeated after a lost response",
+        "configuring AddOperations and AddEntityFrameworkOperations",
+        "understanding operation.malformed, operation.expired, operation.reused, and operation.try-again",
+        "combining repeatable operations with permissions, audit, and optimistic entity versions"
+      ],
+      "summary": "End-to-end guide to opt-in repeatable user commands in NEvo: registration, scope bindings, entity versions, transaction and refusal sequence, HTTP recovery codes, retention, cleanup, and a before/after consumer comparison.",
+      "related": [
+        "guides.commands",
+        "guides.authorization",
+        "guides.audit",
+        "development.messaging-pipeline",
+        "development.inbox-outbox"
+      ]
+    },
+    {
       "id": "guides.transactional-execution",
       "type": "product",
       "title": "Transactional execution",

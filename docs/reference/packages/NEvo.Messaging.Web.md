@@ -96,7 +96,7 @@ public static class MessagesEndpoint
 
 public static class HttpResults
 {
-    /// <summary>200 with the value; a refusal 409, "not found" 404, no right 403; everything else 500.</summary>
+    /// <summary>200 with the value; a refusal 409, "not found" 404, no right 403, a malformed message 400; everything else 500.</summary>
     public static IResult ToHttpResult<TResult>(this Either<Exception, TResult> result);
 }
 ```
@@ -248,8 +248,10 @@ The command, query and `/dispatch` endpoints answer a `Left` with problem detail
 
 | `Left` of a command or query | Status | `nevoOutcome` |
 |---|---|---|
+| `MalformedMessageException` (for example `operation.malformed`) | 400 | `malformed`, with `nevoCode` |
+| exhausted concurrency race or database timeout on an `IRepeatableMessage` | 503 | `unavailable`, with `nevoCode` = `operation.try-again` |
 | `MessageRefusedException` and subclasses | 409 | `refused`, with `nevoCode` |
-| a [concurrency conflict](#concurrency-conflicts), also inside another error | 409 | `refused`, with the code `concurrency-conflict` |
+| a [concurrency conflict](#concurrency-conflicts), also inside another error (`OutdatedVersionException` stays 409 even on repeatable messages) | 409 | `refused`, with the code `concurrency-conflict` |
 | `ResourceNotFoundException` and subclasses | 404 | `not-found` |
 | `UnauthorizedAccessException` and subclasses | 403 | `forbidden` |
 | a [transient failure](../../development/failure-semantics.md#answers-of-the-receiver), only at `/dispatch` | 500 | `unavailable` |

@@ -153,6 +153,19 @@ names of the reserved headers it removed; a `Left` ends the request. The default
 `AddMessageAuthorization` installs one that rejects any `nevo-auth-*` key. See
 [Message context](message-context.md#reserved-headers).
 
+### `IOperationStore` and `IOperationCaller` — repeatable operations
+
+Defined in `NEvo.Messaging.Operations` (`src/NEvo.Messaging/Operations/OperationContracts.cs`):
+
+- `IOperationStore`: persistence contract for repeatable operations (`ClaimAsync`, `SetResultAsync`, `RemoveAsync`).
+  `ClaimAsync` and `SetResultAsync` must participate in the message's active shared transaction and fail if none is
+  active or if the store belongs to another connection/store. `NEvo.Messaging.EntityFramework` ships
+  `EntityFrameworkOperationStore` and its hourly bounded cleanup service via `AddEntityFrameworkOperations<TDbContext>()`.
+- `IOperationCaller`: resolves a stable caller key (`Either<Exception, string>`) after handler permission enforcement
+  (stage 200). `NEvo.Messaging.Authorization` registers the default implementation via `AddMessageAuthorization()`,
+  using `Principal.ToKey()` and rejecting scoped permissions that lack a message binding. Register a custom
+  `IOperationCaller` before `AddMessageAuthorization()` to override it.
+
 ### Scope bindings and conditions
 
 Application extension points of authorization, registered with `AddScopeBindings<T>()`: `IScopeBindingProvider`

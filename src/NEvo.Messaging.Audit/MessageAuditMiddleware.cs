@@ -5,6 +5,7 @@ using NEvo.Core;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Handling;
 using NEvo.Messaging.Handling.Middleware;
+using NEvo.Messaging.Operations;
 using NEvo.Transactions.Extensibility;
 
 namespace NEvo.Messaging.Audit;
@@ -61,7 +62,8 @@ internal sealed class AuditEntryMiddleware(AuditRuntime runtime, AuditedHandlerS
         }
 
         var error = result.LeftOrNull();
-        entry.Complete(error, duplicate: error is null && !entry.Invoked, runtime.Now);
+        var replayed = context.GetFeature<OperationExecutionFeature>().Replayed;
+        entry.Complete(error, duplicate: replayed || (error is null && !entry.Invoked), runtime.Now);
         return result;
     }
 }

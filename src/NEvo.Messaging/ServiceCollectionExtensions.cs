@@ -1,10 +1,12 @@
 ﻿using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Dispatching;
 using NEvo.Messaging.Dispatching.Internal;
 using NEvo.Messaging.Handling;
 using NEvo.Messaging.Handling.Middleware;
 using NEvo.Messaging.Handling.Strategies;
+using NEvo.Messaging.Operations;
 using NEvo.Messaging.Publish;
 using NEvo.Messaging.Publishing.Internal;
 using NEvo.Messaging.Transporting;
@@ -46,6 +48,10 @@ public static partial class ServiceCollectionExtensions
         services.AddSingleton<IMessageEnvelopeMapper, MessageEnvelopeMapper>();
         services.AddSingleton<IMessageSerializer, DefaultMessageSerializer>();
         services.AddSingleton<IMessageTypeMapper, DefaultMessageTypeMapper>();
+
+        // startup check: IRepeatableMessage handlers require AddOperations()
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<RepeatableMessageRegistrationValidation>, RepeatableMessageStartupValidator>());
+        services.AddOptions<RepeatableMessageRegistrationValidation>().ValidateOnStart();
 
         return services;
     }

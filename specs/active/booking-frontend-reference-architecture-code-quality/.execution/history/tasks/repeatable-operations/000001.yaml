@@ -1,0 +1,162 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: repeatable-operations
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2027-01-01T10:12:30.981Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-medium
+    modelTitle: Gemini Neon (Medium)
+    sessionId: 19b78b72-aabb-4a91-81fd-88b0e1cbaf7e
+hostData:
+  kind: agent-attempt
+  attemptId: 618efb39-5724-472c-9be1-f347ca87c6af
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: a47379469ff0b7f9f0e0cba446c21d7b3b54de1a10aab87689a4433c8ea9aa66
+  launch:
+    session: fresh
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: a40ee4b40e4f02f25bac6d8f71097010b056e0d08cc9ed53765cd0c66883251b
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Unrestricted (local host)
+  reportedModel: gemini-4-neon-medium
+endedAt: 2027-01-01T10:56:40.735Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-medium
+    modelTitle: Gemini Neon (Medium)
+    sessionId: 19b78b72-aabb-4a91-81fd-88b0e1cbaf7e
+requestDigest: b8f87d431d37d55a3c3c8b144131afc67ba3e35c4ba0f2f667a735079850f289
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done (Attempt 1)
+
+    Implemented F5 (repeatable user operations) across `NEvo.Messaging`, `NEvo.Messaging.Authorization`, `NEvo.Messaging.Audit`, `NEvo.Messaging.EntityFramework`, and `NEvo.Messaging.Web`, keeping all existing package directions and opt-in behaviour unchanged (no new packages or project references).
+
+    ### Implementation summary
+    - **`NEvo.Messaging`**:
+      - Added `MessageProcessingStage.Operation = 350` and `MessageProcessingHandlerStage.Operation = 350`.
+      - Added exact public contracts in `NEvo.Messaging.Operations`: `IRepeatableMessage`, `OperationOptions` (`Retention = 7 days`), `IOperationCaller`, `IOperationStore`, `OperationKey`, `OperationEntry`, `MalformedMessageException`, and `AddOperations(Action<OperationOptions>?)`.
+      - Added UUIDv7 validation (`OperationId`: version 7, RFC 9562 variant, timestamp `<= now + 1 day`, else `MalformedMessageException("operation.malformed")`), deterministic SHA-256 fingerprinting (`OperationFingerprint` over message type + all public readable properties excluding `IMessage.Id` and `IMessage.CreatedAt`), and `OperationMessageProcessingMiddleware` + `OperationHandlerMiddleware` at stage 350.
+      - Added startup (`RepeatableMessageStartupValidator` via `ValidateOnStart` in `AddMessages()`) and runtime (`MessageProcessor`) checks rejecting `IRepeatableMessage` handlers when `AddOperations()` is omitted.
+      - Post-rollback final refusal recording (`MessageRefusedException` and `OutdatedVersionException` only) runs in its own `RequiresNew` transaction via `ITransactionalExecutor` with a 5-second timeout, adopting a competing same-fingerprint outcome, preserving the original refusal on different-fingerprint races or recording failures, and leaving no persistent pending state.
+      - Exhausted base `ConcurrencyConflictException` retries and database timeouts wrap to internal `OperationTryAgainException` for repeatable messages only; `OutdatedVersionException` and `TransactionCommitOutcomeUncertainException` stay 409 / 500.
+      - Nested `IRepeatableMessage` inside an active transaction passes through as an ordinary message. Replays tag `Activity.Current` with `nevo.operation.replayed = true`.
+    - **`NEvo.Messaging.Authorization`**:
+      - Added `AuthorizationOperationCaller` (registered via `TryAddScoped<IOperationCaller, AuthorizationOperationCaller>()` in `AddMessageAuthorization()`), resolving `Effective.ToKey()` (`Principal.ToKey()`) after stage 200 and refusing any repeatable message whose required scoped permission was not enforced via a message binding (naming both the message and the permission).
+    - **`NEvo.Messaging.Audit`**:
+      - Updated `AuditEntryMiddleware` to treat replayed repeatable operations (`OperationExecutionFeature.Replayed`, done or refused) as `duplicate: true` so replays leave no audit record, while expired/reused leave 1 `Failed` record, unauthorized replays leave 1 `Denied` record, and malformed ids leave none.
+    - **`NEvo.Messaging.EntityFramework`**:
+      - Added `IOperationDbContext`, `OperationRow` (internal fields), `ApplyOperationConfiguration(string? schema = null)` (in `NEvo.Messaging.EntityFramework`, default schema `"nEvo"`, `ExpiresAt` stored as `UtcTicks` with index), `EntityFrameworkOperationStore`, `OperationCleanupHostedService` (hourly, 500/batch, 1-hour grace period, each batch in its own `RequiresNew` transaction via `ITransactionalExecutor`), and `AddEntityFrameworkOperations<TDbContext>()`.
+      - `ClaimAsync` and `SetResultAsync` require an active shared transaction enlisted with `IOperationDbContext`, failing with `TransactionGuaranteeException` if missing or on another store/connection.
+    - **`NEvo.Messaging.Web`**:
+      - Updated `HttpResults.ToProblem` to map `OperationTryAgainException` (repeatable messages only) to `503` (`nevoOutcome: "unavailable"`, `nevoCode: "operation.try-again"`), `MalformedMessageException` to `400` (`nevoOutcome: "malformed"`, `nevoCode`), while keeping `OutdatedVersionException` at `409 concurrency-conflict` and ordinary commands unchanged.
+
+    ### Tests added (50 new R44 tests)
+    - `tests/NEvo.Messaging.Tests/Operations/RepeatableOperationsTests.cs` (22 tests): stage constants, missing `AddOperations()` startup & runtime, missing store/caller, malformed/v4/empty/future ids, within-1-day future skew, replay with result + `nevo.operation.replayed` tag, void replay, reuse with different content/type, expiry via clock, cross-user isolation, business refusal & `OutdatedVersionException` recording/replay, non-final failure rollback, failed refusal write, competing refusal outcomes (same/different fingerprint), nested repeatable message, opt-out ordinary message, exhausted race/timeout wrapping only for repeatable messages.
+    - `tests/NEvo.Messaging.Authorization.Tests/RepeatableOperationAuthorizationTests.cs` (4 tests): `Principal.ToKey()` caller key, permission before lookup (expired, revoked, other hotel), missing scoped binding error naming message and permission, unscoped global permission.
+    - `tests/NEvo.Messaging.Audit.Tests/RepeatableOperationAuditTests.cs` (4 tests): N10 audit outcomes for done+replay, refused+replay, expired+reused, denied replay + malformed silence.
+    - `tests/NEvo.Messaging.Web.Tests/RepeatableOperationHttpTests.cs` (5 tests): 400 `operation.malformed`, identical 200 replay bytes, 503 `operation.try-again` for exhausted race & DB timeout only on repeatable commands, 409 `concurrency-conflict` for `OutdatedVersionException`.
+    - `tests/NEvo.Messaging.EntityFramework.Tests/RepeatableOperationEfTests.cs` (9 SQLite tests): atomic commit + replay, non-final rollback leaving no row, final refusal rollback + separate record, missing transaction (`Suppress`), wrong transaction store, lost commit response (after commit -> replay; before commit -> execute once), clock-driven retention/grace/505-row batch cleanup, unaffected inbox/outbox.
+    - `tests/NEvo.Messaging.EntityFramework.Tests/RepeatableOperationSqlServerTests.cs` (6 SQL Server tests): parallel identical claims (RCSI on & off), parallel different-contents claims (commit -> `operation.reused`; rollback -> succeeds), parallel claim command timeout -> `OperationTryAgainException`, competing refusal race, concurrent cleaners over 600 expired rows.
+
+    ### Documentation updated
+    - New usage guide: `docs/usage/repeatable-operations.md` (complete registration, permissions & binding, Mermaid life-of-an-operation sequence, transaction/refusal recovery, HTTP table, retention/cleanup, security disclosure warning, before/after consumer comparison for AC39, compatibility notes, and full guidance for AC50).
+    - Updated: `docs/usage/audit.md`, `docs/usage/authorization.md`, `docs/usage/choosing-packages.md`, `docs/development/messaging-pipeline.md`, `docs/development/processing-model.md`, `docs/development/failure-semantics.md`, `docs/development/extension-points.md`, `docs/development/inbox-outbox.md`, and package pages `NEvo.Messaging.md`, `NEvo.Messaging.Authorization.md`, `NEvo.Messaging.Audit.md`, `NEvo.Messaging.EntityFramework.md`, `NEvo.Messaging.Web.md`.
+    - Regenerated `docs/index.generated.json` and `docs/index.generated.md` via `nevo-specflow docs check --write`.
+
+    ### Implementer review questions (5–13)
+    - 5. Yes: each new type (`OperationId`, `OperationFingerprint`, `OperationOutcomes`, `OperationMessageProcessingMiddleware`, `OperationHandlerMiddleware`, `AuthorizationOperationCaller`, `EntityFrameworkOperationStore`, `OperationCleanupHostedService`) owns one distinct concern independent of callers.
+    - 6. Yes: pre-dispatch endpoints (`MapCommandEndpoint`) only bind and dispatch; validation, transaction, audit, permission, operation claim/replay, and HTTP mapping run in their pipeline stages.
+    - 7. Yes: all dependencies are explicit constructor parameters; `IServiceScopeFactory` is used only to open fresh scopes for post-rollback refusal writes and hourly cleanup batches.
+    - 8. Yes: all expected failures remain `Either<Exception, T>` to `HttpResults.ToHttpResult`.
+    - 9. Yes: handlers return `TResult` directly; stage 350 serializes/deserializes it without any side channel.
+    - 10. Yes: distinct exception types (`MalformedMessageException`, `OutdatedVersionException`, `ConcurrencyConflictException`, `MessageRefusedException`, `ResourceNotFoundException`, `UnauthorizedAccessException`, internal `OperationTryAgainException`) map to HTTP statuses without branching on text codes.
+    - 11. Yes: domain entities stay completely free of operation ids or replay state.
+    - 12. Yes: contracts, validation, fingerprinting, middlewares, EF store, and cleanup are cleanly organized with single ownership of rules.
+    - 13. Yes: every test uses R44 Arrange/Act/Assert phases with `What_When_Expected` names; baseline was verified before edits, and `SingleEngineTests` (`NEvo.Transactions.Tests`) caught direct `BeginTransactionAsync`/`ExecuteInTransactionAsync` usage before switching both to `ITransactionalExecutor`.
+
+    ### Verification commands and outcomes
+    - Baseline before edits: `dotnet build NEvo.sln` (0 errors) and `dotnet test tests/NEvo.Messaging.Tests` (226 passed, 0 failed, 0 skipped).
+    - Final `dotnet build NEvo.sln --no-restore`: 0 errors, 3 pre-existing warnings (`NU1510` in `NEvo.Ddd.EventSourcing.Tests`, `EF1001` in `NEvo.Booking.Tests/SqliteTestDatabase.cs`).
+    - `nevo-specflow docs check --write`: `OK — 77 documents, corpus valid, index current.`
+    - `git diff --check`: clean (exit 0).
+    - `dotnet test NEvo.sln --no-build` (against temporary SQL Server 2022 container, removed afterwards, because LocalDB in this session exceeds Windows `MAX_PATH` on `LOCALAPPDATA`): 27 test projects; 25 passed 100% on the first full run (2,882+ tests), `NEvo.Transactions.Tests` had 2 `SingleEngineTests` failures which were fixed by routing post-rollback refusal writes and cleanup batches through `ITransactionalExecutor` and re-verified (`NEvo.Transactions.Tests`: 125/125 passed). The only 2 remaining failures in the full solution run are the pre-existing `NEvo.Booking.Tests.RoomManagementOperationSqlTests.RoomOperations_OnTwoHosts_SurviveDuplicateRequestsAndKilledTransactions` (`hotel.has-rooms`, A25, already tracked in open note `a95d70e0-62ad-8d50-a4ea-01a4e032994c` for `management-pipeline`).
+    - Post-fix verification against temporary SQL Server 2022 container (removed afterwards):
+      - `dotnet test tests/NEvo.Messaging.EntityFramework.Tests --no-build --filter Category=SqlServer`: 42 passed, 0 failed, 0 skipped.
+      - `dotnet test tests/NEvo.Messaging.EntityFramework.Tests --no-build --filter "Category!=SqlServer"`: 246 passed, 0 failed, 0 skipped.
+      - `dotnet test tests/NEvo.Messaging.Tests --no-build --filter RepeatableOperationsTests`: 22 passed, 0 failed, 0 skipped.
+      - `dotnet test tests/NEvo.Messaging.Authorization.Tests --no-build`: 35 passed, 0 failed, 0 skipped.
+      - `dotnet test tests/NEvo.Messaging.Audit.Tests --no-build`: 21 passed, 0 failed, 0 skipped.
+      - `dotnet test tests/NEvo.Messaging.Web.Tests --no-build`: 290 passed, 0 failed, 0 skipped.
+      - `dotnet test tests/NEvo.Transactions.Tests --no-build`: 125 passed, 0 failed, 0 skipped.
+    - Not run: `web/iam` / `NEvo.Iam.AdminUi.Tests` (no front-end changes); `NEvo.Booking.Tests` was not re-run a second time after the 2-line `ITransactionalExecutor` switch because `NEvo.Booking` does not yet call `AddOperations()`.
+  artifacts: []

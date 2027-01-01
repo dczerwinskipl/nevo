@@ -38,7 +38,9 @@ Skip this package for messaging without EF persistence.
   path described in `docs/development/inbox-outbox.md` under “Saving and reading envelopes”.
 - The storage of the [outbox delivery](#outbox-delivery-storage), against the same `IOutboxDbContext`, and its
   [registration](#outbox-delivery).
-- EF model configuration helpers (`ApplyInboxConfiguration`, `ApplyOutboxConfiguration`)
+- `EntityFrameworkOperationStore` — implements `IOperationStore` against `IOperationDbContext` (`Operations` table)
+  with bounded hourly cleanup (`AddEntityFrameworkOperations<TDbContext>()`), for [repeatable operations](../../usage/repeatable-operations.md).
+- EF model configuration helpers (`ApplyInboxConfiguration`, `ApplyOutboxConfiguration`, `ApplyOperationConfiguration`)
   for a consumer's `DbContext.OnModelCreating`.
 
 ## Dependencies
@@ -60,7 +62,27 @@ public interface IOutboxDbContext : IDbContext
 {
     DbSet<OutboxMessage> OutboxMessages { get; }
 }
+
+public interface IOperationDbContext : IDbContext
+{
+    DbSet<OperationRow> Operations { get; }
+}
+
+public sealed class OperationRow { /* internal fields read by the operation store alone */ }
+
+// NEvo.Messaging.EntityFramework
+public static ModelBuilder ApplyOperationConfiguration(this ModelBuilder modelBuilder, string? schema = null);
+
+// Microsoft.Extensions.DependencyInjection
+public static IServiceCollection AddEntityFrameworkOperations<TDbContext>(this IServiceCollection services)
+    where TDbContext : DbContext, IOperationDbContext;
 ```
+
+`AddEntityFrameworkOperations<TDbContext>()` registers `IOperationDbContext`, `IOperationStore`, and an hourly
+hosted cleanup service (batches of 500, each in its own transaction, removing rows whose `ExpiresAt` is more than
+one hour in the past). `ClaimAsync` and `SetResultAsync` require an active transaction shared with `IOperationDbContext`
+and fail with `TransactionGuaranteeException` if missing or on another store. See
+[Repeatable operations](../../usage/repeatable-operations.md).
 
 ```csharp
 public static class ModelBuilderExtensions // in Configurations namespace

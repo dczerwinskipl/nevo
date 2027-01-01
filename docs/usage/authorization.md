@@ -64,6 +64,11 @@ warnings as errors and run by `tests/NEvo.Examples.Concepts.Tests`.
 
 Invalid definitions, a missing binding on a message and more than one access provider fail at startup.
 
+For a [repeatable operation](repeatable-operations.md) (`IRepeatableMessage`), `AddMessageAuthorization` also registers
+`IOperationCaller` (using `Principal.ToKey()`). Every scoped `[RequirePermission<T>]` on a repeatable message **must**
+have a `For<TMessage>()` scope binding; because a replay answers from memory without invoking the handler, a missing
+binding fails at handler stage 350 with an error naming the message and the permission.
+
 ### 3. Check a permission
 
 | Where | How | Example |

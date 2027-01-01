@@ -32,7 +32,9 @@ Direct code (use `IAuditedExecutor`); modules that do not reference Messaging.
 
 - `AddMessageAudit(o => o.AuditAllCommands = ...)`.
 - Entry middleware (before enforcement, so denials are audited) and an execution middleware after the inbox, so a
-  duplicate delivery writes no second record.
+  duplicate delivery or a replayed [repeatable operation](../../usage/repeatable-operations.md) (done or refused) writes
+  no second record. Expired (`operation.expired`) and reused (`operation.reused`) requests leave one `Failed` record;
+  unauthorized replays leave one `Denied` record; malformed ids (`operation.malformed`) leave none.
 - Metadata enricher: message id, correlation and causation ids.
 - Startup validation of `[Audited]` handlers and their store.
 

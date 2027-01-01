@@ -5,6 +5,7 @@ using NEvo.Core;
 using NEvo.Messaging.Authorization;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Handling;
+using NEvo.Messaging.Operations;
 using NEvo.Authorization.Extensibility;
 
 namespace Microsoft.Extensions.DependencyInjection;
@@ -43,6 +44,7 @@ public static class MessageAuthorizationBuilderExtensions
                 sp.GetRequiredService<BindingRegistry>()));
             services.AddMessageProcessingMiddleware<AuthorizationContextMiddleware>(MessageProcessingStage.Authorization);
             services.AddMessageProcessingHandlerMiddleware<PermissionEnforcementMiddleware>(MessageProcessingHandlerStage.Authorization);
+            services.TryAddScoped<IOperationCaller, AuthorizationOperationCaller>();
 
             services.AddSingleton<IValidateOptions<MessageAuthorizationOptions>, MessageAuthorizationStartupValidator>();
             services.AddOptions<MessageAuthorizationOptions>().ValidateOnStart();
