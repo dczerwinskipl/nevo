@@ -8,5 +8,7 @@ public static class Refusals
 
     public static Refusal PeriodNotInFuture { get; } = new("reservation.period-not-in-future", "A period starts in the future.");
 
+    public static Refusal RoomNotAvailable { get; } = new("room.not-available", "The room is not available in this period.");
+
     public static Refusal InvalidPeriod { get; } = new("period.invalid", "A period ends after it starts.");
 }

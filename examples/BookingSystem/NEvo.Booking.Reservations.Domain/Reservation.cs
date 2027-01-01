@@ -77,6 +77,11 @@ public sealed class Reservation : AggregateRoot<ReservationId>
             return Refusals.PeriodNotInFuture;
         }
 
+        if (period == Period || Proposal?.Period == period)
+        {
+            return Refusals.RoomNotAvailable;
+        }
+
         if (Proposal is { } earlier)
         {
             Raise(new HoldGivenUp(Id, earlier.HoldId));

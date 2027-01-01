@@ -1,9 +1,11 @@
 using System.Net;
+using System.Net.Http.Json;
 using FluentAssertions;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NEvo.Booking.Availability.Contracts;
+using NEvo.Booking.Operations;
 using NEvo.Booking.Reservations;
 using NEvo.Booking.Tests.Scenarios;
 using static NEvo.Booking.Tests.Scenarios.FailureSteps;
@@ -180,6 +182,90 @@ public sealed class MonolithFailureTests
         start.Should().Throw<SqlException>();
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Reserve_RetriedWithSameOrDifferentDaysAfterRollback_HoldsAndConfirmsStoredDays(bool sameDays)
+    {
+        // Arrange
+        await using var system = Start();
+        var reception = system.Reservations(Users.ReceptionOfA);
+        var roomId = await system.ARoomAsync();
+        var reservationId = Guid.NewGuid();
+        var operationId = Guid.CreateVersion7();
+        var targetDays = sameDays ? Stay : Later;
+        (_commands.FailAfter, _commands.SkipRelease) = (typeof(HoldRoom), true);
+        (await reception.PostAsJsonAsync("/api/reservations",
+            new { reservationId, hotelId = Hotels.A, roomId, Stay.Start, Stay.End, operationId }))
+            .StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+        if (!sameDays)
+        {
+            await RemoveOpenOperationAsync(system, operationId);
+        }
+
+        (_commands.FailAfter, _commands.SkipRelease) = (null, false);
+
+        // Act
+        await (await reception.PostAsJsonAsync("/api/reservations",
+            new { reservationId, hotelId = Hotels.A, roomId, targetDays.Start, targetDays.End, operationId }))
+            .ShouldBeOkAsync();
+
+        // Assert
+        await system.ShouldBeAsync(reservationId, "Pending", targetDays);
+        await system.ShouldBeTakenAsync(roomId, targetDays);
+        await (await reception.ConfirmAsync(reservationId)).ShouldBeOkAsync();
+        await system.ShouldBeAsync(reservationId, "Confirmed", targetDays);
+        system.Clock.Advance(MoreThanTheTimeToConfirm);
+        await system.ShouldBeTakenAsync(roomId, targetDays);
+        if (!sameDays)
+        {
+            await system.ShouldBeFreeAsync(roomId, Stay);
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ChangePeriod_RetriedWithSameOrDifferentDaysAfterRollback_HoldsAndConfirmsStoredDays(bool sameDays)
+    {
+        // Arrange
+        await using var system = Start();
+        var reception = system.Reservations(Users.ReceptionOfA);
+        var roomId = await system.ARoomAsync();
+        var reservationId = await system.AConfirmedReservationAsync(roomId, Stay);
+        var version = (await reception.ReservationAsync(reservationId)).Version;
+        var operationId = Guid.CreateVersion7();
+        var targetDays = sameDays ? Later : new Days(26, 30);
+        (_commands.FailAfter, _commands.SkipRelease) = (typeof(HoldRoom), true);
+        (await reception.PostAsJsonAsync("/api/reservations/change-period",
+            new { reservationId, Later.Start, Later.End, operationId, version }))
+            .StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+        if (!sameDays)
+        {
+            await RemoveOpenOperationAsync(system, operationId);
+        }
+
+        (_commands.FailAfter, _commands.SkipRelease) = (null, false);
+
+        // Act
+        await (await reception.PostAsJsonAsync("/api/reservations/change-period",
+            new { reservationId, targetDays.Start, targetDays.End, operationId, version }))
+            .ShouldBeOkAsync();
+
+        // Assert
+        await system.ShouldBeAsync(reservationId, "Confirmed", Stay, proposed: targetDays);
+        await system.ShouldBeTakenAsync(roomId, targetDays);
+        await (await reception.ConfirmAsync(reservationId)).ShouldBeOkAsync();
+        await system.ShouldBeAsync(reservationId, "Confirmed", targetDays);
+        await system.ShouldBecomeFreeAsync(roomId, Stay);
+        system.Clock.Advance(MoreThanTheTimeToConfirm);
+        await system.ShouldBeTakenAsync(roomId, targetDays);
+        if (!sameDays)
+        {
+            await system.ShouldBeFreeAsync(roomId, Later);
+        }
+    }
+
     private static async Task RenameAsync(MonolithSystem system, string table, string to)
     {
         await using var scope = system.Services.CreateAsyncScope();
@@ -187,5 +273,12 @@ public sealed class MonolithFailureTests
 #pragma warning disable EF1002 // the names are written in this file
         await database.ExecuteSqlRawAsync($"ALTER TABLE {table} RENAME TO {to}");
 #pragma warning restore EF1002
+    }
+
+    private static async Task RemoveOpenOperationAsync(MonolithSystem system, Guid operationId)
+    {
+        await using var scope = system.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ReservationsDbContext>();
+        await db.Set<UserOperation>().Where(x => x.OperationId == operationId && x.State == Outcome.Open).ExecuteDeleteAsync();
     }
 }

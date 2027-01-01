@@ -209,6 +209,33 @@ public abstract partial class ReservationScenarios : IAsyncLifetime
         await ShouldBeTakenAsync(roomId, Stay);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ChangePeriod_SameDaysAsHeldOrProposed_IsRefusedAsNotAvailable(bool confirmed)
+    {
+        // Arrange
+        var roomId = await _system.ARoomAsync();
+        var reservationId = await AReservationAsync(roomId, confirmed);
+
+        // Act
+        await (await Reception.ChangePeriodAsync(reservationId, Stay)).ShouldBeRefusedAsync("room.not-available");
+
+        // Assert
+        await _system.ShouldBeAsync(reservationId, StatusOf(confirmed), Stay);
+        await ShouldBeTakenAsync(roomId, Stay);
+
+        // Arrange
+        await (await Reception.ChangePeriodAsync(reservationId, Later)).ShouldBeOkAsync();
+
+        // Act
+        await (await Reception.ChangePeriodAsync(reservationId, Later)).ShouldBeRefusedAsync("room.not-available");
+
+        // Assert
+        await _system.ShouldBeAsync(reservationId, StatusOf(confirmed), Stay, proposed: Later);
+        await ShouldBeTakenAsync(roomId, Stay, Later);
+    }
+
     [Fact]
     public async Task ChangePeriod_OnlyTouchingTheHeldOne_IsAccepted()
     {

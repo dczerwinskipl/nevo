@@ -3,8 +3,8 @@ using static LanguageExt.Prelude;
 namespace NEvo.Booking.Availability.Domain;
 
 /// <summary>
-/// A room as Availability knows it, with everything that claims it. Two valid claims never overlap,
-/// whether they are reservations or maintenance.
+/// A room as Availability knows it, with everything that claims it. Valid claims and maintenance never overlap,
+/// except open holds of the same reservation for identical days.
 /// </summary>
 public sealed class Room : AggregateRoot<RoomId>
 {
@@ -62,7 +62,7 @@ public sealed class Room : AggregateRoot<RoomId>
             return unit;
         }
 
-        if (!IsFree(period, now))
+        if (!IsActive || IsBlockedForHold(reservationId, period, now))
         {
             return Refusals.RoomNotAvailable;
         }
@@ -158,11 +158,23 @@ public sealed class Room : AggregateRoot<RoomId>
             return unit;
         });
 
+    private bool IsBlockedForHold(ReservationId reservationId, Period period, DateTimeOffset now) =>
+        _claims.Any(claim => claim.IsValid(now)
+                             && claim.Period.Overlaps(period)
+                             && !IsCoexistingHold(claim, reservationId, period))
+        || HasPlannedMaintenance(period);
+
+    private static bool IsCoexistingHold(Claim claim, ReservationId reservationId, Period period) =>
+        !claim.IsFirm && claim.ReservationId == reservationId && claim.Period == period;
+
     private bool IsClaimed(Period period, DateTimeOffset now, Maintenance? except = null) =>
         _claims.Any(claim => claim.IsValid(now) && claim.Period.Overlaps(period))
-        || _maintenances.Any(maintenance => maintenance != except
-                                            && maintenance.Status == MaintenanceStatus.Planned
-                                            && maintenance.Period.Overlaps(period));
+        || HasPlannedMaintenance(period, except);
+
+    private bool HasPlannedMaintenance(Period period, Maintenance? except = null) =>
+        _maintenances.Any(maintenance => maintenance != except
+                                         && maintenance.Status == MaintenanceStatus.Planned
+                                         && maintenance.Period.Overlaps(period));
 
     private Claim? FindClaim(HoldId holdId) => _claims.Find(claim => claim.HoldId == holdId);
 

@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using NEvo.Booking.Operations;
 using NEvo.Transactions;
 using LanguageExt;
@@ -38,7 +37,7 @@ public sealed record CancelReservation(Guid ReservationId, Guid OperationId, str
 // Every handler saves before it sends or publishes: an own error or a lost race is found before anything happens in another module.
 
 public sealed class ReserveRoomHandler(
-    ReservationsDbContext db, ICommandDispatcher commands, IOptions<ReservationOptions> options, TimeProvider clock, ICurrentIdentity caller, CurrentOperation operation)
+    ReservationsDbContext db, ICommandDispatcher commands, IOptions<ReservationOptions> options, TimeProvider clock, CurrentOperation operation)
     : ICommandHandler<ReserveRoom>
 {
     public async Task<Either<Exception, Unit>> HandleAsync(ReserveRoom command, IMessageContext context, CancellationToken cancellationToken)
@@ -49,7 +48,7 @@ public sealed class ReserveRoomHandler(
             return Refusals.ReservationAlreadyMade.ToException();
         }
 
-        var holdId = caller.HoldFor(command.OperationId);
+        var holdId = new HoldId(Guid.NewGuid());
         var timeToConfirm = options.Value.TimeToConfirm;
         return await Period.Create(command.Start, command.End)
             .Bind(period => Reservation.Reserve(
@@ -74,18 +73,18 @@ public sealed class ReserveRoomHandler(
 
 public sealed class ChangeReservationPeriodHandler(
     IAuthorizer authorizer, ReservationsDbContext db, ICommandDispatcher commands, IDomainEventDispatcher domainEvents,
-    IOptions<ReservationOptions> options, TimeProvider clock, ICurrentIdentity caller, CurrentOperation operation)
+    IOptions<ReservationOptions> options, TimeProvider clock, CurrentOperation operation)
     : ICommandHandler<ChangeReservationPeriod>
 {
     public Task<Either<Exception, Unit>> HandleAsync(ChangeReservationPeriod command, IMessageContext context, CancellationToken cancellationToken) =>
         authorizer.LoadForChangeAsync(db, new ReservationId(command.ReservationId), command.Version, cancellationToken)
             .BindAsync(reservation => Period.Create(command.Start, command.End)
                 .MapLeft(RefusalExtensions.ToException)
-                .BindAsync(period => ProposeAsync(reservation, period, command.OperationId, cancellationToken)));
+                .BindAsync(period => ProposeAsync(reservation, period, cancellationToken)));
 
-    private Task<Either<Exception, Unit>> ProposeAsync(Reservation reservation, Period period, Guid operationId, CancellationToken cancellationToken)
+    private Task<Either<Exception, Unit>> ProposeAsync(Reservation reservation, Period period, CancellationToken cancellationToken)
     {
-        var holdId = caller.HoldFor(operationId);
+        var holdId = new HoldId(Guid.NewGuid());
         var timeToConfirm = options.Value.TimeToConfirm;
         var hold = reservation.AskToHold(holdId, period, timeToConfirm);
 
@@ -156,22 +155,6 @@ internal static class HoldingARoom
         error is MessageRefusedException { Code: ConcurrencyConflictException.Code }
             ? new ConcurrencyConflictException(innerException: error)
             : error;
-
-    internal static HoldId HoldForCaller(string kind, string id, Guid operationId)
-    {
-        using var buffer = new MemoryStream();
-        using var writer = new BinaryWriter(buffer);
-        writer.Write(kind);
-        writer.Write(id);
-        writer.Write(operationId.ToByteArray(bigEndian: true));
-        return new HoldId(new Guid(SHA256.HashData(buffer.ToArray()).AsSpan(0, 16), bigEndian: true));
-    }
-
-    public static HoldId HoldFor(this ICurrentIdentity identity, Guid operationId)
-    {
-        var caller = identity.Identity.Effective!;
-        return HoldForCaller(caller.Kind.ToString(), caller.Id, operationId);
-    }
 
     // The cleanup has a time of its own: the one of the request may be over, which can be why it failed.
     private static readonly TimeSpan CleanupTime = TimeSpan.FromSeconds(5);

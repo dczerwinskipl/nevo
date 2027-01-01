@@ -119,6 +119,13 @@ The console edits only sign-in redirects. For the stock demo client, sign users 
 and restart the identity host to register it again from Development settings. This invalidates existing client grants.
 Check that both `http://localhost:7209` and `http://localhost:7210` have `/callback` for sign-in and `/signed-out` for sign-out.
 
+## Known limitations
+
+In the microservices deployment, if a reservation or date-change attempt fails after Availability has already placed a hold and its cleanup release does not run, each subsequent attempt creates its own hold:
+
+- Retrying the same reservation for the **identical days** succeeds immediately, because Availability permits open holds of the same reservation for identical days to coexist.
+- Retrying with **different days that overlap** the left-over hold is temporarily refused (`room.not-available`) until that hold expires (`TimeToConfirm`).
+
 ## Tests
 
 ```bash

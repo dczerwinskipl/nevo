@@ -116,6 +116,45 @@ public class ReservationTests
         reservation.HoldId.Should().Be(Hold);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ProposePeriod_SameDaysAsCurrentPeriod_IsRefusedAsNotAvailable(bool confirmed)
+    {
+        // Arrange
+        var reservation = AReservation();
+        if (confirmed)
+        {
+            reservation.Confirm().ShouldSucceed();
+        }
+
+        // Act
+        var refused = reservation.ProposePeriod(Days(20, 25), NewHold(), TimeToConfirm, Now).ShouldBeRefused();
+
+        // Assert
+        refused.Should().Be(Refusals.RoomNotAvailable);
+        refused.Code.Should().Be("room.not-available");
+        reservation.Proposal.Should().BeNull();
+        reservation.DomainEvents.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ProposePeriod_SameDaysAsExistingProposal_IsRefusedAsNotAvailable()
+    {
+        // Arrange
+        var reservation = AReservation();
+        var earlier = Propose(reservation, 22, 28);
+
+        // Act
+        var refused = reservation.ProposePeriod(Days(22, 28), NewHold(), TimeToConfirm, Now).ShouldBeRefused();
+
+        // Assert
+        refused.Should().Be(Refusals.RoomNotAvailable);
+        refused.Code.Should().Be("room.not-available");
+        reservation.Proposal!.HoldId.Should().Be(earlier);
+        reservation.DomainEvents.Should().BeEmpty();
+    }
+
     [Fact]
     public void Confirm_WithoutProposal_GivesNothingUp()
     {

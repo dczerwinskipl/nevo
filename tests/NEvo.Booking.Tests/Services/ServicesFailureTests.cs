@@ -2,11 +2,16 @@ using System.Net.Http.Json;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using FluentAssertions;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NEvo.Booking.Availability.Contracts;
+using NEvo.Booking.Operations;
+using NEvo.Booking.Reservations;
 using NEvo.Booking.ServiceHosting;
 using NEvo.Booking.Tests.Scenarios;
 using static NEvo.Booking.Tests.Scenarios.FailureSteps;
@@ -17,6 +22,8 @@ namespace NEvo.Booking.Tests.Services;
 /// <summary>What a failure does between services. <c>MonolithFailureTests</c> shows the same moments in one host.</summary>
 public sealed class ServicesFailureTests
 {
+    private static readonly Days Latest = new(26, 30);
+
     [Theory]
     [InlineData(true, true)]
     [InlineData(false, true)]
@@ -57,6 +64,153 @@ public sealed class ServicesFailureTests
         await (await reception.PostAsJsonAsync(url, a)).ShouldBeOkAsync();
         await system.ShouldBeTakenAsync(roomId, Later);
         await system.ShouldBeTakenAsync(roomId, last);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Reserve_RetriedWithSameOrDifferentDaysAfterLeftHold_HoldsAndConfirmsStoredDays(bool sameDays)
+    {
+        // Arrange
+        await using var broken = await ServicesFailureSystem.StartAsync();
+        var system = broken.System;
+        var roomId = await system.ARoomAsync();
+        var reservationId = Guid.NewGuid();
+        var operationId = Guid.CreateVersion7();
+        var targetDays = sameDays ? Stay : Later;
+        (broken.Commands.FailAfter, broken.Commands.SkipRelease) = (typeof(HoldRoom), true);
+        (await broken.Reception.PostAsJsonAsync("/api/reservations",
+            new { reservationId, hotelId = Hotels.A, roomId, Stay.Start, Stay.End, operationId }))
+            .StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+        if (!sameDays)
+        {
+            await RemoveOpenOperationAsync(system, operationId);
+        }
+
+        (broken.Commands.FailAfter, broken.Commands.SkipRelease) = (null, false);
+
+        // Act
+        await (await broken.Reception.PostAsJsonAsync("/api/reservations",
+            new { reservationId, hotelId = Hotels.A, roomId, targetDays.Start, targetDays.End, operationId }))
+            .ShouldBeOkAsync();
+
+        // Assert
+        await system.ShouldBeAsync(reservationId, "Pending", targetDays);
+        await system.ShouldBeTakenAsync(roomId, targetDays);
+        await (await broken.Reception.ConfirmAsync(reservationId)).ShouldBeOkAsync();
+        await system.ShouldBeAsync(reservationId, "Confirmed", targetDays);
+        system.Clock.Advance(MoreThanTheTimeToConfirm);
+        await system.ShouldBeTakenAsync(roomId, targetDays);
+        if (!sameDays)
+        {
+            await system.ShouldBeFreeAsync(roomId, Stay);
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ChangePeriod_RetriedWithSameOrDifferentDaysAfterLeftHold_HoldsAndConfirmsStoredDays(bool sameDays)
+    {
+        // Arrange
+        await using var broken = await ServicesFailureSystem.StartAsync();
+        var system = broken.System;
+        var roomId = await system.ARoomAsync();
+        var reservationId = await system.AConfirmedReservationAsync(roomId, Stay);
+        var version = (await broken.Reception.ReservationAsync(reservationId)).Version;
+        var operationId = Guid.CreateVersion7();
+        var targetDays = sameDays ? Later : Latest;
+        (broken.Commands.FailAfter, broken.Commands.SkipRelease) = (typeof(HoldRoom), true);
+        (await broken.Reception.PostAsJsonAsync("/api/reservations/change-period",
+            new { reservationId, Later.Start, Later.End, operationId, version }))
+            .StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+        if (!sameDays)
+        {
+            await RemoveOpenOperationAsync(system, operationId);
+        }
+
+        (broken.Commands.FailAfter, broken.Commands.SkipRelease) = (null, false);
+
+        // Act
+        await (await broken.Reception.PostAsJsonAsync("/api/reservations/change-period",
+            new { reservationId, targetDays.Start, targetDays.End, operationId, version }))
+            .ShouldBeOkAsync();
+
+        // Assert
+        await system.ShouldBeAsync(reservationId, "Confirmed", Stay, proposed: targetDays);
+        await system.ShouldBeTakenAsync(roomId, targetDays);
+        await (await broken.Reception.ConfirmAsync(reservationId)).ShouldBeOkAsync();
+        await system.ShouldBeAsync(reservationId, "Confirmed", targetDays);
+        await system.ShouldBecomeFreeAsync(roomId, Stay);
+        system.Clock.Advance(MoreThanTheTimeToConfirm);
+        await system.ShouldBeTakenAsync(roomId, targetDays);
+        if (!sameDays)
+        {
+            await system.ShouldBeFreeAsync(roomId, Later);
+        }
+    }
+
+    [Theory]
+    [InlineData(false, true, false)]
+    [InlineData(false, true, true)]
+    [InlineData(false, false, false)]
+    [InlineData(false, false, true)]
+    [InlineData(true, true, false)]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(true, false, true)]
+    public async Task Hold_LateMessagesFromFirstTryInEitherOrder_LeaveSecondTryConfirmable(bool proposal, bool sameDays, bool releaseFirst)
+    {
+        // Arrange
+        await using var broken = await ServicesFailureSystem.StartAsync();
+        var system = broken.System;
+        var roomId = await system.ARoomAsync();
+        var reservationId = proposal ? await system.AConfirmedReservationAsync(roomId, Stay) : Guid.NewGuid();
+        var version = proposal ? (await broken.Reception.ReservationAsync(reservationId)).Version : null;
+        var operationId = Guid.CreateVersion7();
+        var url = proposal ? "/api/reservations/change-period" : "/api/reservations";
+        var firstDays = proposal ? Later : Stay;
+        var targetDays = sameDays ? firstDays : (proposal ? Latest : Later);
+        var holdsBefore = broken.Network.SentOf(nameof(HoldRoom)).Count;
+        (broken.Commands.FailAfter, broken.Commands.SkipRelease) = (typeof(HoldRoom), true);
+        (await broken.Reception.PostAsJsonAsync(url,
+            new { reservationId, hotelId = Hotels.A, roomId, firstDays.Start, firstDays.End, operationId, version }))
+            .StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+        var firstHoldEnvelope = broken.Network.SentOf(nameof(HoldRoom)).Skip(holdsBefore).First().Body;
+        var firstHoldId = ExtractHoldId(firstHoldEnvelope);
+        if (!sameDays)
+        {
+            await RemoveOpenOperationAsync(system, operationId);
+        }
+
+        (broken.Commands.FailAfter, broken.Commands.SkipRelease) = (null, false);
+        await (await broken.Reception.PostAsJsonAsync(url,
+            new { reservationId, hotelId = Hotels.A, roomId, targetDays.Start, targetDays.End, operationId, version }))
+            .ShouldBeOkAsync();
+
+        var lateHold = WithFreshMessageId(firstHoldEnvelope);
+        var lateRelease = ReleaseHoldEnvelope(firstHoldId);
+        using var serviceClient = system.AvailabilityHost.Client(
+            await system.Identity.ServiceTokenAsync("reservations", ExampleIdentityHost.ReservationsSecret));
+
+        // Act
+        var messages = releaseFirst ? new[] { lateRelease, lateHold } : new[] { lateHold, lateRelease };
+        foreach (var body in messages)
+        {
+            using var content = new StringContent(body, Encoding.UTF8, "application/json");
+            await (await serviceClient.PostAsync("/internal/messages/dispatch", content)).ShouldBeOkAsync();
+        }
+
+        // Assert
+        await system.ShouldBeTakenAsync(roomId, targetDays);
+        await (await broken.Reception.ConfirmAsync(reservationId)).ShouldBeOkAsync();
+        await system.ShouldBeAsync(reservationId, "Confirmed", targetDays);
+        system.Clock.Advance(MoreThanTheTimeToConfirm);
+        await system.ShouldBeTakenAsync(roomId, targetDays);
+        if (!sameDays)
+        {
+            await system.ShouldBeFreeAsync(roomId, firstDays);
+        }
     }
 
     [Fact]
@@ -586,4 +740,33 @@ public sealed class ServicesFailureTests
         await database.ExecuteSqlRawAsync($"ALTER TABLE {table} RENAME TO {to}");
 #pragma warning restore EF1002
     }
+
+    private static async Task RemoveOpenOperationAsync(ServicesSystem system, Guid operationId)
+    {
+        await using var scope = system.ReservationsHost.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ReservationsDbContext>();
+        await db.Set<UserOperation>().Where(x => x.OperationId == operationId && x.State == Outcome.Open).ExecuteDeleteAsync();
+    }
+
+    private static Guid ExtractHoldId(string envelopeJson)
+    {
+        using var envelope = JsonDocument.Parse(envelopeJson);
+        using var payload = JsonDocument.Parse(envelope.RootElement.GetProperty("Payload").GetString()!);
+        return payload.RootElement.GetProperty("HoldId").GetGuid();
+    }
+
+    private static string WithFreshMessageId(string envelopeJson)
+    {
+        var node = JsonNode.Parse(envelopeJson)!.AsObject();
+        node["MessageId"] = Guid.NewGuid().ToString();
+        return node.ToJsonString();
+    }
+
+    private static string ReleaseHoldEnvelope(Guid holdId) => JsonSerializer.Serialize(new
+    {
+        MessageId = Guid.NewGuid(),
+        MessageType = typeof(ReleaseHold).AssemblyQualifiedName,
+        Payload = JsonSerializer.Serialize(new ReleaseHold(holdId)),
+        Headers = new Dictionary<string, string>()
+    });
 }
