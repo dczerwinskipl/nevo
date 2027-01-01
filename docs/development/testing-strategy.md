@@ -182,6 +182,11 @@ subsystem documented under `docs/development/`:
 
 ## Characterization tests
 
+For examples, preserve scenarios and guarantees when rewriting tests. Name each test for what runs, when and the expected outcome.
+Exercise one behaviour through the host API or test a domain rule directly. Observe a failure for the intended reason
+with a controlled fault, then verify the passing case. An integration test may inspect stored state when persistence,
+security, audit or recovery is itself the guarantee. See the [example review questions](coding-conventions.md#reviewing-net-reference-examples).
+
 Before modifying any subsystem, add characterization tests that capture current behavior.
 This is especially important for the messaging pipeline, inbox/outbox, and persistence layer.
 Do not change behavior and write tests simultaneously.

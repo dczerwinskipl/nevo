@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: c2f0edb6-841b-88ce-89e2-f7e8c5bd53a5
+kind: issue
+title: F1 receiver example uses an undefined permission type
+body: The revised API draft F1 uses RequirePermission<ReceiveMessages>() but neither the draft nor any tracked C# file defines ReceiveMessages. This fails the AC51 type check. Use the existing CallAvailability permission from the receiving service (Program.cs:35) or define the permission in the draft. This is a specification document outside the review-rules task's editing scope.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 9d944e3c-1bc2-4c54-a771-7875114c7082
+  sessionId: 35e480f7-ed63-4b83-8bdc-0e85a0b792b8
+  taskId: review-rules
+target: {}
+refs:
+  - path: specs/active/booking-frontend-reference-architecture-code-quality/api-draft.md
+    line: 32
+  - path: examples/BookingSystem/NEvo.Booking.Availability.Service/Program.cs
+    line: 35
+createdAt: 2026-12-31T23:58:01.841Z
+actor:
+  archetype: implementer
+  provider: codex
+  model: gpt-6.3-astra

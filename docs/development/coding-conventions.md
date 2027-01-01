@@ -74,6 +74,44 @@ decoding it?", not "which rule does it break?". Code that already reads well sta
    expect it.
 8. **One method, one job.** Parts of a method that need a heading are good candidates for methods of their own.
 
+## Reviewing .NET reference examples
+
+For .NET reference examples and the APIs they teach, answer each applicable question yes or no with evidence. An unanswered question or a no without a written reason blocks approval. Explain exceptions by the guarantee or teaching goal they serve. Follow the examples in development.coding-conventions.
+
+1. Does every type exist or have a definition in the draft, with real dependency, parameter and return types, including callbacks and nested results?
+2. Can a consumer reproduce a complete representative path from registration and endpoint through dispatch, handler and persistence to success and refusal? Show helper bodies and infrastructure costs.
+3. Does a table show how the current NEvo pipeline and packages handle each step and exactly where they fall short?
+4. Are there two viable alternatives including one with no new abstraction, with costs and reasons for the choice?
+5. Can each type or helper justify its existence in one sentence independent of its caller? Compare sibling operations side by side for repeated orchestration and independently constructed keys or rules.
+6. Does pre-dispatch code only read the request, leaving permission, audit, transactions and error mapping to their proper stages? Trace each check through retries. Compare the endpoint with the framework implementation for duplicated work and identify any missing public API.
+7. Are dependencies explicit constructor or method parameters, with IServiceProvider confined to host composition or opening a scope?
+8. Do expected failures remain Either to the endpoint without throwing, unsafe extraction, null or sentinel values?
+9. Does the handler return what it produced directly, without a side channel?
+10. Do outcomes requiring different responses have distinct types, with no branching on text codes?
+11. Is the domain free of identifiers and versions needed solely for replay or storage?
+12. Is each operation together in one file named for it, with shared rules owned once?
+13. Does each test demonstrate one behaviour with visible preparation, action and verification, and was it seen to fail for the right reason?
+
+### Evidence for the answers
+
+- **1–4.** For a create operation show the actual options binding at startup, registrations, message, handler signature, result and HTTP mapping. Expand an inferred callback into its full signature and body. Compare the same scenario across options.
+
+  | Step | Existing pipeline, no new abstraction | Alternative and cost |
+  |---|---|---|
+  | Write a change and audit it | Use a NEvo command endpoint, an audited handler and a transactional context. This already covers atomic success. | A separate executor must coordinate rollback and failure records. Reject it unless a concrete missing guarantee warrants it. |
+
+- **5–6.** Follow two related writes. Mark who builds each identity, authorizes each attempt and records each outcome. Give a repeated formula one owner. Remove a wrapper that merely renames dispatch. A test of a wrapper cannot justify it.
+  Use NEvo command and query endpoints. ASP.NET checks request shape. Put `[RequirePermission]` on a message with a bound scope and filter reads with `authorizer.For<T>().Query(…)`. Explain deviations such as checking a permission in a handler when only loading the resource reveals its scope.
+- **7–8.** Register with `AddTransactionalDbContext` and inject the concrete context into the handler. Avoid a repository that just forwards calls. Propagate a refused operation as `Left` through composition. A missing required startup setting can fail host startup.
+- **9–10.** Return the created id as the command result. Distinguish stale edits from retryable races by type so the endpoint can ask for a refresh only for the former.
+- **11–12.** Keep a reservation's state transitions and business validation on its aggregate. Map internal domain events to integration events at the module boundary. Use a plain entity for simple room data. Keep client version checks in persistence and replay identity in application infrastructure. Put the message, handler and operation-specific logic together in `ConfirmReservation.cs`.
+- **13.** Test an invalid transition on the aggregate and an HTTP refusal through the host. See [testing conventions](testing-strategy.md#conventions).
+
+### Limits of automation
+
+In the module and example migrations, use type and reference checks for provider exposure in module and endpoint signatures (7), missing handler registrations and forbidden example references. Require a failing counterexample and a clean repository run for each. These checks can compare actual types, registrations and dependency edges.
+Review scope ownership and hidden lookups manually. Signatures cannot establish consumer completeness or alternative costs (1–4), purpose or execution order (5–6), failure and result semantics (8–10), business ownership or slice cohesion (11–12), or the behaviour a test protects and its observed failure (13). Text searches and size thresholds misclassify legitimate exceptions.
+
 ## Constructor null-checking
 
 Guard constructor-injected dependencies with `NEvo.Core`'s `Check.Null(value)` — it
