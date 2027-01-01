@@ -1,0 +1,186 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: entity-versions
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2027-01-01T09:19:30.988Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 29a6229f-f1f5-453a-84bf-2baaa6df6827
+hostData:
+  kind: agent-attempt
+  attemptId: adb4a77d-2a90-43ab-9804-0c333504a25f
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 2b6f54786a0965a7a8c43f0fa9a5f636b28c34548d39d35c973decf762fb0f34
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: a90110b7540cfa93c43f10b6296f81f65c1f86bce274e271e21d793e57fa8a66
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2027-01-01T09:22:47.309Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 29a6229f-f1f5-453a-84bf-2baaa6df6827
+requestDigest: 5aee0ccbbb75b501edefb2a202c89721c31141f9583aa695dd7dcd6864e6336d
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: "## Verdict\r
+
+    Changes requested, for one blocking finding. The rest of the implementation is sound; four minor findings can be corrected in the same attempt.\r
+
+    \r
+
+    ## Confirmed by reading\r
+
+    - The public API equals F6 of the API draft: names, signatures, namespaces, base type. Nothing else became public. AC36: F6 is part of the design the owner approved (D-3, D-13; the confirmation of solution attempt 2 is in the workflow history).\r
+
+    - The interceptor is registered in EfTransactionBuilder.AddDbContext, so AddTransactionalDbContext and AddEntityFrameworkTransactions both have it. Without HasVersion nothing changes.\r
+
+    - No new reference in src. The SqlServer provider and the linked SqlServerDatabase.cs in the test project are needed for the suite task.md demands, use the central version and follow the other test projects. I accept them despite \"Add no package or reference\".\r
+
+    - Retry and 409 semantics are described in both package references and the transaction model, and match the engine.\r
+
+    - The two Booking failures: the test deactivates rooms in Hotels.A and then deletes Hotels.A, which is refused as hotel.has-rooms. The commit changes neither the example nor that test. A local log of 2026-12-31 23:23 (.nevo/local/scratch/base-hotel.log), older than this commit, shows the same two failures. I did not run the test again. The note for management-pipeline exists.\r
+
+    \r
+
+    ## Checks run by me, in a scratch copy of HEAD\r
+
+    - Probe with owned types, JSON, complex properties and scalars on SQLite: see the blocking finding.\r
+
+    - The implementer gave no evidence that the tests were seen to fail, so I broke the code in six ways and ran the 10 SQLite tests each time. Every change was caught: version never assigned (5 failed), not advanced on update (2), advanced when unchanged (1), no concurrency token (3), RequireVersion always passes (2), base type instead of OutdatedVersionException (2).\r
+
+    \r
+
+    ## Accepted from the implementer, not run again\r
+
+    dotnet build; root dotnet test (2,824 passed, 2 failed as above); both SQL Server suites (2 and 19 passed, none skipped); docs check; git diff --check.\r
+
+    \r
+
+    ## Review questions\r
+
+    1 yes. 2 yes, by the example in the package reference; Booking follows in its own Tasks. 3 and 4 answered by the approved design. 5 yes. 6 not applicable, no endpoint. 7 to 12 yes. 13 yes, except for the test named in the findings.\r
+
+    \r
+
+    ## Not covered\r
+
+    The probe ran on SQLite only. Compiled models, and how the audit of recorded entities lists the new Version property, were not checked."
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: src/NEvo.EntityFramework/EntityVersions.cs:88-109 (EntityVersionInterceptor.AdvanceVersions)
+        severity: blocking
+        text: |-
+          A change of an owned type that is stored in the row of the versioned entity does not advance the version, so a stale client overwrites it silently.
+          EF gives an owned type an entry of its own. When only that part changes, the entry of the owner stays Unchanged and the interceptor skips it, although the row is written.
+          Shown with a probe on SQLite: an entity with HasVersion() and OwnsOne(Home), changed twice with the same seen version through RequireVersion. Both writes were accepted, the second overwrote the first, and VersionOf kept its old value. The SQL was
+          `UPDATE "Owners" SET "Home_City" = @p0 WHERE "Id" = @p1 AND "Version" = @p2`, so the token is compared but never renewed. The same happened when the owned object was replaced, and with OwnsMany(...).ToJson(). Complex properties and scalars are correct.
+          Impact: this contradicts the approved contract of HasVersion ("new with each stored change, and checked by each write") and R11. It is the lost update the API exists to prevent, without an error or a hint. Booking does not meet it, because it uses complex properties; other users of the package can.
+          Expected fix: give the owner a new version when an owned entry in its row (also nested, also JSON) is added, modified or deleted, including an owned reference set to null. Keep an unchanged save without effect. Add package tests: a changed owned part gives a new version, and the old version is then refused.
+          For owned types in a table of their own, either do the same or say in the package reference that they do not advance the version. Ordinary child entities stay outside (audit.md: a counter on the aggregate).
+      - id: F2
+        change: raised
+        place: docs/reference/packages/NEvo.EntityFramework.md:70-131
+        severity: minor
+        text: |-
+          The new section "Entity versions" was inserted in the middle of "Public surface". The signature of MigrationBackgroundService, its retry behaviour and the Telemetry class now stand under "Entity versions", where they do not belong and a reader looking for migrations will not find them.
+          Expected fix: move the section after the Telemetry paragraph, before "Transient database errors".
+      - id: F3
+        change: raised
+        place: docs/reference/packages/NEvo.EntityFramework.md:95-110
+        severity: minor
+        text: |-
+          The section does not say when the version is not maintained. With a context registered by plain AddDbContext there is no interceptor: the version stays Guid.Empty and RequireVersion keeps accepting it. ExecuteUpdate and raw SQL also bypass the interceptor.
+          Expected fix: one bullet that names these cases and says that such a bulk write has to set the version itself.
+      - id: F4
+        change: raised
+        place: docs/development/testing-strategy.md:40 and 84-100; .github/workflows/dotnet.yml:23
+        severity: minor
+        text: |-
+          NEvo.EntityFramework.Tests now has Category=SqlServer tests, but the description of the project, the section "SQL Server tests" and its list of commands do not name it. Somebody who follows the list after a concurrency change will not run the new suite. CI does run it, through the root dotnet test.
+          Expected fix: add the project and its command to testing-strategy.md. The comment in the workflow file is optional: it already leaves out NEvo.Ddd.EntityFramework.Tests.
+      - id: F5
+        change: raised
+        place: tests/NEvo.EntityFramework.Tests/EntityVersionsTests.cs, Save_WhenEntityDoesNotOptInWithHasVersion_LeavesEntityAndClrVersionUntouched
+        severity: minor
+        text: |-
+          The test shows two behaviours, against R44: the save leaves the CLR Version alone, and VersionOf and RequireVersion throw for an entity without HasVersion. The name covers only the first, and the second action is inside Assert.
+          Expected fix: move the second part to a test of its own, such as VersionOfAndRequireVersion_WhenEntityDoesNotOptIn_ThrowInvalidOperationException.
