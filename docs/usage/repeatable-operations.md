@@ -66,7 +66,9 @@ public sealed class Order
     {
         if (RefundApproved)
             return new MessageRefusedException("refund.already-approved", "The refund was already approved.");
-        if (amount <= 0 || amount > PaidAmount)
+        if (amount <= 0)
+            return new MessageRefusedException("refund.invalid-amount", "Refund amount must be positive.");
+        if (amount > PaidAmount)
             return new MessageRefusedException("refund.more-than-paid", "Refund amount exceeds what was paid.");
 
         RefundApproved = true;

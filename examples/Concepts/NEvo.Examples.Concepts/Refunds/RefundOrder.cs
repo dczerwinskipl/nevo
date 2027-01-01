@@ -17,7 +17,9 @@ public sealed class RefundOrder
     {
         if (RefundApproved)
             return new MessageRefusedException("refund.already-approved", "The refund was already approved.");
-        if (amount <= 0 || amount > PaidAmount)
+        if (amount <= 0)
+            return new MessageRefusedException("refund.invalid-amount", "Refund amount must be positive.");
+        if (amount > PaidAmount)
             return new MessageRefusedException("refund.more-than-paid", "Refund amount exceeds what was paid.");
 
         RefundApproved = true;
@@ -34,14 +36,6 @@ public sealed class Shop
     public string Name { get; private set; } = "";
 
     public void Rename(string name) => Name = name;
-}
-
-public sealed class AccountEntry
-{
-    public Guid Id { get; init; }
-    public Guid ShopId { get; init; }
-    public Guid OrderId { get; init; }
-    public decimal Amount { get; init; }
 }
 
 public sealed class RefundOrderNotFoundException(Guid orderId)

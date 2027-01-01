@@ -17,19 +17,26 @@ dotnet test tests/NEvo.Examples.Concepts.Tests
 
 ## Repeatable operations
 
-`Refunds/` is the complete runnable path for a repeatable write command (`ApproveRefund`) alongside an ordinary command
-(`RenameShop`) that needs none of the version, operation-store, permission or audit machinery.
+`Refunds/` and `Accounts/` form the complete runnable path for a repeatable write command (`ApproveRefund`) that publishes
+an integration event to a second module (`Shop.Accounts`), alongside an ordinary command (`RenameShop`) that needs none of
+the version, operation-store, permission or audit machinery. For the full guide to every stage, HTTP status and retention
+rule, see [Repeatable operations](../../../docs/usage/repeatable-operations.md).
 
 | File | What it shows |
 |---|---|
-| `Refunds/RefundOrder.cs` | Entity with two business rules (`refund.more-than-paid`, `refund.already-approved`), `Shop`, `AccountEntry` and not-found errors |
+| `Refunds/RefundOrder.cs` | Entity with business rules (`refund.already-approved`, `refund.invalid-amount`, `refund.more-than-paid`), `Shop` and not-found errors |
 | `Refunds/RefundsDbContext.cs` | Single host `DbContext` with `HasVersion()`, `IOperationDbContext`, `ApplyOperationConfiguration("operations")` and `ApplyNevoAudit("audit")` |
-| `Refunds/ApproveRefund.cs` | `ApproveRefund : Command<ApprovedRefund>, IRepeatableMessage`, `[RequirePermission<ApproveRefunds>]`, `[Audited("refunds.approve")]`, scoped read via `IAuthorizer`, `RequireVersion`, `VersionOf`, and `RefundApproved` handled by the accounts handler |
+| `Refunds/ApproveRefund.cs` | `ApproveRefund : Command<ApprovedRefund>, IRepeatableMessage`, `[RequirePermission<ApproveRefunds>]`, `[Audited("refunds.approve")]`, scoped read via `IAuthorizer`, `RequireVersion`, `VersionOf` and publishing `RefundApproved` |
 | `Refunds/RenameShop.cs` | Plain `ICommandHandler<RenameShop>` with no version, operation id, result, permission or audit |
-| `Refunds/RefundsModule.cs` | `ShopScope`, `ApproveRefunds`, `RefundBindings`, `AddRefunds()` and `MapRefunds()` (`MapCommandEndpoint`) |
+| `Refunds/RefundsModule.cs` | `ShopScope`, `ApproveRefunds`, `RefundBindings`, `AddRefunds()` (refunds handlers) and `MapRefunds()` (`MapCommandEndpoint` with `RequireAuthorization()`) |
+| `Accounts/AccountsModule.cs` | Separate `Shop.Accounts` module (`AccountEntry`, `RecordApprovedRefundAccountEntryHandler` handling `RefundApproved`, and `AddAccounts()`) |
+| `Refunds/RefundsHostRegistration.cs` | Complete host composition (`Configure` and `Map`): `RefundsDbContext`, `AddEntityFrameworkTransactions`, `AddTransactionalExecution`, `AddTransactionalMessaging` (with conflict retry), `AddMessages`, `AddCommands`, `AddEvents`, `AddOperations`, `AddEntityFrameworkOperations`, `AddRefunds`, `AddAccounts`, `AddNevoAuthorization` (permission, bindings, EF queries, HTTP identity, message authorization), `AddNevoAudit`, `UseAuthentication`, `UseAuthorization`, and `MapRefunds` |
 
-End-to-end HTTP tests (success, replay, stale version, both business refusals, wrong shop, denial, revoked rights, replay after
-later changes, rollback, one accounts entry and plain `RenameShop`) live in `tests/NEvo.Examples.Concepts.Tests/RefundTests.cs`.
+A host only adds its own authentication scheme (e.g. JWT, cookie or test auth), database provider, and access source
+(`UseLocalRoles`, `UseNevoIam`, or `UseAccessProvider`) when calling `RefundsHostRegistration.Configure(...)` and
+`RefundsHostRegistration.Map(app)`. End-to-end HTTP tests exercising this host composition (success, replay, stale version,
+all business refusals, wrong shop including a caller holding both shops, denial, revoked rights, replay after later changes,
+rollback, one accounts entry and plain `RenameShop`) live in `tests/NEvo.Examples.Concepts.Tests/RefundTests.cs`.
 
 ```bash
 dotnet test tests/NEvo.Examples.Concepts.Tests --filter FullyQualifiedName~RefundTests

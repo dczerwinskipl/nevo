@@ -7,7 +7,6 @@ using NEvo.Messaging.Context;
 using NEvo.Messaging.Cqrs.Commands;
 using NEvo.Messaging.Events;
 using NEvo.Messaging.Operations;
-using static LanguageExt.Prelude;
 
 namespace Shop.Refunds;
 
@@ -49,21 +48,4 @@ public sealed class ApproveRefundHandler(
 
                     return published.Map(_ => new ApprovedRefund(db.VersionOf(current)));
                 }));
-}
-
-public sealed class RecordApprovedRefundAccountEntryHandler(RefundsDbContext db) : IEventHandler<RefundApproved>
-{
-    public async Task<Either<Exception, Unit>> HandleAsync(
-        RefundApproved message, IMessageContext context, CancellationToken cancellationToken)
-    {
-        db.AccountEntries.Add(new AccountEntry
-        {
-            Id = Guid.NewGuid(),
-            ShopId = message.ShopId,
-            OrderId = message.OrderId,
-            Amount = message.Amount
-        });
-        await db.SaveChangesAsync(cancellationToken);
-        return unit;
-    }
 }

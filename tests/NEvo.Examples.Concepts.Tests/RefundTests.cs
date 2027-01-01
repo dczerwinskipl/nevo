@@ -23,7 +23,7 @@ using NEvo.EntityFramework;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Events;
 using NEvo.Messaging.Handling;
-using NEvo.Transactions;
+using Shop.Accounts;
 using Shop.Refunds;
 using Xunit;
 using static LanguageExt.Prelude;
@@ -160,6 +160,36 @@ public sealed class RefundTests
         audits.Should().ContainSingle(a => a.Operation == "refunds.approve" && a.Outcome == AuditOutcome.Failed);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-5)]
+    public async Task ApproveRefund_AmountNotPositive_ReturnsInvalidAmountRefusalAndChangesNothing(decimal amount)
+    {
+        // Arrange
+        await using var host = await RefundTestHost.StartAsync();
+        var (orderId, seenVersion) = await host.SeedOrderAsync(ShopA, paidAmount: 50m);
+        var body = new
+        {
+            shopId = ShopA,
+            orderId,
+            amount,
+            version = seenVersion,
+            operationId = Guid.CreateVersion7()
+        };
+
+        // Act
+        var response = await host.PostAsUserAsync("alice", "/api/refunds/approve", body);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await ReadNevoCodeAsync(response)).Should().Be("refund.invalid-amount");
+
+        var (order, entries, audits) = await host.ReadStateAsync(orderId);
+        order.RefundApproved.Should().BeFalse();
+        entries.Should().BeEmpty();
+        audits.Should().ContainSingle(a => a.Operation == "refunds.approve" && a.Outcome == AuditOutcome.Failed);
+    }
+
     [Fact]
     public async Task ApproveRefund_OrderAlreadyApproved_ReturnsRefusalAndWritesNoSecondAccountEntry()
     {
@@ -233,6 +263,35 @@ public sealed class RefundTests
         var (orderInShopB, seenVersion) = await host.SeedOrderAsync(ShopB, paidAmount: 100m);
 
         // Act — alice has permission for ShopA, not ShopB, and names ShopA with an order belonging to ShopB
+        var response = await host.PostAsUserAsync("alice", "/api/refunds/approve", new
+        {
+            shopId = ShopA,
+            orderId = orderInShopB,
+            amount = 20m,
+            version = seenVersion,
+            operationId = Guid.CreateVersion7()
+        });
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        var (order, entries, _) = await host.ReadStateAsync(orderInShopB);
+        order.RefundApproved.Should().BeFalse();
+        entries.Should().BeEmpty();
+        (await host.OperationCountAsync()).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task ApproveRefund_CallerAuthorizedForBothShopsButNamesWrongShop_ReturnsNotFoundAndChangesNothing()
+    {
+        // Arrange
+        var grants = new MutableShopGrants();
+        grants.Grant("alice", ShopA);
+        grants.Grant("alice", ShopB);
+        await using var host = await RefundTestHost.StartAsync(mutableGrants: grants);
+        var (orderInShopB, seenVersion) = await host.SeedOrderAsync(ShopB, paidAmount: 100m);
+
+        // Act — alice holds grants for both ShopA and ShopB, but names ShopA with an order belonging to ShopB
         var response = await host.PostAsUserAsync("alice", "/api/refunds/approve", new
         {
             shopId = ShopA,
@@ -381,7 +440,7 @@ public sealed class RefundTests
         await host.SeedShopAsync(ShopA, "Old Name");
 
         // Act
-        var response = await host.PostAnonymousAsync("/api/shops/rename", new
+        var response = await host.PostAsUserAsync("alice", "/api/shops/rename", new
         {
             shopId = ShopA,
             name = "New Name"
@@ -424,21 +483,30 @@ public sealed class RefundTests
             builder.WebHost.UseUrls("http://127.0.0.1:0");
             builder.Logging.ClearProviders();
 
-            builder.Services.AddDbContext<RefundsDbContext>(o => o.UseSqlite(keeper.ConnectionString));
-            builder.Services.AddEntityFrameworkTransactions<RefundsDbContext>("refunds");
-            builder.Services.AddTransactionalExecution(o => o.DefaultStoreKey = "refunds");
-            builder.Services.AddTransactionalMessaging(o =>
-            {
-                o.DefaultRetryMode = TransactionRetryMode.Enabled;
-                o.Retry.RetryOnConcurrencyConflict = true;
-            });
+            builder.Services.AddAuthentication("Test")
+                .AddScheme<AuthenticationSchemeOptions, HeaderUserAuthHandler>("Test", _ => { });
+            builder.Services.AddAuthorization();
 
-            builder.Services.AddMessages();
-            builder.Services.AddCommands();
-            builder.Services.AddEvents();
-            builder.Services.AddOperations(o => o.Retention = TimeSpan.FromDays(7));
-            builder.Services.AddEntityFrameworkOperations<RefundsDbContext>();
-            builder.Services.AddRefunds();
+            RefundsHostRegistration.Configure(
+                builder,
+                o => o.UseSqlite(keeper.ConnectionString),
+                auth =>
+                {
+                    if (mutableGrants is not null)
+                    {
+                        builder.Services.AddSingleton(mutableGrants);
+                        auth.UseAccessProvider<MutableShopAccessProvider>();
+                    }
+                    else
+                    {
+                        auth.UseLocalRoles(roles =>
+                        {
+                            roles.Role("shop-manager").Grants<ApproveRefunds>();
+                            roles.Assign(new Principal(PrincipalKind.User, "alice"), "shop-manager",
+                                a => a.Scope(ShopScope.Shop, ShopA));
+                        });
+                    }
+                });
 
             if (failEventHandler)
             {
@@ -446,42 +514,8 @@ public sealed class RefundTests
                     o.Handlers.Add(typeof(FailingRefundApprovedHandler)));
             }
 
-            builder.Services.AddAuthentication("Test")
-                .AddScheme<AuthenticationSchemeOptions, HeaderUserAuthHandler>("Test", _ => { });
-            builder.Services.AddAuthorization();
-
-            builder.Services.AddNevoAuthorization(auth =>
-            {
-                auth.AddPermission<ApproveRefunds>()
-                    .AddScopeBindings<RefundBindings>()
-                    .AddEntityFrameworkQueries()
-                    .AddHttpIdentity()
-                    .AddMessageAuthorization();
-
-                if (mutableGrants is not null)
-                {
-                    builder.Services.AddSingleton(mutableGrants);
-                    auth.UseAccessProvider<MutableShopAccessProvider>();
-                }
-                else
-                {
-                    auth.UseLocalRoles(roles =>
-                    {
-                        roles.Role("shop-manager").Grants<ApproveRefunds>();
-                        roles.Assign(new Principal(PrincipalKind.User, "alice"), "shop-manager",
-                            a => a.Scope(ShopScope.Shop, ShopA));
-                    });
-                }
-            });
-
-            builder.Services.AddNevoAudit(audit => audit
-                .AddEntityFrameworkLog<RefundsDbContext>()
-                .AddMessageAudit());
-
             var app = builder.Build();
-            app.UseAuthentication();
-            app.UseAuthorization();
-            app.MapRefunds();
+            RefundsHostRegistration.Map(app);
 
             using (var scope = app.Services.CreateScope())
                 await scope.ServiceProvider.GetRequiredService<RefundsDbContext>().Database.EnsureCreatedAsync();
@@ -533,9 +567,6 @@ public sealed class RefundTests
             request.Headers.Add("X-User", user);
             return _client.SendAsync(request);
         }
-
-        public Task<HttpResponseMessage> PostAnonymousAsync(string route, object payload) =>
-            _client.PostAsJsonAsync(route, payload);
 
         public async Task<(RefundOrder Order, List<AccountEntry> Entries, List<AuditRecord> Audits)> ReadStateAsync(Guid orderId)
         {

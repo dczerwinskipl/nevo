@@ -33,7 +33,6 @@ public static class RefundsModule
         services.Configure<MessageHandlerExtractorConfiguration>(o =>
         {
             o.Handlers.Add(typeof(ApproveRefundHandler));
-            o.Handlers.Add(typeof(RecordApprovedRefundAccountEntryHandler));
             o.Handlers.Add(typeof(RenameShopHandler));
         });
 
@@ -44,7 +43,8 @@ public static class RefundsModule
     {
         endpoints.MapCommandEndpoint<ApproveRefund, ApprovedRefund>("/api/refunds/approve")
             .RequireAuthorization();
-        endpoints.MapCommandEndpoint<RenameShop>("/api/shops/rename");
+        endpoints.MapCommandEndpoint<RenameShop>("/api/shops/rename")
+            .RequireAuthorization();
         return endpoints;
     }
 }
