@@ -40,7 +40,7 @@ public sealed class ServicesSqlServerTests
             (await system.Availability(Users.ManagerOfA).FreeRoomsAsync(days)).Should().BeEmpty());
 
         await ShouldBeMigratedAsync(system.ReservationsHost.Services, typeof(ReservationsDbContext), audited: false, hasOperations: true);
-        await ShouldBeMigratedAsync(system.Rooms.Services, typeof(RoomManagementDbContext));
+        await ShouldBeMigratedAsync(system.Rooms.Services, typeof(RoomManagementDbContext), hasOperations: true);
         await ShouldBeMigratedAsync(system.AvailabilityHost.Services, typeof(AvailabilityDbContext));
     }
 
@@ -143,7 +143,7 @@ public sealed class ServicesSqlServerTests
             context.Database.HasPendingModelChanges().Should().BeFalse($"{type.Name} has a migration for its model");
             (await context.Database.GetPendingMigrationsAsync()).Should().BeEmpty();
             (await context.Database.GetAppliedMigrationsAsync()).Should()
-                .HaveCount(type == typeof(RoomManagementDbContext) || type == typeof(ReservationsDbContext) ? 3 : 1,
+                .HaveCount(type == typeof(RoomManagementDbContext) ? 4 : type == typeof(ReservationsDbContext) ? 3 : 1,
                     "each context has a history of its own");
         }
     }

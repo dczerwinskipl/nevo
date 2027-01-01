@@ -1,16 +1,15 @@
-using System.Text.Json.Serialization;
 using LanguageExt;
 using NEvo.Authorization;
+using NEvo.Booking.Reservations.Authorization;
 using NEvo.Booking.Reservations.Domain;
+using NEvo.Booking.Reservations.Persistence;
 using NEvo.Core;
 using NEvo.EntityFramework;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Cqrs.Commands;
 using NEvo.Messaging.Ddd;
 using NEvo.Messaging.Operations;
-
-using NEvo.Booking.Reservations.Authorization;
-using NEvo.Booking.Reservations.Persistence;
+using System.Text.Json.Serialization;
 
 namespace NEvo.Booking.Reservations.UseCases;
 

@@ -244,12 +244,22 @@ public sealed class RoomManagementOperationSqlTests
                 var body = new { roomId, hotelId = Hotels.A, name = $"R{killAt}{path}", capacity = 2, version, operationId = Guid.CreateVersion7() };
                 Task<HttpResponseMessage> Send(HttpClient client) => client.PostAsJsonAsync("/api/room-management/rooms" + path, body);
 
-                probe.Countdown = killAt;
+                probe.Reset(killAt);
+                byte[]? killedOkBytes = null;
                 if (killAt > 0)
                 {
-                    var lost = await Send(first);
-                    ((int)lost.StatusCode).Should().BeGreaterThanOrEqualTo(500);
+                    // A kill after the claim is repaired by the host retry (200); a kill after the result update may answer 5xx or 200.
+                    var afterKill = await Send(first);
+                    probe.Fired.Should().Be(1, $"killAt={killAt} path={path} must terminate the SQL session");
                     probe.Countdown.Should().Be(0);
+                    if (afterKill.StatusCode == HttpStatusCode.OK)
+                    {
+                        killedOkBytes = await afterKill.Content.ReadAsByteArrayAsync();
+                    }
+                    else
+                    {
+                        ((int)afterKill.StatusCode).Should().BeGreaterThanOrEqualTo(500);
+                    }
                 }
 
                 var responses = await Task.WhenAll(Send(other), Send(first));
@@ -257,6 +267,11 @@ public sealed class RoomManagementOperationSqlTests
                     await response.ShouldBeOkAsync();
                 var payloads = await Task.WhenAll(responses.Select(x => x.Content.ReadAsByteArrayAsync()));
                 payloads[0].Should().Equal(payloads[1]);
+                if (killedOkBytes is not null)
+                {
+                    killedOkBytes.Should().Equal(payloads[0]);
+                }
+
                 Encoding.UTF8.GetString(payloads[0]).Should().NotContain("replayed");
                 var answer = (await responses[0].Content.ReadFromJsonAsync<SavedAnswer>())!;
                 version = (await first.RoomsAsync()).Items.Single(r => r.RoomId == roomId).Version;
@@ -275,12 +290,21 @@ public sealed class RoomManagementOperationSqlTests
                 var body = new { hotelId, name = $"H{killAt}{path}", version, operationId = Guid.CreateVersion7() };
                 Task<HttpResponseMessage> Send(HttpClient client) => client.PostAsJsonAsync("/api/room-management/hotels" + path, body);
 
-                probe.Countdown = killAt;
+                probe.Reset(killAt);
+                byte[]? killedOkBytes = null;
                 if (killAt > 0)
                 {
-                    var lost = await Send(first);
-                    ((int)lost.StatusCode).Should().BeGreaterThanOrEqualTo(500);
+                    var afterKill = await Send(first);
+                    probe.Fired.Should().Be(1, $"killAt={killAt} path={path} must terminate the SQL session");
                     probe.Countdown.Should().Be(0);
+                    if (afterKill.StatusCode == HttpStatusCode.OK)
+                    {
+                        killedOkBytes = await afterKill.Content.ReadAsByteArrayAsync();
+                    }
+                    else
+                    {
+                        ((int)afterKill.StatusCode).Should().BeGreaterThanOrEqualTo(500);
+                    }
                 }
 
                 var responses = await Task.WhenAll(Send(other), Send(first));
@@ -288,6 +312,11 @@ public sealed class RoomManagementOperationSqlTests
                     await response.ShouldBeOkAsync();
                 var payloads = await Task.WhenAll(responses.Select(x => x.Content.ReadAsByteArrayAsync()));
                 payloads[0].Should().Equal(payloads[1]);
+                if (killedOkBytes is not null)
+                {
+                    killedOkBytes.Should().Equal(payloads[0]);
+                }
+
                 Encoding.UTF8.GetString(payloads[0]).Should().NotContain("replayed");
                 if (path == "/delete")
                 {
@@ -378,26 +407,66 @@ public sealed class RoomManagementOperationSqlTests
         }
     }
 
-    // Cut the session after the Operations INSERT or after the Operations UPDATE, before commit.
+    // Cut the session after the Operations INSERT, after the Operations UPDATE, or after DELETE FROM [rooms].[Hotels], before commit.
     private sealed class KillConnection(string connectionString) : DbCommandInterceptor
     {
-        public int Countdown { get; set; }
+        private int _countdown;
+        private int _fired;
+
+        public int Countdown => Volatile.Read(ref _countdown);
+
+        public int Fired => Volatile.Read(ref _fired);
+
+        public void Reset(int countdown)
+        {
+            Volatile.Write(ref _countdown, countdown);
+            Volatile.Write(ref _fired, 0);
+        }
 
         public override async ValueTask<int> NonQueryExecutedAsync(DbCommand command, CommandExecutedEventData eventData,
             int result, CancellationToken cancellationToken = default)
         {
-            if (Countdown > 0 && eventData.Context is OperationsDbContext &&
+            await MaybeKillAsync(command, eventData, cancellationToken);
+            return result;
+        }
+
+        public override async ValueTask<DbDataReader> ReaderExecutedAsync(DbCommand command, CommandExecutedEventData eventData,
+            DbDataReader result, CancellationToken cancellationToken = default)
+        {
+            await MaybeKillAsync(command, eventData, cancellationToken);
+            return result;
+        }
+
+        private async Task MaybeKillAsync(DbCommand command, CommandExecutedEventData eventData, CancellationToken cancellationToken)
+        {
+            var isOperationWrite = eventData.Context is OperationsDbContext &&
                 command.CommandText.Contains("Operations") &&
-                (command.CommandText.Contains("INSERT") || command.CommandText.Contains("UPDATE")) &&
-                --Countdown == 0)
+                (command.CommandText.Contains("INSERT") || command.CommandText.Contains("UPDATE"));
+            var isHotelDelete = eventData.Context is RoomManagementDbContext &&
+                command.CommandText.Contains("DELETE") &&
+                command.CommandText.Contains("Hotels");
+
+            if ((isOperationWrite || isHotelDelete) && TryTakeCountdown())
             {
+                Interlocked.Increment(ref _fired);
                 await using var killer = new SqlConnection(connectionString);
                 await killer.OpenAsync(cancellationToken);
                 await using var kill = killer.CreateCommand();
                 kill.CommandText = $"KILL {((SqlConnection)command.Connection!).ServerProcessId}";
                 await kill.ExecuteNonQueryAsync(cancellationToken);
             }
-            return result;
+        }
+
+        private bool TryTakeCountdown()
+        {
+            while (true)
+            {
+                var current = Volatile.Read(ref _countdown);
+                if (current <= 0)
+                    return false;
+                if (Interlocked.CompareExchange(ref _countdown, current - 1, current) == current)
+                    return current == 1;
+            }
         }
     }
 }

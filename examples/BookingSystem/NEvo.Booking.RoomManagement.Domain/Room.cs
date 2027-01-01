@@ -41,12 +41,8 @@ public sealed class Room
             .Bind(_ => Validate(name, capacity))
             .Map(_ =>
             {
-                if (name != Name || capacity != Capacity)
-                {
-                    Name = name;
-                    Capacity = capacity;
-                }
-
+                Name = name;
+                Capacity = capacity;
                 return unit;
             });
 

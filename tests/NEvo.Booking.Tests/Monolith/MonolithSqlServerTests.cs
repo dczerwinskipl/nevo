@@ -48,7 +48,7 @@ public sealed class MonolithSqlServerTests
             (await context.Database.GetAppliedMigrationsAsync()).Should()
                 .HaveCount(context switch
                 {
-                    RoomManagementDbContext => 3,
+                    RoomManagementDbContext => 4,
                     ReservationsDbContext => 3,
                     _ => 1
                 }, "each context has a history of its own");

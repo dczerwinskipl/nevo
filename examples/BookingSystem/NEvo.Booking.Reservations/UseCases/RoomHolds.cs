@@ -5,9 +5,6 @@ using NEvo.Messaging.Context;
 using NEvo.Messaging.Cqrs.Commands;
 using NEvo.Transactions;
 
-using NEvo.Booking.Reservations.Authorization;
-using NEvo.Booking.Reservations.Persistence;
-
 namespace NEvo.Booking.Reservations.UseCases;
 
 /// <summary>

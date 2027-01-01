@@ -803,4 +803,44 @@ public sealed class ServicesFailureTests
         replay.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await replay.Content.ReadAsStringAsync()).Should().NotContain("replayed").And.NotContain("version");
     }
+
+    [Fact]
+    public async Task RoomManagement_SameUserLosingRightAfterCompletionOrExpiredDeletion_Returns403AndAuditsDenied()
+    {
+        // Arrange
+        var emptyHotel = Guid.NewGuid();
+        var manager = new User("manager-services-lost-right", "hotel-manager", Hotels.A, emptyHotel);
+        await using var system = await ServicesSystem.StartAsync(new([.. Users.All, manager]) { Mode = BookingRoleSources.ClaimsRoles });
+        var client = system.RoomManagement(manager);
+
+        var roomId = await client.RegisteredAsync(Hotels.A, "101");
+        var roomVersion = (await client.RoomsAsync()).Items.Single(r => r.RoomId == roomId).Version;
+        var changeBody = new { hotelId = Hotels.A, roomId, name = "Suite", capacity = 3, version = roomVersion, operationId = Guid.CreateVersion7(system.Clock.GetUtcNow()) };
+        await (await client.PostAsJsonAsync("/api/room-management/rooms/change", changeBody)).ShouldBeOkAsync();
+
+        await (await client.AddHotelAsync(emptyHotel, "Temporary")).ShouldBeOkAsync();
+        var hotelVersion = (await client.HotelsAsync()).Items.Single(h => h.HotelId == emptyHotel).Version;
+        var deleteBody = new { hotelId = emptyHotel, version = hotelVersion, operationId = Guid.CreateVersion7(system.Clock.GetUtcNow()) };
+        await (await client.PostAsJsonAsync("/api/room-management/hotels/delete", deleteBody)).ShouldBeOkAsync();
+
+        var revokedClient = system.RoomManagement(new User(manager.Name, null));
+        var deniedBefore = (await system.RoomManagementAuditAsync()).Count(r => r.Outcome == NEvo.Audit.AuditOutcome.Denied);
+
+        // Act: replay completed change and deletion without the right, then repeat the deletion after expiry.
+        var changeReplay = await revokedClient.PostAsJsonAsync("/api/room-management/rooms/change", changeBody);
+        var deleteReplay = await revokedClient.PostAsJsonAsync("/api/room-management/hotels/delete", deleteBody);
+
+        system.Clock.Advance(TimeSpan.FromDays(7) + TimeSpan.FromHours(2));
+        var expiredDeleteReplay = await revokedClient.PostAsJsonAsync("/api/room-management/hotels/delete", deleteBody);
+
+        // Assert
+        foreach (var response in new[] { changeReplay, deleteReplay, expiredDeleteReplay })
+        {
+            response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+            (await response.Content.ReadAsStringAsync()).Should().NotContain("replayed").And.NotContain("version").And.NotContain("operation.expired");
+        }
+
+        (await system.RoomManagementAuditAsync()).Count(r => r.Outcome == NEvo.Audit.AuditOutcome.Denied)
+            .Should().Be(deniedBefore + 3);
+    }
 }

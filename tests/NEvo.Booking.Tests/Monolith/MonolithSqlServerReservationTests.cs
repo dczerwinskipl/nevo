@@ -108,6 +108,7 @@ public sealed class MonolithSqlServerReservationTests
     // A change of a period cannot lose this race: it holds the room first, in the same transaction.
     [SqlServerTheory]
     [Trait("Category", "SqlServer")]
+    [InlineData("deactivate")]
     [InlineData("cancel")]
     [InlineData("withdraw")]
     [InlineData("confirm")]
@@ -123,30 +124,6 @@ public sealed class MonolithSqlServerReservationTests
 
         // Assert
         await response.ShouldBeOkAsync();
-        await race.ShouldBeDoneAsync();
-    }
-
-    // RoomManagement still uses OperationRunner with a closure transaction until management-pipeline, and the transaction
-    // engine never retries closures; keep the pre-retry expectation for room deactivation until row 7.
-    [SqlServerFact]
-    [Trait("Category", "SqlServer")]
-    public async Task DeactivateRoom_WhoseEventLosesARace_IsRefusedAndSucceedsWhenRepeated()
-    {
-        // Arrange
-        await using var database = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
-        await using var system = new MonolithSystem(Users.All, database.ConnectionString);
-        var race = await EventRaceScenario.PrepareAsync(system, "deactivate");
-
-        // Act
-        var response = await race.RunAsync();
-
-        // Assert
-        response.StatusCode.Should().Be(System.Net.HttpStatusCode.ServiceUnavailable);
-        (await response.Content.ReadAsStringAsync()).Should().Contain("operation.try-again");
-        await race.ShouldBeUnchangedAsync();
-
-        // Act & Assert
-        await (await race.OperateAsync()).ShouldBeOkAsync();
         await race.ShouldBeDoneAsync();
     }
 }

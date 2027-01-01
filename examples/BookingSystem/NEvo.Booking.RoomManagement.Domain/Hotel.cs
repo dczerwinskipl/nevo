@@ -25,11 +25,7 @@ public sealed class Hotel
     public Either<Refusal, Unit> Rename(string name) =>
         Validate(name).Map(_ =>
         {
-            if (name != Name)
-            {
-                Name = name;
-            }
-
+            Name = name;
             return unit;
         });
 

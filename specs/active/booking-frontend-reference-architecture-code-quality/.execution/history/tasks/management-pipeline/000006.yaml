@@ -1,0 +1,146 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: management-pipeline
+kind: attempt
+step: implement
+attempt: 4
+sequence: 6
+startedAt: 2027-01-01T18:14:52.502Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-medium
+    modelTitle: Gemini Neon (Medium)
+    sessionId: 7b7818ec-2da2-44de-82c5-4c4aed52b510
+hostData:
+  kind: agent-attempt
+  attemptId: 14ffb5b4-176b-4248-b076-9bbe28de2ccb
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: efc237e70645861301a53fd0c5b14729489cee1939f175e0d3ac78497b518849
+  launch:
+    session: reuse
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: fd81ce8b9d026196f64d7f1ea3353139450492ee326d50a2497aed1fc4f97e1b
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Unrestricted (local host)
+  reportedModel: gemini-4-neon-medium
+endedAt: 2027-01-01T18:18:04.609Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-medium
+    modelTitle: Gemini Neon (Medium)
+    sessionId: 7b7818ec-2da2-44de-82c5-4c4aed52b510
+requestDigest: fe675823d58fced33ebc705351e6591a1723860aa60bca9a46f13856e79c16a8
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    # Management Pipeline — Attempt 4 (Addressed Review Findings F1–F8)
+
+    ## Changes
+    - **F1 (`tests/NEvo.Booking.Tests/RoomManagementOperationSqlTests.cs`):** Updated `KillConnection` with `Reset`, `Fired`, `Countdown`, `NonQueryExecutedAsync`, and `ReaderExecutedAsync`, matching both `OperationsDbContext` (`INSERT`/`UPDATE`) and `RoomManagementDbContext` (`DELETE` on `Hotels` for `DeleteHotel`'s second kill point). Updated `ExerciseRoomsAsync` and `ExerciseHotelsAsync` to assert `probe.Fired == 1`, accept `200` or `5xx` after the kill, and verify identical bytes across any `200` kill response and the subsequent concurrent replay responses.
+    - **F2 (`tests/NEvo.Booking.Tests/Monolith/MonolithSqlServerReservationTests.cs`):** Removed `DeactivateRoom_WhoseEventLosesARace_IsRefusedAndSucceedsWhenRepeated` and added `[InlineData("deactivate")]` to `Operation_WhoseEventLosesARace_RetriesAndSucceeds` (changed expectation per D-6: store race now retries automatically and returns `200` instead of `503 operation.try-again`).
+    - **F3 (`tests/NEvo.Booking.Tests/Monolith/MonolithSqlServerTests.cs`, `tests/NEvo.Booking.Tests/Services/ServicesSqlServerTests.cs`):** Updated expected applied migration count for `RoomManagementDbContext` from 3 to 4 (keeping 3 for `ReservationsDbContext`) and passed `hasOperations: true` for `system.Rooms.Services` in `ServicesSqlServerTests`.
+    - **F4 (`docs/usage/example-app-walkthrough.md`):** Unified the contract description for reservation, room, and hotel commands (`{ "version": "..." }`, identical bytes on replay, no `replayed` field, `200 {}` for hotel deletion, and `hotelId` required on room change/deactivate).
+    - **F5 (`tests/NEvo.Booking.Tests/Services/ServicesFailureTests.cs`):** Added `RoomManagement_SameUserLosingRightAfterCompletionOrExpiredDeletion_Returns403AndAuditsDenied` covering lost rights on both `ChangeRoom` and `DeleteHotel` in split services, repeating an expired deletion without the right (`403`, not `409 operation.expired`, AC54), and verifying 3 `Denied` audit records (T42).
+    - **F6 (`examples/BookingSystem/NEvo.Booking.Reservations/Authorization/`):** Renamed `ReservationPermissions.cs`, `ReservationScopes.cs`, and `ReservationBindings.cs` to `ReservationsPermissions.cs`, `ReservationsScopes.cs`, and `ReservationsBindings.cs`.
+    - **F7 (`examples/BookingSystem/NEvo.Booking.Reservations/UseCases/*.cs`):** Removed unused `Authorization` / `Persistence` using directives and sorted the remaining usings cleanly.
+    - **F8 (`examples/BookingSystem/NEvo.Booking.RoomManagement.Domain/Room.cs`, `Hotel.cs`, `NEvo.Booking.RoomManagement/UseCases/Failures.cs`):** Assigned directly in `Room.Change` and `Hotel.Rename` without the leftover change-guard conditions, and updated the XML comments on `RoomNotFoundException` and `HotelNotFoundException`.
+
+    ## Verification Evidence
+    - `dotnet build` (root): succeeded, 0 errors.
+    - `dotnet test tests/NEvo.Booking.Tests --no-build --filter "FullyQualifiedName~RoomManagement_SameUserLosingRightAfterCompletionOrExpiredDeletion|FullyQualifiedName~RoomManagementRoomTests|FullyQualifiedName~RoomManagementHotelTests|FullyQualifiedName~RoomManagementArchitectureTests|FullyQualifiedName~ReservationsArchitectureTests|FullyQualifiedName~TestNamingTests|FullyQualifiedName~MonolithRoomScenarios|FullyQualifiedName~MonolithHotelScenarios"`: 113 passed, 0 failed, 0 skipped.
+    - `nevo-specflow docs check`: `OK — 78 documents, corpus valid, index current.`
+    - `git diff --check`: clean.
+    - No changes to the other 26 .NET test projects or `examples/BookingSystem/web` since attempt 3 (and reviewer attempt 2 verified 904/904 non-SqlServer tests in `NEvo.Booking.Tests`).
+    - **Not run (environment block):** `Category=SqlServer` remains blocked in this sandbox by LocalDB `%LOCALAPPDATA%` > `MAX_PATH` (`0x89c50118`) and unset `NEVO_TEST_SQLSERVER`; ready for the reviewer to verify F1–F3 on LocalDB.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: addressed
+        text: Updated RoomManagementOperationSqlTests.KillConnection to match ReservationOperationSqlTests (Reset, Fired, Countdown, ReaderExecutedAsync + NonQueryExecutedAsync) and also match DELETE FROM [rooms].[Hotels] so killAt=2 fires on DeleteHotel. Updated ExerciseRoomsAsync and ExerciseHotelsAsync to assert probe.Fired == 1, accept 200 or 5xx on the killed request, and compare any 200 payload bytes against the subsequent concurrent replay responses.
+      - id: F2
+        change: addressed
+        text: Removed DeactivateRoom_WhoseEventLosesARace_IsRefusedAndSucceedsWhenRepeated and its pre-migration comment from MonolithSqlServerReservationTests.cs, and added [InlineData("deactivate")] to Operation_WhoseEventLosesARace_RetriesAndSucceeds (D-6).
+      - id: F3
+        change: addressed
+        text: "Updated MonolithSqlServerTests.cs and ServicesSqlServerTests.cs to expect 4 applied migrations for RoomManagementDbContext (keeping 3 for ReservationsDbContext), and passed hasOperations: true for RoomManagement in ServicesSqlServerTests."
+      - id: F4
+        change: addressed
+        text: 'Updated docs/usage/example-app-walkthrough.md to state one repeatable-operation contract for reservations, rooms, and hotels ({ "version": "..." }, identical bytes on replay, no replayed field), that deleting a hotel returns 200 with {}, and that changing or deactivating a room requires hotelId.'
+      - id: F5
+        change: addressed
+        text: Added ServicesFailureTests.RoomManagement_SameUserLosingRightAfterCompletionOrExpiredDeletion_Returns403AndAuditsDenied covering lost hotel rights for both ChangeRoom and DeleteHotel in split services, including repeating an expired deletion without the right (403, not 409 operation.expired, AC54) and verifying all 3 Denied audit records (T42).
+      - id: F6
+        change: addressed
+        text: Renamed ReservationPermissions.cs, ReservationScopes.cs, and ReservationBindings.cs in NEvo.Booking.Reservations/Authorization/ to ReservationsPermissions.cs, ReservationsScopes.cs, and ReservationsBindings.cs per D-18.
+      - id: F7
+        change: addressed
+        text: Removed unused Authorization and Persistence using directives from NEvo.Booking.Reservations/UseCases/*.cs and sorted the remaining usings into the top block.
+      - id: F8
+        change: addressed
+        text: Removed the redundant change-check conditions in Room.Change and Hotel.Rename, and updated the XML comments on RoomNotFoundException and HotelNotFoundException in NEvo.Booking.RoomManagement/UseCases/Failures.cs to reflect 404 (unknown or wrong hotel) vs 403 (unauthorized hotel).

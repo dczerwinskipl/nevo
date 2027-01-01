@@ -1,12 +1,11 @@
 using LanguageExt;
 using Microsoft.EntityFrameworkCore;
 using NEvo.Authorization;
+using NEvo.Booking.Reservations.Authorization;
 using NEvo.Booking.Reservations.Domain;
+using NEvo.Booking.Reservations.Persistence;
 using NEvo.Booking.RoomManagement.Contracts;
 using NEvo.Messaging.Cqrs.Queries;
-
-using NEvo.Booking.Reservations.Authorization;
-using NEvo.Booking.Reservations.Persistence;
 
 namespace NEvo.Booking.Reservations.UseCases;
 
