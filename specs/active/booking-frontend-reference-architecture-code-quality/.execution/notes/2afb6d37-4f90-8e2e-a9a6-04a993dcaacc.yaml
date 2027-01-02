@@ -1,0 +1,31 @@
+schemaVersion: 1
+id: 2afb6d37-4f90-8e2e-a9a6-04a993dcaacc
+kind: issue
+title: "Reservation panels: Try again sends while the right is unknown"
+body: |-
+  In the reservation panel "Try again" of an unfinished operation sends the change while the right to reservations is not known. N8 says the permissions are read before any change can be sent and the UI waits; the architecture says an action waits for an unknown right.
+
+  Steps (run in a test of the whole application on 28c175a4): lose the answer of "Cancel reservation", reload while `reservations/my-rights` answers 500, press "Try again" in the message. A second `/reservations/cancel` is sent. "Change dates" and "Cancel reservation" are offered in this state too, because the panel treats an unknown right as given (`may('reservations.manage') !== false`).
+
+  `ChangeDates` and `Summary` also show the message without looking at the rights; I read that in the code and did not run it.
+
+  `room-hotel-ui` solved the same for rooms and hotels: while the right is unknown, the message about the operation gives way to one that reads the rights again, and the entries stay readable. A third copy of that piece would be a reason to put it into `shared/step`.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 3
+  attemptId: 0ef45362-574d-4140-8881-24e209acaf3b
+  sessionId: 39373664-5ad4-4350-8d87-d996ea255359
+  taskId: room-hotel-ui
+target:
+  taskId: stay-ui
+refs:
+  - path: examples/BookingSystem/web/features/reservations/details/ReservationContent.tsx
+    line: 88
+  - path: examples/BookingSystem/web/features/rooms/details/RoomEditForm.tsx
+    line: 165
+createdAt: 2027-01-02T03:15:52.626Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus
