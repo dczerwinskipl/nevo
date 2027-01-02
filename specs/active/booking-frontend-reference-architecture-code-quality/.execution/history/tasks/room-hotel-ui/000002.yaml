@@ -1,0 +1,193 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: room-hotel-ui
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2027-01-02T02:28:42.829Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 39373664-5ad4-4350-8d87-d996ea255359
+hostData:
+  kind: agent-attempt
+  attemptId: 8f96e7b2-cf1d-4440-847c-ff1958a37954
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 93b2a42834e96bd1312de6e57d9fd58f8bda1b2dcb7168609e793b7471ca3203
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 6a18ef90a62d80c16b8e78121ce62ddcda8a438eba35256ce0451514ed838b94
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2027-01-02T02:37:59.508Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 39373664-5ad4-4350-8d87-d996ea255359
+requestDigest: 4e7caeb8ad5cf6f5628033ccc2a27e1806f6df771c609f5f96fbb9999ff6be23
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    ## Verdict
+    Changes requested: five blocking findings and one minor. The accepted screens, the wording and the normal paths are right. What is wrong: messages that claim something untrue after the user's own save or with unknown rights, an entry offered again after "changed since", lost test coverage, and a second store in each feature.
+
+    ## What is right
+    - S6 / V6 / E2: no hidden change; the added room or hotel opens with the typed values beside the stored ones, and only "Save changes" / "Save name" writes, with the version.
+    - In the tests and code I read, every write names its hotel, and a repetition has the same identity and the old version.
+    - The folders and their directions are those of the architecture. No made-up values and no `draftName` are left.
+    - Notes 10ba6ad5 and 27322c68 are solved for what they describe. The hotel panel has a similar problem with unknown rights, see the findings.
+
+    ## Checks I ran
+    - The same throwaway test of 12 cases against the code before and after this Task, in scratch copies: resize during a save, "Try again" with other entries, unknown rights, S6 with resize and reload, a conflict on "Take out of use" with a typed name.
+    - 11 defects put into a scratch copy, then the whole suite: 10 not noticed.
+    - The running application (development server) in headless Edge with a made-up identity host and an API that compares versions and remembers operations: the nine accepted comparison states and, for rooms, a result not known, changed since, a lost right, and "Try again" with another entry typed. At 1440 px English light, 1024 English dark, 375 Polish dark, 320 Polish light; a resize during a save from 1440 and 1024. I looked at all pictures, and compared them with the accepted Polish phone screens and the accepted texts. Nothing was wider than the window and there was no script error.
+
+    ## Accepted from the implementer, not repeated
+    Typecheck, lint, build and the full run of the unchanged code (734 passed, 1 expected fail).
+
+    ## Structure (AC14), by operation
+    - Add, change, take out of use; add, name, delete: each has its hook in its folder, and none imports another. The sequence can be followed from top to bottom.
+    - "One owner of each state" is a no for all six, because of `roomStep` and `hotelStep`; "what happens to a draft and a save on its way" is a no for change and name.
+
+    ## For information, no finding
+    - After a reload with a lost answer that was in fact done, the panel says both "We do not know whether ..." and "Somebody changed this room". N9 asks for the second message whenever the version is another one, so I accept it; the owner may want to look at it.
+    - `docs/development/booking-frontend.md` still describes the former folders and hooks. `reference-guides` has this document in its scope.
+    - The check in the monolith from the built files, asked for in note 11bfe016, was not done; the implementer says so. `acceptance-runs` verifies both deployments.
+
+    ## Not covered
+    A real backend and the monolith, a screen reader, a real phone, a pass with the Tab key, the recovery states of hotels in the browser (only in tests), and very long names.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: examples/BookingSystem/web/features/rooms/roomStep.ts:57 and features/hotels/hotelStep.ts:60 (with useRoomDraft.ts, useNameDraft.ts, useSaveRoom.tsx:84, useSaveName.tsx:92)
+        severity: blocking
+        text: |-
+          After the user's own save the panel says "Somebody changed this room" / "Somebody changed this hotel". The code before this Task did not (same test run on both).
+          `reviewing` is now computed in every render from "the version the draft began on is not the present one", but the user's own save also makes a new version, and the draft does not learn it. Two ways to see it, for rooms and for hotels:
+          1. Press "Save changes", let the window become narrow while it is sent, and the answer is "done". `draft.clear()` runs on the form that is gone; the rebuilt one still holds the typed value with the old version. It shows "Changes saved: Oak" together with "Somebody changed this room. The present values are the same as yours."
+          2. Lose the answer of a save ("Oak"), type something else ("Pine"), reload, press "Try again", which finds it done. It shows "Changes saved: Oak" together with "Somebody changed this room", with the user's own "Oak" as the present value.
+          The user looks for a colleague who does not exist. It contradicts B4 and the accepted recovery flow (done: the usual notification only; other entries stay).
+          Expected: a done operation of the step settles the draft wherever the form is by then: what was sent goes, also in a rebuilt form, and what stays counts from the version the operation was answered with when that is the present one. A change by somebody else must still be shown. Add a test of both cases for the room and the hotel; the present resize tests only answer with 500.
+      - id: F2
+        change: raised
+        place: examples/BookingSystem/web/features/rooms/useRoomDraft.ts:127 (clearSent)
+        severity: blocking
+        text: |-
+          After "This was done. It has been changed since." the room form offers the same entry to be saved again, against N4 ("nothing is offered to be sent again") and the accepted flow (a draft that equals what was sent is cleared).
+          `clearSent` compares the shown name and capacity with what was sent. A field the user did not touch shows the present value, so when a colleague changed it, the draft never equals what was sent.
+          Steps: type only the name "Oak", lose the answer, a colleague then saves name "Theirs" and capacity 4, reload, "Try again". The panel says done and changed since, and below it "Somebody changed this room. Your entries are still here ... save again" with "Oak" in the field. One press of "Save changes" overwrites the colleague's name. Seen in the running application at all four sizes.
+          The comparison is older than this Task, but this Task connects it to real answers and has to test a replay with a change in between. The present N4 test changes only the version, not the capacity.
+          Expected: compare only the fields the user touched, and test it with a changed untouched field.
+      - id: F3
+        change: raised
+        place: examples/BookingSystem/web/features/hotels/details/HotelPanel.tsx:87-106
+        severity: blocking
+        text: |-
+          When the rights to hotels cannot be read, the panel claims "This hotel is no longer in the list. It cannot be saved." Steps: type a name, lose the answer of "Save name", reload while `room-management/my-rights` answers 500. The hotel exists; only the right is unknown. N8 says an unknown right is neither given nor missing and the UI waits. "Try again" of the unfinished operation is also offered there, before the permissions were read.
+          `rightsUnknown` now keeps the operation from being forgotten, which is right, but the next condition (`!listed && !openedListed`) takes the empty list of managed hotels for a deletion. Without a draft the same happens through `HotelGone`.
+          Expected: as in `RoomPanel`: while the right is unknown, say that it could not be loaded, with "Try again" for the rights, and decide about "gone" only once they are known. Test it with a draft and with an unfinished "Delete hotel".
+      - id: F4
+        change: raised
+        place: examples/BookingSystem/web/features/rooms/**/*.test.ts and features/hotels/**/*.test.ts, in place of roomActions.test.ts and hotelActions.test.ts
+        severity: blocking
+        text: |-
+          Guarantees of the two replaced files are no longer tested, and the ledger names only files, so it does not say so (AC15). I put 11 defects into a copy of the code and ran the whole suite: 10 were not noticed. Each was covered by a former test:
+          - Add room, "Try again" that only reads: opens the room although the panel was left, left and opened again, or another "Add room" was pressed.
+          - Take out of use, the same reading: closes the panel although it was left.
+          - Save room and Save name: an overtaken reading takes the newer failure message away.
+          - Add room, Take out of use, Delete hotel (right for all hotels): a late "done" moves the user who has gone elsewhere (K4).
+          - Save room: a refused field after the panel was left is not told above the list.
+          - Delete hotel: after "it has rooms" and another save, the reason under the button is missing when the number of rooms is not known.
+          - Save room: a 403 is told as an ordinary failure.
+          Also gone without a successor that I found: 403 on reading the list of rooms. (The double click is still covered by `ActionBar.test.ts`; the ledger should say such things.)
+          Some titles promise what the test does not do: "focuses heading when form goes" (changeRoom), "erases on leave" and "overtaking" (addRoom), "ignores overtaken done-but-unread retry" (nameHotel), "leaves another panel open on late done" (deleteHotel answers 500), "across leave, reopen ... overtaking" (addHotel).
+          The Task also asks for leave, resize and reload for every operation and for erasure for every form. That leaving erases the draft is tested for "Add hotel" and a changed room (`app/recovery.test.ts`), not for "Add room" and the name of a hotel.
+          Expected: tests for these cases, titles that say what is checked, and a ledger by guarantee: former test, its successor, or the requirement that removed it.
+      - id: F5
+        change: raised
+        place: examples/BookingSystem/web/features/rooms/roomStep.ts and features/hotels/hotelStep.ts
+        severity: blocking
+        text: |-
+          Both files build a second store beside the step store: a module-level WeakMap with its own states, presses, listeners and visit keys. With "room" and "hotel" put aside they differ in 35 lines of 247. The architecture gives the running request and its last answer to the step store, in memory, and the common part to `useOperation` ("Kinds of state", "One running operation"); react-code asks for one owner of each state.
+          What goes wrong: what runs is now held twice (`store.running` and `busy`), entries of steps that were left with a failure or a conflict are never removed, a correction has to be made twice, and `stay-ui` would copy it a third time. Hotels are to be the shortest example of a plain feature (D-20), and this is the hardest file to read in it.
+          Expected: the part that knows no feature (what runs, the last answer or failure, presses, left and overtaken, removal when the step is left) once in `shared/step`, owned by the step store. In the feature only what is its own: which refusals there are, and when the present values are compared.
+      - id: F6
+        change: raised
+        place: examples/BookingSystem/web/features/rooms/change/roomEditOf.ts:42-50
+        severity: minor
+        text: |-
+          The form uses only `changedSinceSeen` and `differs` of `roomEditOf`. `name`, `capacity`, `unchanged` and `send` are read by nobody but its test; what is sent is decided again in `useRoomDraft` (`unchanged`, `checked`), `useSaveRoom` and the `disabled` of the button. So the tests of `send` (version, unknown rights, room out of use) prove nothing about the application, and the rule exists twice. `RoomEditForm` also calls the function twice in each render.
+          Expected: the form and "Save changes" take their values from `roomEditOf`, as the architecture has it, or the unused results and their tests go.
