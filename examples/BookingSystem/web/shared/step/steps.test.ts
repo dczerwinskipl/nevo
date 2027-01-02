@@ -25,16 +25,15 @@ const keys = (storage: Storage) => Array.from({ length: storage.length }, (_, in
 const steps = (storage: Storage, owner = 'anna', now = NOW) => createSteps({ storage, owner, now: () => now });
 
 describe('what the tab keeps of the steps', () => {
-  it('is there again after a reload, and an operation then as one of an earlier visit', () => {
+  it('is there again after a reload', () => {
     const storage = tab();
     const first = steps(storage);
     first.setDraft(STEP, { name: 'Oak' });
     first.keep(STEP, sent);
-    expect(first.restored(STEP)).toBe(false);
 
     const again = steps(storage);
 
-    expect([again.draft(STEP), again.unfinished(STEP), again.restored(STEP)]).toEqual([{ name: 'Oak' }, sent, true]);
+    expect([again.draft(STEP), again.unfinished(STEP)]).toEqual([{ name: 'Oak' }, sent]);
   });
 
   it('is for one user of one application: what others left is removed before it can be shown', () => {
@@ -81,6 +80,22 @@ describe('what the tab keeps of the steps', () => {
     again.open([STEP]);
 
     expect([again.draft(STEP), again.draft('hotel:1/hotel')]).toEqual([{ name: 'Oak' }, undefined]);
+  });
+
+  it('holds what is said of an operation in memory until the step is left', () => {
+    const storage = tab();
+    const store = steps(storage);
+    store.open([STEP]);
+    const visit = store.visit(STEP);
+    const said = { action: 'Save changes', kind: 'running' } as const;
+
+    store.say(STEP, said);
+    store.open([STEP, 'room:1/more']);
+    expect([store.said(STEP), store.visit(STEP), keys(storage)]).toEqual([said, visit, []]);
+
+    store.open([]);
+    store.open([STEP]);
+    expect([store.said(STEP), store.visit(STEP)]).toEqual([undefined, visit + 1]);
   });
 
   it('forgets only the operation that is named', () => {

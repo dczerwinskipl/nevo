@@ -11,7 +11,16 @@ export function useStepDraft<Draft>(read: (kept: unknown) => Draft | undefined) 
   const store = useStepStore();
   const [kept] = useState(() => read(store.draft(step)));
   // What is kept is what the tab can hold; `read` makes a draft of it again.
-  const keep = useCallback((draft: unknown) => store.setDraft(step, draft), [store, step]);
+  // A form of a step that was left writes nothing into the one that was opened after it.
+  const [visit] = useState(() => store.visit(step));
+  const keep = useCallback(
+    (draft: unknown) => {
+      if (store.visit(step) === visit) {
+        store.setDraft(step, draft);
+      }
+    },
+    [store, step, visit],
+  );
 
   return [kept, keep] as const;
 }

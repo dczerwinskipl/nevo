@@ -6,7 +6,20 @@
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, vi } from 'vitest';
 
-import { A, it, open, replyWith, ROOM_1, settle, wideWindow, type Reply } from '../test-support/application';
+import { KEPT_FOR } from '../shared/step/steps';
+import {
+  A,
+  B,
+  it,
+  open,
+  replyWith,
+  resizableWindow,
+  ROOM_1,
+  ROOM_2,
+  settle,
+  wideWindow,
+  type Reply,
+} from '../test-support/application';
 import { createBookingRouter } from './router';
 
 vi.mock('../shared/session', () => ({
@@ -34,6 +47,11 @@ let everywhere: boolean;
 const day = (ahead: number) => new Date(Date.now() + ahead * 86_400_000).toISOString().slice(0, 10);
 /** `null`: the server refuses to give it. */
 let reservation: Record<string, unknown> | null;
+/** What is there; a test takes away from it. */
+let hotels: { hotelId: string; name: string | null; version: string }[];
+let rooms: string[];
+/** The hotels have no rooms, so one can be deleted. */
+let noRooms: boolean;
 
 beforeEach(() => {
   localStorage.clear();
@@ -41,6 +59,12 @@ beforeEach(() => {
   writes = [];
   next = lost;
   everywhere = true;
+  hotels = [
+    { hotelId: A, name: 'Hotel A', version: HOTEL_VERSION },
+    { hotelId: B, name: 'Hotel B', version: HOTEL_VERSION },
+  ];
+  rooms = [ROOM_1];
+  noRooms = false;
   permissions = [
     'rooms.read',
     'rooms.manage',
@@ -84,8 +108,14 @@ beforeEach(() => {
     if (path === `/reservations/${HELD}`) {
       return reservation ? { body: reservation } : { status: 403, body: {} };
     }
+    if (noRooms && path.endsWith('/rooms')) {
+      return { body: { items: [], total: 0 } };
+    }
+    if (path === '/room-management/hotels') {
+      return { body: { items: hotels, total: hotels.length } };
+    }
     return path === '/availability/free-rooms'
-      ? { body: { items: [{ roomId: ROOM_1, hotelId: A }], total: 1 } }
+      ? { body: { items: rooms.map((roomId) => ({ roomId, hotelId: A })), total: rooms.length } }
       : undefined;
   });
 });
@@ -103,9 +133,11 @@ const reload = async () => {
 
   return application(address);
 };
+/** Each click is in another place: a second one in the same place right after is held back as a double click. */
+let clientX = 0;
 /** The button of the panel, which the page beside it may have too. */
 const press = async (name: string, within_: HTMLElement = document.querySelector('[data-panel]')!) => {
-  fireEvent.click(within(within_).getByRole('button', { name }), { detail: 1 });
+  fireEvent.click(within(within_).getByRole('button', { name }), { detail: 1, clientX: (clientX += 100) });
   await settle();
 };
 const field = (name: string) => screen.getByRole<HTMLInputElement>('textbox', { name });
@@ -351,3 +383,310 @@ it('shows of a change of dates only the chosen days once the reservation may not
   expect([...shown.querySelectorAll('dd')].map((one) => one.textContent)).toEqual([expect.stringContaining('1 night')]);
   expect(document.body.textContent).not.toContain('A 101');
 });
+
+const OTHER = '00000000000000000000000000000002';
+const changedSince = 'This was done. It has been changed since.';
+const stillUnknown = 'There is still no answer. Try again: it is not done twice.';
+const proposal = () => ({ start: day(9), end: day(11), confirmBy: new Date(Date.now() + 600_000).toISOString() });
+const pending = () => ({ status: 'Pending', confirmBy: new Date(Date.now() + 600_000).toISOString() });
+/** The reservation as somebody else left it, with another version. */
+const changed = (more: Record<string, unknown>) => (reservation = { ...reservation!, ...more, version: OTHER });
+const atReservation = async (more: Record<string, unknown>) => {
+  reservation = { ...reservation!, ...more };
+  const app = await application(`/reservations/${HELD}`);
+  await settle();
+
+  return app;
+};
+const operation = (write: number) => writes[write]!.body.operationId;
+
+it.each([
+  ['Confirm reservation', 'Confirm new dates', pending, () => ({ status: 'Confirmed', proposal: proposal() })],
+  ['Confirm new dates', 'Confirm reservation', () => ({ proposal: proposal() }), () => ({ proposal: null, ...pending() })],
+])('names a lost "%s" by what was sent, not by what the reservation waits for now', async (sent, other, before, after) => {
+  await atReservation(before());
+  await press(sent);
+  changed(after());
+
+  await reload();
+  await settle();
+
+  expect(screen.getByText(unknown(sent))).toBeTruthy();
+  expect(screen.queryByText(unknown(other))).toBeNull();
+});
+
+it('never repeats the confirmation of a reservation by "Confirm new dates" (N3)', async () => {
+  await atReservation(pending());
+  await press('Confirm reservation');
+  changed({ status: 'Confirmed', proposal: proposal() });
+  await reload();
+  await settle();
+
+  await press('Confirm new dates');
+
+  expect(operation(1)).not.toBe(operation(0));
+  expect(writes[1]!.body.version).toBe(OTHER);
+});
+
+it.each([
+  ['Confirm reservation', pending, 'The room is reserved'],
+  ['Keep present dates', () => ({ proposal: proposal() }), 'The present dates stay'],
+])('says that it was changed since when "%s" itself repeats and it is done (N4)', async (button, before, notice) => {
+  await atReservation(before());
+  await press(button);
+  await reload();
+  await settle();
+  next = done(OTHER);
+
+  await press(button);
+  await settle();
+
+  expect(writes[1]).toEqual(writes[0]);
+  expect(screen.getByText(changedSince)).toBeTruthy();
+  expect(screen.queryByText(notice)).toBeNull();
+});
+
+it('keeps the message about an unfinished operation over another layout and the step "Change dates" (N3)', async () => {
+  const layout = resizableWindow();
+  const { router } = await atReservation(pending());
+  // The first lost answer of this visit, then one after "Try again".
+  await press('Confirm reservation');
+  await layout.becomePhone();
+  expect(screen.getByText(unknown('Confirm reservation'))).toBeTruthy();
+  await press('Try again');
+  expect(screen.getByText(stillUnknown)).toBeTruthy();
+
+  await act(() => router.navigate({ to: '/reservations/$reservationId/dates', params: { reservationId: HELD } }));
+  await settle();
+  await act(async () => router.history.back());
+  await settle();
+
+  expect(screen.getByText(stillUnknown)).toBeTruthy();
+});
+
+it('keeps it over another layout while "Try again" runs, and tells the answer', async () => {
+  const layout = resizableWindow();
+  await atReservation(pending());
+  await press('Confirm reservation');
+  await reload();
+  await settle();
+  let answer!: () => void;
+  next = new Promise((resolve) => (answer = () => resolve({ body: { version: VERSION } })));
+  await press('Try again');
+
+  await layout.becomePhone();
+  expect(screen.getByText(unknown('Confirm reservation'))).toBeTruthy();
+
+  await act(async () => answer());
+  await settle();
+
+  expect(screen.queryByText(unknown('Confirm reservation'))).toBeNull();
+  expect(screen.getByText('The room is reserved')).toBeTruthy();
+});
+
+it('makes no identity on "Try again": after 24 hours it sends nothing and says so', async () => {
+  await application(`/rooms/${ROOM_1}`);
+  type('Room name', 'Oak');
+  await press('Save changes');
+  await reload();
+  const later = Date.now() + KEPT_FOR;
+  vi.spyOn(Date, 'now').mockReturnValue(later);
+
+  await press('Try again');
+
+  expect(writes).toHaveLength(1);
+  expect(screen.getByText('It can no longer be found out whether “Save changes” was done')).toBeTruthy();
+  await press('Save changes');
+  expect(operation(1)).not.toBe(operation(0));
+});
+
+it.each([
+  ['takes a hotel from the list and closes its panel', true, '/hotels'],
+  ['takes the name from a hotel of a manager, which stays', false, `/hotels/${A}`],
+])('%s also when "Try again" deletes it', async (_, forAll, address) => {
+  everywhere = forAll;
+  noRooms = true;
+  await application(`/hotels/${A}`);
+  await press('Delete hotel');
+  await press('Delete hotel');
+  await reload();
+  await settle();
+  // Done: it is not in the list, or it is there without its name.
+  hotels = forAll ? [hotels[1]!] : [{ ...hotels[0]!, name: null }, hotels[1]!];
+  next = done(HOTEL_VERSION);
+
+  await press('Try again');
+  await settle();
+
+  expect(location.pathname).toBe(address);
+  expect(screen.queryByRole('button', { name: 'Hotel A' })).toBeNull();
+  expect(screen.getByText(forAll ? 'Hotel deleted: Hotel A' : 'Name of the hotel removed: Hotel A')).toBeTruthy();
+  if (!forAll) {
+    expect(field('Name of the hotel').value).toBe('');
+  }
+});
+
+
+it('adds another room in a step that was left while the first one is still unanswered', async () => {
+  next = 'never';
+  const { router } = await application('/rooms/new');
+  await settle();
+  type('Room name', 'Oak');
+  await press('Add room');
+  await press('Close', document.body);
+  await act(() => router.navigate({ to: '/rooms/new' }));
+  await settle();
+
+  type('Room name', 'Pine');
+  await press('Add room');
+
+  expect(writes.map((write) => write.body.name)).toEqual(['Oak', 'Pine']);
+});
+
+it('reserves another room in a summary that was left while the first one is still unanswered', async () => {
+  rooms = [ROOM_1, ROOM_2];
+  next = 'never';
+  const summary = (roomId: string) =>
+    `/reservations/new/summary?arrival=${day(5)}&departure=${day(8)}&people=2&stayRoom=${roomId}`;
+  const { router } = await application(summary(ROOM_1));
+  await settle();
+  await press('Reserve room');
+  await act(async () => router.history.push('/reservations'));
+  await settle();
+  await act(async () => router.history.push(summary(ROOM_2)));
+  await settle();
+
+  await press('Reserve room');
+
+  expect(writes.map((write) => write.body.roomId)).toEqual([ROOM_1, ROOM_2]);
+});
+
+it.each([
+  ['a room', '/rooms/new', 'Room name', 'rooms.manage'],
+  ['a hotel', '/hotels/new', 'Name of the hotel', 'hotels.manage'],
+])('shows of %s being added only what was typed once the right to add it is gone', async (_, address, label, right) => {
+  await application(address);
+  await settle();
+  type(label, 'Oak');
+  permissions = permissions.filter((permission) => permission !== right);
+
+  await reload();
+  await settle();
+
+  expect([...document.querySelectorAll('[data-panel] dd')].map((one) => one.textContent)).toContain('Oak');
+  expect(document.querySelector('[data-panel] input')).toBeNull();
+});
+
+it('names the unfinished operation of a room that is not there any more (N3)', async () => {
+  await application(`/rooms/${ROOM_1}`);
+  type('Room name', 'Oak');
+  await press('Save changes');
+  replyWith((url, { method }) =>
+    method === 'GET' && url.pathname.endsWith('/rooms') ? { body: { items: [], total: 0 } } : undefined,
+  );
+
+  await reload();
+  await settle();
+
+  expect(screen.getByText(unknown('Save changes'))).toBeTruthy();
+  expect([...document.querySelectorAll('[data-panel] dd')].map((one) => one.textContent)).toContain('Oak');
+});
+
+it('names a lost "Hold new dates" of a reservation that is not there (N3)', async () => {
+  await holdLostAndReloaded();
+  replyWith((url, { method }) =>
+    method === 'GET' && url.pathname.endsWith(HELD) ? { status: 404, body: {} } : undefined,
+  );
+
+  await reload();
+  await settle();
+
+  expect(screen.getByText(unknown('Hold new dates'))).toBeTruthy();
+});
+
+it('shows what was typed also when the last right is gone (N8)', async () => {
+  await application(`/rooms/${ROOM_1}`);
+  type('Room name', 'Oak');
+  permissions = [];
+
+  await reload();
+  await settle();
+
+  expect([...document.querySelectorAll('[data-panel] dd')].map((one) => one.textContent)).toEqual(['Oak']);
+  expect(document.body.textContent).not.toContain('A 101');
+});
+
+it.each(FORMS.filter((form) => form.address !== '/rooms/new' && form.address !== '/hotels/new'))(
+  'says that it was changed since when "$button" itself repeats and it is done (N4)',
+  async (form) => {
+    await lostAndReloaded(form);
+    await settle();
+    next = done(OTHER);
+
+    await press(form.button);
+    await settle();
+
+    expect(writes[1]).toEqual(writes[0]);
+    expect(screen.getByText(changedSince)).toBeTruthy();
+    expect(screen.queryByText(form.message)).toBeNull();
+  },
+);
+
+it('takes a hotel from the list when "Try again" finds it deleted already', async () => {
+  noRooms = true;
+  await application(`/hotels/${A}`);
+  await press('Delete hotel');
+  await press('Delete hotel');
+  await reload();
+  await settle();
+  hotels = [hotels[1]!];
+  next = { status: 404, body: {} };
+
+  await press('Try again');
+  await settle();
+
+  expect(location.pathname).toBe('/hotels');
+  expect(screen.getByText('Hotel deleted: Hotel A')).toBeTruthy();
+});
+
+it('says that it was changed since when "Take out of use" itself repeats and it is done (N4)', async () => {
+  await application(`/rooms/${ROOM_1}`);
+  await press('Take out of use');
+  await press('Take room out of use');
+  await reload();
+  await settle();
+  next = done(OTHER);
+
+  await press('Take out of use');
+  await press('Take room out of use');
+  await settle();
+
+  expect(writes[1]).toEqual(writes[0]);
+  expect(screen.getByText(changedSince)).toBeTruthy();
+  expect(location.pathname).toBe(`/rooms/${ROOM_1}`);
+});
+
+it.each(['Try again', 'Delete hotel'])(
+  'says of a hotel that stays that it was changed since, when "%s" finds it named again (N4)',
+  async (button) => {
+    everywhere = false;
+    noRooms = true;
+    await application(`/hotels/${A}`);
+    await press('Delete hotel');
+    await press('Delete hotel');
+    await reload();
+    await settle();
+    // The answer names the version the deletion made; the list has another one.
+    next = done(OTHER);
+
+    await press(button);
+    if (button === 'Delete hotel') {
+      await press(button);
+    }
+    await settle();
+
+    expect(writes[1]).toEqual(writes[0]);
+    expect(screen.getByText(changedSince)).toBeTruthy();
+    expect(screen.queryByText('Name of the hotel removed: Hotel A')).toBeNull();
+  },
+);

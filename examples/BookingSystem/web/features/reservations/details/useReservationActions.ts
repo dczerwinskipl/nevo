@@ -7,11 +7,20 @@ import { useHotel, useHotelLabel } from '../../../shared/hotel';
 import { useNotify } from '../../../shared/notify';
 import type { LeftFailure } from '../../../shared/panel/failures';
 import { useStepAnswer, type Press } from '../../../shared/panel/useStepAnswer';
+import { sayChangedSince } from '../../../shared/step/operation';
 import { stepStore } from '../../../shared/step/steps';
 import { useStep } from '../../../shared/step/useStep';
 import { freeRoomsKey } from '../../rooms/read-model';
 import type { JustHeld } from '../arrivalHandoff';
-import { confirmByOf, readAgain, readListsAgain, readOne, reservationKey, type Reservation } from '../read-model';
+import {
+  confirmByOf,
+  getReservation,
+  readAgain,
+  readListsAgain,
+  readOne,
+  reservationKey,
+  type Reservation,
+} from '../read-model';
 import type { ActionOutcome } from '../writeOutcome';
 import { failureOf } from './actionFailure';
 import { performAction, type ReservationAction } from './performAction';
@@ -37,6 +46,14 @@ interface Answer {
   ending?: Ending;
   said?: Said;
 }
+
+/** The button of each action and what is told once it is done. */
+const TEXTS: Record<Exclude<ReservationAction, 'reserveAgain'>, { button: string; done: string }> = {
+  confirm: { button: 'reservation.confirm', done: 'reservation.confirmedDone' },
+  confirmNew: { button: 'dates.confirmNew', done: 'dates.confirmed' },
+  cancel: { button: 'reservation.cancel', done: 'reservation.cancelledDone' },
+  withdraw: { button: 'dates.keepPresent', done: 'dates.kept' },
+};
 
 const endingOfArrival = (arrived?: JustHeld): Ending | undefined =>
   arrived?.unreadSince !== undefined ? { kind: 'unread', since: arrived.unreadSince } : undefined;
@@ -115,8 +132,13 @@ export function useReservationActions(
     }
     if (outcome.kind === 'done' && outcome.newReservationId) {
       readAround();
-      const { newReservationId } = outcome;
-      stepStore().setNote(`reservation:${newReservationId}/details`, 'held');
+      const { newReservationId, repeatedAs } = outcome;
+      const newStep = `reservation:${newReservationId}/details`;
+      stepStore().setNote(newStep, 'held');
+      if (repeatedAs !== undefined) {
+        const made = await getReservation(newReservationId).catch(() => undefined);
+        sayChangedSince(newStep, t('reservation.reserveAgain'), repeatedAs, made?.version);
+      }
       pressed.answer({});
       void navigate({
         to: '/reservations/$reservationId',
@@ -144,16 +166,12 @@ export function useReservationActions(
         pressed.answer({ ending: { kind: 'unread', since } });
         return;
       }
-      if (!pressed.left()) {
-        const message =
-          action === 'cancel'
-            ? 'reservation.cancelledDone'
-            : action === 'withdraw'
-              ? 'dates.kept'
-              : reservation.proposal
-                ? 'dates.confirmed'
-                : 'reservation.confirmedDone';
-        notify(t(message));
+      if (!pressed.left() && action !== 'reserveAgain') {
+        const { button: label, done } = TEXTS[action];
+        const present = queries.getQueryData<Reservation>(reservationKey(reservationId))?.version;
+        if (!sayChangedSince(step, t(label), outcome.repeatedAs, present)) {
+          notify(t(done));
+        }
       }
       pressed.answer({});
     } else if (outcome.kind === 'changed') {

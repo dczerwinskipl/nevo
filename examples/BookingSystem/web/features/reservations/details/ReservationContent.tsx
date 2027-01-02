@@ -95,7 +95,7 @@ export function ReservationContent({
     t,
     outOfUse,
     checking: kind === 'newDatesRanOutChecking',
-    onConfirm: (button) => void action.run(button, 'confirm'),
+    onConfirm: (button) => void action.run(button, proposed ? 'confirmNew' : 'confirm'),
     onReserveAgain: () => void action.run('reserveAgain', 'reserveAgain'),
     onDates: () =>
       void navigate({
@@ -115,7 +115,13 @@ export function ReservationContent({
         resetScroll: false,
       }),
   });
-  const recovery = useReservationRecovery({ reservation, offered, report: action.report });
+  const recovery = useReservationRecovery({
+    reservation,
+    offered,
+    pressing: action.busy !== undefined,
+    failed: action.failed,
+    report: action.report,
+  });
   const hint = action.failed === 'reserveAgain' ? 'reservation.reserveSafe' : 'reservation.repeatSafe';
   const roomName = reservation.roomName ?? t('reservations.noName');
 

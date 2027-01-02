@@ -48,6 +48,7 @@ export function staySearch(raw: Record<string, unknown>): StaySearch {
 
 /** What the address asks for; days that it does not name or that cannot be reserved are the first night from `first`. */
 export function stayOf(search: object, first: CalendarDate): Stay {
+  // Any parameters may be handed in; each of the three is checked below.
   const { arrival, departure, people } = search as Partial<Record<'arrival' | 'departure' | 'people', unknown>>;
   const from = dayOf(arrival);
   const to = dayOf(departure);

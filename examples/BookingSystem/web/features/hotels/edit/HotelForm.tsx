@@ -51,12 +51,7 @@ export function HotelForm({
   const gone = notice.kind === 'gone';
   const compare = notice.kind !== 'gone' && notice.compare;
   const differs = draft.name !== (hotel.name ?? '');
-  const recovery = useHotelRecovery({
-    name: hotel.name ?? '',
-    draft,
-    change,
-    offered: { save: !gone, delete: !gone && Boolean(hotel.name) },
-  });
+  const recovery = useHotelRecovery({ name: hotel.name ?? '', draft, change });
 
   const submit = () => void save();
   const discard = () => {

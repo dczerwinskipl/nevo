@@ -20,6 +20,11 @@ import { UnreadState } from './UnreadState';
 import { useJustHeld } from './useArrivalAfterHold';
 import { useReservationRecovery } from './useReservationRecovery';
 
+/** An unfinished operation of a step whose reservation is not there, or may not be shown as it was. */
+function GoneRecovery({ dates }: { dates?: boolean }) {
+  return <RecoveryNotice of={useReservationRecovery({ dates })} />;
+}
+
 /** The panel of one reservation. Nothing of it is shown before its hotel is the chosen one. */
 export function ReservationDetails({ params, dates }: { params: PanelParams; dates?: boolean }) {
   const { t } = useTranslation();
@@ -33,8 +38,6 @@ export function ReservationDetails({ params, dates }: { params: PanelParams; dat
   // After "Try again" its button says where the focus goes: what is drawn anew does not take it by itself.
   const [retried, setRetried] = useState<typeof justHeld>();
   const takesFocus = justHeld !== retried;
-  // Also for a reservation that is not there any more.
-  const goneRecovery = useReservationRecovery({});
   const days = dates ? keptDaysOf(store.draft(step)) : undefined;
   const lost =
     isForbidden(error) ||
@@ -52,12 +55,19 @@ export function ReservationDetails({ params, dates }: { params: PanelParams; dat
   };
 
   if (days && (lost || isNotFound(error))) {
-    return <UnsavableDates days={days} title={t(lost ? 'noLongerAllowed.title' : 'reservation.notHere')} />;
+    return (
+      <UnsavableDates
+        days={days}
+        // Nothing can be repeated once the right is gone.
+        notice={lost ? null : <GoneRecovery dates />}
+        title={t(lost ? 'noLongerAllowed.title' : 'reservation.notHere')}
+      />
+    );
   }
   if (isNotFound(error) || hotel === 'not-here') {
     return (
       <PanelBody>
-        <RecoveryNotice of={goneRecovery} />
+        <GoneRecovery dates={dates} />
         <EmptyState
           actions={
             <Button

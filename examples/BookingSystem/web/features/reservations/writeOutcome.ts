@@ -2,8 +2,8 @@ import type { Answer } from '../../shared/api/answer';
 import type { Reservation } from './read-model';
 
 export type ActionOutcome =
-  /** `present`: a reading after the write. */
-  | { kind: 'done'; newReservationId?: string; present?: Reservation }
+  /** `present`: a reading after the write. `repeatedAs`: the version an unfinished one was answered with. */
+  | { kind: 'done'; newReservationId?: string; present?: Reservation; repeatedAs?: string | null }
   /** Somebody was there first. `present`: what was read instead of sending anything. */
   | { kind: 'changed'; present?: Reservation }
   /** No answer, or one that says nothing the user can act on. */
@@ -37,6 +37,11 @@ export function outcomeOf(answer: Answer): ActionOutcome {
     default:
       return { kind: 'failed' };
   }
+}
+
+/** The same for what was sent: a repetition that is done says which version it made. */
+export function outcomeOfSent({ answer, repeated }: { answer: Answer; repeated: boolean }): ActionOutcome {
+  return answer.kind === 'done' && repeated ? { kind: 'done', repeatedAs: answer.version } : outcomeOf(answer);
 }
 
 /** Everything an action depends on. The name of the room is not among it. */

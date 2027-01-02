@@ -17,6 +17,7 @@ export type Answer =
 
 /** As the HTTP client has it: the status of the response, and its problem document. */
 function responseOf(error: unknown) {
+  // Anything can be thrown: the two fields are looked at and checked below.
   const { status, data } = (error ?? {}) as { status?: unknown; data?: { nevoCode?: unknown } | null };
 
   return {
@@ -34,6 +35,7 @@ export const isNotFound = (error: unknown) => responseOf(error).status === 404;
 export const isSignedOutError = (error: unknown) => responseOf(error).status === 401;
 
 export function doneAnswer(body: unknown): Answer {
+  // The body of a response can be anything: only a string counts as a version.
   const version = (body as { version?: unknown } | null | undefined)?.version;
 
   return { kind: 'done', version: typeof version === 'string' ? version : null };

@@ -1,14 +1,18 @@
 import { failureAnswer } from '../../../shared/api/answer';
-import { runOperation } from '../../../shared/step/operation';
-import { stepStore } from '../../../shared/step/steps';
+import { repeats, runOperation } from '../../../shared/step/operation';
 import { getReservation, type Reservation } from '../read-model';
-import { contentOf, outcomeOf, type ActionOutcome } from '../writeOutcome';
-import { cancelOperation, confirmOperation, withdrawOperation } from './operations';
+import { contentOf, outcomeOf, outcomeOfSent, type ActionOutcome } from '../writeOutcome';
+import { cancelOperation, confirmNewOperation, confirmOperation, withdrawOperation } from './operations';
 import { reserveAgainOperation } from './reserveAgain';
 
-export type ReservationAction = 'confirm' | 'reserveAgain' | 'cancel' | 'withdraw';
+export type ReservationAction = 'confirm' | 'confirmNew' | 'reserveAgain' | 'cancel' | 'withdraw';
 
-const CHANGES = { confirm: confirmOperation, cancel: cancelOperation, withdraw: withdrawOperation };
+const CHANGES = {
+  confirm: confirmOperation,
+  confirmNew: confirmNewOperation,
+  cancel: cancelOperation,
+  withdraw: withdrawOperation,
+};
 
 /** Sends an action of the step. `undefined`: another operation of the step is running. */
 export async function performAction(
@@ -26,19 +30,19 @@ export async function performAction(
         newReservationId: crypto.randomUUID(),
         version,
       });
-      const outcome = settled && outcomeOf(settled.answer);
+      const outcome = settled && outcomeOfSent(settled);
 
       return outcome?.kind === 'done' ? { ...outcome, newReservationId: settled!.contents.newReservationId } : outcome;
     }
     const operation = CHANGES[action];
     // An unfinished one is repeated as it was, whatever the reservation looks like by now.
-    if (stepStore().unfinished(step)?.operation !== operation.name) {
+    if (!repeats(step, operation.name)) {
       const present = await getReservation(reservationId);
       if (contentOf(present) !== contentOf(shown)) return { kind: 'changed', present };
     }
     const settled = await runOperation(step, operation, { hotelId, reservationId, version });
 
-    return settled && outcomeOf(settled.answer);
+    return settled && outcomeOfSent(settled);
   } catch (error) {
     // Only the reading throws, and an ended sign-in goes to who signs in again.
     return outcomeOf(failureAnswer(error));

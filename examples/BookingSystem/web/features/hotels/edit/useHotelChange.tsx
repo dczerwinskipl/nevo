@@ -29,6 +29,8 @@ export function useHotelChange({ changedSinceSeen = false }: { changedSinceSeen?
   const [reviewing, setReviewing] = useState<HotelReview | undefined>(changedSinceSeen ? 'changed' : undefined);
   // Also for a second press before the next rendering.
   const sending = useRef(false);
+  /** The version a repeated operation was answered with; of the latest press. */
+  const repeated = useRef<string | null>(undefined);
   const press = useStepAnswer<Refused>('hotel', ({ failed, atField }, rebuilt) => {
     if (failed?.kind === 'changed') {
       setConflicts((count) => count + 1);
@@ -99,6 +101,8 @@ export function useHotelChange({ changedSinceSeen = false }: { changedSinceSeen?
     /** Puts a done change into the list before it is read, so the former state does not show again. */
     show: (change: (hotels: readonly Hotel[]) => readonly Hotel[]) =>
       queries.setQueryData<readonly Hotel[]>(HOTELS_KEY, (hotels) => hotels && change(hotels)),
+    /** The version of the answer when the latest press repeated an unfinished operation and it is done. */
+    repeatedAs: () => repeated.current,
     /** Whether the panel was left since the action that is under way was pressed. */
     left: () => under.current?.pressed.left() ?? false,
     /**
@@ -118,6 +122,7 @@ export function useHotelChange({ changedSinceSeen = false }: { changedSinceSeen?
       setBusy(action);
       setFailure(undefined);
       const settled = await write();
+      repeated.current = settled?.repeated && settled.answer.kind === 'done' ? settled.answer.version : undefined;
       if (!settled) {
         sending.current = false;
         setBusy(undefined);
@@ -143,9 +148,12 @@ export function useHotelChange({ changedSinceSeen = false }: { changedSinceSeen?
     },
     /** After a done action: says so at its button when only the reading fails. */
     async read(action: string) {
-      if (!(await readAgain())) {
+      const read = await readAgain();
+      if (!read) {
         setFailure({ action, kind: 'unread' });
       }
+
+      return read;
     },
     /**
      * Reads the list again for the message about a failed reading. Whether the answer may change what is open: it could

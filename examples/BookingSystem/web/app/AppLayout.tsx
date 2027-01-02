@@ -8,8 +8,9 @@ import { NotifyProvider } from '../shared/notify';
 import { FailuresProvider } from '../shared/panel/failures';
 import { PanelProvider } from '../shared/panel/nevo/PanelProvider';
 import { mayForAll } from '../shared/rights';
+import { isRecord } from '../shared/step/steps';
 import { useStepStore } from '../shared/step/useStep';
-import { mayIn } from './applicationState';
+import { mayIn, type ApplicationState } from './applicationState';
 import { FullPage, LoadingPage } from './FullPage';
 import { managedHotels } from './hotelChoice';
 import { Navigation } from './Navigation';
@@ -34,26 +35,33 @@ export function AppLayout() {
   const steps = useStepStore();
   const { pathname, search } = useRouterState({ select: (router) => router.location });
   const { state, rights, choose, retry } = useApplication();
-  const open = state.kind === 'open' ? state : undefined;
-  const shown = useShownHotel(pathname, open?.hotel?.hotelId, choose);
   const matched = matchedBy(router, pathname);
-  const led =
-    open &&
-    redirectFor(matched, {
+  const draftStep = draftStepOf(matched);
+  const draft = draftStep === undefined ? undefined : steps.draft(draftStep);
+  // Entries stay readable until the user leaves them also when the last right is gone (N8): then the shell has no place
+  // and the step alone is there, for the hotel of the entries, in which nothing may be done.
+  const keptOnly: Extract<ApplicationState, { kind: 'open' }> | undefined =
+    state.kind === 'no-access' && isRecord(draft) && typeof draft.hotelId === 'string'
+      ? { kind: 'open', places: [], hotels: [], hotel: { hotelId: draft.hotelId } }
+      : undefined;
+  const open = state.kind === 'open' ? state : keptOnly;
+  const shown = useShownHotel(pathname, open?.hotel?.hotelId, choose);
+  // A step with entries that are not saved stays when the right is lost, so that they are seen (N8).
+  const redirect =
+    open && draft === undefined
+      ? redirectFor(matched, {
       places: open.places,
       rights,
       hotelId: open.hotel?.hotelId,
       shownReservation: shown.reservation,
       search,
-    });
-  // A step with entries that are not saved stays when the right is lost, so that they are seen (N8).
-  const draftStep = draftStepOf(matched);
-  const redirect = draftStep !== undefined && steps.draft(draftStep) !== undefined ? undefined : led;
+        })
+      : undefined;
 
   return (
     <FailuresProvider>
       {/* Drop the outgoing panel with its hotel context when the user loses access. */}
-      <PanelProvider key={state.kind === 'open' ? 'open' : 'closed'}>
+      <PanelProvider key={open ? 'open' : 'closed'}>
         <NotifyProvider>
           <AppShell
             brandPrimary={defaultNevoBrand.coreColor}
@@ -86,21 +94,22 @@ export function AppLayout() {
             />
             {state.kind === 'loading' ? (
               <LoadingPage />
-            ) : state.kind !== 'open' ? (
-              <FullPage kind={state.kind} onRetry={retry} />
+            ) : !open ? (
+              // Only a state that is not open has no `open`.
+              <FullPage kind={state.kind as Exclude<ApplicationState['kind'], 'open'>} onRetry={retry} />
             ) : redirect ? (
               <Navigate replace search={redirect.keepSearch ? true : {}} to={redirect.to} />
             ) : (
               <HotelContext.Provider
                 value={{
-                  hotelId: state.hotel?.hotelId,
-                  name: state.hotel?.name,
-                  several: state.hotels.length > 1,
-                  hotels: state.hotels,
-                  managed: managedHotels(rights, state.hotels),
+                  hotelId: open.hotel?.hotelId,
+                  name: open.hotel?.name,
+                  several: open.hotels.length > 1,
+                  hotels: open.hotels,
+                  managed: managedHotels(rights, open.hotels),
                   managesAll: mayForAll(rights, 'hotels.manage') === true,
                   showHotel: shown.showHotel,
-                  may: mayIn(rights, state.hotel),
+                  may: mayIn(rights, open.hotel),
                   retryRights: rights.rooms ? undefined : retry,
                 }}
               >

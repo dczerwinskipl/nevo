@@ -95,7 +95,7 @@ export function ChangeDates({ reservation: row }: { reservation: Reservation }) 
     {
       operation: holdDatesOperation,
       action: t('dates.hold'),
-      offered: step.kind === 'open',
+      told: held.busy || endingFor(period) === 'failed',
       read: held.read,
       settled: (sent: { start: string; end: string }, outcome) => {
         const other = days && (days.arrival.toString() !== sent.start || days.departure.toString() !== sent.end);

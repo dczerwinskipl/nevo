@@ -2,7 +2,9 @@ import { useTranslation } from 'react-i18next';
 
 import { useHotelLabel, type ManagedHotel } from '../../../shared/hotel';
 import { useNotify } from '../../../shared/notify';
+import { sayChangedSince } from '../../../shared/step/operation';
 import { useOperation } from '../../../shared/step/useOperation';
+import { useStep } from '../../../shared/step/useStep';
 import { addHotelOperation, renameHotelOperation } from './operations';
 import type { HotelChange } from './useHotelChange';
 import type { NameDraft } from './useNameDraft';
@@ -13,6 +15,7 @@ export function useSaveName(hotel: ManagedHotel, draft: NameDraft, change: Hotel
   const notify = useNotify();
   const { hotelId } = hotel;
   const label = useHotelLabel();
+  const step = useStep();
   const rename = useOperation(renameHotelOperation);
   const add = useOperation(addHotelOperation);
 
@@ -59,7 +62,16 @@ export function useSaveName(hotel: ManagedHotel, draft: NameDraft, change: Hotel
     draft.clear();
     onSaved();
     change.answered();
-    notify(t('hotels.saved', { name }));
-    await change.read('save');
+    // A repetition is told only once the name was read: it may have been changed since (N4).
+    const since = change.repeatedAs();
+    const saved = t('hotels.saved', { name });
+    if (since === undefined) {
+      notify(saved);
+    }
+    const read = await change.read('save');
+    const present = read && !change.left() ? change.hotelVersion(hotelId) : undefined;
+    if (since !== undefined && !sayChangedSince(step, t('hotels.save'), since, present)) {
+      notify(saved);
+    }
   };
 }

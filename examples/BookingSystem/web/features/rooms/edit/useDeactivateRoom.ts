@@ -2,7 +2,9 @@ import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
 import { useNotify } from '../../../shared/notify';
+import { sayChangedSince } from '../../../shared/step/operation';
 import { useOperation } from '../../../shared/step/useOperation';
+import { useStep } from '../../../shared/step/useStep';
 import type { Room } from '../read-model';
 import { takeRoomOperation } from './operations';
 import type { RoomChange } from './useRoomChange';
@@ -13,6 +15,7 @@ export function useDeactivateRoom(room: Room, change: RoomChange, onDeactivated?
   const navigate = useNavigate();
   const notify = useNotify();
   const operation = useOperation(takeRoomOperation);
+  const step = useStep();
   const { roomId, hotelId, name, version } = room;
 
   /** Only while the panel in which the button was pressed was not left. */
@@ -36,11 +39,22 @@ export function useDeactivateRoom(room: Room, change: RoomChange, onDeactivated?
     }
     onDeactivated?.();
     change.show(hotelId, (rooms) => rooms.map((one) => (one.roomId === roomId ? { ...one, status: 'Inactive' } : one)));
-    notify(t('rooms.taken', { room: name }));
+    // A repetition is told only once the room was read: it may have been changed since (N4).
+    const since = change.repeatedAs();
+    const taken = t('rooms.taken', { room: name });
+    if (since === undefined) {
+      notify(taken);
+    }
     const read = await change.readAgain(hotelId);
     const left = change.left();
+    const present = read && !left ? change.version(hotelId, roomId) : undefined;
+    const changed = since !== undefined && sayChangedSince(step, t('rooms.take'), since, present);
+    if (since !== undefined && !changed) {
+      notify(taken);
+    }
     change.answered(read ? undefined : { action: 'take', kind: 'unread' });
-    if (read && !left) {
+    // The panel stays where it says that the room was changed since.
+    if (read && !left && !changed) {
       closePanel();
     }
   }

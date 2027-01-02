@@ -1,10 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { useHotel, useHotelLabel } from '../../../shared/hotel';
 import { Translated, type LeftFailure } from '../../../shared/panel/failures';
 import type { Answer } from '../../../shared/api/answer';
 import { useStepAnswer } from '../../../shared/panel/useStepAnswer';
+import { sayChangedSince } from '../../../shared/step/operation';
 import { stepStore } from '../../../shared/step/steps';
 import { useStep, useStepStore } from '../../../shared/step/useStep';
 import { freeRoomsKey } from '../../rooms/read-model';
@@ -41,6 +43,7 @@ export function useHoldNewDates(
   changedBefore: boolean,
 ) {
   const queries = useQueryClient();
+  const { t } = useTranslation();
   const { leave, isLeaving } = useReturnToReservation(row.reservationId);
   const [busy, setBusy] = useState(false);
   const [ending, setEnding] = useState<HoldEnding>();
@@ -179,6 +182,11 @@ export function useHoldNewDates(
       const unreadSince = read
         ? undefined
         : (queries.getQueryState(reservationKey(row.reservationId))?.dataUpdatedAt ?? 0);
+      // A repetition that finds the reservation changed since says so where the step goes back to (N4).
+      if (outcome.kind === 'done' && read) {
+        const present = queries.getQueryData<Reservation>(reservationKey(row.reservationId))?.version;
+        sayChangedSince(`reservation:${row.reservationId}/details`, t('dates.hold'), outcome.repeatedAs, present);
+      }
       pressed.answer(undefined);
       leave({ unreadSince });
     } finally {

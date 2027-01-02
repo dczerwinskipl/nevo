@@ -58,12 +58,7 @@ export function RoomEditForm({
   const inactive = notice.kind === 'inactive';
   const gone = inactive || change.failure?.kind === 'gone';
   const locked = gone || deactivatedUnread;
-  const recovery = useRoomRecovery({
-    name: room.name,
-    draft,
-    change,
-    offered: { save: !locked, take: !gone },
-  });
+  const recovery = useRoomRecovery({ name: room.name, draft, change });
   const differences = notice.compare ? differencesOf(draft, room) : undefined;
   const differs = differences?.name !== undefined || differences?.capacity !== undefined;
 

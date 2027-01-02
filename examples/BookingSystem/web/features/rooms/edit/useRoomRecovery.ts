@@ -19,27 +19,18 @@ function useReadRoom() {
 }
 
 /**
- * The unfinished "Save changes" or "Take out of use" of a room. `offered`: which of the two buttons the panel has.
- * `draft` and `change` are missing where the room is out of use and nothing can be done.
+ * The unfinished "Save changes" or "Take out of use" of a room. `draft` and `change` are missing where nothing can be
+ * done with the room.
  */
-export function useRoomRecovery({
-  name,
-  draft,
-  change,
-  offered = { save: false, take: false },
-}: {
-  name: string;
-  draft?: RoomDraft;
-  change?: RoomChange;
-  offered?: { save: boolean; take: boolean };
-}) {
+export function useRoomRecovery({ name, draft, change }: { name: string; draft?: RoomDraft; change?: RoomChange }) {
   const { t } = useTranslation();
   const read = useReadRoom();
+  const told = (action: 'save' | 'take') => change?.busy !== undefined || change?.failure?.action === action;
   const operations: Recoverable[] = [
     {
       operation: saveRoomOperation,
       action: t('rooms.save'),
-      offered: offered.save,
+      told: told('save'),
       done: (sent: { name: string }) => t('rooms.saved', { room: sent.name }),
       read,
       settled: (sent: { name: string; capacity: number }) => draft?.clearSent(sent),
@@ -48,7 +39,7 @@ export function useRoomRecovery({
     {
       operation: takeRoomOperation,
       action: t('rooms.take'),
-      offered: offered.take,
+      told: told('take'),
       done: () => t('rooms.taken', { room: name }),
       read,
       failed: (answer, sent: { hotelId: string }) => change?.report('take', sent.hotelId, answer),
@@ -67,6 +58,7 @@ export function useAddRoomRecovery(draft: RoomDraft, change: RoomChange) {
     {
       operation: addRoomOperation,
       action: t('rooms.add'),
+      told: change.busy !== undefined || change.failure?.action === 'save',
       done: (sent: { name: string }) => t('rooms.added', { room: sent.name }),
       read,
       settled: (sent: { name: string; capacity: number }) => draft.clearSent(sent),

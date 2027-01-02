@@ -32,6 +32,8 @@ export function useRoomChange({ changedSinceSeen = false }: { changedSinceSeen?:
   // A restored draft of a room that was changed meanwhile is compared like after a conflict (N9).
   const [reviewing, setReviewing] = useState(changedSinceSeen);
   const sending = useRef(false);
+  /** The version a repeated operation was answered with; of the latest press. */
+  const repeated = useRef<string | null>(undefined);
   const press = useStepAnswer<Refused>('room', ({ failed, atField }, rebuilt) => {
     if (failed?.kind === 'changed') {
       setConflicts((count) => count + 1);
@@ -91,6 +93,11 @@ export function useRoomChange({ changedSinceSeen = false }: { changedSinceSeen?:
     /** Puts a done change into the cached room list before the refetch finishes, so the former state does not flash. */
     show: (hotelId: string, change: (rooms: readonly Room[]) => readonly Room[]) =>
       queries.setQueryData<readonly Room[]>(roomsKey(hotelId), (rooms) => rooms && change(rooms)),
+    /** The version of the answer when the latest press repeated an unfinished operation and it is done. */
+    repeatedAs: () => repeated.current,
+    /** The version of the room in the cached list, if it is there. */
+    version: (hotelId: string, roomId: string) =>
+      queries.getQueryData<readonly Room[]>(roomsKey(hotelId))?.find((room) => room.roomId === roomId)?.version,
     /** Whether the panel was left since the action that is under way was pressed. */
     left: () => under.current?.pressed.left() ?? false,
     /** Sends the action unless another one is already under way. `room`: what it is about, as it is called now. */
@@ -113,6 +120,7 @@ export function useRoomChange({ changedSinceSeen = false }: { changedSinceSeen?:
       setBusy(action);
       setFailure(undefined);
       const settled = await write();
+      repeated.current = settled?.repeated && settled.answer.kind === 'done' ? settled.answer.version : undefined;
       if (!settled) {
         sending.current = false;
         setBusy(undefined);
@@ -135,9 +143,12 @@ export function useRoomChange({ changedSinceSeen = false }: { changedSinceSeen?:
     },
     /** After a done action: shows an unread message when only the reading afterwards fails. */
     async read(hotelId: string, action: 'save' | 'take') {
-      if (!(await readAgain(hotelId))) {
+      const read = await readAgain(hotelId);
+      if (!read) {
         setFailure({ action, kind: 'unread' });
       }
+
+      return read;
     },
     /**
      * Retries only the reading after "Done, but the present state could not be read". Whether the answer may change what

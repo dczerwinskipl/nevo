@@ -1,7 +1,7 @@
 import { failureAnswer } from '../../../shared/api/answer';
 import { runOperation } from '../../../shared/step/operation';
 import { getReservation, type Reservation } from '../read-model';
-import { contentOf, outcomeOf, type ActionOutcome } from '../writeOutcome';
+import { contentOf, outcomeOf, outcomeOfSent, type ActionOutcome } from '../writeOutcome';
 import { holdDatesOperation } from './operations';
 
 export interface ProposedPeriod {
@@ -51,7 +51,7 @@ export async function proposeDates(
     const { hotelId, reservationId, version } = shown;
     const settled = await runOperation(step, holdDatesOperation, { ...period, hotelId, reservationId, version });
 
-    return settled && outcomeOf(settled.answer);
+    return settled && outcomeOfSent(settled);
   } catch (error) {
     // Only the reading throws, and an ended sign-in goes to who signs in again.
     return outcomeOf(failureAnswer(error));

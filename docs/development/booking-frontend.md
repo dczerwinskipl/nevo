@@ -116,10 +116,18 @@ user signs out.
 - A form reads and writes its draft with `useStepDraft`, and keeps only what the user entered, with the version they had
   seen. A draft is there after a reload and after a sign-in.
 - After a reload nothing is sent by itself. `useRecovery` says that the result is not known, above the content of the
-  step (`RecoveryNotice`); "Try again" repeats what was sent. Done is told as after a press; when the version that is then
-  read is another one, the step says that it was changed since.
-- A draft whose entity the user may no longer read shows only what was typed (`KeptEntries`), and its step stays open
-  although the place is not the user's any more.
+  step (`RecoveryNotice`). It also says it when the panel was built again or another step of it was visited, once the
+  panel's own message about the press is gone. What the message has said is in the store, in memory only.
+- "Try again" repeats what was sent, under the name of the button that sent it, and makes no new identity: an operation
+  older than 24 hours is not sent, and the step says that it can no longer be found out. A screen has one `Operation`
+  for each button, also when two of them post to the same address.
+- Done is told as after a press. When an operation was repeated, by "Try again" or by its own button, and the version
+  that is then read is another one, the step says that it was changed since (`sayChangedSince`).
+- A step that is left no longer counts as sending, so the same step opened again can send other contents. A late answer
+  of the former one writes no draft.
+- A draft whose entity the user may no longer read or change, or that is not there, shows only what was typed
+  (`KeptEntries`), and its step stays open although the place is not the user's any more, also when no right is left. An
+  operation that may still be repeated is named above it.
 - A test reloads by opening the application again (`test-support/application.ts`).
 
 **Reserve room** posts the room, hotel and days with an id chosen on the first press. The reservations page owns

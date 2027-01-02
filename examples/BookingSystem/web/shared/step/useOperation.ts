@@ -11,6 +11,7 @@ export function useOperation<Contents extends object>(operation: Operation<Conte
   return {
     running: store.running(step),
     /** Sent, and the result is not known. */
+    // Kept under this operation's name, so these are the contents of this operation.
     unfinished: own && (own.contents as Contents),
     /** `undefined` when another operation of the step is running. */
     run: (contents: Contents) => runOperation(step, operation, contents),

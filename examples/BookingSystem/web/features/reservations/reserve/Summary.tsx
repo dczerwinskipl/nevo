@@ -9,6 +9,7 @@ import { PanelBody } from '../../../shared/panel/PanelBody';
 import { isForbidden } from '../../../shared/api/answer';
 import { RecoveryNotice } from '../../../shared/step/RecoveryNotice';
 import { useRecovery } from '../../../shared/step/useRecovery';
+import { stepStore } from '../../../shared/step/steps';
 import { roomsInUse, useRooms } from '../../rooms/read-model';
 import { useDayText } from '../dayText';
 import { getReservation, readListsAgain } from '../read-model';
@@ -36,7 +37,7 @@ export function Summary() {
       {
         operation: reserveOperation,
         action: t('reservations.reserve'),
-        offered: Boolean(room),
+        told: status === 'busy' || status === 'failed',
         done: () => t('reservations.waitingDone'),
         read: async ({ hotelId: of, reservationId }: { hotelId: string; reservationId: string }) => {
           void readListsAgain(queries, of);
@@ -46,7 +47,16 @@ export function Summary() {
             () => undefined,
           );
         },
-        settled: ({ reservationId }: { reservationId: string }) => request?.open(reservationId, room?.name ?? ''),
+        settled: ({ reservationId }: { reservationId: string }, outcome) => {
+          if (outcome === 'changed') {
+            // Said where the user is taken (N4, K7).
+            stepStore().say(`reservation:${reservationId}/details`, {
+              action: t('reservations.reserve'),
+              kind: 'changed',
+            });
+          }
+          request?.open(reservationId, room?.name ?? '');
+        },
         failed: (answer) => answer.kind !== 'done' && request?.report(answer, room?.name ?? ''),
       },
     ],

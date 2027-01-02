@@ -8,10 +8,10 @@ import { useHotel, useHotelLabel } from '../../../shared/hotel';
 import { useNotify } from '../../../shared/notify';
 import { Translated, useFailures } from '../../../shared/panel/failures';
 import { searchWithout, withoutSlash } from '../../../shared/panel/panel';
-import { runOperation } from '../../../shared/step/operation';
+import { runOperation, sayChangedSince } from '../../../shared/step/operation';
 import { stepStore } from '../../../shared/step/steps';
 import { freeRoomsKey } from '../../rooms/read-model';
-import { readListsAgain } from '../read-model';
+import { getReservation, readListsAgain } from '../read-model';
 import { StaySubject } from '../StaySubject';
 import { holdRefusal } from './holdRefusal';
 import { reserveOperation } from './operations';
@@ -103,6 +103,14 @@ export function useReservationRequest() {
     if (result !== 'held') {
       backToRooms(result, room.name);
       return;
+    }
+    if (settled.repeated && answer.kind === 'done') {
+      const made = await getReservation(contents.reservationId).catch(() => undefined);
+      if (attemptRef.current !== attempt) {
+        return;
+      }
+      const step = `reservation:${contents.reservationId}/details`;
+      sayChangedSince(step, t('reservations.reserve'), answer.version, made?.version);
     }
     open(contents.reservationId, room.name);
   }

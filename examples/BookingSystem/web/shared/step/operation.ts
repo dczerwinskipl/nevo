@@ -1,7 +1,7 @@
 import { doneAnswer, failureAnswer, isSignedOutError, type Answer } from '../api/answer';
 import { operationId } from '../api/operation';
 import { signIn } from '../session';
-import { KEPT_FOR, stepStore } from './steps';
+import { KEPT_FOR, stepStore, type Unfinished } from './steps';
 
 /** An operation: its name in the tab, and its request. */
 export interface Operation<Contents extends object> {
@@ -18,6 +18,33 @@ export interface Settled<Contents> {
   answer: Answer;
   /** What was sent: the contents of the unfinished operation when it was repeated. */
   contents: Contents;
+  /** An unfinished operation was sent once more. */
+  repeated: boolean;
+}
+
+/** Whether a press of this operation now would repeat the unfinished one of the step, if its contents are the same. */
+export function repeats(step: string, name: string) {
+  const before = stepStore().unfinished(step);
+
+  return before !== undefined && before.operation === name && Date.now() - before.at < KEPT_FOR;
+}
+
+/**
+ * Says at the step that what was repeated is done but was changed since, when the version that the answer names is not
+ * the one read now (N4). Whether it was said; then the usual notification is not.
+ */
+export function sayChangedSince(
+  step: string,
+  action: string,
+  answered: string | null | undefined,
+  present: string | undefined,
+) {
+  const changed = typeof answered === 'string' && present !== undefined && present !== answered;
+  if (changed) {
+    stepStore().say(step, { action, kind: 'changed' });
+  }
+
+  return changed;
 }
 
 const same = (one: object, other: object, made: readonly string[]) => {
@@ -34,24 +61,31 @@ const same = (one: object, other: object, made: readonly string[]) => {
 /**
  * Sends an operation of a step, one at a time: `undefined` while another one runs. It is kept in the tab before it is
  * sent. Unfinished and with the same contents it is repeated as it was, with its identity and its old version (N2);
- * every answer but `unknown` forgets it.
+ * every answer but `unknown` forgets it. `again`: this one is sent, as it is, and no identity is made.
  */
 export async function runOperation<Contents extends object>(
   step: string,
   { name, send, made = [] }: Operation<Contents>,
   contents: Contents,
+  again?: Unfinished,
 ): Promise<Settled<Contents> | undefined> {
   const store = stepStore();
   if (store.running(step)) {
     return undefined;
   }
   const before = store.unfinished(step);
-  const unfinished =
-    before && before.operation === name && Date.now() - before.at < KEPT_FOR && same(before.contents, contents, made)
-      ? before
-      : { id: operationId(), operation: name, contents: { ...contents } as Record<string, unknown>, at: Date.now() };
+  const reused = again ?? (before && repeats(step, name) && same(before.contents, contents, made) ? before : undefined);
+  const unfinished = reused ?? {
+    id: operationId(),
+    operation: name,
+    // An interface of a command is not a record to the compiler; the tab keeps and reads it as one.
+    contents: { ...contents } as Record<string, unknown>,
+    at: Date.now(),
+  };
+  // Kept under this operation's name, so these are the contents of this operation.
   const sent = unfinished.contents as Contents;
-  store.setRunning(step, true);
+  const stop = store.run(step);
+  store.say(step, undefined);
   store.keep(step, unfinished);
   let answer: Answer;
   try {
@@ -65,11 +99,11 @@ export async function runOperation<Contents extends object>(
       answer = failureAnswer(error);
     }
   } finally {
-    store.setRunning(step, false);
+    stop();
   }
   if (answer.kind !== 'unknown') {
     store.forget(step, unfinished.id);
   }
 
-  return { answer, contents: sent };
+  return { answer, contents: sent, repeated: reused !== undefined };
 }

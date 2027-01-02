@@ -20,6 +20,18 @@ export interface Unfinished {
   at: number;
 }
 
+/** What the message about an unfinished operation has said, about the button with the label `action`. */
+export interface Said {
+  action: string;
+  /** "Try again" runs, or got no answer; or the operation is too old, or was done and changed since. */
+  kind: 'running' | 'again' | 'expired' | 'changed';
+}
+
+/** An operation of a panel that is on the screen now, by which a late answer finds it. */
+export interface Attendant {
+  current: readonly { operation: { name: string } }[];
+}
+
 interface Entry {
   draft?: unknown;
   unfinished?: Unfinished;
@@ -41,9 +53,12 @@ export function createSteps({
 }) {
   const key = owner === undefined ? undefined : PREFIX + owner;
   const entries = new Map<string, Entry>();
-  /** The steps whose operation was read from the tab and was not sent in this visit. */
-  const restored = new Set<string>();
-  const running = new Set<string>();
+  /** What runs, said and is shown belongs to the page as it is now and is not kept in the tab. */
+  const running = new Map<string, symbol>();
+  const said = new Map<string, Said>();
+  const attendants = new Map<string, Set<Attendant>>();
+  /** How often each step was left. */
+  const visits = new Map<string, number>();
   const listeners = new Set<() => void>();
   /** The steps the address asks for; `undefined` before it has said. */
   let open: readonly string[] | undefined;
@@ -57,19 +72,16 @@ export function createSteps({
         (one) => one.startsWith(PREFIX) && one !== key,
       );
       others.forEach((one) => storage!.removeItem(one));
+      // What another version of the application wrote can have any shape: every field is checked before it is used.
       const kept = JSON.parse((key && storage!.getItem(key)) || '{}') as Record<string, Partial<Entry> | null>;
       for (const [step, entry] of Object.entries(kept)) {
         if (entry && typeof entry.at === 'number' && now() - entry.at < KEPT_FOR) {
-          const unfinished = unfinishedFrom(entry.unfinished);
           entries.set(step, {
             draft: entry.draft,
-            unfinished,
+            unfinished: unfinishedFrom(entry.unfinished),
             note: typeof entry.note === 'string' ? entry.note : undefined,
             at: entry.at,
           });
-          if (unfinished) {
-            restored.add(step);
-          }
         }
       }
     } catch {
@@ -92,10 +104,14 @@ export function createSteps({
     }
   }
 
-  function changed() {
+  function tellListeners() {
     version += 1;
-    write();
     listeners.forEach((listener) => listener());
+  }
+
+  function changed() {
+    write();
+    tellListeners();
   }
 
   function update(step: string, change: Partial<Omit<Entry, 'at'>>) {
@@ -131,9 +147,7 @@ export function createSteps({
       }
     },
     unfinished: (step: string) => entries.get(step)?.unfinished,
-    restored: (step: string) => restored.has(step),
     keep(step: string, unfinished: Unfinished) {
-      restored.delete(step);
       if (!left.has(step)) {
         update(step, { unfinished });
       }
@@ -142,7 +156,6 @@ export function createSteps({
     forget(step: string, id?: string) {
       const kept = entries.get(step)?.unfinished;
       if (kept && (id === undefined || kept.id === id)) {
-        restored.delete(step);
         update(step, { unfinished: undefined });
       }
     },
@@ -153,14 +166,44 @@ export function createSteps({
       update(step, { note });
     },
     running: (step: string) => running.has(step),
-    setRunning(step: string, value: boolean) {
+    /** Marks the step as sending; returns how to take that back, which a step that was left meanwhile ignores. */
+    run(step: string) {
+      const own = Symbol(step);
+      running.set(step, own);
+      tellListeners();
+
+      return () => {
+        if (running.get(step) === own) {
+          running.delete(step);
+          tellListeners();
+        }
+      };
+    },
+    said: (step: string) => said.get(step),
+    /** Like a note, it can be said for the step that opens next. */
+    say(step: string, value: Said | undefined) {
       if (value) {
-        running.add(step);
-      } else {
-        running.delete(step);
+        left.delete(step);
+        said.set(step, value);
+      } else if (!said.delete(step)) {
+        return;
       }
-      version += 1;
-      listeners.forEach((listener) => listener());
+      tellListeners();
+    },
+    /** Changes when the step is left: what was started before does not belong to it any more. */
+    visit: (step: string) => visits.get(step) ?? 0,
+    attend(step: string, attendant: Attendant) {
+      const present = attendants.get(step) ?? new Set();
+      attendants.set(step, present.add(attendant));
+
+      return () => void present.delete(attendant);
+    },
+    /** The operation with this name as the latest panel of the step has it. */
+    attendant(step: string, name: string) {
+      return [...(attendants.get(step) ?? [])]
+        .reverse()
+        .flatMap(({ current }) => current)
+        .find((one) => one.operation.name === name);
     },
     isLeft: (step: string) => left.has(step),
     /**
@@ -174,7 +217,9 @@ export function createSteps({
       const gone = former.filter((step) => !steps.includes(step));
       gone.forEach((step) => {
         left.add(step);
-        restored.delete(step);
+        running.delete(step);
+        said.delete(step);
+        visits.set(step, (visits.get(step) ?? 0) + 1);
       });
       if (gone.filter((step) => entries.delete(step)).length) {
         changed();
@@ -183,7 +228,7 @@ export function createSteps({
     /** On signing out. */
     clear() {
       entries.clear();
-      restored.clear();
+      said.clear();
       changed();
     },
   };
@@ -191,6 +236,7 @@ export function createSteps({
 
 /** What was kept is read as anything: what is not recognised is not there. */
 function unfinishedFrom(value: unknown): Unfinished | undefined {
+  // Read as anything: each field is checked below.
   const { id, operation, contents, at } = (value ?? {}) as Partial<Record<keyof Unfinished, unknown>>;
 
   return typeof id === 'string' && typeof operation === 'string' && typeof at === 'number' && isRecord(contents)

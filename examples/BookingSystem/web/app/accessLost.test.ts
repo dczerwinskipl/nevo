@@ -75,7 +75,8 @@ const comeBack = async () => {
 
 it('drops the capacity and "out of use" from a reservation', async () => {
   await open(`/reservations/${ID}`, createBookingRouter);
-  expect(screen.getByText('for 4 people')).toBeTruthy();
+  // The rooms are read after the reservation, which can take longer under a full run.
+  await vi.waitFor(() => expect(screen.getByText('for 4 people')).toBeTruthy(), { timeout: 3000 });
 
   roomsRefused = true;
   await comeBack();

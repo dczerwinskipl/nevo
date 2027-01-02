@@ -8,11 +8,11 @@ import { useHotel, useHotelLabel, type ManagedHotel } from '../../../shared/hote
 import type { PanelParams } from '../../../shared/panel/panel';
 import { PanelBody } from '../../../shared/panel/PanelBody';
 import { useFocusWhenReplaced } from '../../../shared/panel/useFocusWhenReplaced';
-import { KeptEntries } from '../../../shared/step/KeptEntries';
 import { RecoveryNotice } from '../../../shared/step/RecoveryNotice';
 import { useStep, useStepStore } from '../../../shared/step/useStep';
 import { useAddedHotel } from '../add/useAddedHotel';
 import { HotelForm } from './HotelForm';
+import { UnsavableHotel } from './UnsavableHotel';
 import { useHotelRecovery } from './useHotelRecovery';
 import { keptNameOf, useNameDraft } from './useNameDraft';
 
@@ -63,17 +63,6 @@ function OpenHotel({ hotelId, listed }: { hotelId: string; listed?: ManagedHotel
   );
 }
 
-/** A restored draft whose hotel may not be read, or is not there: only what was typed stays. */
-function UnsavableHotel({ title, typed }: { title: string; typed: string }) {
-  const { t } = useTranslation();
-
-  return (
-    <PanelBody>
-      <KeptEntries entries={[[t('hotels.name'), typed]]} hint={t('review.kept')} title={title} />
-    </PanelBody>
-  );
-}
-
 /** The hotel of the address among those the user manages. */
 export function HotelPanel({ params }: { params: PanelParams }) {
   // Another hotel starts with its own name, not with what was typed for this one.
@@ -99,7 +88,7 @@ function HotelOfAddress({ hotelId }: { hotelId: string }) {
 
   // A hotel that was there when the panel opened keeps its form, with the reason.
   if (kept && (lost || (!listed && !openedListed))) {
-    return <UnsavableHotel title={t(lost ? 'noLongerAllowed.title' : 'hotels.gone')} typed={kept.name} />;
+    return <UnsavableHotel hotelId={hotelId} title={t(lost ? 'noLongerAllowed.title' : 'hotels.gone')} typed={kept.name} />;
   }
 
   return <OpenHotel hotelId={hotelId} listed={listed} />;

@@ -11,12 +11,12 @@ import type { PanelParams } from '../../../shared/panel/panel';
 import { PanelBody } from '../../../shared/panel/PanelBody';
 import { RetryButton } from '../../../shared/panel/RetryButton';
 import { useFocusWhenReplaced } from '../../../shared/panel/useFocusWhenReplaced';
-import { KeptEntries } from '../../../shared/step/KeptEntries';
 import { RecoveryNotice } from '../../../shared/step/RecoveryNotice';
 import { useStep, useStepStore } from '../../../shared/step/useStep';
 import { useRooms, type Room } from '../read-model';
 import { RoomEditForm } from './RoomEditForm';
-import { keptRoomOf, useRoomDraft, type KeptRoom } from './useRoomDraft';
+import { UnsavableRoom } from './UnsavableRoom';
+import { keptRoomOf, useRoomDraft } from './useRoomDraft';
 import { useRoomRecovery } from './useRoomRecovery';
 
 /** The room of the panel among those of the chosen hotel. */
@@ -46,24 +46,6 @@ function RoomOutOfUse({ replacesForm, name }: { replacesForm: boolean; name: str
         <RecoveryNotice of={recovery} />
         <Alert title={t('rooms.gone')} tone="attention" />
       </div>
-    </PanelBody>
-  );
-}
-
-/** A draft whose room may not be read, or is not there: only what the user entered stays (N8). */
-function UnsavableRoom({ title, typed }: { title: string; typed: KeptRoom }) {
-  const { t } = useTranslation();
-  const entries: (readonly [string, string | number])[] = [];
-  if (typed.name !== undefined) {
-    entries.push([t('rooms.name'), typed.name]);
-  }
-  if (typed.capacity !== undefined) {
-    entries.push([t('rooms.capacity'), typed.capacity]);
-  }
-
-  return (
-    <PanelBody>
-      <KeptEntries entries={entries} hint={t('review.kept')} title={title} />
     </PanelBody>
   );
 }
