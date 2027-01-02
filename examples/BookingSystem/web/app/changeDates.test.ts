@@ -90,24 +90,29 @@ let instead: Map<string, (url: URL, body?: Record<string, string>) => Reply | un
 const refused = (nevoCode: string) => ({ status: 409, body: { nevoCode } });
 const failure = (status: number) => ({ status, body: {} });
 
+let versionSeq = 1;
+const nextVersion = () => `v-${++versionSeq}`;
+
 function applyWrite(path: string, body: Record<string, string>) {
   const id = body.reservationId!;
   const current = rows.get(id);
-  if (!current) return;
+  if (!current) return undefined;
+  const version = nextVersion();
   if (path === '/reservations/change-period') {
-    rows.set(id, { ...current, proposal: { start: body.start!, end: body.end!, confirmBy: soon() } });
+    rows.set(id, { ...current, version, proposal: { start: body.start!, end: body.end!, confirmBy: soon() } });
   } else if (path === '/reservations/withdraw-change') {
-    rows.set(id, { ...current, proposal: null });
+    rows.set(id, { ...current, version, proposal: null });
   } else if (path === '/reservations/confirm') {
     rows.set(
       id,
       current.proposal
-        ? { ...current, start: current.proposal.start, end: current.proposal.end, status: 'Confirmed', confirmBy: null, proposal: null }
-        : { ...current, status: 'Confirmed', confirmBy: null },
+        ? { ...current, version, start: current.proposal.start, end: current.proposal.end, status: 'Confirmed', confirmBy: null, proposal: null }
+        : { ...current, version, status: 'Confirmed', confirmBy: null },
     );
   } else if (path === '/reservations/cancel') {
-    rows.set(id, { ...current, status: 'Cancelled', confirmBy: null, proposal: null });
+    rows.set(id, { ...current, version, status: 'Cancelled', confirmBy: null, proposal: null });
   }
+  return version;
 }
 
 function overlaps(start: string, end: string, a: string, b: string) {
@@ -128,10 +133,13 @@ function defaultFreeFor(start: string, end: string): string[] {
   return [ROOM_1, ROOM_OF_B].filter((id) => !held.has(id));
 }
 
+let doneOps: Map<string, string>;
+
 function server(...held: Row[]) {
   rows = new Map((held.length ? held : [confirmed()]).map((one) => [one.reservationId, one]));
   sent = [];
   asked = [];
+  doneOps = new Map();
   freeFor = defaultFreeFor;
   instead = new Map();
   replyWith((url, request) => {
@@ -147,8 +155,22 @@ function server(...held: Row[]) {
       return other;
     }
     if (request.method === 'POST') {
-      applyWrite(path, request.body as Record<string, string>);
-      return { body: {} };
+      const body = request.body as Record<string, string>;
+      if (body.operationId && doneOps.has(body.operationId)) {
+        return { body: { version: doneOps.get(body.operationId) } };
+      }
+      const current = rows.get(body.reservationId!);
+      if (!current) {
+        return failure(404);
+      }
+      if (body.version && body.version !== current.version) {
+        return refused('concurrency-conflict');
+      }
+      const version = applyWrite(path, body);
+      if (body.operationId && version) {
+        doneOps.set(body.operationId, version);
+      }
+      return { body: { version } };
     }
     if (one) {
       const found = rows.get(one);
@@ -229,7 +251,8 @@ describe('proposing new dates', () => {
 
     await seesState('New dates unconfirmed');
     expect(location.pathname).toBe(`/reservations/${ID}`);
-    expect(asked[0]).toBe('GET /reservations/{id}');
+    // AC7: sends directly with version, without a preliminary GET.
+    expect(asked[0]).toBe('POST /reservations/change-period');
     expect(sent).toEqual([
       { path: '/reservations/change-period', body: { operationId: expect.stringMatching(/^[a-f0-9]{8}-[a-f0-9]{4}-7/), version: confirmed().version, hotelId: A, reservationId: ID, start: '2099-01-13', end: '2099-01-16' } },
     ]);
@@ -351,7 +374,10 @@ describe('proposing new dates', () => {
       await sees(() => expect(button('Hold new dates')).toHaveProperty('disabled', false));
 
       instead.set('POST /reservations/change-period', (_url, body) => {
-        applyWrite('/reservations/change-period', body!);
+        const version = applyWrite('/reservations/change-period', body!);
+        if (body?.operationId && version) {
+          doneOps.set(body.operationId, version);
+        }
         return failure(500);
       });
       await press('Hold new dates');
@@ -374,18 +400,27 @@ describe('proposing new dates', () => {
       expect(panel()).toContain('13\u2009–\u200916 Jan 2099');
       expect(panel()).toContain('Chosen days17\u2009–\u200919 Jan 2099, 2 nights');
       expect(panel()).not.toContain('Could not hold the new dates');
-      expect(posts()).toEqual(['/reservations/change-period']);
+      if (how === 'a press') {
+        // K8 / AC7: other days send a new operation with the old version, refused as concurrency-conflict.
+        expect(posts()).toEqual(['/reservations/change-period', '/reservations/change-period']);
+        expect(sent[1]!.body.operationId).not.toBe(sent[0]!.body.operationId);
+      } else {
+        expect(posts()).toEqual(['/reservations/change-period']);
+      }
     },
   );
 
-  it('shows the held dates without a changed alert when a focus refetch finds the user own lost-answer proposal', async () => {
+  it('does not infer success from a background read after a lost answer, and settles only on replay (N3)', async () => {
     await application(`/reservations/${ID}/dates`);
     await sees(() => expect(panel()).toContain('Choose the day of arrival.'));
     await pickDays('13 January', '16 January');
     await sees(() => expect(button('Hold new dates')).toHaveProperty('disabled', false));
 
     instead.set('POST /reservations/change-period', (_url, body) => {
-      applyWrite('/reservations/change-period', body!);
+      const version = applyWrite('/reservations/change-period', body!);
+      if (body?.operationId && version) {
+        doneOps.set(body.operationId, version);
+      }
       return failure(500);
     });
     await press('Hold new dates');
@@ -395,8 +430,16 @@ describe('proposing new dates', () => {
     act(() => focusManager.setFocused(true));
     await settle();
 
+    // N3: background read does not infer success or close the step; RecoveryNotice offers Try again.
+    expect(location.pathname).toBe(`/reservations/${ID}/dates`);
+    await sees(() => expect(panel()).toContain('We do not know whether “Hold new dates” was done'));
+
+    await press('Try again');
+
     await seesState('New dates unconfirmed');
-    expect(panel()).not.toContain('Somebody has just changed this reservation');
+    expect(location.pathname).toBe(`/reservations/${ID}`);
+    expect(sent).toHaveLength(2);
+    expect(sent[1]).toEqual(sent[0]);
   });
 
   it('ignores a refusal for earlier sent days when other days were chosen meanwhile', async () => {
@@ -431,8 +474,7 @@ describe('proposing new dates', () => {
     await pickDays('13 January', '16 January');
     await sees(() => expect(button('Hold new dates')).toHaveProperty('disabled', false));
 
-    let reads = 0;
-    instead.set('GET /reservations/{id}', () => (++reads >= 2 ? failure(500) : undefined));
+    instead.set('GET /reservations/{id}', () => failure(500));
     await press('Hold new dates');
 
     await sees(() => expect(panel()).toContain('Done, but the present state could not be read'));
@@ -459,7 +501,7 @@ describe('proposing new dates', () => {
 
     await press('Hold new dates');
     await seesState('New dates unconfirmed');
-    expect(location.pathname).toBe(`/reservations/${ID}`);
+    await sees(() => expect(location.pathname).toBe(`/reservations/${ID}`));
     await sees(() => expect(focusedState()).toBe(true));
 
     router.history.back();
@@ -474,8 +516,7 @@ describe('proposing new dates', () => {
     await sees(() => expect(location.pathname).toBe(`/reservations/${ID}/dates`));
     await pickDays('13 January', '16 January');
     await sees(() => expect(button('Hold new dates')).toHaveProperty('disabled', false));
-    let reads = 0;
-    instead.set('GET /reservations/{id}', () => (++reads >= 2 ? failure(500) : undefined));
+    instead.set('GET /reservations/{id}', () => failure(500));
     await pause();
     await press('Hold new dates');
     await sees(() => expect(panel()).toContain('Done, but the present state could not be read'));
@@ -510,7 +551,7 @@ describe('new dates while the reservation changes (R18, AC4, N6)', () => {
   };
   /** A colleague saves, and the user comes back to the window. */
   const colleague = async (row: Row) => {
-    rows.set(ID, row);
+    rows.set(ID, { ...row, version: nextVersion() });
     act(() => focusManager.setFocused(undefined));
     act(() => focusManager.setFocused(true));
     await settle();
@@ -534,7 +575,7 @@ describe('new dates while the reservation changes (R18, AC4, N6)', () => {
 
     await seesState('New dates unconfirmed');
     expect(sent).toEqual([
-      { path: '/reservations/change-period', body: { operationId: expect.any(String), version: confirmed().version, hotelId: A, reservationId: ID, start: '2099-01-13', end: '2099-01-16' } },
+      { path: '/reservations/change-period', body: { operationId: expect.any(String), version: expect.stringMatching(/^v-/), hotelId: A, reservationId: ID, start: '2099-01-13', end: '2099-01-16' } },
     ]);
   });
 
@@ -561,7 +602,7 @@ describe('new dates while the reservation changes (R18, AC4, N6)', () => {
 
   it('reads the lists and the free rooms once after a press that finds a change', async () => {
     await chosen();
-    rows.set(ID, confirmed({ start: '2099-01-09' }));
+    rows.set(ID, confirmed({ start: '2099-01-09', version: nextVersion() }));
     asked = [];
 
     await press('Hold new dates');
@@ -609,22 +650,18 @@ describe('new dates while the reservation changes (R18, AC4, N6)', () => {
     expect(asked.some((request) => request.includes('/availability/free-rooms'))).toBe(true);
   });
 
-  it.each(['reading', 'preliminary', 'concurrency-conflict', 'reservation.cancelled'] as const)(
+  it.each(['reading', 'concurrency-conflict', 'reservation.cancelled'] as const)(
     'stays with the reason and the days when the reservation was cancelled (T22, %s)',
     async (mode) => {
       await chosen();
-      const cancelled = confirmed({ status: 'Cancelled' });
+      const cancelled = confirmed({ status: 'Cancelled', version: nextVersion() });
       if (mode === 'reading') {
         await colleague(cancelled);
       } else {
-        if (mode === 'preliminary') {
+        instead.set('POST /reservations/change-period', () => {
           rows.set(ID, cancelled);
-        } else {
-          instead.set('POST /reservations/change-period', () => {
-            rows.set(ID, cancelled);
-            return refused(mode);
-          });
-        }
+          return refused(mode);
+        });
         await press('Hold new dates');
       }
 
@@ -633,7 +670,7 @@ describe('new dates while the reservation changes (R18, AC4, N6)', () => {
       expect(panel()).toContain(`Chosen days${CHOSEN}`);
       expect(held().disabled).toBe(true);
       expect(location.pathname).toBe(`/reservations/${ID}/dates`);
-      expect(posts()).toEqual(mode === 'reading' || mode === 'preliminary' ? [] : ['/reservations/change-period']);
+      expect(posts()).toEqual(mode === 'reading' ? [] : ['/reservations/change-period']);
     },
   );
 
@@ -732,7 +769,7 @@ describe('confirming and withdrawing new dates', () => {
     await press('Confirm new dates');
 
     await seesState('Confirmed');
-    expect(asked[0]).toBe('GET /reservations/{id}');
+    expect(asked[0]).toBe('POST /reservations/confirm');
     expect(posts()).toEqual(['/reservations/confirm']);
     expect(focusedState()).toBe(true);
     expect(document.body.textContent).toContain('New dates confirmed');
@@ -749,7 +786,7 @@ describe('confirming and withdrawing new dates', () => {
     await press('Keep present dates');
 
     await seesState('Confirmed');
-    expect(asked[0]).toBe('GET /reservations/{id}');
+    expect(asked[0]).toBe('POST /reservations/withdraw-change');
     expect(posts()).toEqual(['/reservations/withdraw-change']);
     expect(focusedState()).toBe(true);
     expect(document.body.textContent).toContain('The present dates stay');
@@ -769,13 +806,13 @@ describe('confirming and withdrawing new dates', () => {
     await application();
     await seesState('New dates unconfirmed');
 
-    // Colleague changed the proposal to different dates.
-    rows.set(ID, confirmed({ proposal: { start: '2099-01-20', end: '2099-01-22', confirmBy: soon() } }));
+    // Colleague changed the proposal to different dates (new version -> backend refuses with concurrency-conflict).
+    rows.set(ID, confirmed({ version: nextVersion(), proposal: { start: '2099-01-20', end: '2099-01-22', confirmBy: soon() } }));
 
     await press('Confirm new dates');
 
     await sees(() => expect(panel()).toContain('Somebody has just changed this reservation'));
-    expect(posts()).toEqual([]);
+    expect(posts()).toEqual(['/reservations/confirm']);
     expect(panel()).toContain('20\u2009–\u200922 Jan 2099');
   });
 

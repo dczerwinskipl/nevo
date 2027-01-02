@@ -3,6 +3,7 @@ import { useNavigate, useRouterState, useSearch } from '@tanstack/react-router';
 import { useState } from 'react';
 
 import { withoutSlash } from '../../../shared/panel/panel';
+import { stepStore } from '../../../shared/step/steps';
 import { firstArrival } from '../arrivalDays';
 import { stayOf, type Stay, type StaySearch } from './stayDays';
 
@@ -50,18 +51,16 @@ export function useStay() {
     today: localToday,
     roomId: search.stayRoom,
     onSummary: pathname === SUMMARY,
-    change: (changes: Partial<Stay>) => go(CHOOSE, inAddress(changes), true),
+    change: (changes: Partial<Stay>) => {
+      stepStore().setOutcome('new-reservation/choose', undefined);
+      go(CHOOSE, inAddress(changes), true);
+    },
     /**
      * The days go into the address with the room: after midnight the summary then still knows which days were meant,
      * and leads back to choose others when they have passed. Any earlier refusal on this entry ends when going on.
      */
     chooseRoom: (roomId: string) => {
-      if (location.state.refusal && typeof window !== 'undefined') {
-        const rest: Record<string, unknown> = { ...window.history.state };
-        delete rest.refusal;
-        delete rest.room;
-        window.history.replaceState(rest, '', location.href);
-      }
+      stepStore().setOutcome('new-reservation/choose', undefined);
       go(SUMMARY, { ...inAddress(stay), stayRoom: roomId });
     },
     chooseAnother: () => go(CHOOSE, {}),

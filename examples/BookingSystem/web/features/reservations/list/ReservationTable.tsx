@@ -10,14 +10,20 @@ import { ReservationRow } from './ReservationRow';
 function Headings({ view }: { view: ReservationView }) {
   const { t } = useTranslation();
   const waiting = view === 'Waiting';
-  const names = [...(waiting ? ['time'] : []), 'arrival', 'departure', 'nightsLabel', 'room'];
+  const names: readonly ('time' | 'arrival' | 'departure' | 'nightsLabel' | 'room')[] = [
+    ...(waiting ? (['time'] as const) : []),
+    'arrival',
+    'departure',
+    'nightsLabel',
+    'room',
+  ];
 
   return (
     <div aria-hidden className="hidden rounded-control bg-surface-hover px-2 py-1.5 @[38rem]:block">
       <div className={cn('grid gap-x-3', COLUMNS[waiting ? 'waiting' : 'days'])}>
         {names.map((name) => (
           <Typography as="span" className="text-content-secondary" key={name} variant="label-sm">
-            {t(`reservations.${name}` as never)}
+            {t(`reservations.${name}`)}
           </Typography>
         ))}
       </div>

@@ -214,6 +214,18 @@ export function createSteps({
       }
       tellListeners();
     },
+    /** Like a note, sets an in-memory handoff for the step that opens next (never persisted to the tab). */
+    setNextOutcome(step: string, value: unknown) {
+      left.delete(step);
+      if (value === undefined) {
+        if (!outcomes.delete(step)) {
+          return;
+        }
+      } else {
+        outcomes.set(step, value);
+      }
+      tellListeners();
+    },
     /** Marks a press (action or read-only retry) on a step and returns guards for leaving or being overtaken. */
     press(step: string): StepPress {
       const visit = visits.get(step) ?? 0;

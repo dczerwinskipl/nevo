@@ -1,0 +1,152 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: stay-ui
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2027-01-02T03:16:11.562Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-medium
+    modelTitle: Gemini Neon (Medium)
+    sessionId: b3b51649-4e16-47ed-841d-9f24da19f3c6
+hostData:
+  kind: agent-attempt
+  attemptId: c33d4aac-e566-4278-80bd-a725f5430b6d
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: ec6d3cbbf2a8868632335568449398e3029840816821052224b61672c8cf8e86
+  launch:
+    session: fresh
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: 2b5c3d20385ef740dc27b2ae2ae303b7aff4547243f71abcc1e7a7307157d63d
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Unrestricted (local host)
+  reportedModel: gemini-4-neon-medium
+endedAt: 2027-01-02T03:45:16.758Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-medium
+    modelTitle: Gemini Neon (Medium)
+    sessionId: b3b51649-4e16-47ed-841d-9f24da19f3c6
+requestDigest: 686abb3b1f36b262351b80ba42ba343b7cd90fa6b58c17d06facf9fbc987ab74
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## What was implemented
+
+    Migrated `examples/BookingSystem/web/features/reservations/` to the target architecture, step store, and six operation folders (`reserve`, `confirm`, `cancel`, `change-dates`, `withdraw-change`, `reserve-again`), connected all reservation operations and retained dates to real versioned answers, and resolved all 3 open agent notes assigned to `stay-ui`.
+
+    - **Six operation folders & details panel**:
+      - Added `confirm/` (`operations.ts`, `useConfirm.tsx`, `confirmReservation.test.ts`), `cancel/` (`operations.ts`, `useCancel.tsx`, `cancelReservation.test.ts`), `withdraw-change/` (`operations.ts`, `useWithdrawChange.tsx`, `withdrawChange.test.ts`), `reserve-again/` (`operations.ts`, `useReserveAgain.tsx`, `reserveAgain.test.ts`).
+      - Migrated `change-dates/` (`useHoldNewDates.tsx`, `ChangeDates.tsx`, `useReturnToReservation.ts`, moved `canChangeDates.ts` here, added `changeDates.test.ts` and `keptDays.test.ts`) to `useStepDraft` + `useStepOutcome` + `useOperation` with version-based change detection and no pre-write GET or `matchesOwnProposal` inference (N3, N6, K8, AC7).
+      - Migrated `reserve/` (`useReserveRoom.tsx`, `Summary.tsx`, `ChooseRoom.tsx`, `useStay.ts`, added `reserveRoom.test.ts`) to step-store ownership, removing `ReserveRoom` context from `ReservationsPage.tsx` and moving refusal/arrival handoffs out of `location.state` into `shared/step` (`setNote` for persisted `'held'` without backend data, `setNextOutcome` in memory for room name/refusal — N9, K13).
+      - Added `reservationRefusal.ts` (+ unit tests) and `reservationStep.tsx` (atomic `busy`/`ending` step outcome and shared action settlement). Added `useAfterReservationChange` to `read-model/queries.ts`.
+      - Deleted obsolete files: `arrivalHandoff.ts`, `writeOutcome.ts`, `change-dates/proposeDates.ts`, `change-dates/useShownReservation.ts`, `details/actionFailure.tsx`, `details/operations.ts`, `details/performAction.ts`, `details/reserveAgain.ts`, `details/useArrivalAfterHold.ts`, `details/useReservationActions.ts`, and `shared/panel/useStepAnswer.ts` (plus removed `receivers`/`presses` from `shared/panel/failures.tsx`). Reduced `shared/history.ts` to `fromPanel` only.
+      - Updated `architecture/rules.ts` with the six reservation operation folders and updated `docs/development/booking-frontend.md`.
+    - **Unknown rights (N8, note `2afb6d37`)**:
+      - Extracted `shared/step/RightsOrRecovery.tsx` (reused by `rooms` and `reservations`) and guarded `ReservationDetails`, `ReservationContent`, `ChangeDates`, and `Summary` so unknown rights (`may(...) === undefined`) wait with a rights-retry alert instead of offering "Try again" or write buttons, while keeping drafts readable.
+    - **AC6a / V2 check**:
+      - Verified `OldKeptAlert` / `oldKept` is already absent from `examples/BookingSystem/web` and AC6/AC6a evidence was delivered and approved in `reserve-again-command` (`87bc2a18` / `54ee9e1d`).
+    - **Lint suppressions removed**:
+      - Removed all 6 `features/reservations/` entries from `eslint-suppressions.json` (`StayCalendar.tsx`, `useArrivalChoice.ts`, `ReservationTable.tsx`, `WithTime.tsx`, `useClock.ts`, `useReadAgainWhenTimeRunsOut.ts`).
+    - **Resolved agent notes**:
+      - `8a7b6969-88ae-83b1-a0aa-7ee5344475d6` (Change dates step store & drop content comparison) — implemented.
+      - `2afb6d37-4f90-8e2e-a9a6-04a993dcaacc` (Reservation panels unknown rights) — implemented.
+      - `bc09e17d-4aa3-87fc-bde2-87d81624bad4` (`app/roomToStay.test.ts` flakiness) — implemented (`findByRole` + `vi.waitFor`).
+
+    ## Replaced tests and changed expectations (AC15)
+
+    - `app/changeDates.test.ts`:
+      - Updated mock server to bump `version` on writes/colleague changes, enforce `409 concurrency-conflict` on outdated versions, and return equal `{ version }` on replay without `replayed` (B1, B3, AC54).
+      - Changed `asked[0]` expectations from `GET /reservations/{id}` to `POST /reservations/change-period`, `POST /reservations/confirm`, `POST /reservations/withdraw-change`, and updated post-write unread failure hooks (`reads >= 2` -> fail first `GET`), because operations no longer read before sending (AC7).
+      - Updated K8 press test (`keeps other days chosen after a lost answer... at a press`) to expect 2 `POST /reservations/change-period` requests with distinct `operationId`s (second refused with `409 concurrency-conflict`) instead of 1 (AC7, K8, N2).
+      - Replaced `shows the held dates without a changed alert when a focus refetch finds the user own lost-answer proposal` with `does not infer success from a background read after a lost answer, and settles only on replay (N3)` (N3, no inferred success).
+      - Removed `'preliminary'` mode from T22 `it.each` (`'reading'`, `'concurrency-conflict'`, `'reservation.cancelled'` remain; AC7 removed pre-write GET).
+      - Updated `never confirms new dates the user has not seen` to bump colleague version and expect 1 `POST /reservations/confirm` refused as conflict (AC7, B1).
+      - Awaited `location.pathname` after `history.back()` in `returns to the list on a single browser Back` for stability under parallel load.
+    - `app/reservationPanel.test.ts`:
+      - Updated mock server to return `404` on missing reservation and `409 concurrency-conflict` on outdated version (B1, N1).
+      - Updated `reads rights again on 403 only if unknown` -> `waits for rights when unknown, and shows access lost on 403 when known` (N8, note `2afb6d37`: button is disabled and rights-retry alert is shown while rights are unknown).
+      - Changed `asked[0]` expectation on confirm from `GET /reservations/{id}` to `POST /reservations/confirm`, updated colleague-change confirm and deleted-reservation cancel tests to expect 1 `POST` refused by version/404, and removed the preliminary `GET` gate in `is told when the panel is left while the state is read after a refusal` (AC7).
+    - `app/recovery.test.ts`:
+      - Updated `keeps the message about an unfinished operation over another layout and the step "Change dates" (N3)`: because in-memory failure state now lives in `shared/step` (`useStepOutcome`), the button's own failure survives `becomePhone()`; `RecoveryNotice` takes over after `reload()` and then survives visiting `Change dates` and returning (`architecture.md`: running request and answer in step store).
+
+    ## Checks (all run after the last change)
+
+    - In `examples/BookingSystem/web`:
+      - `npm run typecheck`: passed (0 errors).
+      - `npm run lint` (`eslint . --max-warnings 0`): passed (0 errors, 0 warnings).
+      - `npm run build`: passed (production bundle built in 579ms).
+      - `npm test`: **66 test files passed (66), 805 passed, 1 expected fail (pre-existing), 0 failed, 0 skipped**.
+    - `nevo-specflow docs check`: OK — 78 documents, corpus valid, index current.
+    - `git diff --check`: clean.
+    - **Browser check (headless Edge, built `dist/` with mock OIDC + mock Booking API)**:
+      - Checked 9 scenarios across **1440, 1024, 375, and 320 px**, in **English and Polish**, **light and dark** themes: reservation details, reservation recovery after reload, reservation unknown rights (verified RecoveryNotice hidden and rights retry shown), change dates with waiting proposal and retained days, and new reservation summary.
+      - Result: 9/9 passed, **0 horizontal overflow**, **0 page/script errors**, accepted EN/PL wording verified against `recovery-screen/ux.md` and `dates-screen/ux.md`.
+    - **Not run**: live .NET backend hosts (no .NET code changed), real mobile device, screen reader, manual Tab pass through every state.
+  artifacts: []

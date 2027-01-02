@@ -11,7 +11,7 @@ import { PanelBody } from '../../../shared/panel/PanelBody';
 import { RetryButton } from '../../../shared/panel/RetryButton';
 import { useContentHotel } from '../../../shared/panel/useContentHotel';
 import { useFocusWhenReplaced } from '../../../shared/panel/useFocusWhenReplaced';
-import { RecoveryNotice } from '../../../shared/step/RecoveryNotice';
+import { RightsOrRecovery } from '../../../shared/step/RightsOrRecovery';
 import { useStep, useStepStore } from '../../../shared/step/useStep';
 import { useRooms, type Room } from '../read-model';
 import { UnsavableRoom } from '../UnsavableRoom';
@@ -52,16 +52,12 @@ function RoomOutOfUse({
   return (
     <PanelBody>
       <div className="grid gap-4" ref={ref}>
-        {rightsUnknown ? (
-          <Alert
-            actions={retryRights ? <RetryButton onRetry={retryRights} /> : undefined}
-            role="alert"
-            title={t('rooms.failed')}
-            tone="danger"
-          />
-        ) : (
-          <RecoveryNotice of={recovery} />
-        )}
+        <RightsOrRecovery
+          failedTitle={t('rooms.failed')}
+          recovery={recovery}
+          retryRights={retryRights}
+          rightsUnknown={rightsUnknown}
+        />
         <Alert title={t('rooms.gone')} tone="attention" />
       </div>
     </PanelBody>

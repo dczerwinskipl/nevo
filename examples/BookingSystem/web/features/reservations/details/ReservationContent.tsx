@@ -2,59 +2,86 @@ import { getLocalTimeZone, parseDate, today as todayIn } from '@internationalize
 import { Alert, Icon, Typography } from '@nevo/ui';
 import { useNavigate } from '@tanstack/react-router';
 import { User } from 'lucide-react';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { localeOf } from '../../../shared/i18n';
 import { useHotel } from '../../../shared/hotel';
+import { localeOf } from '../../../shared/i18n';
 import { ActionBar } from '../../../shared/panel/ActionBar';
 import { PanelBody } from '../../../shared/panel/PanelBody';
 import { mayReserve } from '../../../shared/rights';
-import { RecoveryNotice } from '../../../shared/step/RecoveryNotice';
+import { RightsOrRecovery } from '../../../shared/step/RightsOrRecovery';
 import { useRooms } from '../../rooms/read-model';
-import { StayView } from '../calendar/StayView';
 import { firstArrival } from '../arrivalDays';
+import { StayView } from '../calendar/StayView';
+import { useCancel } from '../cancel/useCancel';
+import { useConfirm } from '../confirm/useConfirm';
 import { passedMoment } from '../dayText';
+import { ProposalFacts } from '../ProposalFacts';
 import { confirmByOf, stateOf, useClock, useRoomReservations, type Reservation } from '../read-model';
-import { FAILED_TITLES } from './actionFailure';
+import { useReserveAgain } from '../reserve-again/useReserveAgain';
+import { FAILED_TITLES, useReservationStep, useSettleReservationAction } from '../reservationStep';
+import { takenNights } from '../takenNights';
+import { useWithdrawChange } from '../withdraw-change/useWithdrawChange';
 import { barActionsOf } from './barActions';
 import { panelStateOf, type PanelAction } from './panelState';
-import { ProposalFacts } from '../ProposalFacts';
 import { ReservationFacts } from './ReservationFacts';
-import type { JustHeld } from '../arrivalHandoff';
 import { StateBlock } from './StateBlock';
-import { takenNights } from '../takenNights';
 import { UnreadState } from './UnreadState';
-import { useArrivalFocus } from './useArrivalAfterHold';
 import { useReservationRecovery } from './useReservationRecovery';
-import { useReservationActions } from './useReservationActions';
 import { useRoomStillFree } from './useRoomStillFree';
 
 /** A reservation of the chosen hotel: what it is, and what can be done for the guest. */
 export function ReservationContent({
   reservation,
   readAt,
-  arrived,
   takesFocus,
 }: {
   reservation: Reservation;
   readAt: number;
-  arrived?: JustHeld;
   /** Whether the arrival moves the focus to the state. */
   takesFocus: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const { hotelId, may } = useHotel();
+  const { hotelId, may, retryRights } = useHotel();
   const stateBlock = useRef<HTMLDivElement>(null);
-  useArrivalFocus(takesFocus ? arrived : undefined, stateBlock);
-  const action = useReservationActions(reservation, readAt, arrived);
+  const stepState = useReservationStep();
+  const { reportFailure, readAround, readOne } = useSettleReservationAction(reservation, stepState);
+  const confirm = useConfirm(reservation, stepState);
+  const cancel = useCancel(reservation, stepState);
+  const withdraw = useWithdrawChange(reservation, stepState);
+  const reserveAgain = useReserveAgain(reservation, stepState);
+
+  const shouldFocus = takesFocus && stepState.arrived?.focus === true;
+  useEffect(() => {
+    if (!shouldFocus) {
+      return;
+    }
+    // After the panel has opened and Nevo UI has tried its own focus.
+    const timer = setTimeout(() => {
+      stateBlock.current?.focus();
+      stepState.clearArrivalFocus();
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [shouldFocus, stepState]);
+
+  const ending = stepState.ending;
+  const unread = ending?.kind === 'unread' && ending.since === readAt;
+  const failedButton = ending?.kind === 'failed' ? ending.button : undefined;
+  const notice =
+    ending?.kind === 'changed' || ending?.kind === 'forbidden' || ending?.kind === 'refused' ? ending.kind : undefined;
+  const expiredAt =
+    stepState.said.expired?.confirmBy === confirmByOf(reservation) ? stepState.said.expired?.at : undefined;
+  const late = stepState.said.late === true;
+
   const clock = useClock(confirmByOf(reservation));
   // A countdown that the server says is over is over, also when the clock here is behind.
-  const now = action.expiredAt === undefined ? clock : Math.max(clock, confirmByOf(reservation) ?? 0);
+  const now = expiredAt === undefined ? clock : Math.max(clock, confirmByOf(reservation) ?? 0);
   const localToday = todayIn(getLocalTimeZone());
   const utcToday = todayIn('UTC');
-  const today = action.late ? reservation.start : utcToday.toString();
+  const today = late ? reservation.start : utcToday.toString();
   const arrival = parseDate(reservation.start);
   const departure = parseDate(reservation.end);
 
@@ -65,8 +92,8 @@ export function ReservationContent({
     now,
     today,
     outOfUse,
-    refused: action.notice === 'refused',
-    expiredAt: action.expiredAt,
+    refused: notice === 'refused',
+    expiredAt,
   });
 
   const others = useRoomReservations(hotelId, reservation.roomId);
@@ -77,7 +104,7 @@ export function ReservationContent({
     today,
     firstArrival: firstArrival(localToday, utcToday).toString(),
     free,
-    confirmRefused: action.expiredAt !== undefined,
+    confirmRefused: expiredAt !== undefined,
   });
   const state = stateOf(reservation, now);
   const proposed = reservation.proposal;
@@ -85,18 +112,19 @@ export function ReservationContent({
   const ranOut =
     'left' in state && !state.left ? passedMoment(state.confirmBy, clock, localeOf(i18n.language)) : undefined;
 
-  const manages = may('reservations.manage') !== false;
-  const { unread } = action;
+  // An unknown right is neither given nor missing (N8): wait for rights before offering actions or "Try again".
+  const rightsUnknown = may('reservations.read') === undefined || may('reservations.manage') === undefined;
+  const manages = may('reservations.manage') === true;
   const offered: PanelAction[] =
-    !manages || unread || action.notice === 'forbidden'
+    !manages || rightsUnknown || unread || notice === 'forbidden'
       ? []
       : actions.filter((one) => one !== 'newInDates' || mayReserve(may));
   const bar = barActionsOf(offered, {
     t,
     outOfUse,
     checking: kind === 'newDatesRanOutChecking',
-    onConfirm: (button) => void action.run(button, proposed ? 'confirmNew' : 'confirm'),
-    onReserveAgain: () => void action.run('reserveAgain', 'reserveAgain'),
+    onConfirm: (button) => void confirm(button),
+    onReserveAgain: () => void reserveAgain(),
     onDates: () =>
       void navigate({
         to: '/reservations/$reservationId/dates',
@@ -105,8 +133,8 @@ export function ReservationContent({
         resetScroll: false,
         state: { fromPanel: reservation.reservationId },
       }),
-    onKeepPresent: () => void action.run('keepPresent', 'withdraw'),
-    onCancel: () => void action.run('cancel', 'cancel'),
+    onKeepPresent: () => void withdraw(),
+    onCancel: () => void cancel(),
     onCheck: checkAgain,
     onNewInDates: () =>
       void navigate({
@@ -118,12 +146,17 @@ export function ReservationContent({
   const recovery = useReservationRecovery({
     reservation,
     offered,
-    pressing: action.busy !== undefined,
-    failed: action.failed,
-    report: action.report,
+    pressing: stepState.busy !== undefined,
+    failed: failedButton,
+    report: reportFailure,
   });
-  const hint = action.failed === 'reserveAgain' ? 'reservation.reserveSafe' : 'reservation.repeatSafe';
+  const hint = failedButton === 'reserveAgain' ? 'reservation.reserveSafe' : 'reservation.repeatSafe';
   const roomName = reservation.roomName ?? t('reservations.noName');
+
+  const readAfterAll = () => {
+    void readOne(reservation.reservationId);
+    readAround();
+  };
 
   return (
     <PanelBody
@@ -131,15 +164,15 @@ export function ReservationContent({
         <ActionBar
           actions={bar}
           // One operation of a step at a time.
-          busy={action.busy ?? (recovery.running ? 'recovery' : undefined)}
+          busy={stepState.busy ?? (recovery.running ? 'recovery' : undefined)}
           message={
-            action.failed
+            failedButton && FAILED_TITLES[failedButton]
               ? {
-                  action: action.failed,
+                  action: failedButton,
                   content: (
                     <Alert
                       role="alert"
-                      title={t(FAILED_TITLES[action.failed as PanelAction]!, { room: roomName })}
+                      title={t(FAILED_TITLES[failedButton], { room: roomName })}
                       tone="danger"
                     >
                       {t(hint)}
@@ -153,18 +186,23 @@ export function ReservationContent({
       }
     >
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
-        <RecoveryNotice of={recovery} />
-        {action.notice === 'changed' ? (
+        <RightsOrRecovery
+          failedTitle={t('reservations.failed')}
+          recovery={recovery}
+          retryRights={retryRights}
+          rightsUnknown={rightsUnknown}
+        />
+        {notice === 'changed' ? (
           <Alert role="alert" title={t('reservation.changed')} tone="attention">
             {t('reservation.changedHint')}
           </Alert>
         ) : null}
-        {action.notice === 'refused' ? (
+        {notice === 'refused' ? (
           <Alert role="alert" title={t('reservation.reserveRefused')} tone="danger">
             {t('reservation.reserveRefusedHint')}
           </Alert>
         ) : null}
-        {action.notice === 'forbidden' ? (
+        {notice === 'forbidden' ? (
           <Alert role="alert" title={t('noLongerAllowed.title')} tone="danger">
             {t('noLongerAllowed.hint')}
           </Alert>
@@ -186,7 +224,7 @@ export function ReservationContent({
             ) : null}
           </div>
           {unread ? (
-            <UnreadState onRetry={action.readAfterAll} />
+            <UnreadState onRetry={readAfterAll} />
           ) : (
             <StateBlock kind={kind} outOfUse={outOfUse} ranOut={ranOut} ref={stateBlock} />
           )}

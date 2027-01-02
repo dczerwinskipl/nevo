@@ -2,25 +2,27 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
+import type { Answer } from '../../../shared/api/answer';
 import { useFailureHotel } from '../../../shared/hotel';
 import { Translated, type LeftFailure } from '../../../shared/panel/failures';
-
-import { freeRoomsKey } from '../../rooms/read-model';
-import { useRecovery, type Recoverable } from '../../../shared/step/useRecovery';
 import { stepStore } from '../../../shared/step/steps';
-import { getReservation, readListsAgain, readOne, reservationKey, type Reservation } from '../read-model';
-import { StaySubject } from '../StaySubject';
-import { outcomeOf, type ActionOutcome } from '../writeOutcome';
+import { useRecovery, type Recoverable } from '../../../shared/step/useRecovery';
+import { freeRoomsKey } from '../../rooms/read-model';
 import type { Change, ReserveAgain } from '../api';
+import { cancelOperation } from '../cancel/operations';
 import { holdDatesOperation } from '../change-dates/operations';
-import { cancelOperation, confirmNewOperation, confirmOperation, withdrawOperation } from './operations';
+import { confirmNewOperation, confirmOperation } from '../confirm/operations';
+import { getReservation, useAfterReservationChange, type Reservation } from '../read-model';
+import { reserveAgainOperation } from '../reserve-again/operations';
+import { FAILED_TITLES, noteArrival } from '../reservationStep';
+import { StaySubject } from '../StaySubject';
+import { withdrawOperation } from '../withdraw-change/operations';
 import type { PanelAction } from './panelState';
-import { FAILED_TITLES } from './actionFailure';
-import type { ReservationAction } from './performAction';
-import { reserveAgainOperation } from './reserveAgain';
+
+type ReservationOperationKind = 'confirm' | 'confirmNew' | 'reserveAgain' | 'cancel' | 'withdraw';
 
 /** Which operation a button of the panel sends. `proposed`: new dates wait, and "Try to confirm" is about them. */
-function sends(button: PanelAction, proposed: boolean): ReservationAction | undefined {
+function sends(button: PanelAction, proposed: boolean): ReservationOperationKind | undefined {
   switch (button) {
     case 'confirm':
     case 'confirmNew':
@@ -52,23 +54,24 @@ export function useReservationRecovery({
   offered?: readonly PanelAction[];
   pressing?: boolean;
   failed?: string;
-  report?: (button: string, action: ReservationAction, outcome: ActionOutcome) => void;
+  report?: (button: string, actionLabel: string, answer: Answer) => void;
   dates?: boolean;
 }) {
   const { t } = useTranslation();
   const queries = useQueryClient();
   const navigate = useNavigate();
+  const { readOne, readLists, version } = useAfterReservationChange();
   const proposed = Boolean(reservation?.proposal);
 
   const readAround = (hotelId: string) => {
-    void readListsAgain(queries, hotelId);
+    void readLists(hotelId);
     void queries.invalidateQueries({ queryKey: freeRoomsKey(hotelId) });
   };
   const read = async ({ hotelId, reservationId }: Omit<Change, 'operationId'>) => {
-    const found = await readOne(queries, reservationId);
+    const found = await readOne(reservationId);
     readAround(hotelId);
 
-    return found ? queries.getQueryData<Reservation>(reservationKey(reservationId))?.version : undefined;
+    return found ? version(reservationId) : undefined;
   };
 
   const failureHotel = useFailureHotel();
@@ -83,11 +86,15 @@ export function useReservationRecovery({
     hotel: failureHotel(hotelId),
   });
 
-  const one = (action: ReservationAction, button: PanelAction, rest: Omit<Recoverable, 'lost'>): Recoverable => ({
+  const one = (
+    kind: ReservationOperationKind,
+    button: PanelAction,
+    rest: Omit<Recoverable, 'lost'>,
+  ): Recoverable => ({
     ...rest,
     lost: ({ hotelId }: { hotelId: string }) => lostOf(FAILED_TITLES[button]!, hotelId),
-    told: pressing || offered.some((each) => each === failed && sends(each, proposed) === action),
-    failed: report && ((answer) => report(button, action, outcomeOf(answer))),
+    told: pressing || offered.some((each) => each === failed && sends(each, proposed) === kind),
+    failed: report && ((answer) => report(button, rest.action, answer)),
   });
 
   return useRecovery([
@@ -138,19 +145,20 @@ export function useReservationRecovery({
         );
       },
       settled: ({ newReservationId }: Omit<ReserveAgain, 'operationId'>, outcome) => {
+        const store = stepStore();
         const newStep = `reservation:${newReservationId}/details`;
-        stepStore().setNote(newStep, 'held');
+        store.setNote(newStep, 'held');
         // Said where the user is taken (N4, K6).
         if (outcome === 'changed') {
-          stepStore().say(newStep, { action: t('reservation.reserveAgain'), kind: 'changed' });
+          store.say(newStep, { action: t('reservation.reserveAgain'), kind: 'changed' });
         }
+        noteArrival(store, newReservationId, {});
         void navigate({
           to: '/reservations/$reservationId',
           params: { reservationId: newReservationId },
           search: true,
           replace: true,
           resetScroll: false,
-          state: { justHeld: { id: newReservationId } },
         });
       },
     }),

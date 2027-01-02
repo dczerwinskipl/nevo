@@ -1,5 +1,5 @@
 import type { CalendarDate } from '@internationalized/date';
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { RangeCalendarStateContext } from 'react-aria-components';
 
 import { choiceOf, type StayDays } from './choiceOf';
@@ -10,12 +10,17 @@ export function useArrivalChoice() {
   const dragging = useRef(false);
   const [again, setAgain] = useState<CalendarDate | null>(null);
 
+  const sync = useCallback((anchor: CalendarDate | null, isDragging: boolean) => {
+    waiting.current = anchor;
+    dragging.current = isDragging;
+  }, []);
+  const given = useCallback(() => setAgain(null), []);
+
   return {
-    waiting,
-    dragging,
+    sync,
     /** An arrival that was chosen again and has to be given back to the calendar. */
     again,
-    given: () => setAgain(null),
+    given,
     /** The period that two presses chose; nothing when they chose the arrival again. */
     take(range: { start: CalendarDate; end: CalendarDate }): StayDays | undefined {
       const choice = choiceOf(range, waiting.current, dragging.current);
@@ -29,24 +34,35 @@ export function useArrivalChoice() {
 
 /** For a part inside the calendar, which alone sees its state: keeps the choice and the calendar in step. */
 export function useFollowedArrival(
-  { waiting, dragging, again, given }: ReturnType<typeof useArrivalChoice>,
+  { sync, again, given }: ReturnType<typeof useArrivalChoice>,
   onPending: (arrival: CalendarDate | null) => void,
 ) {
   const state = useContext(RangeCalendarStateContext)!;
   const anchor = state.anchorDate as CalendarDate | null;
+  const pendingRef = useRef(onPending);
+  useEffect(() => {
+    pendingRef.current = onPending;
+  });
 
   // While the chosen arrival is dragged the calendar holds its departure, and no departure is being chosen.
   const movingArrival = state.isDragging && anchor !== null && state.value?.end.compare(anchor) === 0;
+  const anchorKey = anchor?.toString();
+  const againKey = again?.toString();
+  const latest = useRef({ anchor, again, movingArrival });
+  useEffect(() => {
+    latest.current = { anchor, again, movingArrival };
+  });
 
   useEffect(() => {
-    waiting.current = anchor;
-    dragging.current = state.isDragging;
-    onPending(movingArrival ? null : (anchor ?? again));
-  }, [anchor?.toString(), again?.toString(), state.isDragging]);
+    const current = latest.current;
+    sync(current.anchor, state.isDragging);
+    pendingRef.current(current.movingArrival ? null : (current.anchor ?? current.again));
+  }, [anchorKey, againKey, state.isDragging, sync]);
+
   useEffect(() => {
     if (again) {
       state.setAnchorDate(again);
       given();
     }
-  }, [again]);
+  }, [again, given, state]);
 }

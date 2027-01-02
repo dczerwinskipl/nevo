@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: f40fea7c-7dfb-8c6c-b161-73f52eec3ac3
+noteId: bc09e17d-4aa3-87fc-bde2-87d81624bad4
+previous: null
+at: 2027-01-02T03:42:34.421Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: c33d4aac-e566-4278-80bd-a725f5430b6d
+  sessionId: b3b51649-4e16-47ed-841d-9f24da19f3c6
+  taskId: stay-ui
+actor:
+  archetype: implementer-ui
+  provider: antigravity
+  model: gemini-4-neon-medium
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Updated app/roomToStay.test.ts to await findByRole for the stay button and vi.waitFor for the opened reservation panel, actions, and heading focus instead of fixed settle calls.
+  refs:
+    - path: examples/BookingSystem/web/app/roomToStay.test.ts

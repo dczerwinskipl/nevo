@@ -1,4 +1,4 @@
-import { canChangeDates } from '../canChangeDates';
+import { canChangeDates } from './canChangeDates';
 import { stateOf, type Reservation } from '../read-model';
 
 /** What "Change dates" can do now (N6). Only `open` can send the chosen days. */

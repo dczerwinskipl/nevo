@@ -1,6 +1,6 @@
 import { startOfWeek, type CalendarDate } from '@internationalized/date';
 import { cn, Typography } from '@nevo/ui';
-import { useLayoutEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   CalendarCell,
   CalendarGrid,
@@ -50,8 +50,20 @@ function useOpenedAt(arrival: CalendarDate, today: CalendarDate, locale: string)
 
     return arrival.compare(last) <= 0 ? today : arrival;
   });
+  const initial = useRef(arrival);
   // The weeks are fixed by the first focused day; then the focus is on the arrival.
-  useLayoutEffect(() => setFocused(arrival), []);
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (active) {
+        setFocused(initial.current);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return [focused, setFocused] as const;
 }

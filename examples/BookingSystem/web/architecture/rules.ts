@@ -29,7 +29,7 @@ const operations: Record<string, Record<string, readonly string[]>> = {
   },
   reservations: {
     list: ['details', 'reserve', 'calendar'],
-    details: ['change-dates', 'calendar'],
+    details: ['confirm', 'cancel', 'withdraw-change', 'reserve-again', 'change-dates', 'calendar'],
     'change-dates': ['calendar'],
     reserve: ['calendar'],
   },

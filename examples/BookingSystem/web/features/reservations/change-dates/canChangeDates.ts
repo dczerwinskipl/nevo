@@ -1,4 +1,4 @@
-import { stateOf, type Reservation } from './read-model';
+import { stateOf, type Reservation } from '../read-model';
 
 /**
  * Whether "Change dates" or "Choose new dates" can be opened for this reservation.

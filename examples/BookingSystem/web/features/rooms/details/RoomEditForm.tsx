@@ -1,11 +1,9 @@
-import { Alert } from '@nevo/ui';
 import { useTranslation } from 'react-i18next';
 
 import { useHotel } from '../../../shared/hotel';
 import { ActionBar, type BarAction } from '../../../shared/panel/ActionBar';
 import { PanelBody } from '../../../shared/panel/PanelBody';
-import { RetryButton } from '../../../shared/panel/RetryButton';
-import { RecoveryNotice } from '../../../shared/step/RecoveryNotice';
+import { RightsOrRecovery } from '../../../shared/step/RightsOrRecovery';
 import { useRoomReservationsState } from '../../reservations/read-model';
 import { roomEditOf } from '../change/roomEditOf';
 import { RoomReviewNotice } from '../change/RoomReviewNotice';
@@ -162,16 +160,12 @@ export function RoomEditForm({
       }
     >
       <div className="grid min-w-0 gap-5">
-        {rightsUnknown ? (
-          <Alert
-            actions={retryRights ? <RetryButton onRetry={retryRights} /> : undefined}
-            role="alert"
-            title={t('rooms.failed')}
-            tone="danger"
-          />
-        ) : (
-          <RecoveryNotice of={recovery} />
-        )}
+        <RightsOrRecovery
+          failedTitle={t('rooms.failed')}
+          recovery={recovery}
+          retryRights={retryRights}
+          rightsUnknown={rightsUnknown}
+        />
         <RoomFields
           busy={busy || recovery.running}
           draft={draft}

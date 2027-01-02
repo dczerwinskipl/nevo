@@ -6,12 +6,12 @@ import { useTranslation } from 'react-i18next';
 
 import { useFailureHotel, useHotel } from '../../../shared/hotel';
 import { localeOf } from '../../../shared/i18n';
-import { Translated } from '../../../shared/panel/failures';
 import { ActionBar } from '../../../shared/panel/ActionBar';
+import { Translated } from '../../../shared/panel/failures';
 import { PanelBody } from '../../../shared/panel/PanelBody';
 import { RetryButton } from '../../../shared/panel/RetryButton';
 import { mayReserve } from '../../../shared/rights';
-import { RecoveryNotice } from '../../../shared/step/RecoveryNotice';
+import { RightsOrRecovery } from '../../../shared/step/RightsOrRecovery';
 import { useRecovery } from '../../../shared/step/useRecovery';
 import { useStepDraft } from '../../../shared/step/useStepDraft';
 import { firstArrival } from '../arrivalDays';
@@ -24,16 +24,16 @@ import { ClosedDates } from './ClosedDates';
 import { DatesHeading } from './DatesHeading';
 import { datesStepOf } from './datesStepOf';
 import { DatesNotice } from './DatesNotice';
-import { holdDatesOperation } from './operations';
-import { keptDaysOf } from './keptDays';
 import { KeepFocus } from './KeepFocus';
+import { keptDaysOf } from './keptDays';
+import { holdDatesOperation } from './operations';
 import { useBlockedNights } from './useBlockedNights';
 import { useHoldNewDates } from './useHoldNewDates';
 import { useRoomFreeInDays } from './useRoomFreeInDays';
 
-export function ChangeDates({ reservation: row }: { reservation: Reservation }) {
+export function ChangeDates({ reservation: present }: { reservation: Reservation }) {
   const { t, i18n } = useTranslation();
-  const { may } = useHotel();
+  const { may, retryRights } = useHotel();
   const failureHotel = useFailureHotel();
   const navigate = useNavigate();
   const local = today(getLocalTimeZone());
@@ -43,28 +43,25 @@ export function ChangeDates({ reservation: row }: { reservation: Reservation }) 
     day.range(start, end) + ', ' + t('reservations.nights', { count: end.compare(start) });
 
   const [kept, keep] = useStepDraft(keptDaysOf);
-  const [days, setDays] = useState<StayDays | null>(
-    kept ? { arrival: kept.arrival, departure: kept.departure } : null,
-  );
+  const days: StayDays | null = kept ? { arrival: kept.arrival, departure: kept.departure } : null;
   const [pending, setPending] = useState<CalendarDate | null>(null);
   const period = days ? { start: days.arrival.toString(), end: days.departure.toString() } : undefined;
-  // `present` is the reservation as the step shows it now.
+  const rightsUnknown = may('reservations.read') === undefined || may('reservations.manage') === undefined;
   // Days chosen on a version that is no longer the present one are checked and confirmed anew (N6, N9).
-  const held = useHoldNewDates(row, pending ? undefined : period, kept !== undefined && kept.version !== row.version);
+  const held = useHoldNewDates(present, kept !== undefined && kept.version !== present.version);
   const choose = (value: StayDays | null) => {
-    setDays(value);
     keep(
       value
         ? {
             arrival: value.arrival.toString(),
             departure: value.departure.toString(),
-            version: held.shown.version,
-            hotelId: held.shown.hotelId,
+            version: present.version,
+            hotelId: present.hotelId,
           }
         : undefined,
     );
   };
-  const { shown: present, changed, busy, expired, endingFor, isUnanswered, clear, hold: submit } = held;
+  const { changed, busy, expired, endingFor, isUnanswered, clear, hold: submit } = held;
   const clock = useClock(confirmByOf(present));
   const now = expired ? Math.max(clock, confirmByOf(present) ?? 0) : clock;
   const step = datesStepOf(present, now, today('UTC').toString());
@@ -83,6 +80,7 @@ export function ChangeDates({ reservation: row }: { reservation: Reservation }) 
   const retryingUnanswered = isUnanswered(period);
   const available = fits && (free || retryingUnanswered);
   const disabled =
+    rightsUnknown ||
     step.kind !== 'open' ||
     !period ||
     !!pending ||
@@ -160,7 +158,12 @@ export function ChangeDates({ reservation: row }: { reservation: Reservation }) 
       }
     >
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
-        <RecoveryNotice of={recovery} />
+        <RightsOrRecovery
+          failedTitle={t('reservations.failed')}
+          recovery={recovery}
+          retryRights={retryRights}
+          rightsUnknown={rightsUnknown}
+        />
         <DatesHeading
           days={step.kind === 'open' ? t('dates.now') + ' ' + describe(start, end) : undefined}
           marked={changed || step.kind !== 'open'}

@@ -9,48 +9,68 @@ import { searchWithout, type PanelParams } from '../../../shared/panel/panel';
 import { PanelBody } from '../../../shared/panel/PanelBody';
 import { RetryButton } from '../../../shared/panel/RetryButton';
 import { useContentHotel } from '../../../shared/panel/useContentHotel';
-import { RecoveryNotice } from '../../../shared/step/RecoveryNotice';
+import { RightsOrRecovery } from '../../../shared/step/RightsOrRecovery';
 import { useStep, useStepStore } from '../../../shared/step/useStep';
-import { useReservation } from '../read-model';
 import { ChangeDates } from '../change-dates/ChangeDates';
 import { keptDaysOf } from '../change-dates/keptDays';
 import { UnsavableDates } from '../change-dates/UnsavableDates';
+import { useReservation } from '../read-model';
+import { clearHeldNote, type ReservationStepState } from '../reservationStep';
 import { ReservationContent } from './ReservationContent';
 import { UnreadState } from './UnreadState';
-import { useJustHeld } from './useArrivalAfterHold';
 import { useReservationRecovery } from './useReservationRecovery';
 
 /** An unfinished operation of a step whose reservation is not there, or may not be shown as it was. */
 function GoneRecovery({ dates }: { dates?: boolean }) {
-  return <RecoveryNotice of={useReservationRecovery({ dates })} />;
+  const { t } = useTranslation();
+  const { may, retryRights } = useHotel();
+  const rightsUnknown = may('reservations.read') === undefined || may('reservations.manage') === undefined;
+  const recovery = useReservationRecovery({ dates });
+
+  return (
+    <RightsOrRecovery
+      failedTitle={t('reservations.failed')}
+      recovery={recovery}
+      retryRights={retryRights}
+      rightsUnknown={rightsUnknown}
+    />
+  );
 }
 
 /** The panel of one reservation. Nothing of it is shown before its hotel is the chosen one. */
 export function ReservationDetails({ params, dates }: { params: PanelParams; dates?: boolean }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { hotelId, may } = useHotel();
+  const { hotelId, may, retryRights } = useHotel();
   const step = useStep();
   const store = useStepStore();
   const { reservation, error, readAt, retry } = useReservation(params.id!, hotelId);
   const hotel = useContentHotel(reservation?.hotelId);
-  const justHeld = useJustHeld(params.id!, !dates);
+  const stepOutcome = !dates ? (store.outcome(step) as ReservationStepState | undefined) : undefined;
+  const arrived = stepOutcome?.arrived;
   // After "Try again" its button says where the focus goes: what is drawn anew does not take it by itself.
-  const [retried, setRetried] = useState<typeof justHeld>();
-  const takesFocus = justHeld !== retried;
+  const [retried, setRetried] = useState<typeof arrived>();
+  const takesFocus = arrived !== undefined && arrived !== retried;
   const days = dates ? keptDaysOf(store.draft(step)) : undefined;
+  const rightsUnknown = may('reservations.read') === undefined || may('reservations.manage') === undefined;
   const lost =
-    isForbidden(error) ||
-    may('reservations.read') === false ||
-    (days !== undefined && hotel === 'not-here');
+    !rightsUnknown &&
+    (isForbidden(error) || may('reservations.read') === false || (days !== undefined && hotel === 'not-here'));
   // What was sent goes with the right to read.
   useEffect(() => {
     if (lost) {
       store.forget(step);
     }
   }, [lost, store, step]);
+  // Once the reservation is read, the persisted "held" note is no longer needed.
+  useEffect(() => {
+    if (!dates && reservation && hotel === 'shown') {
+      clearHeldNote(step);
+    }
+  }, [dates, hotel, reservation, step]);
+
   const readAgain = () => {
-    setRetried(justHeld);
+    setRetried(arrived);
     retry();
   };
 
@@ -64,7 +84,23 @@ export function ReservationDetails({ params, dates }: { params: PanelParams; dat
       />
     );
   }
-  if (isNotFound(error) || hotel === 'not-here') {
+  if (days && rightsUnknown && (error || hotel === 'not-here')) {
+    return (
+      <UnsavableDates
+        days={days}
+        notice={
+          <Alert
+            actions={retryRights ? <RetryButton onRetry={retryRights} /> : undefined}
+            role="alert"
+            title={t('reservations.failed')}
+            tone="danger"
+          />
+        }
+        title={t('reservations.failed')}
+      />
+    );
+  }
+  if (isNotFound(error) || (!rightsUnknown && hotel === 'not-here')) {
     return (
       <PanelBody>
         <GoneRecovery dates={dates} />
@@ -89,8 +125,8 @@ export function ReservationDetails({ params, dates }: { params: PanelParams; dat
       </PanelBody>
     );
   }
-  // Just held, and it cannot be read after a reload or a sign-in: what the tab noted still says that it is held.
-  if (!dates && !justHeld && error && !reservation && !lost && store.note(step) === 'held') {
+  // Just held, and it cannot be read after a reload or a sign-in: what the tab noted still says that it is held (K13).
+  if (!dates && !arrived && error && !reservation && !lost && !isForbidden(error) && store.note(step) === 'held') {
     return (
       <PanelBody>
         <UnreadState held onRetry={retry} />
@@ -101,7 +137,6 @@ export function ReservationDetails({ params, dates }: { params: PanelParams; dat
     if (dates) return <ChangeDates key={reservation.reservationId} reservation={reservation} />;
     return (
       <ReservationContent
-        arrived={justHeld}
         key={reservation.reservationId}
         readAt={readAt}
         reservation={reservation}
@@ -111,10 +146,10 @@ export function ReservationDetails({ params, dates }: { params: PanelParams; dat
   }
 
   // A first hold or "Reserve again" is done, although the new reservation cannot be shown: say that, not only that loading failed.
-  if (justHeld && error && !reservation && !isForbidden(error)) {
+  if (arrived && error && !reservation && !isForbidden(error)) {
     return (
       <PanelBody>
-        <UnreadState onRetry={readAgain} room={justHeld.room} takesFocus={takesFocus} />
+        <UnreadState onRetry={readAgain} room={arrived.room} takesFocus={takesFocus} />
       </PanelBody>
     );
   }

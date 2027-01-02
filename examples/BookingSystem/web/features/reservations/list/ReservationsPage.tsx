@@ -7,9 +7,7 @@ import { ListWithPanel } from '../../../shared/panel/ListWithPanel';
 import { searchWithout } from '../../../shared/panel/panel';
 import { mayReserve } from '../../../shared/rights';
 import { roomsInUse, useRooms } from '../../rooms/read-model';
-import { ArrivalHandoff, useArrivalHandoffState } from '../arrivalHandoff';
 import { NEW_RESERVATION_SEARCH } from '../reserve/newReservationPanel';
-import { ReserveRoom, useReservationRequest } from '../reserve/useReserveRoom';
 import { ListToCome } from './ListToCome';
 import { ReservationList } from './ReservationList';
 import { reservationPanelAt } from './reservationPanels';
@@ -36,34 +34,28 @@ export function ReservationsPage() {
   // Only the address of one reservation gets here without the right: the list waits for the hotel of the reservation.
   // An unknown right is not a missing one.
   const listRuledOut = may('reservations.read') === false;
-  const request = useReservationRequest();
-  const arrival = useArrivalHandoffState();
 
   return (
-    <ArrivalHandoff value={arrival}>
-      <ReserveRoom value={request}>
-        <ListWithPanel
-          actions={
-            mayReserve(may)
-              ? [{ id: 'add', icon: Plus, label: t('reservations.add'), primary: true, disabled: noRoom, onPress: add }]
-              : undefined
-          }
-          panel={panel}
-          title={t('reservations.title')}
-        >
-          {listRuledOut ? (
-            panel?.params.id ? <ListToCome reservationId={panel.params.id} /> : null
-          ) : (
-            <ReservationList
-              key={hotelId}
-              onAdd={add}
-              onOpen={open}
-              panelOpen={panel !== null}
-              selectedId={panel?.params.id}
-            />
-          )}
-        </ListWithPanel>
-      </ReserveRoom>
-    </ArrivalHandoff>
+    <ListWithPanel
+      actions={
+        mayReserve(may)
+          ? [{ id: 'add', icon: Plus, label: t('reservations.add'), primary: true, disabled: noRoom, onPress: add }]
+          : undefined
+      }
+      panel={panel}
+      title={t('reservations.title')}
+    >
+      {listRuledOut ? (
+        panel?.params.id ? <ListToCome reservationId={panel.params.id} /> : null
+      ) : (
+        <ReservationList
+          key={hotelId}
+          onAdd={add}
+          onOpen={open}
+          panelOpen={panel !== null}
+          selectedId={panel?.params.id}
+        />
+      )}
+    </ListWithPanel>
   );
 }

@@ -116,7 +116,17 @@ function server(...held: Row[]) {
       return other;
     }
     if (request.method === 'POST') {
-      write(path, request.body as Record<string, string>);
+      const body = request.body as Record<string, string>;
+      if (path !== '/reservations') {
+        const current = rows.get(body.reservationId!);
+        if (!current) {
+          return failure(404);
+        }
+        if (body.version && body.version !== current.version && !reserved.has(body.operationId ?? '')) {
+          return refused('concurrency-conflict');
+        }
+      }
+      write(path, body);
       return { body: {} };
     }
     if (one) {
@@ -303,15 +313,21 @@ describe('reserving from the summary', () => {
     expect(sent[2]!.body.reservationId).not.toBe(sent[0]!.body.reservationId);
   });
 
-  it.each([true, false])('reads rights again on 403 only if unknown (unknown=%s)', async (unknown) => {
+  it.each([true, false])('waits for rights when unknown, and shows access lost on 403 when known (unknown=%s)', async (unknown) => {
     const rights = 'GET /reservations/my-rights';
     if (unknown) instead.set(rights, () => failure(500));
     await start();
     asked = [];
+    if (unknown) {
+      // N8: while rights are unknown, Reserve room is disabled and the panel offers to retry reading rights.
+      expect(button('Reserve room')).toHaveProperty('disabled', true);
+      expect(panel()).toContain('Could not load the reservations');
+      return;
+    }
     instead.set('POST /reservations', () => failure(403));
     await press('Reserve room');
     await sees(() => expect(panel()).toContain('You no longer have access to this'));
-    expect(asked.includes(rights)).toBe(unknown);
+    expect(asked.includes(rights)).toBe(false);
     expect(panel()).toContain('A 101');
   });
 
@@ -353,23 +369,23 @@ describe('confirming', () => {
 
     await seesState('Confirmed');
     expect(sent).toEqual([{ path: '/reservations/confirm', body: { hotelId: A, reservationId: ID, version: row().version, operationId: expect.any(String) } }]);
-    expect(asked[0]).toBe('GET /reservations/{id}');
+    expect(asked[0]).toBe('POST /reservations/confirm');
     expect(asked.some((request) => request.includes('view=Waiting'))).toBe(true);
     expect(focusedState()).toBe(true);
     expect(document.body.textContent).toContain('The room is reserved');
     expect(button('Confirm reservation')).toBeNull();
   });
 
-  it('sends nothing when somebody has changed it meanwhile, and shows the present state', async () => {
+  it('refuses with conflict when somebody has changed it meanwhile, and shows the present state', async () => {
     await application();
     await seesState('Unconfirmed');
-    rows.set(ID, row({ status: 'Cancelled', confirmBy: null }));
+    rows.set(ID, row({ version: 'v-changed', status: 'Cancelled', confirmBy: null }));
 
     await press('Confirm reservation');
 
     await seesState('Cancelled');
     expect(panel()).toContain('Somebody has just changed this reservation');
-    expect(posts()).toEqual([]);
+    expect(posts()).toEqual(['/reservations/confirm']);
   });
 
   it.each(['reservation.cancelled', 'concurrency-conflict'])('takes %s as a change by somebody', async (code) => {
@@ -752,7 +768,7 @@ describe('cancelling', () => {
     expect(sent.slice(1)).toEqual(Array(1).fill(sent[0]));
   });
 
-  it('says that the reservation is not here when it is gone at the reading', async () => {
+  it('says that the reservation is not here when it is gone on cancel', async () => {
     await application();
     await seesState('Unconfirmed');
     rows.delete(ID);
@@ -760,7 +776,7 @@ describe('cancelling', () => {
     await cancel();
 
     await sees(() => expect(panel()).toContain('This reservation is not here'));
-    expect(posts()).toEqual([]);
+    expect(posts()).toEqual(['/reservations/cancel']);
   });
 });
 
@@ -1110,15 +1126,12 @@ describe('a failure that comes after the panel was left', () => {
 
   it('is told when the panel is left while the state is read after a refusal', async () => {
     const { router } = await started();
-    const answer = later('GET /reservations/{id}');
+    let finish!: (reply: unknown) => Promise<void>;
     instead.set('POST /reservations/confirm', () => {
-      const late = later('GET /reservations/{id}');
-      finish = late;
+      finish = later('GET /reservations/{id}');
       return refused('hold.expired');
     });
-    let finish = answer;
     await press('Confirm reservation');
-    await answer({ body: { ...rows.get(ID)! } });
     await act(() => router.navigate({ to: '/reservations' }));
 
     await finish({ body: ranOut() });

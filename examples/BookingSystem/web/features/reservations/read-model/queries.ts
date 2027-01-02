@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQuery, type QueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
 import { findReservations, getReservation } from './api';
 import { rowsOnce } from './rows';
@@ -131,4 +131,25 @@ export function useWaiting(hotelId: string | undefined) {
   const first = data?.items[0];
 
   return { total: data?.total ?? 0, confirmBy: first && confirmByOf(first) };
+}
+
+/**
+ * Refetches one reservation and its hotel's lists after a change, and inspects the cached reservation.
+ * Operations call this instead of knowing query keys directly.
+ */
+export function useAfterReservationChange() {
+  const queries = useQueryClient();
+
+  return {
+    /** Refetches the reservation by id; returns whether it could be read. */
+    readOne: (reservationId: string) => readOne(queries, reservationId),
+    /** Invalidates the lists, waiting count and room stays of a hotel. */
+    readLists: (hotelId: string) => readListsAgain(queries, hotelId),
+    /** Invalidates the open reservation and the lists of a hotel. */
+    readAll: (hotelId: string | undefined) => readAgain(queries, hotelId),
+    /** The version of the cached reservation, when it is in the cache. */
+    version: (reservationId: string) => queries.getQueryData<Reservation>(reservationKey(reservationId))?.version,
+    /** When the cached reservation was last updated (0 when missing). */
+    updatedAt: (reservationId: string) => queries.getQueryState(reservationKey(reservationId))?.dataUpdatedAt ?? 0,
+  };
 }

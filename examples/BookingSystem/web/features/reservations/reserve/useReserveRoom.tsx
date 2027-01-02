@@ -1,17 +1,19 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useRouterState, useSearch } from '@tanstack/react-router';
-import { createContext, useContext, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { Answer } from '../../../shared/api/answer';
-import { useHotel, useHotelLabel } from '../../../shared/hotel';
+import { useFailureHotel, useHotel } from '../../../shared/hotel';
 import { useNotify } from '../../../shared/notify';
 import { Translated, useFailures } from '../../../shared/panel/failures';
 import { searchWithout, withoutSlash } from '../../../shared/panel/panel';
-import { runOperation, sayChangedSince } from '../../../shared/step/operation';
-import { stepStore } from '../../../shared/step/steps';
+import { sayChangedSince } from '../../../shared/step/operation';
+import { useOperation } from '../../../shared/step/useOperation';
+import { useStepStore } from '../../../shared/step/useStep';
+import { useStepOutcome } from '../../../shared/step/useStepOutcome';
 import { freeRoomsKey } from '../../rooms/read-model';
-import { getReservation, readListsAgain } from '../read-model';
+import { getReservation, useAfterReservationChange } from '../read-model';
+import { noteArrival } from '../reservationStep';
 import { StaySubject } from '../StaySubject';
 import { holdRefusal } from './holdRefusal';
 import { reserveOperation } from './operations';
@@ -19,53 +21,87 @@ import type { Stay } from './stayDays';
 import { CHOOSE, NEW_RESERVATION_SEARCH, SUMMARY } from './useStay';
 
 const STEP = 'new-reservation/summary';
+const CHOOSE_STEP = 'new-reservation/choose';
 
-interface Attempt {
-  status: 'busy' | 'failed' | 'forbidden';
+export interface ChooseRefusal {
+  refusal: 'taken' | 'arrival';
+  room: string;
 }
 
-/** Owned by the page so switching between split and phone layouts keeps the request and its answer. */
-export function useReservationRequest() {
-  const { hotelId, name: hotelName, may } = useHotel();
-  const hotelLabel = useHotelLabel();
+interface ReserveOutcome {
+  choice?: string;
+  status?: 'failed' | 'forbidden';
+}
+
+const EMPTY: ReserveOutcome = {};
+
+/**
+ * Reserves a room from the summary step, owned by the step store so layout switches keep the running request and
+ * answer without a page-level React context.
+ */
+export function useReserveRoom() {
+  const { hotelId, may } = useHotel();
+  const failureHotel = useFailureHotel();
   const { tell } = useFailures();
   const { t } = useTranslation();
   const notify = useNotify();
   const queries = useQueryClient();
   const navigate = useNavigate();
-  // A list filter can change while the summary stays open. Only leaving or changing the choice ends this attempt.
+  const store = useStepStore();
+  const { readLists } = useAfterReservationChange();
+  const operation = useOperation(reserveOperation, STEP);
+  const outcome = useStepOutcome<ReserveOutcome>(EMPTY, STEP);
+
   const onSummary = useRouterState({ select: ({ location }) => withoutSlash(location.pathname) === SUMMARY });
   const { stayRoom, arrival, departure } = useSearch({ strict: false });
   const choice = onSummary ? JSON.stringify([hotelId, stayRoom, arrival, departure]) : undefined;
-  const attemptRef = useRef<Attempt>(undefined);
-  const [status, setStatus] = useState<Attempt['status']>();
-  const [previousChoice, setPreviousChoice] = useState(choice);
-  if (previousChoice !== choice) {
-    setPreviousChoice(choice);
-    setStatus(undefined);
-  }
-  useLayoutEffect(() => {
-    return () => {
-      attemptRef.current = undefined;
-    };
-  }, [choice]);
+  const busy = outcome.busy === 'reserve';
+  const status = busy ? 'busy' : outcome.state.choice === choice ? outcome.state.status : undefined;
+
+  /** The room was refused: to the first step, which says why via the step store. */
+  const backToRooms = (refusal: 'taken' | 'arrival', room: string) => {
+    store.setNextOutcome(CHOOSE_STEP, { refusal, room } satisfies ChooseRefusal);
+    void navigate({
+      to: CHOOSE,
+      replace: true,
+      resetScroll: false,
+      search: true,
+    });
+  };
+
+  /** The reservation that is now held, in its own panel. */
+  const open = (reservationId: string, room: string) => {
+    store.setNote(`reservation:${reservationId}/details`, 'held');
+    noteArrival(store, reservationId, { room });
+    void navigate({
+      to: '/reservations/$reservationId',
+      params: { reservationId },
+      replace: true,
+      resetScroll: false,
+      search: (search: object) => searchWithout(search, NEW_RESERVATION_SEARCH),
+    });
+  };
 
   async function reserve(room: { roomId: string; name: string }, stay: Stay) {
-    if (!hotelId || !choice || attemptRef.current?.status === 'busy') return;
-    const attempt: Attempt = { status: 'busy' };
-    attemptRef.current = attempt;
-    setStatus('busy');
-    const hotel = { id: hotelId, name: hotelLabel(hotelId, hotelName) };
-    const settled = await runOperation(STEP, reserveOperation, {
-      reservationId: crypto.randomUUID(),
-      hotelId,
-      roomId: room.roomId,
-      start: stay.arrival.toString(),
-      end: stay.departure.toString(),
-    });
+    if (!hotelId || !choice || operation.running) {
+      return;
+    }
+    const targetHotelId = hotelId;
+    const pressedChoice = choice;
+    const pressed = outcome.press();
+    outcome.update(() => ({ choice: pressedChoice, status: undefined }));
+    const hotel = failureHotel(targetHotelId);
+    const settled = await operation.run(
+      {
+        reservationId: crypto.randomUUID(),
+        hotelId: targetHotelId,
+        roomId: room.roomId,
+        start: stay.arrival.toString(),
+        end: stay.departure.toString(),
+      },
+      'reserve',
+    );
     if (!settled) {
-      attemptRef.current = undefined;
-      setStatus(undefined);
       return;
     }
     const { answer, contents } = settled;
@@ -75,15 +111,17 @@ export function useReservationRequest() {
     }
     if (result === 'held' || result === 'taken') {
       // Do not offer the lost room from a cached list while the new answer is on its way.
-      void queries.resetQueries({ queryKey: freeRoomsKey(hotelId) });
+      void queries.resetQueries({ queryKey: freeRoomsKey(targetHotelId) });
     }
-    if (result === 'held') void readListsAgain(queries, hotelId);
+    if (result === 'held') {
+      void readLists(targetHotelId);
+    }
     if (result === 'failed') {
       // The hold may have been stored although the answer was lost: refresh lists and free rooms so it is visible.
-      void readListsAgain(queries, hotelId);
-      void queries.invalidateQueries({ queryKey: freeRoomsKey(hotelId) });
+      void readLists(targetHotelId);
+      void queries.invalidateQueries({ queryKey: freeRoomsKey(targetHotelId) });
     }
-    if (attemptRef.current !== attempt) {
+    if (pressed.left() || pressed.overtaken()) {
       if (result === 'held') {
         notify(t('reservations.waitingDone'));
       } else {
@@ -96,8 +134,10 @@ export function useReservationRequest() {
       return;
     }
     if (result === 'failed' || result === 'forbidden') {
-      attempt.status = result;
-      setStatus(result);
+      if (result === 'forbidden') {
+        store.forget(STEP);
+      }
+      outcome.update(() => ({ choice: pressedChoice, status: result }));
       return;
     }
     if (result !== 'held') {
@@ -106,44 +146,22 @@ export function useReservationRequest() {
     }
     if (settled.repeated && answer.kind === 'done') {
       const made = await getReservation(contents.reservationId).catch(() => undefined);
-      if (attemptRef.current !== attempt) {
+      if (pressed.left() || pressed.overtaken()) {
         return;
       }
-      const step = `reservation:${contents.reservationId}/details`;
-      sayChangedSince(step, t('reservations.reserve'), answer.version, made?.version);
+      sayChangedSince(`reservation:${contents.reservationId}/details`, t('reservations.reserve'), answer.version, made?.version);
     }
     open(contents.reservationId, room.name);
   }
-
-  /** The room was refused: to the first step, which says why. */
-  const backToRooms = (refusal: 'taken' | 'arrival', room: string) =>
-    void navigate({
-      to: CHOOSE,
-      replace: true,
-      resetScroll: false,
-      search: true,
-      state: { refusal, room },
-    });
-
-  /** The reservation that is now held, in its own panel. */
-  const open = (reservationId: string, room: string) => {
-    stepStore().setNote(`reservation:${reservationId}/details`, 'held');
-    void navigate({
-      to: '/reservations/$reservationId',
-      params: { reservationId },
-      replace: true,
-      resetScroll: false,
-      search: (search: object) => searchWithout(search, NEW_RESERVATION_SEARCH),
-      state: { justHeld: { id: reservationId, room } },
-    });
-  };
 
   /** Says a refusal that "Try again" was answered with, as after a press of the button. */
   function report(answer: Exclude<Answer, { kind: 'done' }>, room: string) {
     const result = holdRefusal(answer);
     if (result === 'failed' || result === 'forbidden') {
-      attemptRef.current = { status: result };
-      setStatus(result);
+      if (result === 'forbidden') {
+        store.forget(STEP);
+      }
+      outcome.update(() => ({ choice, status: result }));
     } else {
       backToRooms(result, room);
     }
@@ -151,11 +169,3 @@ export function useReservationRequest() {
 
   return { status, reserve, open, report };
 }
-
-export const ReserveRoom = createContext<ReturnType<typeof useReservationRequest> | undefined>(undefined);
-
-/**
- * `undefined` outside the reservations page: after a jump from the summary straight to another place, a phone draws the
- * summary that was left once more, in the page of that place.
- */
-export const useReserveRoom = () => useContext(ReserveRoom);

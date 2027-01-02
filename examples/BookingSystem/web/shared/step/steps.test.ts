@@ -120,6 +120,12 @@ describe('what the tab keeps of the steps', () => {
     expect([store.outcome(STEP), secondPress.left()]).toEqual([undefined, true]);
     store.setOutcome(STEP, { failure: 'late' });
     expect(store.outcome(STEP)).toBeUndefined();
+
+    // A handoff for the step that opens next is accepted in memory even after it was left before.
+    store.setNextOutcome(STEP, { arrived: true });
+    expect([store.outcome(STEP), keys(storage)]).toEqual([{ arrived: true }, []]);
+    store.open([STEP]);
+    expect(store.outcome(STEP)).toEqual({ arrived: true });
   });
 
   it('forgets only the operation that is named', () => {

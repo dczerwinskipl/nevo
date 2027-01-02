@@ -58,15 +58,15 @@ test-support/   the whole application for tests; the application does not import
 
 | Feature | Operations |
 | --- | --- |
-| `reservations` | `list`, `reserve` (choose a room, summary), `details`, `change-dates`, `calendar` (the days of a stay; knows nothing about rooms or reservations) |
-| `rooms` | `list`, `edit` |
-| `hotels` | `list`, `edit` |
+| `reservations` | `list`, `details`, `calendar`, `reserve` (choose a room, summary), `confirm`, `cancel`, `change-dates`, `withdraw-change`, `reserve-again` |
+| `rooms` | `list`, `details`, `add`, `change`, `take-out-of-use` |
+| `hotels` | `list`, `details`, `add`, `name`, `delete` |
 
 `app` may import the features' `index.ts` and read models; only `router.tsx` and `messages.ts` import pages and texts. A
 feature can read another one's `read-model`. For example, Rooms shows current stays from Reservations.
 Screens do not import another feature's screens, and read models do not import one another. `shared` knows no
 feature. Between the operations of one feature there are directions too: `list` opens panels, the panel of an entity
-(`details`, in Rooms and Hotels still `edit`) puts the operations into its bar, no operation imports another, and the
+(`details`) puts the operations into its bar, no operation imports another, and the
 files directly in a feature import none. Some names belong to one place:
 
 | Only | names |
@@ -80,22 +80,21 @@ it. `npm run lint` refuses an assertion `as never` or through `unknown`.
 
 A short message after a done action is `useNotify()` of `shared/notify.tsx`; never for a failure.
 
-A failure that comes after its panel was left stands above the list. A hook of an action takes `useStepAnswer` of
-`shared/panel` (`useHotelChange` shows how): call `press()` when the button is pressed, and give every answer to
-`answer`, with the ready title and subject as `failure` when the answer does not mean "done". The open step gets the
-answer, so the message stands above its button; after the step was left the list gets the failure. `left()` says which
-it is, also before an address is changed. Do not ask whether the component is still there: a phone keeps the former step
-for a moment, and another layout builds the panel again. What is owned by the page (`useReserveRoom`) knows by itself
-when its attempt ended and calls `tell` of `useFailures()`. A new failure takes a scrolled list back to its top, on a
-phone once the list is on the screen again (`useShowNewFailure`); a screen does nothing for it.
+A failure that comes after its panel was left stands above the list. A hook of an action uses `useStepOutcome` of
+`shared/step` (and `useOperation`): call `press()` when the button is pressed to get `left()` and `overtaken()` guards.
+While the step is open, the outcome stays in the step store in memory so a layout rebuild keeps the running state and
+answer; after the step was left, a non-done answer calls `tell` of `useFailures()`. Do not ask whether the component is
+still there: a phone keeps the former step for a moment, and another layout builds the panel again. A new failure takes a
+scrolled list back to its top, on a phone once the list is on the screen again (`useShowNewFailure`); a screen does
+nothing for it.
 
 A late answer changes the address only when its step was not left. This also holds for a "Try again" that only reads:
-it takes its own `press()` (`readOnly` of `useRoomChange` and `useHotelChange` returns whether the address may change).
-When another action was pressed meanwhile (`overtaken()`), the reading changes neither the message nor the address.
+it takes its own `press()`. When another action was pressed meanwhile (`overtaken()`), the reading changes neither the
+message nor the address.
 
-**An action** has its request in the feature's `api.ts` and its sequence in a hook of the operation. `hotels/edit` shows
-how: `useHotelChange` has what is under way, the message and the reading afterwards; `useSaveName`, `useDeleteHotel` and
-`useAddHotel` say what each answer means; `hotelRefusal.ts` turns an `Answer` into what the form says.
+**An action** has its request in the feature's `api.ts` and its sequence in a hook of its operation folder. Each feature
+maps `Answer` to its refusal kinds (`hotelRefusal.ts`, `roomRefusal.ts`, `reservationRefusal.ts`) and keeps in-memory
+step outcome in its step hook (`hotelStep.ts`, `roomStep.ts`, `reservationStep.tsx`).
 
 **A write** is an `Operation` in the `operations.ts` of its folder: a name and the request. A hook of an operation runs it
 with `useOperation`, which gives an `Answer` of `shared/api/answer.ts`, the one reader: `done` with the new version,
@@ -136,29 +135,29 @@ user signs out.
   operation that may still be repeated is named above it.
 - A test reloads by opening the application again (`test-support/application.ts`).
 
-**Reserve room** posts the room, hotel and days with an id chosen on the first press. The reservations page owns
-the request (`reservations/reserve/useReserveRoom.ts`) so a retry keeps the id even across a layout change. Leaving the
-summary or changing the choice ends that attempt. A late success refreshes the original hotel and shows a notification.
+**Reserve room** posts the room, hotel and days with an id chosen on the first press (`reservations/reserve/useReserveRoom.tsx`),
+owned by the step store so a retry keeps the id even across a layout change or reload. Leaving the summary or changing
+the choice ends that attempt. A late success refreshes the original hotel and shows a notification. Arrival state and
+refusals travel via the step store (`setNote` for the persisted `'held'` note without backend data, and `setNextOutcome`
+in memory for the room name or refusal).
 
-**Change dates** stays open until the user leaves it, and keeps the chosen days. `useShownReservation` keeps the
-reservation as the step shows it: after a change by somebody else it reads the room's nights and whether the room is free
-again, and the same "Hold new dates" confirms anew. `datesStepOf` says whether days can be sent now, not now (a proposal
-waits) or never (cancelled, ended, time ran out); then the days are written out and the step says why, also when it was
-opened by its address. `useHoldNewDates` sends the days. After a lost answer it refreshes the reservation lists but skips
-the free-room search, as the proposal itself may now hold the room. A reading that shows that proposal goes back to the
-reservation while the same days are still chosen; with other days the step stays and shows the proposal like any other
-(K8). When the step opened from the panel, going back is `router.history.back()`. The page
-(`ReservationsPage`) owns `ArrivalHandoff`, which passes the result to `ReservationDetails` once. For a direct link, the
-result travels in the new location's state instead. `shared/history.ts` declares that state.
+**Change dates** stays open until the user leaves it, and keeps the chosen days in the step store (`useStepDraft` with
+`keptDaysOf`), along with the version seen when they were chosen. `useHoldNewDates` tracks the reservation version in
+the step store: after a change by somebody else it reads the room's nights and whether the room is free again, and the
+same "Hold new dates" confirms anew. `datesStepOf` says whether days can be sent now, not now (a proposal waits) or
+never (cancelled, ended, time ran out); then the days are written out and the step says why, also when it was opened by
+its address. It never reads before sending and never infers success from a background read (N3): after a lost answer,
+pressing again with the same days replays the same operation, while other days send a new operation that conflicts on
+the version (K8). When the step opened from the panel, going back is `router.history.back()` (`fromPanel` in
+`shared/history.ts`), and the arrival outcome travels through the step store.
 
-**An action on a reservation** reads it first (`reservations/details/performAction.ts`): when it is not what is on the
-screen, nothing is sent. "Reserve again" does not read: it is one command (`reservations/details/reserveAgain.ts`), and the
-server compares the version. Pressing again after a lost answer sends the same ids; leaving the panel gives the command
-up. `useReservationActions.ts` says what each answer means for the panel; a reading that fails after
-a done action is not a failed action, and a press after a lost answer that finds the action done takes it as done.
-`useRoomStillFree.ts` tells whether the room of a hold that ran out can be had again. Availability ends a hold a moment
-after `confirmBy`, so free rooms are read again when a countdown ends, and "taken" is believed only a moment later
-(`roomFree.ts`).
+**An action on a reservation** (`confirm`, `cancel`, `withdraw-change`, `reserve-again`) sends its hotel, version and
+operation identity directly without reading first (AC7). "Reserve again" is one command (`reserve-again/operations.ts`).
+Pressing again after a lost answer sends the same identity and old version; `RightsOrRecovery` of `shared/step` waits
+for unknown rights before offering actions or "Try again" (N8). A reading that fails after a done action is not a failed
+action. `useRoomStillFree.ts` tells whether the room of a hold that ran out can be had again. Availability ends a hold a
+moment after `confirmBy`, so free rooms are read again when a countdown ends, and "taken" is believed only a moment
+later (`roomFree.ts`).
 
 A page asks `useHotel()` of `shared/hotel.ts` for the chosen hotel and for what the user may do in it. `may` is
 `undefined` when the service that knows did not answer: that is not the same as a missing right. A reading answered

@@ -54,16 +54,22 @@ it.each([
   });
   const { router } = await open(`/rooms/${ROOM_1}`, createBookingRouter);
 
-  fireEvent.click(within(document.querySelector<HTMLElement>('[data-panel]')!).getByRole('button', { name: /2 nights/ }), {
-    detail: 1,
-  });
-  await settle();
-  await settle();
+  const stayButton = await within(document.querySelector<HTMLElement>('[data-panel]')!).findByRole(
+    'button',
+    { name: /2 nights/ },
+    { timeout: 3000 },
+  );
+  fireEvent.click(stayButton, { detail: 1 });
   await settle();
 
-  expect(router.state.location.pathname).toBe(`/reservations/${STAY}`);
-  expect(panels()).toHaveLength(1);
-  expect(screen.queryByLabelText('Room name')).toBeNull();
-  expect(screen.getByRole('button', { name: 'Cancel reservation' })).toBeTruthy();
-  expect([document.activeElement?.tagName, document.activeElement?.textContent]).toEqual(['H2', 'Reservation']);
+  await vi.waitFor(
+    () => {
+      expect(router.state.location.pathname).toBe(`/reservations/${STAY}`);
+      expect(panels()).toHaveLength(1);
+      expect(screen.queryByLabelText('Room name')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Cancel reservation' })).toBeTruthy();
+      expect([document.activeElement?.tagName, document.activeElement?.textContent]).toEqual(['H2', 'Reservation']);
+    },
+    { timeout: 3000 },
+  );
 });

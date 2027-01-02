@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: 8924a88b-6c5b-89eb-ab23-cfbabdd610a0
+noteId: 8a7b6969-88ae-83b1-a0aa-7ee5344475d6
+previous: a98efb5d-c523-8b35-ab4b-c669e84094d5
+at: 2027-01-02T03:42:34.850Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: c33d4aac-e566-4278-80bd-a725f5430b6d
+  sessionId: b3b51649-4e16-47ed-841d-9f24da19f3c6
+  taskId: stay-ui
+actor:
+  archetype: implementer-ui
+  provider: antigravity
+  model: gemini-4-neon-medium
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Moved Change dates chosen days, seen version, changed flag, and unanswered operation to the step store (useStepDraft, useStepOutcome, useOperation). Deleted useShownReservation, proposeDates, contentOf, and matchesOwnProposal; change detection now uses reservation version and replay uses operation identity. Kept all cases in app/changeDates.test.ts and added features/reservations/change-dates/changeDates.test.ts.
+  refs:
+    - path: examples/BookingSystem/web/features/reservations/change-dates/ChangeDates.tsx
+    - path: examples/BookingSystem/web/features/reservations/change-dates/useHoldNewDates.tsx
+    - path: examples/BookingSystem/web/features/reservations/change-dates/changeDates.test.ts

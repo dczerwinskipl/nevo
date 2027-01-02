@@ -449,10 +449,14 @@ it.each([
 
 it('keeps the message about an unfinished operation over another layout and the step "Change dates" (N3)', async () => {
   const layout = resizableWindow();
-  const { router } = await atReservation(pending());
-  // The first lost answer of this visit, then one after "Try again".
+  await atReservation(pending());
+  // The panel's own failure survives a layout rebuild via the step store; after a reload RecoveryNotice takes over.
   await press('Confirm reservation');
   await layout.becomePhone();
+  expect(screen.getByText('Could not confirm the reservation')).toBeTruthy();
+
+  const { router } = await reload();
+  await settle();
   expect(screen.getByText(unknown('Confirm reservation'))).toBeTruthy();
   await press('Try again');
   expect(screen.getByText(stillUnknown)).toBeTruthy();

@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: e0bf71f1-de13-8ba5-84ac-3e2792abe7a3
+noteId: 2afb6d37-4f90-8e2e-a9a6-04a993dcaacc
+previous: null
+at: 2027-01-02T03:42:35.283Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: c33d4aac-e566-4278-80bd-a725f5430b6d
+  sessionId: b3b51649-4e16-47ed-841d-9f24da19f3c6
+  taskId: stay-ui
+actor:
+  archetype: implementer-ui
+  provider: antigravity
+  model: gemini-4-neon-medium
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "Extracted RightsOrRecovery into shared/step/RightsOrRecovery.tsx (reused by rooms and reservations) and guarded ReservationDetails, ReservationContent, ChangeDates, and Summary on unknown rights (may(...) === undefined): Try again is replaced by a rights-retry alert, write actions are disabled/hidden, and drafts stay readable. Verified in per-operation tests and headless Edge."
+  refs:
+    - path: examples/BookingSystem/web/shared/step/RightsOrRecovery.tsx
+    - path: examples/BookingSystem/web/features/reservations/details/ReservationContent.tsx
+    - path: examples/BookingSystem/web/features/reservations/change-dates/ChangeDates.tsx
+    - path: examples/BookingSystem/web/features/reservations/reserve/Summary.tsx

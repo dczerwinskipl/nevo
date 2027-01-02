@@ -4,42 +4,6 @@
       "count": 1
     }
   },
-  "features/reservations/calendar/StayCalendar.tsx": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    },
-    "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  },
-  "features/reservations/calendar/useArrivalChoice.ts": {
-    "react-hooks/exhaustive-deps": {
-      "count": 4
-    },
-    "react-hooks/immutability": {
-      "count": 2
-    }
-  },
-  "features/reservations/list/ReservationTable.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "features/reservations/list/WithTime.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "features/reservations/read-model/useClock.ts": {
-    "react-hooks/purity": {
-      "count": 1
-    }
-  },
-  "features/reservations/read-model/useReadAgainWhenTimeRunsOut.ts": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    }
-  },
   "shared/panel/failures.tsx": {
     "no-restricted-syntax": {
       "count": 3

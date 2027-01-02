@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { readAgain } from './queries';
 
@@ -21,6 +21,10 @@ export function useReadAgainWhenTimeRunsOut(
   const queries = useQueryClient();
   // The last moment that was read at. It only moves on, whatever the answers are, so the next one is always planned.
   const [done, setDone] = useState(Date.now);
+  const onRun = useRef(alsoRead);
+  useEffect(() => {
+    onRun.current = alsoRead;
+  });
   const next = Math.min(
     ...deadlines
       .flatMap((end) => (end === undefined ? [] : AFTER_THE_END.map((after) => end + after)))
@@ -36,7 +40,7 @@ export function useReadAgainWhenTimeRunsOut(
         // Also what was missed while nobody looked: one reading answers all of it.
         setDone(Math.max(next, Date.now()));
         void readAgain(queries, hotelId);
-        alsoRead?.();
+        onRun.current?.();
       },
       Math.max(next - Date.now(), 0),
     );

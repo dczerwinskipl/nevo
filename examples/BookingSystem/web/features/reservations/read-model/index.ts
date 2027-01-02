@@ -5,6 +5,7 @@ export {
   readOne,
   reservationKey,
   reservationsKey,
+  useAfterReservationChange,
   useReservation,
   useReservations,
   useRoomReservations,

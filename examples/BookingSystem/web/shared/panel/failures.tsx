@@ -13,9 +13,6 @@ export interface LeftFailure {
 
 export type ToldFailure = LeftFailure & { id: number };
 
-/** Takes the answer of an action in the step that is open. `rebuilt`: the panel was built again since the press. */
-export type Receiver = (answer: never, rebuilt: boolean) => void;
-
 interface Failures {
   /** The newest first. */
   told: readonly ToldFailure[];
@@ -23,13 +20,6 @@ interface Failures {
   close: (id: number) => void;
   /** A failure came that no list has been at its top for. */
   unseen: RefObject<boolean>;
-  /**
-   * The steps that are built now, by the action and the panel: see `useStepAnswer`. A change of the layout can leave
-   * more than one copy of a step built, and only one of them is on the screen.
-   */
-  receivers: Map<string, Set<Receiver>>;
-  /** The latest press by the action and the panel, also of a copy of the step that was built before. */
-  presses: Map<string, object>;
 }
 
 const FailuresContext = createContext<Failures | undefined>(undefined);
@@ -62,8 +52,6 @@ export function FailuresProvider({ children }: { children: ReactNode }) {
   const [said, setSaid] = useState<ToldFailure>();
   const last = useRef(0);
   const unseen = useRef(false);
-  const [receivers] = useState(() => new Map<string, Set<Receiver>>());
-  const [presses] = useState(() => new Map<string, object>());
   const [tell] = useState(() => (failure: LeftFailure) => {
     const one = { ...failure, id: ++last.current };
     unseen.current = true;
@@ -81,7 +69,7 @@ export function FailuresProvider({ children }: { children: ReactNode }) {
   }, [said]);
 
   return (
-    <FailuresContext value={{ told, tell, close, unseen, receivers, presses }}>
+    <FailuresContext value={{ told, tell, close, unseen }}>
       {children}
       <div aria-atomic aria-live="assertive" className="sr-only">
         {said ? (
