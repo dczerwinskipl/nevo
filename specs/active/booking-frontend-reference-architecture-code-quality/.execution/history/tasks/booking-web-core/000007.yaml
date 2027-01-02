@@ -1,0 +1,147 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: booking-web-core
+kind: attempt
+step: review
+attempt: 3
+sequence: 7
+startedAt: 2027-01-02T01:33:12.322Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: ae7a4ac9-b73e-48bf-83d0-a424c097fad3
+hostData:
+  kind: agent-attempt
+  attemptId: db8b3925-53f7-4750-a561-5806d5006f78
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 8920c4be50e95154b03cc111c19e5026dc8964ae99c41a9e6a1d1caacff862bf
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 6a18ef90a62d80c16b8e78121ce62ddcda8a438eba35256ce0451514ed838b94
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2027-01-02T01:39:04.842Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: ae7a4ac9-b73e-48bf-83d0-a424c097fad3
+requestDigest: fb615a6a9b434751c7d4f090b8a6bf94e57de71adee505dfb470738fe06acc96
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    ## Verdict
+    Approved. F11, F12 and F13 are verified. One new minor finding, which is rare; a note gives it to `room-hotel-ui`, which changes the same files.
+
+    ## What I reviewed
+    The whole diff of 187d8077, and what it could have broken. For the rest my reviews of attempts 1 and 2 still hold.
+
+    ## Run by me
+    - The full test run in two halves: 760 passed, 1 expected fail. Typecheck and lint pass.
+    - Throwaway tests of the whole application (removed again), for both room panels: a plain reload, another hotel chosen in the navigation and back, a hotel that cannot be chosen any more, the list of hotels or the rights to rooms failing, and rights that differ between the modules.
+    - The running application in headless Edge with a made-up identity host and API: a failure after leaving, with a short and a long room name, and a draft of another hotel. At 1440 px in English, 375 px in Polish and dark, 320 px in Polish. Nothing was wider than the window and there was no script error.
+
+    ## Accepted from the implementer, not repeated
+    The build and `docs check`.
+
+    ## Accepted as it is
+    - Where a panel has nowhere to say a refusal (a room out of use, an entity that is gone), a phone shows the failure only after the panel is closed. No new screen or wording was needed for it.
+    - Changing to the hotel of a draft is remembered as the chosen hotel, as for a reservation.
+
+    ## Left over
+    - For `room-hotel-ui` and `stay-ui` as planned: E2, a new id for a kept "Add" draft, `?madeUp=added`, reading before sending, and the comparison of contents.
+    - `app/reservationPanel` "shows that the time ran out when the hold has ended" failed now and then in attempt 3. It passed in every run of mine; the cause is not known.
+    - Cosmetic: a blank line between the imports of `useRoomRecovery.tsx` and `useReservationRecovery.tsx`.
+
+    ## Not checked by anybody
+    A real backend, a screen reader, a physical phone, and a pass with the Tab key through the recovery states.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F11
+        change: verified
+        text: '`lost` is required and every operation has one. Read in the code; the new tests compare "Try again" with the button itself for all 14 cases, plus conflict, 403 and too old for three. In the browser the failure stands above the list after leaving, for "Confirm reservation" and "Save changes", at 1440, 375 and 320 px. A room out of use and a hotel that is gone now leave the failure above the list too (their tests pass).'
+      - id: F12
+        change: verified
+        text: With hotel B remembered by another tab, both room panels open in hotel A with the draft and the message (tests and browser). When A cannot be chosen, only what was typed is shown. Choosing hotel B in the navigation still closes the panel and stays in B, also after going back. One rare case with unknown rights is a finding of its own.
+      - id: F13
+        change: verified
+        text: "`tellDone` is the one place, and the six hooks use it. Order of reading, telling and leaving compared with the former code: unchanged."
+      - id: F14
+        change: raised
+        place: examples/BookingSystem/web/features/rooms/edit/RoomPanel.tsx:95
+        severity: minor
+        text: |-
+          `not-here` counts as a lost right also when the rights to rooms could not be read. Reproduced for `/rooms/new` and `/rooms/{id}`: the user has the rights to rooms in hotel A and those to reservations only in hotel B, a save has no answer,
+          the page is reloaded and the request for the rights to rooms fails. Hotel A is then not among the hotels, so the panel says "You no longer have access to this" and the unfinished operation is forgotten for good.
+          N8: "A right that is not known yet counts neither as given nor as missing: the UI waits." It is rare: with the same hotels in every module, or a right for all hotels, it does not happen. It was wrong before this attempt too.
+          Expected: in both room panels, `not-here` is a lost right only when `may('rooms.read')` is known; until then nothing is forgotten and the panel waits or offers to read the rights again.

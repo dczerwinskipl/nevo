@@ -5,7 +5,7 @@ using NEvo.Messaging.Handling.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.AddServiceDefaults();
+builder.Services.AddHealthChecks();
 
 builder.Services.AddLogging(logging =>
 {
@@ -19,16 +19,18 @@ builder.Services.AddCommands();
 builder.Services.AddQueries();
 
 builder.Services.AddEventSourcing(options => options.UseAggregateMethodFallback = true, typeof(Document));
-builder.Services.AddDocumentsDomain();
+builder.Services.AddDocuments();
 builder.Services.AddDocumentsAuthorization(builder.Configuration, builder.Environment);
 
 var app = builder.Build();
 
-app.MapDefaultEndpoints();
+// No health check is registered, so 200 from either address only means that the process answers.
+app.MapHealthChecks("/health");
+app.MapHealthChecks("/alive");
 
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapDocumentsRoutes();
+app.MapDocuments();
 
 app.Run();

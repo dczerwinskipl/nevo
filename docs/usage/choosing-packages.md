@@ -52,9 +52,20 @@ See [Cross-service messaging](cross-service-messaging.md).
   the messaging adapter and optional [inbox/outbox stores](inbox-outbox.md). Reference your
   EF database provider in the application.
 
-Registration is in `Registration.Common` of the
-[concept examples](../../examples/Concepts/NEvo.Examples.Concepts/Registration.cs); several contexts on one
+Registration is in `InvoicingHost.Common` of the
+[concept examples](../../examples/Concepts/NEvo.Examples.Concepts/Hosts/InvoicingHost.cs); several contexts on one
 connection are in [Persistence development](../development/persistence-development.md#transaction-ownership).
+
+### Repeatable user operations
+
+Add these when callers may repeat write commands after a lost HTTP response (see
+[Repeatable operations](repeatable-operations.md)):
+
+- [`NEvo.Messaging`](../reference/packages/NEvo.Messaging.md): `IRepeatableMessage`, `AddOperations()`, and the stage-350 pipeline middleware.
+- [`NEvo.Messaging.EntityFramework`](../reference/packages/NEvo.Messaging.EntityFramework.md): `IOperationDbContext`, `ApplyOperationConfiguration`, `AddEntityFrameworkOperations<TDbContext>()`, and bounded hourly cleanup.
+- [`NEvo.Messaging.Authorization`](../reference/packages/NEvo.Messaging.Authorization.md): `IOperationCaller` (`Principal.ToKey()`) and scoped-binding enforcement before lookup.
+- [`NEvo.Messaging.Web`](../reference/packages/NEvo.Messaging.Web.md): HTTP mapping (`400 operation.malformed`, `503 operation.try-again`, `409` refusals).
+- Optional: [`NEvo.EntityFramework`](../reference/packages/NEvo.EntityFramework.md) (`HasVersion`, `RequireVersion`) and [`NEvo.Messaging.Audit`](../reference/packages/NEvo.Messaging.Audit.md) (replay silence).
 
 ### Domain-driven design
 

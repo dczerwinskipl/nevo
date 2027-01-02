@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NEvo.Audit;
 using NEvo.Booking.Availability;
 using NEvo.Booking.Availability.Domain;
+using NEvo.Booking.Availability.Persistence;
 using NEvo.Booking.Tests.Scenarios;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Ddd;

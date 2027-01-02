@@ -1,0 +1,27 @@
+schemaVersion: 1
+id: 7500961b-56c1-8a2a-98ca-8a45d089884b
+noteId: 11bfe016-bdd7-80f2-b7ff-1cf22ac1dcd7
+previous: null
+at: 2027-01-02T02:28:10.082Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: af561493-0b12-49a3-800f-acbb6180a5ed
+  sessionId: 9ffdb941-1df5-45e1-8324-5265ca43690d
+  taskId: room-hotel-ui
+actor:
+  archetype: implementer-ui
+  provider: antigravity
+  model: gemini-4-neon-medium
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Migrated features/hotels to list/, details/, add/, name/, and delete/ over read-model/ and api.ts with no generic form or table, and checked the built dist/ bundle in headless Edge with /config.json and SPA fallback (same serving contract as the monolith; live monolith with SQL Server was not started).
+  refs:
+    - path: examples/BookingSystem/web/features/hotels/list/hotelPanels.ts
+    - path: examples/BookingSystem/web/features/hotels/details/HotelPanel.tsx
+    - path: examples/BookingSystem/web/features/hotels/add/useAddHotel.tsx
+    - path: examples/BookingSystem/web/features/hotels/name/useSaveName.tsx
+    - path: examples/BookingSystem/web/features/hotels/delete/useDeleteHotel.tsx

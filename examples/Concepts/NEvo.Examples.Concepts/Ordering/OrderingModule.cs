@@ -1,4 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
+using NEvo.Messaging.Ddd;
+using Shop.Ordering.Integration;
 
 namespace Shop.Ordering;
 

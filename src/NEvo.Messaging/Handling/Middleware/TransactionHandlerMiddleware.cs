@@ -80,7 +80,8 @@ public sealed class TransactionHandlerMiddleware : IMessageProcessingHandlerMidd
                         UseAttempts: true,
                         Isolated: active is null && TransactionEngine.HasForeignTransaction(context.ServiceProvider),
                         KeepsJoinedTransaction: MessagingTransactionSupport.IsIsolatedOnlyFailure),
-                    MessagingExecutionHost.ForHandler(messageHandler, message, context, next, _contextAccessor),
+                    MessagingExecutionHost.ForHandler(messageHandler, message, context, next, _contextAccessor,
+                        outerTransactionId: active?.Boundary.TransactionId),
                     cancellationToken);
                 return mode == EventExecutionMode.Sequential
                        && resolved.Propagation is TransactionPropagation.RequiresNew or TransactionPropagation.Suppress

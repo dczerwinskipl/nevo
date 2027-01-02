@@ -38,6 +38,7 @@ public sealed class ExampleIdentityHost : IAsyncDisposable
     public const string Audience = "nevo-example";
     public const string RoomManagementSecret = "roommanagement-test-secret-of-more-than-32-characters";
     public const string ReservationsSecret = "reservations-test-secret-of-more-than-32-characters";
+    public const string UnknownSecret = "unknown-service-test-secret-of-more-than-32-characters";
     public const string BootstrapCode = "bootstrap-enrollment-code-of-the-tests-0123456789";
     public const string Password = "Pa55word!-Long";
 
@@ -65,7 +66,9 @@ public sealed class ExampleIdentityHost : IAsyncDisposable
             ["Iam:Identity:EncryptionCertificate:Path"] = Certificate("encryption", X509KeyUsageFlags.KeyEncipherment),
             ["Iam:Identity:AccountRequestLimit"] = "1000",   // every test request has the same (absent) remote address
             ["Example:Setup:Clients:roommanagement:Secret"] = RoomManagementSecret,
-            ["Example:Setup:Clients:reservations:Secret"] = ReservationsSecret
+            ["Example:Setup:Clients:reservations:Secret"] = ReservationsSecret,
+            // A service that no receiver has granted anything.
+            ["Example:Setup:Clients:unknown:Secret"] = UnknownSecret
         };
         if (!defaultTokenLimit)
             settings["Iam:Identity:TokenRequestLimit"] = "1000";
@@ -87,6 +90,7 @@ public sealed class ExampleIdentityHost : IAsyncDisposable
             .ConfigureWarnings(w => w.Ignore(CoreEventId.ManyServiceProvidersCreatedWarning)));
         builder.Services.AddSingleton<IEmailSender<IamUser>>(_resets);
         _app = builder.Build();
+        _app.MapDefaultEndpoints(); // as its Program.cs
         _app.UseExampleIdentity();
         RedirectUri = _app.Configuration["Iam:Identity:TrustedRedirectUris:0"]!;
     }
@@ -131,7 +135,7 @@ public sealed class ExampleIdentityHost : IAsyncDisposable
     {
         using var client = Client();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
-        var created = await client.PostAsJsonAsync("/iam/accounts", new { accountId = id, userName = id, email = $"{id}@example.test" });
+        var created = await client.PostAsJsonAsync("/api/iam/accounts", new { accountId = id, userName = id, email = $"{id}@example.test" });
         created.StatusCode.Should().Be(HttpStatusCode.OK, await created.Content.ReadAsStringAsync());
         while (_resets.Sent.TryDequeue(out _)) { }   // CreateAccount sent one already; the page flow below asks for its own
         await SetPasswordAsync(id);
@@ -200,7 +204,7 @@ public sealed class ExampleIdentityHost : IAsyncDisposable
 /// One browser at an identity host: cookies, the login pages and the authorization code flow with PKCE of client <c>web</c>, which
 /// needs <paramref name="redirectUri"/>. The client must neither follow redirects nor keep cookies.
 /// </summary>
-public sealed class IdentityBrowser(HttpClient client, string redirectUri = "")
+public sealed class IdentityBrowser(HttpClient client, string redirectUri = "", string clientId = "web")
 {
     public Dictionary<string, string> Cookies { get; } = new(StringComparer.Ordinal);
 
@@ -241,7 +245,7 @@ public sealed class IdentityBrowser(HttpClient client, string redirectUri = "")
     {
         var verifier = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
         var challenge = WebEncoders.Base64UrlEncode(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));
-        var (response, body) = await GetAsync("/connect/authorize?response_type=code&client_id=web"
+        var (response, body) = await GetAsync($"/connect/authorize?response_type=code&client_id={clientId}"
             + $"&redirect_uri={Uri.EscapeDataString(redirectUri)}&state=s&code_challenge={challenge}&code_challenge_method=S256");
         response.StatusCode.Should().Be(HttpStatusCode.Found, body);
         return (response.Headers.Location!, verifier);
@@ -253,7 +257,7 @@ public sealed class IdentityBrowser(HttpClient client, string redirectUri = "")
         location.ToString().Should().StartWith(redirectUri, "the user is signed in");
         return await ExampleIdentityHost.AccessToken(await client.PostAsync("/connect/token", new FormUrlEncodedContent(new Dictionary<string, string>
         {
-            ["grant_type"] = "authorization_code", ["client_id"] = "web", ["redirect_uri"] = redirectUri,
+            ["grant_type"] = "authorization_code", ["client_id"] = clientId, ["redirect_uri"] = redirectUri,
             ["code"] = QueryHelpers.ParseQuery(location.Query)["code"].ToString(), ["code_verifier"] = verifier
         })));
     }

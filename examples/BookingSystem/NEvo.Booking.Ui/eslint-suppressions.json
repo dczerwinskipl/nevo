@@ -1,0 +1,25 @@
+{
+  "app/useNavigationFocus.ts": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "shared/panel/failures.tsx": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "shared/panel/useContentHotel.ts": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "shared/panel/useShowNewFailure.ts": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    },
+    "react-hooks/immutability": {
+      "count": 1
+    }
+  }
+}

@@ -1,0 +1,37 @@
+schemaVersion: 1
+id: routes
+title: Switch Booking hosts and callers to the approved address map
+type: implementation
+status: ready
+dependsOn:
+  - dispatch
+  - iam-path
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 2
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    required: true
+  - kind: specification-document
+    id: backend
+    section: package-ownership-contracts
+    required: true
+  - kind: specification-document
+    id: behaviour
+    section: n7-old-callers
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
+  - kind: project-document
+    id: development.booking-frontend
+    required: true
+  - kind: project-document
+    id: development.react-code
+    required: true

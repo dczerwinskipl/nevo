@@ -1,18 +1,21 @@
 # syntax=docker/dockerfile:1
 # Build context: the repository root.
 
-FROM node:24-bookworm AS web
-WORKDIR /repo/examples/BookingSystem/web
+FROM node:24-bookworm AS ui-build
+WORKDIR /repo/examples/BookingSystem/NEvo.Booking.Ui
 COPY web/iam/vendor /repo/web/iam/vendor
-COPY examples/BookingSystem/web/package.json examples/BookingSystem/web/package-lock.json ./
+COPY examples/BookingSystem/NEvo.Booking.Ui/package.json examples/BookingSystem/NEvo.Booking.Ui/package-lock.json ./
 RUN npm ci --no-audit --no-fund
-COPY examples/BookingSystem/web ./
+COPY examples/BookingSystem/NEvo.Booking.Ui ./
 RUN npm run build
 
 # The booking UI: static files, config.json and reverse proxy to the three services.
 FROM nginx:1.29-alpine AS ui
-COPY --from=web /repo/examples/BookingSystem/web/dist /usr/share/nginx/html
+COPY --from=ui-build /repo/examples/BookingSystem/NEvo.Booking.Ui/dist /usr/share/nginx/html
 ENV IDENTITY_URL="https://localhost:7204"
+ENV ROOM_MANAGEMENT_URL="http://network:7211"
+ENV AVAILABILITY_URL="http://network:7212"
+ENV RESERVATIONS_URL="http://network:7213"
 COPY examples/BookingSystem/docker/ui.conf /etc/nginx/templates/default.conf.template
 COPY examples/BookingSystem/docker/ui.inc /etc/nginx/booking.inc
 

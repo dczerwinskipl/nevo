@@ -1,0 +1,171 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: reservation-pipeline
+kind: attempt
+step: implement
+attempt: 2
+sequence: 3
+startedAt: 2027-01-01T15:11:38.784Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-medium
+    modelTitle: Gemini Neon (Medium)
+    sessionId: 4bce1bdd-1c0b-457e-8e4a-e419bc21c6d4
+hostData:
+  kind: agent-attempt
+  attemptId: 044f0b6b-6c1b-4381-a153-9426bd602b06
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 8acbd258c3a2a378815ff4a60d45fd1ba8a9b53631a5683454c463c7ac3921ea
+  launch:
+    session: reuse
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: a40ee4b40e4f02f25bac6d8f71097010b056e0d08cc9ed53765cd0c66883251b
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Unrestricted (local host)
+  reportedModel: gemini-4-neon-medium
+endedAt: 2027-01-01T15:25:51.799Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-medium
+    modelTitle: Gemini Neon (Medium)
+    sessionId: 4bce1bdd-1c0b-457e-8e4a-e419bc21c6d4
+requestDigest: b7610d1fde0883b94d87f1d252a4144b42403593f35f9a53d5f9032f3b561472
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Attempt 2 — Addressed Review Findings F1–F10
+
+    ### Changes
+    - **F1 (blocking — SQL Server fault hooks)**:
+      - `tests/NEvo.Booking.Tests/ReservationOperationSqlTests.cs`: hooked `ReaderExecutedAsync` alongside `NonQueryExecutedAsync` in `KillConnection` and `PauseAfterOperationClaim`, with atomic `Fired` counters asserted in every fault test. `KillConnection` now allows `200` (when host retry repairs the kill) or `5xx` and asserts identical bytes and one effect.
+      - Replaced `LoseCommitAcknowledgement` with `LoseSqlCommitAcknowledgement` listening on `SqlClientDiagnosticListener` `WriteTransactionCommitBefore` / `WriteTransactionCommitAfter` filtered by the test database name, asserting `Fired == 1`.
+    - **F2 (blocking — upgrade vs empty DB test)**:
+      - `tests/NEvo.Booking.Tests/ReservationOperationSqlTests.cs`: ignored `ManyServiceProvidersCreatedWarning` on the pre-upgrade `ReservationsDbContext`, compared tables, columns, and indexes against an empty freshly-migrated database, and repeated real pre-upgrade `ReserveRoom` (`oldReserveOpId`) and `ConfirmReservation` (`oldConfirmOpId`, `seenBeforeConfirm`) requests across the upgrade.
+    - **F3 (blocking — monolith deactivate event race)**:
+      - `tests/NEvo.Booking.Tests/Monolith/MonolithSqlServerReservationTests.cs`: moved `"deactivate"` into `DeactivateRoom_WhoseEventLosesARace_IsRefusedAndSucceedsWhenRepeated` with the pre-retry `503 operation.try-again` expectation until `management-pipeline`.
+    - **F4 (blocking — ServicesSqlServerTests migration check)**:
+      - `tests/NEvo.Booking.Tests/Services/ServicesSqlServerTests.cs`: updated `ShouldBeMigratedAsync` to expect 3 applied migrations for `ReservationsDbContext` and also validate `OperationsDbContext` on the Reservations host.
+    - **F5 (blocking — missing T44 & T48 change-period tests)**:
+      - Added `tests/NEvo.Booking.Tests/Scenarios/SimultaneousMaintenanceScenarios.cs` and wired `Maintenance_TwoSimultaneousChanges_OneWinsAndOtherGetsRealRefusal` into both `MonolithSqlServerClaimTests` and `ServicesSqlServerTests`.
+      - Parameterized all three two-host T48 tests in `ReservationOperationSqlTests` with `bool proposal` (`false` = Reserve, `true` = Change period) in both deployments.
+    - **F6 & F7 (blocking — documentation accuracy)**:
+      - Updated `docs/usage/example-app-walkthrough.md` (restored room/hotel `replayed`/`version` note; updated "Two people at the same time" for host retries and monolith room deactivation).
+      - Updated code samples in `docs/usage/cross-service-messaging.md` (`RoomHolds.cs`, `ChangeReservationPeriod.cs`) and `docs/usage/domain-driven-design.md` (`WithdrawPeriodChange.cs`, Repository row linking `ReservationLookup.cs`).
+    - **F8 (blocking — shared claimed-hotel lookup rule)**:
+      - Added `examples/BookingSystem/NEvo.Booking.Reservations/ReservationLookup.cs` (`FindInHotelAsync`) with the R50 rationale comment and used it in `ChangeReservationPeriod`, `WithdrawPeriodChange`, `ConfirmReservation`, and `CancelReservation`.
+    - **F9 (minor — concurrent duplicate reservation id)**:
+      - `examples/BookingSystem/NEvo.Booking.Reservations/ReserveRoom.cs`: catches `DbUpdateException` on insert when `reservation.Id` already exists and returns `Refusals.ReservationAlreadyMade.ToException()` (`409 reservation.already-made`). Added `Reserve_SimultaneousDifferentOperationsWithSameReservationId_OneWinsAndOtherRefusesAsAlreadyMade` in `ReservationOperationSqlTests` for both deployments.
+    - **F10 (minor — shared retry scenarios & R44 test splitting)**:
+      - Extracted `tests/NEvo.Booking.Tests/Scenarios/ReservationRetryScenarios.cs` (`ReservationLoadCounter`, `AlwaysConcurrencyConflict`, T43 and exhausted-retry scenarios) shared by `MonolithFailureTests` and `ServicesFailureTests`.
+      - Split multi-behaviour tests in `ReservationOperations.cs` and `ReservationRetryScenarios.cs` into single-behaviour R44 tests.
+
+    ### Review Questions (5–13)
+    - **5 & 12**: Now **Yes** — claimed-hotel lookup is owned once in `ReservationLookup.FindInHotelAsync`.
+    - **6–11**: Unchanged **Yes**.
+    - **13**: Non-SqlServer tests ran and passed; SQL Server fault hooks now assert `Fired == 1`, and the reviewer's LocalDB run will verify all SQL Server cases.
+
+    ### Verification Evidence
+    - `dotnet build` at root: succeeded, 0 errors.
+    - `dotnet test --no-build --filter "Category!=SqlServer"` at root: **27 test projects, 2,982 passed, 0 failed, 0 skipped** (`NEvo.Booking.Tests`: 764 passed, 0 failed, 0 skipped).
+    - `nevo-specflow docs check`: `OK — 77 documents, corpus valid, index current.`
+    - `git diff --check`: clean (exit 0).
+    - Web UI unchanged since attempt 1 (where typecheck, 647/648 tests with 1 expected fail, lint, and build all passed).
+    - **Not run (environment limitation)**: `Category=SqlServer` tests (`dotnet test tests/NEvo.Booking.Tests --filter Category=SqlServer`) cannot run in this sandbox because `%LOCALAPPDATA%` exceeds `MAX_PATH` for `MSSQLLocalDB`. All SQL Server tests compile cleanly.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: addressed
+        text: Hooked both ReaderExecutedAsync and NonQueryExecutedAsync in KillConnection and PauseAfterOperationClaim (with Fired counters asserted in the tests, and KillConnection accepting 200 or 5xx after a kill while asserting identical bytes and one effect). Replaced LoseCommitAcknowledgement with LoseSqlCommitAcknowledgement subscribed to SqlClientDiagnosticListener WriteTransactionCommitBefore/WriteTransactionCommitAfter filtered by database name, asserting Fired == 1.
+      - id: F2
+        change: addressed
+        text: Ignored CoreEventId.ManyServiceProvidersCreatedWarning on the pre-upgrade ReservationsDbContext, extended schema comparison to tables, columns (type, max length, nullability) and indexes (uniqueness, key columns), and repeated real pre-upgrade ReserveRoom and ConfirmReservation operations with their original operation ids and seen version.
+      - id: F3
+        change: addressed
+        text: Split room deactivation out of Operation_WhoseEventLosesARace_RetriesAndSucceeds into DeactivateRoom_WhoseEventLosesARace_IsRefusedAndSucceedsWhenRepeated with the pre-retry 503 operation.try-again expectation and an explanatory comment noting OperationRunner uses a closure transaction until management-pipeline.
+      - id: F4
+        change: addressed
+        text: Updated ServicesSqlServerTests.ShouldBeMigratedAsync to expect 3 applied migrations for ReservationsDbContext and to also check OperationsDbContext for the Reservations service.
+      - id: F5
+        change: addressed
+        text: Added T44 simultaneous maintenance changes (SimultaneousMaintenanceScenarios.TwoChangesAtOnce_OneWinsAndOtherGetsRealRefusalAsync) on SQL Server in both MonolithSqlServerClaimTests and ServicesSqlServerTests. Parameterized all three two-host T48 tests in ReservationOperationSqlTests with bool proposal so both Reserve and Change period are tested in both deployments.
+      - id: F6
+        change: addressed
+        text: Updated docs/usage/example-app-walkthrough.md line 135 to keep the room/hotel write answer (replayed and version) alongside reservation writes, and updated lines 399-413 ('Two people at the same time') to describe automatic host retries (real outcome or 503 only when all retries lose) while keeping 503 for monolith room deactivation.
+      - id: F7
+        change: addressed
+        text: Updated code snippets in docs/usage/cross-service-messaging.md (RoomHolds.cs and ChangeReservationPeriod.cs) and docs/usage/domain-driven-design.md (WithdrawPeriodChange.cs and the Repository row linking ReservationLookup.cs) to match the actual current code.
+      - id: F8
+        change: addressed
+        text: Extracted the shared claimed-hotel lookup rule (R50) into examples/BookingSystem/NEvo.Booking.Reservations/ReservationLookup.cs (FindInHotelAsync) with its rationale in a doc comment, and used it from ChangeReservationPeriod, WithdrawPeriodChange, ConfirmReservation, and CancelReservation while keeping RequireVersion and business rules in each handler.
+      - id: F9
+        change: addressed
+        text: Caught duplicate-key DbUpdateException on ReserveRoom insert when the reservation id already exists (provider-agnostic AnyAsync check after detaching the entry) and returned Refusals.ReservationAlreadyMade.ToException() (409 reservation.already-made), with SQL Server two-host test Reserve_SimultaneousDifferentOperationsWithSameReservationId_OneWinsAndOtherRefusesAsAlreadyMade in both deployments.
+      - id: F10
+        change: addressed
+        text: Extracted shared ReservationLoadCounter, AlwaysConcurrencyConflict, and T43/exhausted-retry scenarios into tests/NEvo.Booking.Tests/Scenarios/ReservationRetryScenarios.cs used by both MonolithFailureTests and ServicesFailureTests, and split multi-behaviour tests (exhausted retries vs retry-after-exhaustion, expiry grace period vs post-cleanup expiry, no-op current vs stale version) into single-behaviour R44 tests.

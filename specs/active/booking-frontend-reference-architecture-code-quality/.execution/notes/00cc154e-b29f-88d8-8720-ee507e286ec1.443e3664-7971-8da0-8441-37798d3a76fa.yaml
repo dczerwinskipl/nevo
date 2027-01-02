@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: 443e3664-7971-8da0-8441-37798d3a76fa
+noteId: 00cc154e-b29f-88d8-8720-ee507e286ec1
+previous: null
+at: 2026-12-31T23:36:11.072Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 4
+  attemptId: ec93eb1e-b78e-4313-b9d5-3614a31475c7
+  sessionId: 9f80b33d-4190-415d-8f51-744978560942
+actor:
+  archetype: task-planner
+  provider: codex
+  model: gpt-6.3-astra
+change:
+  kind: retarget
+  targetTaskId: booking-web-core
+  reason: Preserve this open work with the replacement for web-core under the revised dependency order.

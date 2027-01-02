@@ -1,0 +1,144 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: routes
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-31T16:17:33.027Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: e23ebab4-01b3-4740-8084-3a5493cfb033
+hostData:
+  kind: agent-attempt
+  attemptId: 49ab373b-75bf-4321-9356-8cab36563eb2
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 65f896d357e3d9af8ea023a4fe49233943ab7b60a46249b9103d43c2526969b3
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-31T16:22:13.382Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: e23ebab4-01b3-4740-8084-3a5493cfb033
+requestDigest: 59f27a924e124cf6d5ad3dbd9c1d386be21c370ff2aa0d593a25350d3e0665f6
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    ## Verdict
+    Changes requested, for documentation only: one blocking and two minor findings. The code and the address map are correct and in scope; nothing in the product code has to change, unless you choose to register the console's development server.
+
+    ## Read and compared
+    - The whole diff against R25 to R28, the approved mapping, "What answers when nothing fits", V5 and N7. All paths of the three modules, IAM with `me`, dispatch and Swagger match; every endpoint keeps `RequireAuthorization` or its permission. `POST /api/reservations/reserve-again` rightly waits for its Task.
+    - Dispatch: receiver and senders both use the default of NEvo. The hybrid test starts a host with and without the endpoint; both receivers refuse an unknown service; the existing tests refuse users.
+    - Swagger: Development only. The page of Swashbuckle 10.3.1 builds its redirect address from its own address, which gives the registered `/api/swagger/oauth2-redirect.html`.
+    - `ui.inc`, Vite proxy, web client, demo script, AppHost, documents.
+    - Changed expectations (AC15): only addresses changed, each with its requirement; no assertion was weakened and no test removed.
+    - Search for old paths: what is left is the upgrade text, explicit-path tests of the package and the negative check in `HostAddressTests`.
+
+    ## Checks I ran
+    - `examples/BookingSystem/web` on the present commit, because the commits of `recovery-screen` came after the implementer's run: typecheck ok, lint ok, `npm test` 45 files, 646 passed, 1 expected failure.
+    - `nevo-specflow docs check`: OK, 76 documents.
+    - A probe of the console's sign-in at the identity host of the tests, from 7207 (works) and 5190 (400, no CORS header). It is the evidence of the blocking finding; it was a scratch program and no project file changed.
+
+    ## Accepted from the implementer, not repeated
+    `dotnet build`, `dotnet test` at the root (no .NET code changed since), `npm run build` of both front ends, the build of the IamConsole host, `docker build --target ui`, `nginx -t`, and the live runs of both deployments with the probes of the proxy.
+
+    ## Not covered
+    - A sign-in through the Swagger page in a browser, and the Aspire start with the console at `/api/iam`.
+    - The walkthrough sections other than register, reserve, confirm.
+    - `npm run build` of the Booking web on the present commit.
+
+    For the correction, documents only need `nevo-specflow docs check`; a changed test or setting needs `dotnet build` and `dotnet test`.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: examples/BookingSystem/README.md:94
+        severity: blocking
+        text: "The new instruction \"To run the console's development server against this identity host, set IDENTITY_URL and IAM_API_PATH\" cannot work. web/iam/vite.config.ts always listens on port 5190 (strictPort), but the Booking identity host knows the console only at 7207: the client `iam-admin`, `TrustedRedirectUris` and `Example:AllowedOrigins` in NEvo.Booking.Identity.Api/appsettings.Development.json have no 5190. Probe on ExampleIdentityHost (Development, the real appsettings): /connect/authorize for `iam-admin` with http://localhost:5190/callback answers 400 \"The specified 'redirect_uri' is not valid for this client application\" and the origin gets no CORS header; with 7207 it leads to the login page. A reader who follows the README never gets past sign-in (AC18, the README is in the scope of this Task). Expected: remove the sentence, or make it true and try it once: name every setting that is needed (the redirect and post-logout address of the client, the trusted addresses, the allowed origin), in the README or in the Development settings, also for an identity database that exists already."
+      - id: F2
+        change: raised
+        place: examples/BookingSystem/README.md:97-100
+        severity: minor
+        text: "The way for an existing setup says to \"add\" an address to the client `web` over POST /api/iam/clients/redirect-uris. That command replaces the whole list (ChangeClientRedirectUris, UpdateRedirectUrisAsync clears it first), so adding the hosts one by one leaves only the last one working. It also needs an administrator's token, which neither Swagger nor `demo-data.mjs token` can get in exactly this state. Expected: say that the four addresses (7210 to 7213) are sent together and replace the old ones, and where to do it, for example in the admin console at http://localhost:7207 under Aspire; with Compose, which has no console, the empty database is the practical way."
+      - id: F3
+        change: raised
+        place: tests/NEvo.Booking.Tests/HostAddressTests.cs:130
+        severity: minor
+        text: 'The identity host is not compared with its complete list. IdentityHost_ManagementApi_IsUnderApiIam keeps only paths that contain " /api/" and refuses "/iam", so another unexpected path (for example under /internal) would pass, and /health and /alive are not checked: ExampleIdentityHost does not call MapDefaultEndpoints, which only Program.cs does. The summary of the class ("every endpoint of every host") and the "Verification" section of docs/usage/api-addresses.md say more than that. Expected: compare all endpoints EndpointsOf gives for this host (the root redirect included) and cover its health endpoints, or make both texts say what is checked for the identity host.'

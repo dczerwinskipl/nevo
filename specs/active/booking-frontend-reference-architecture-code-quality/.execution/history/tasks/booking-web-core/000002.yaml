@@ -1,0 +1,128 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: booking-web-core
+kind: attempt
+step: implement
+attempt: 2
+sequence: 2
+startedAt: 2027-01-01T21:32:18.964Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: d7a50f39-292d-4f36-85e6-c2c80a685dad
+hostData:
+  kind: agent-attempt
+  attemptId: 2c1069f8-6600-46b3-b584-f7a81abcbca6
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 9bac34929cf7557e11d41823114d55173b01182bf8e08a31fcaedf46ef2c3dc3
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: 2b5c3d20385ef740dc27b2ae2ae303b7aff4547243f71abcc1e7a7307157d63d
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2027-01-01T22:16:29.764Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: d7a50f39-292d-4f36-85e6-c2c80a685dad
+requestDigest: b49c9a794f73e1dd6b20efd0bd1ea7874ef45e99ba43305deeb8fd87a11bed84
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    booking-web-core is implemented in examples/BookingSystem/web (attempt 2; attempt 1 had left no code).
+
+    Checks: typecheck, lint (--max-warnings 0) and build pass; the full test run had 710 passed, 0 failed, plus the one test marked as an expected failure that was there before (650 before). Lint suppressions of touched files are removed. The built bundle has no recovery made-up text. `nevo-specflow docs check` passes.
+
+    Done
+    - Typed addresses: validateSearch on the list routes with feature-owned functions; redirectFor uses the matched route; no `as never` left in touched code.
+    - shared/panel/nevo: one PanelProvider above the pages owns the Nevo panel. Room to stay no longer reloads (reloadDocument removed).
+    - shared/api/answer.ts is the only reader of an answer; 403 removes the data from the cache (E1, fail-first in app/accessLost.test.ts); UUIDv7 corrected by the token's iat.
+    - shared/step: step store (sessionStorage per application and user, 24 h), operations with kept identity, drafts, real recovery message and KeptEntries. Existing consumers are connected; their folders are left for management-ui and reservation-ui.
+    - Architecture rules for operation directions and owned names, each with a wrong example; samples of refused assertions run through ESLint. docs/development/booking-frontend.md is updated.
+
+    Replaced tests and changed expectations (AC15)
+    - app/recovery.test.ts: the ?madeUp scenarios are replaced by the same screens with real responses and a reload (N2-N4, N8, N9).
+    - reservationPanel "sends the same command again after the panel was closed" now expects a new command: leaving the form drops what was kept (N9).
+    - roomActions "opens a current reservation" expects no reloadDocument (room-to-stay without reload).
+    - panels "drops the parameters of a new reservation" uses view=past: view=kept is a wrong value and is now left out (typed addresses).
+    - panelHotel test router names its param $reservationId, because access is decided by the matched route. places.test only gets addresses matched by the real router; expectations unchanged.
+    - start.test mock gets currentOwner; narrowWindow waits for the row before it reads it.
+
+    Behaviour a reviewer should know
+    - "Change dates" no longer forgets an unfinished hold when somebody else's change arrives (N2).
+    - A repeated "Confirm" after a reload does not read first; it sends the kept contents.
+    - "Try again" of "Reserve" and "Reserve again" that is done opens the new reservation (my choice).
+    - E2 (second request after "room already registered") is left as it was for the successor, including no sign-in on its 401.
+    - The recovery instructions with ?madeUp in the recovery-screen ux.md no longer work; only ?madeUp=added remains.
+
+    Visual check: headless Edge with a made-up identity host and API, not the real backend, at 1440 and 375 px, before and after; recovery states also in Polish and dark. The existing screens match the baseline, no overflow, no page errors, and room-to-stay keeps the document on desktop and on the emulated phone. "Changed since" was verified by tests only, not seen in the browser. No check on a physical phone.
+  artifacts: []

@@ -1,9 +1,11 @@
-﻿using System.Text.Json;
+﻿using System.Linq.Expressions;
+using System.Reflection;
 using LanguageExt;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using NEvo.Messaging;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Cqrs.Commands;
 using NEvo.Messaging.Cqrs.Queries;
@@ -19,10 +21,10 @@ namespace Microsoft.AspNetCore.Routing
 {
     public static class RoutesExtensions
     {
-        public static RouteGroupBuilder MapMessagesEndpoints<T>(this T routeBuilder, string prefix = "/api/messages") where T : IEndpointRouteBuilder
+        public static RouteGroupBuilder MapMessagesEndpoints<T>(this T routeBuilder, string prefix = MessagesEndpoint.DefaultPrefix) where T : IEndpointRouteBuilder
             => routeBuilder.MapMessagesEndpoints(_ => { }, prefix);
 
-        public static RouteGroupBuilder MapMessagesEndpoints<T>(this T routeBuilder, Action<MessagesEndpointOptions> configure, string prefix = "/api/messages") where T : IEndpointRouteBuilder
+        public static RouteGroupBuilder MapMessagesEndpoints<T>(this T routeBuilder, Action<MessagesEndpointOptions> configure, string prefix = MessagesEndpoint.DefaultPrefix) where T : IEndpointRouteBuilder
         {
             // Read now, so that a query result that cannot travel stops the start.
             var options = new MessagesEndpointOptions();
@@ -109,9 +111,32 @@ namespace Microsoft.AspNetCore.Routing
             return handler;
         }
 
+        public static RouteHandlerBuilder MapCommandEndpoint<TCommand, TResult>(this IEndpointRouteBuilder routeBuilder, string routeName)
+            where TCommand : Command<TResult>
+        {
+            var handler = routeBuilder.MapPost(routeName, async (TCommand command, CancellationToken token, ICommandDispatcher commandDispatcher) =>
+            {
+                var result = await commandDispatcher.DispatchAsync(command, token);
+
+                return result.ToHttpResult();
+            });
+
+            return handler;
+        }
+
         public static RouteHandlerBuilder MapQueryEndpoint<TQuery, TResult>(this IEndpointRouteBuilder routeBuilder, string routeName)
             where TQuery : Query<TResult>
         {
+            if (TryCreateParameterlessQueryFactory<TQuery, TResult>(out var createQuery))
+            {
+                return routeBuilder.MapGet(routeName, async (CancellationToken token, IQueryDispatcher queryDispatcher) =>
+                {
+                    var result = await queryDispatcher.DispatchAsync(createQuery(), token);
+
+                    return result.ToHttpResult();
+                });
+            }
+
             var handler = routeBuilder.MapGet(routeName, async ([AsParameters] TQuery query, CancellationToken token, IQueryDispatcher queryDispatcher) =>
             {
                 var result = await queryDispatcher.DispatchAsync(query, token);
@@ -122,28 +147,26 @@ namespace Microsoft.AspNetCore.Routing
             return handler;
         }
 
-        // Shared Right→200/Left→Problem mapping for the command and query endpoints, and for NEvo.Iam.Web; /dispatch builds on
-        // it. A concurrency conflict, also inside a wrapper, is 409 (ConcurrencyConflictException.Find). Otherwise it matches on
-        // the BCL UnauthorizedAccessException (403) and NEvo.Messaging's MessageRefusedException (409) and
-        // ResourceNotFoundException (404), not on NEvo.Messaging.Authorization's derived types —
-        // this file has, and gains, no project reference to that package. Everything else,
-        // including KeyNotFoundException, stays a 500.
-        internal static IResult ToHttpResult<TResult>(this Either<Exception, TResult> result)
-            => result.Match(
-                Right: value => Results.Ok(value),
-                Left: ex => ToProblem(ex)
-            );
+        private static bool TryCreateParameterlessQueryFactory<TQuery, TResult>(out Func<TQuery> createQuery)
+            where TQuery : Query<TResult>
+        {
+            var queryType = typeof(TQuery);
+            var ctor = queryType.GetConstructor(Type.EmptyTypes);
+            var hasOwnProperties = queryType
+                .GetProperties(BindingFlags.Public | BindingFlags.Instance)
+                .Any(property => property.DeclaringType != typeof(Message)
+                                 && property.DeclaringType != typeof(Message<TResult>)
+                                 && property.DeclaringType != typeof(Query<TResult>));
 
-        private static IResult ToProblem(Exception exception, string otherOutcome = Failed)
-            => ConcurrencyConflictException.Find(exception) is { } conflict
-                ? Problem(conflict, StatusCodes.Status409Conflict, "refused", ConcurrencyConflictException.Code)
-                : exception switch
-                {
-                    MessageRefusedException refused => Problem(exception, StatusCodes.Status409Conflict, "refused", refused.Code),
-                    UnauthorizedAccessException => Problem(exception, StatusCodes.Status403Forbidden, "forbidden"),
-                    ResourceNotFoundException => Problem(exception, StatusCodes.Status404NotFound, "not-found"),
-                    _ => Problem(exception, StatusCodes.Status500InternalServerError, otherOutcome)
-                };
+            if (ctor is null || hasOwnProperties)
+            {
+                createQuery = null!;
+                return false;
+            }
+
+            createQuery = Expression.Lambda<Func<TQuery>>(Expression.New(ctor)).Compile();
+            return true;
+        }
 
         private static bool HasHandler(Type messageType, HttpContext httpContext)
             => httpContext.RequestServices.GetRequiredService<IMessageHandlerRegistry>().GetMessageHandlers(messageType).Any();
@@ -153,11 +176,11 @@ namespace Microsoft.AspNetCore.Routing
         {
             var outcome = TransientFailures.IsTransient(exception, error => IsTransientForProvider(error, httpContext, logger))
                 ? "unavailable"
-                : Failed;
+                : HttpResults.Failed;
 
             return isEvent
-                ? Problem(exception, StatusCodes.Status500InternalServerError, outcome)
-                : ToProblem(exception, outcome);
+                ? HttpResults.Problem(exception, StatusCodes.Status500InternalServerError, outcome)
+                : HttpResults.ToProblem(exception, outcome);
         }
 
         // A provider that cannot be built or asked must not replace the answer about the error of the message.
@@ -179,34 +202,7 @@ namespace Microsoft.AspNetCore.Routing
         // A thrown exception was a 500 before /dispatch answered it, and stays one. Only a refusal and a conflict have their own status.
         private static IResult ThrownProblem(Exception exception, bool isEvent, HttpContext httpContext, ILogger logger)
             => exception is UnauthorizedAccessException or ResourceNotFoundException
-                ? Problem(exception, StatusCodes.Status500InternalServerError, Failed)
+                ? HttpResults.Problem(exception, StatusCodes.Status500InternalServerError, HttpResults.Failed)
                 : DispatchProblem(exception, isEvent, httpContext, logger);
-
-        private const string Failed = "failed";
-
-        private static IResult Problem(Exception exception, int statusCode, string outcome, string? code = null)
-        {
-            var members = new Dictionary<string, object?> { ["nevoOutcome"] = outcome };
-            if (code is not null)
-            {
-                members["nevoCode"] = code;
-            }
-
-            return Results.Problem(detail: Detail(exception.Message), statusCode: statusCode, extensions: members);
-        }
-
-        // A caller keeps the first 32 KB of an answer, and nevoOutcome comes after the detail. So a longer message is cut.
-        private static string Detail(string message)
-        {
-            const int maxBytes = 24 * 1024;
-            if (JsonSerializer.SerializeToUtf8Bytes(message).Length <= maxBytes)
-            {
-                return message;
-            }
-
-            // A character takes at most six bytes of JSON.
-            var length = maxBytes / 6;
-            return message[..(char.IsHighSurrogate(message[length - 1]) ? length - 1 : length)];
-        }
     }
 }

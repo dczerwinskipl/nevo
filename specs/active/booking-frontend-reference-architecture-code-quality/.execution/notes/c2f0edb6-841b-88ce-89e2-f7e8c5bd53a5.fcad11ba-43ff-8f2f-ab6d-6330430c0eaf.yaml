@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: fcad11ba-43ff-8f2f-ab6d-6330430c0eaf
+noteId: c2f0edb6-841b-88ce-89e2-f7e8c5bd53a5
+previous: 38561b19-9335-8512-9d88-e67fceac4398
+at: 2027-01-01T16:02:03.569Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: bd719c4e-1971-4545-b13a-e9447d3ecddb
+  sessionId: 46b76733-ca7c-46bd-84f1-250bc6552243
+  taskId: module-layout
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: ReceiveMessages is defined in the package page as in the API draft; the snippet compiles against this repository.
+  refs:
+    - path: docs/reference/packages/NEvo.Messaging.Web.md

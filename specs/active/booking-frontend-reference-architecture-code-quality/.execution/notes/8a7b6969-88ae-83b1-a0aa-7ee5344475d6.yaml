@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: 8a7b6969-88ae-83b1-a0aa-7ee5344475d6
+kind: issue
+title: Keep chosen days and drop content comparison when Change dates moves to the step store
+body: |-
+  `Change dates` now stays open and follows the reading of the reservation (dates-screen, implement). Left for the move to the step store:
+
+  - The chosen days, "somebody changed it" and an unanswered proposal live in component state: a change between the wide and the phone layout, a reload, a lost right or a reservation that is not found drops them.
+  - There are no versions yet: a change is detected by comparing contents (`useShownReservation`), and an own unanswered proposal by `matchesOwnProposal`. Both go with versions and replay.
+  - `useHoldNewDates` is still the sender; the replacement must keep the cases in `app/changeDates.test.ts`, describe "new dates while the reservation changes".
+source:
+  step: implement
+  stepTitle: Implement in full
+  attempt: 1
+  attemptId: 7c20e06e-e1ae-4ba6-9d71-15cfb7d91848
+  sessionId: f890a4aa-b654-4dbd-89f3-1bd1419570a5
+  taskId: dates-screen
+target:
+  taskId: reservation-ui
+refs: []
+createdAt: 2026-12-31T13:37:33.707Z
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet

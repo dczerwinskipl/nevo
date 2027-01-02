@@ -1,0 +1,153 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: example-independence
+kind: attempt
+step: implement
+attempt: 3
+sequence: 4
+startedAt: 2027-01-02T01:43:19.559Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: f82f5b43-8ab1-487c-8038-7d793df8d65b
+hostData:
+  kind: agent-attempt
+  attemptId: d715aad2-8433-4627-8285-f4f914b1349c
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 8616861a632cc8d5df16bf703d20c38e27034b374cc66bd96a0da2f1313fae3f
+  launch:
+    session: reuse
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: fd81ce8b9d026196f64d7f1ea3353139450492ee326d50a2497aed1fc4f97e1b
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2027-01-02T02:06:28.220Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: f82f5b43-8ab1-487c-8038-7d793df8d65b
+requestDigest: b2662ecb2bf507eb64a0a9eced7c94a34b36f704d6d7ad50a4cc853b4ac24913
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    # example-independence, Implement attempt 3
+
+    ## Done
+    F1 to F8 are addressed (per finding in the findings). Also fixed, not in the findings: dropping the Booking reference in attempt 2 had also dropped the patched Microsoft.Bcl.Cryptography, so the EventSourcing example and its tests resolved 10.0.2 with a high advisory (GHSA-jhxf-6qff-p2jg, NU1903). The example now references the package itself; the warning is gone.
+
+    The testing strategy states the domain rule as the checks now enforce it.
+
+    ## Checks
+    - Before the fixes: the 12 new cases for F1, F2, F3, F4 and F6 failed (10 in Concepts, 2 in EventSourcing).
+    - Faults injected and removed again: technical type in `Refunds/Domain`, permission in EventSourcing `Domain`, `Sum` replaced by `Min`. Each made the intended test fail.
+    - Root `dotnet build`: 0 errors. Root `dotnet test --no-build`: 27 projects, 3601 passed, 0 failed, 0 skipped.
+    - After that run only the package reference was added: root build again (0 errors, 5 warnings, none NU1903) and the EventSourcing tests, 31/31. The other test projects were not run again.
+    - `nevo-specflow docs check`: OK, 78 documents. `git diff --check`: clean.
+    - Not run again: AdminUi tests and IamConsole build, Docker images, both walkthroughs, the guide snippets; nothing they cover changed, except that the EventSourcing host now loads the newer Cryptography package.
+
+    ## Changed expectations
+    - RecordPayment needs `invoices.update` for the company; a foreign company gets not found.
+    - RotateApiKey needs `configuration.manage` on a host with message authorization.
+    - IssueInvoice stores an issued invoice, not a draft.
+
+    ## Review questions that changed
+    - 13: yes for TotalsByCompany now. 15: yes for IssueInvoice now. The other answers are as in attempt 2, including the "no" answers for `Wallet.Version` and `ChangeInvoiceAmount`.
+
+    ## Assumptions
+    - `IssueInvoiceHandler` still publishes the event itself: Invoice is not an aggregate root and the file is about transactions.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: addressed
+        text: In Concepts a Domain type may now use nothing of the examples but its own module's Domain, so Persistence, Authorization, UseCases, Integration, the module root and other modules are all found. In EventSourcing the same rule applies, constructors are read, and the exception stays for the command and ICurrentIdentity as aggregate method parameters. Controls added (own DbContext, bindings, handler, another module's type; own permission as property and as constructor parameter); all six failed with the old rule. A probe type in the real Domain folder of each example fails the domain test.
+      - id: F2
+        change: addressed
+        text: IssueInvoiceHandler now issues the draft through DraftIssuer (Invoice.Issue()) in the message transaction before it publishes the event; a comment says why the handler publishes it. IssueInvoice_GrantedCompany_StoresAnIssuedInvoice checks the stored status and failed before the change.
+      - id: F3
+        change: addressed
+        text: RecordPayment has [RequirePermission<UpdateInvoices>] and loads through authorizer.For<UpdateInvoices>().Query. RecordPayment_InvoiceOfAForeignCompany_IsNotFound failed before the change.
+      - id: F4
+        change: addressed
+        text: RotateApiKey has [RequirePermission<ManageConfiguration>]. New RotateApiKey_CallerWithoutThePermission_IsDeniedAndStoresNoKey failed before the change.
+      - id: F5
+        change: addressed
+        text: The test asserts the total (company A, 30) and the wrong comment is corrected. With Sum replaced by Min it now fails.
+      - id: F6
+        change: addressed
+        text: $(MSBuildThisFileDirectory) and $(MSBuildProjectDirectory) are resolved; a path with any other variable is reported as not checkable. Three controls added, all failed before the change.
+      - id: F7
+        change: addressed
+        text: The EventSourcing tests have their own small UserJwts.cs; the link to NEvo.Booking.Tests is gone.
+      - id: F8
+        change: addressed
+        text: The comment now says that no check is registered, so 200 only means that the process answers.

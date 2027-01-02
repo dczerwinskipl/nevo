@@ -1,0 +1,131 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: dates-screen
+kind: attempt
+step: implement
+attempt: 1
+sequence: 2
+startedAt: 2026-12-31T13:17:22.532Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: f890a4aa-b654-4dbd-89f3-1bd1419570a5
+hostData:
+  kind: agent-attempt
+  attemptId: 7c20e06e-e1ae-4ba6-9d71-15cfb7d91848
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: f0397daa699b88127987cf2a9f545bc6c0d0655bc00d2b2b5b051b6c642faa8e
+  launch:
+    session: reuse
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: adcfc2b83b79fcab5097af52400e8986a0766e99b4fe6eb6baed03183c1da7aa
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-31T13:37:49.876Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: f890a4aa-b654-4dbd-89f3-1bd1419570a5
+requestDigest: 856f21f9987972edea3865315f699da5e60f3a613e4f5ba171c6f79b95c2a49b
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done
+    - "Change dates" now does the accepted behaviour from the existing reads (V3, N6, K11, S5): it stays open, keeps the chosen days, follows the reservation, reads the room's nights and free rooms again, and sends only on a new press of "Hold new dates". Not-now and never states show the accepted wording, also by the address.
+    - Cohesive parts in `features/reservations/change-dates`: `useShownReservation` (what the step shows, and that somebody changed it), `useHoldNewDates` (sends and says how it ended), `useReturnToReservation`, `datesStepOf`, `KeepFocus`. `features/reservations/history.ts` types the history state.
+    - Made-up trigger removed (`useMadeUpChange` and the dates part of `shared/made-up.ts`; its "Add room" part stays). `JustHeld.changed` removed: nothing hands it over any more.
+    - Lint suppressions of `ChangeDates.tsx`, `useHoldNewDates.tsx` and `ReservationContent.tsx` removed (casts gone, not replaced).
+    - `docs/development/booking-frontend.md` and the Task's `ux.md` updated; `ux.md` records the acceptance.
+
+    ## Replaced tests (AC15), all in app/changeDates.test.ts, describe "new dates while the reservation changes" unless said
+    | Removed expectation | Successor | Requirement |
+    |---|---|---|
+    | returns to the panel when an unconfirmed hold expires | stays and says why when the time to confirm runs out | N6, R18 |
+    | returns with changed alert on a colleague's change at focus | keeps the days, checks them again... (T20); keeps the days while a proposal waits (T21) | V3, AC4 |
+    | redirects /dates for an ineligible state (4 rows) | says why when opened by its address (4 rows) | K11, V3 |
+    | changed alert at hold and on focus, opened from the panel | goes back once to the list after a change...; the unread-hold part stays as "delivers the unread state and the focus..." | N6 |
+    | returns to the panel when changed (preliminary, concurrency-conflict, reservation.cancelled) | stays with the reason and the days (T22, 4 rows) | N6, B4 |
+    | told when the step closed by itself because the time ran out | stays when the time runs out while the press is on its way, tells the list nothing | N6 |
+
+    New besides these: days that no longer fit; proposal running out; conflict with nothing new to see; `hold.expired` with a slow clock; focus when the calendar goes; `datesStepOf.test.ts` (7 rows).
+
+    ## Checks, after the last code change (examples/BookingSystem/web)
+    - `npm run typecheck`, `npm run lint`, `npm run build`: passed. `npm test`: 43 files, 615 passed, 1 expected fail, 0 failed.
+    - `nevo-specflow docs check`: OK (run after the guide was edited).
+    - Rendered in headless Edge with a made-up identity host and API, changes arriving through real re-reads: eight states at 1440, 1024, 375, 320 px, EN and PL; dark at 1440/375 EN and 1024/320 PL; longest room name; confirmation and a proposal running out at 1440 and 375. No overflow, no script error; the only writes were the confirming presses. They match the accepted pictures except for the focus ring below. This ran before a last small refactor of the two hooks (no markup change), after which the checks above were repeated.
+    - Not run: a real backend, a screen reader, a real phone, a Tab-key pass. No .NET code changed.
+
+    ## Assumptions and open risks
+    - The explicit confirmation is the same button (as accepted). A `hold.expired` refusal now closes the step with "time ran out" even when the local clock is behind.
+    - When the focus was in the calendar and it goes, a focus ring shows around the room and its state.
+    - A forbidden answer to a press still shows "no longer have access"; a step that cannot send shows its reason instead of an earlier "Could not hold" message.
+    - Chosen days are still lost on a layout change, reload, lost right or not-found; there are no versions yet. Note 8a7b6969 to reservation-ui.
+  artifacts: []

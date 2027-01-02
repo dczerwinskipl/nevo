@@ -69,12 +69,15 @@ jobs:
         cache: npm
         cache-dependency-path: |
           web/iam/package-lock.json
-          examples/BookingSystem/web/package-lock.json
+          examples/BookingSystem/NEvo.Booking.Ui/package-lock.json
     - name: Install packages
       run: npm ci
       working-directory: web/iam
     - name: Check types
       run: npm run typecheck
+      working-directory: web/iam
+    - name: Lint
+      run: npm run lint
       working-directory: web/iam
     - name: Test
       run: npm test
@@ -91,16 +94,19 @@ jobs:
     # The UI of the booking example, with the Nevo UI packages of web/iam.
     - name: Install packages of the booking UI
       run: npm ci
-      working-directory: examples/BookingSystem/web
+      working-directory: examples/BookingSystem/NEvo.Booking.Ui
     - name: Check types of the booking UI
       run: npm run typecheck
-      working-directory: examples/BookingSystem/web
+      working-directory: examples/BookingSystem/NEvo.Booking.Ui
+    - name: Lint the booking UI
+      run: npm run lint
+      working-directory: examples/BookingSystem/NEvo.Booking.Ui
     - name: Test the booking UI
       run: npm test
-      working-directory: examples/BookingSystem/web
+      working-directory: examples/BookingSystem/NEvo.Booking.Ui
     - name: Build the booking UI
       run: npm run build
-      working-directory: examples/BookingSystem/web
+      working-directory: examples/BookingSystem/NEvo.Booking.Ui
     - name: Setup .NET
       uses: actions/setup-dotnet@v4
       with:

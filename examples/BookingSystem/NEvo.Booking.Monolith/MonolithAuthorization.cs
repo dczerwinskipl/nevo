@@ -1,15 +1,18 @@
 using NEvo.Authorization;
 using NEvo.Authorization.EntityFramework;
 using NEvo.Booking.Availability;
+using NEvo.Booking.Availability.Authorization;
 using NEvo.Booking.Monolith.Iam;
 using NEvo.Booking.Reservations;
+using NEvo.Booking.Reservations.Authorization;
 using NEvo.Booking.RoomManagement;
+using NEvo.Booking.RoomManagement.Authorization;
 
 namespace NEvo.Booking.Monolith;
 
 /// <summary>
 /// Embedded IAM: who calls comes from a token of the identity host, what the caller may do from this host's own IAM database,
-/// managed at <c>/iam</c>.
+/// managed at <c>/api/iam</c>.
 /// </summary>
 internal static class MonolithAuthorization
 {

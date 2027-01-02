@@ -63,7 +63,7 @@ public sealed class ModuleReferenceTests
     public void ContractsProject_OfEveryModule_HasNoDomainEvent()
     {
         // Act & Assert
-        foreach (var module in Modules)
+        foreach (var module in Modules.Where(m => Project.Of($"NEvo.Booking.{m}.Contracts") is not null))
         {
             var contracts = Assembly.Load($"NEvo.Booking.{module}.Contracts");
 
@@ -92,13 +92,22 @@ public sealed class ModuleReferenceTests
             if (Project.Of($"NEvo.Booking.{module}") is not { } project)
                 continue;
 
-            foreach (var reference in project.Projects.Where(p => p.Name.StartsWith("NEvo.Booking.", StringComparison.Ordinal)))
-            {
-                (reference.Name == $"NEvo.Booking.{module}.Domain" || reference.Name.EndsWith(".Contracts", StringComparison.Ordinal))
-                    .Should().BeTrue($"{project.Name} references {reference.Name}");
-            }
+            var forbidden = ForbiddenModuleReferences(module, project.Projects.Select(p => p.Name));
+            forbidden.Should().BeEmpty($"{project.Name} has forbidden Booking references");
         }
+
+        // Control: referencing another module's implementation or an obsolete shared operations project is caught.
+        ForbiddenModuleReferences("RoomManagement", ["NEvo.Booking.RoomManagement.Domain", "NEvo.Booking.Operations"])
+            .Should().Equal(["NEvo.Booking.Operations"]);
+        ForbiddenModuleReferences("RoomManagement", ["NEvo.Booking.Reservations"])
+            .Should().Equal(["NEvo.Booking.Reservations"]);
     }
+
+    private static IReadOnlyList<string> ForbiddenModuleReferences(string module, IEnumerable<string> references) =>
+        references
+            .Where(name => name.StartsWith("NEvo.Booking.", StringComparison.Ordinal))
+            .Where(name => name != $"NEvo.Booking.{module}.Domain" && !name.EndsWith(".Contracts", StringComparison.Ordinal))
+            .ToList();
 
     [Fact]
     public void ModuleProject_Reachable_HasNoHostAndNoTransport()

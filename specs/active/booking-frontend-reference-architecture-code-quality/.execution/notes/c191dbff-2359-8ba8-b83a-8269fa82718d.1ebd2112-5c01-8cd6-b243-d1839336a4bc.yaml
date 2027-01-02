@@ -1,0 +1,16 @@
+schemaVersion: 2
+id: 1ebd2112-5c01-8cd6-b243-d1839336a4bc
+noteId: c191dbff-2359-8ba8-b83a-8269fa82718d
+previous: 36186b34-b0dc-42d1-8f00-5306308b0d60
+at: 2027-01-01T14:40:29.432Z
+author:
+  kind: owner
+  actorId: user:dominikczerwinski
+  trust: authenticated
+change:
+  kind: decide
+  instruction: Adopt the proposed layout for all modules under examples, replacing the flat layout of D-18. Write it into the coding conventions and the review questions first, and add it to the scope of management-pipeline, booking-queries, reserve-again-command, example-independence and reference-guides. Let reservation-pipeline finish as designed and move its files in management-pipeline. Leave src as it is.
+  route:
+    kind: return
+    step: solution
+  stepTitle: Design the solution

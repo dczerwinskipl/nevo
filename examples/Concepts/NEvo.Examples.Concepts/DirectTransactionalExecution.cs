@@ -1,13 +1,17 @@
 using LanguageExt;
+using NEvo.Audit;
 using NEvo.Authorization;
 using NEvo.Core;
+using NEvo.Messaging.Ddd;
 using NEvo.Transactions;
+using Shop.Invoicing.Authorization;
+using Shop.Invoicing.Domain;
+using Shop.Invoicing.Persistence;
+using Shop.Invoicing.UseCases;
 
-namespace Shop.Invoicing;
+namespace Shop;
 
-// ===================================================================================================================
-// 5. Direct transactional execution (no Messaging involved)
-// ===================================================================================================================
+// Direct transactional execution, without Messaging.
 public sealed class InvoiceService(ITransactionalExecutor transactions, IAuthorizer authorizer, ShopDbContext db)
 {
     // The common case: a block in the caller's scope. Joins an active transaction or opens one; Right commits, Left rolls back.
@@ -22,29 +26,35 @@ public sealed class InvoiceService(ITransactionalExecutor transactions, IAuthori
                 }), ct);
 }
 
-// A unit that may need its own transaction or retries: dependencies come from the scope the engine chose.
-public interface IAuditLog { Task<Either<Exception, Unit>> AppendAsync(string entry, CancellationToken ct); }
-
-public sealed class LoginAuditService(ITransactionalExecutor transactions)
+// A unit that needs a transaction of its own: the audit log comes from the scope the engine opened for it.
+public sealed class LoginAuditService(IAuditedExecutor audited)
 {
     public Task<Either<Exception, Unit>> RecordFailedLoginAsync(string userName, CancellationToken ct) =>
-        transactions.ExecuteAsync<IAuditLog, Unit>(TransactionPolicy.RequiresNew,       // survives the caller's rollback
-            (audit, token) => audit.AppendAsync($"failed login: {userName}", token), ct);
+        audited.ExecuteAsync<IAuditLog, Unit>("login.failed", TransactionPolicy.RequiresNew,   // survives the caller's rollback
+            (audit, _) =>
+            {
+                audit.Record(new AuditEvent("login.failed", Target: userName) { Outcome = AuditOutcome.Denied });
+                return UnitExt.DefaultEitherTask;
+            }, ct);
 }
 
-public sealed class StockReservation(ShopDbContext db)
+public sealed class DraftIssuer(ShopDbContext db)
 {
-    public Task<Either<Exception, Unit>> ReserveAsync(Guid invoiceId, CancellationToken ct)
+    public async Task<Either<Exception, Unit>> IssueAsync(Guid invoiceId, CancellationToken ct)
     {
-        db.Invoices.Local.FirstOrDefault(i => i.Id == invoiceId);   // placeholder for real reservation work on this scope's context
-        return UnitExt.DefaultEitherTask;
+        var invoice = await db.Invoices.FindAsync([invoiceId], ct);
+        if (invoice is null)
+        {
+            return new InvoiceNotFoundException(invoiceId);
+        }
+
+        return invoice.Issue().MapLeft(RefusalExtensions.ToException);
     }
 }
 
-public sealed class ReservationJob(ITransactionalExecutor transactions)
+public sealed class IssueDraftJob(ITransactionalExecutor transactions)
 {
-    // Retried on transient failures when retry is enabled (globally or here); each attempt gets a fresh scope and StockReservation.
+    // Retried on transient failures when retry is enabled (globally or here); each attempt gets a fresh scope and DraftIssuer.
     public Task<Either<Exception, Unit>> RunAsync(Guid invoiceId, CancellationToken ct) =>
-        transactions.ExecuteAsync<StockReservation, Unit>(
-            (reservation, token) => reservation.ReserveAsync(invoiceId, token), ct);
+        transactions.ExecuteAsync<DraftIssuer, Unit>((issuer, token) => issuer.IssueAsync(invoiceId, token), ct);
 }

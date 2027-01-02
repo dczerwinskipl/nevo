@@ -1,0 +1,137 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+kind: attempt
+step: breakdown-review
+attempt: 2
+sequence: 7
+startedAt: 2026-12-31T10:24:55.506Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-high
+    modelTitle: Gemini Neon (High)
+    sessionId: e9c4c439-4be1-4e99-81b2-6f60fe08237c
+hostData:
+  kind: agent-attempt
+  attemptId: da170373-c0aa-42bc-bc87-a0cedfcfa7c0
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  launch:
+    session: reuse
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Unrestricted (local host)
+  reportedModel: gemini-4-neon-high
+endedAt: 2026-12-31T10:26:12.337Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-high
+    modelTitle: Gemini Neon (High)
+    sessionId: e9c4c439-4be1-4e99-81b2-6f60fe08237c
+requestDigest: b4d6d5b615d81e48b975e6fdeb3072aac0a17ebe4e890c52a025efd46e151d50
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Verified all five findings (F1–F5) from attempt 1 against the ten updated Task documents and SpecFlow task metadata. No new gaps or conflicts were introduced; recommending approval of the 16-Task breakdown.
+
+    What the owner approves with this result:
+    - Approving the breakdown transitions all 16 draft Tasks (lint, dispatch, iam-path, routes, serve-ui, reservation-writes, management-writes, reserve-again, comparison-screen, dates-screen, recovery-screen, web-core, reservation-ui, management-ui, web-audit, guides) to ready in dependency order, covering R1–R30, V1–V9, N1–N9, K1–K13, E1–E6, F1–F2, AC1–AC34 (including AC6a), and all durable docs in backend.md#documentation-impact.
+    - Key checkpoints remaining during Task execution: owner acceptance of the three ui-screens ux.md records and bilingual texts (comparison-screen, dates-screen, recovery-screen), SQL Server concurrency/interruption and clock-driven cleanup evidence (reservation-writes, management-writes), row-by-row AC6a evidence before removing V2 (reserve-again, reservation-ui), real-phone room-to-stay animation evidence (web-core), and final dual-deployment walkthrough plus AC13/AC16/AC22 sign-off (web-audit, guides).
+
+    Checks run (read-only; no project files changed):
+    - Read all ten updated task.md files (comparison-screen, dates-screen, recovery-screen, web-core, reservation-ui, management-ui, dispatch, iam-path, routes, management-writes) and verified each fix directly.
+    - nevo-specflow tasks list b248f612-9332-4cdd-bd2e-b7e064ee80db --json: 16 draft Tasks, valid acyclic dependencies, updated contexts, brokenTasks=[], issues=[], attention=[].
+    - nevo-specflow specs documents validate b248f612-9332-4cdd-bd2e-b7e064ee80db: Valid (overview 1/1).
+    - nevo-specflow notes list b248f612-9332-4cdd-bd2e-b7e064ee80db --status all: 0 notes.
+    - Not run: dotnet build/test, npm checks, Docker/nginx, and SQL Server tests (no application or test code changed in breakdown).
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: verified
+        text: "Checked comparison-screen, dates-screen, recovery-screen, web-core, management-ui, and reservation-ui task.md files and tasks list --json: all three ui-screens Tasks now start with Screens first on made-up data, require architecture in context, register ux.md (type ux) with headings 'Screens to accept' and 'Differences from the mockup' matching task-ui-screens.yaml, and keep Step 2 fixtures out of production; all hyphenated mockup instructions were replaced with plain-language ux.md references, and management-ui and reservation-ui now directly depend on recovery-screen."
+      - id: F2
+        change: verified
+        text: "Checked iam-path/task.md and routes/task.md: both now include 'dotnet build examples/IamConsole/NEvo.IamConsole.Host' after building web/iam, and both include the matching CI Docker build and nginx -t checks (iam-console for console.conf/console.inc plus console.network.conf with TLS mounts in iam-path; booking-ui for ui.inc in routes)."
+      - id: F3
+        change: verified
+        text: "Checked tasks list --json: web-core now depends on management-writes, recovery-screen, and reserve-again, preserving an acyclic DAG with all backend contract and current-UI bridge Tasks completing before web-core refactors app/, shared/, architecture/, and test-support."
+      - id: F4
+        change: verified
+        text: "Checked tasks list --json, dispatch/task.md, and iam-path/task.md: both Tasks now require backend#framework-changes in context, dispatch explicitly tests one inbox handler execution across both dual-mapped paths plus all three upgrade cases and protection warning, and iam-path explicitly creates docs/reference/packages/NEvo.Iam.AdminUi.md."
+      - id: F5
+        change: verified
+        text: "Checked management-writes/task.md and management-ui/task.md: management-writes now adds a passing characterization test for existing add-room changed-input retry and 401 behaviour while keeping that baseline green, and management-ui replaces it with the failing-before E2 regression, repair, S6/V6 wiring, and AC15 ledger citation (V6, R21)."
+confirmation:
+  state: confirmed
+  at: 2026-12-31T10:26:27.472Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: f725145776d1c259fdd9143835e2a719e0384d16ed824848ef07393f9f32936a

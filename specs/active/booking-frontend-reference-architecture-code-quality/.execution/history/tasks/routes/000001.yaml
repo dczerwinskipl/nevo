@@ -1,0 +1,130 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: routes
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-31T14:49:35.488Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 0f57659d-76dd-4374-8b30-d108664553b7
+hostData:
+  kind: agent-attempt
+  attemptId: e9b20013-555c-4b06-84a4-7658712e8e03
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: ade31bd5a882a47d71db3bdf83555cd0617b63d13942bd7da0e4b4255fd1e5f0
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: d786da3798de22f0c012b19f8ca6ed3d186fabe0c673e536a5cdd6451b308d1d
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-31T15:16:58.717Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 0f57659d-76dd-4374-8b30-d108664553b7
+requestDigest: bcfcf18bb21ead9a316b30f3c15d33e7f6149533d679ee7460eb1e797b942b08
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done
+    - **Routes (R25):** rooms and hotels under `/api/room-management`, maintenance under `/api/availability/maintenance`. Old paths are gone. `POST /api/reservations/reserve-again` is not added: Task `reserve-again` makes it, and the expected list in `HostAddressTests` needs it then.
+    - **Dispatch (R27):** `ServiceDispatch` uses the NEvo default; `ServiceCalls` uses `MessagesEndpoint.AddressAt`. Hybrid opt-in is one call, documented and tested.
+    - **Swagger (R28):** `/api/swagger`, Development only; registered redirect URIs and the demo script moved.
+    - **IAM (R26):** `/api/iam` in the identity host (`me` included) and the monolith; `MapOwnProfile` takes the prefix, default `/iam`, so `examples/IamConsole` is unchanged. AppHost sets `IAM_API_PATH`.
+    - **Callers:** web client, Vite proxy, `ui.inc` (one rule per module; `/internal` is 404), demo script, tests.
+    - **Docs:** new `docs/usage/api-addresses.md`; walkthrough, `cross-service-messaging`, `inbox-outbox`, `local-setup`, `booking-frontend`, Booking README, `compose.yaml` comments, one line of `web/iam/README.md`; indexes refreshed.
+    - The commit changes the HTTP API of the example and needs `!` / `BREAKING CHANGE`.
+
+    ## Tests added and changed expectations (AC15)
+    No test was removed or replaced.
+    - Added: `HostAddressTests` (exact endpoints of monolith, services and identity host in Development and Production; health; Swagger absence in Production; Swagger sign-in from all four hosts), `HybridHostTests` (on and off), `Dispatch_FromAnUnknownService_IsForbiddenByBothReceivers` (needs a third test client `unknown`).
+    - Changed, only addresses: rooms, hotels, maintenance (R25); `/api/iam` (R26); `/internal/messages/dispatch` (R27); `/api/swagger` (R28). `ServiceHostTests` "Reservations has no dispatch" now refuses `/internal/`, as the note asked.
+
+    ## Checks
+    - `dotnet build`: 0 errors, 2 old NU1510 warnings. `dotnet test` at the root: 27 test projects, 0 failed, 0 skipped. After it I changed one assertion line of `ServiceHostTests` and ran that test again: passed.
+    - `examples/BookingSystem/web`: typecheck ok; `npm test` 43 files, 618 passed, 1 expected failure; lint ok; build ok. No touched file had a lint suppression.
+    - `web/iam` `npm run build`, then `dotnet build examples/IamConsole/NEvo.IamConsole.Host`: 0 errors.
+    - `docker build --target ui`; `docker run --rm booking-ui nginx -t`: ok.
+    - `nevo-specflow docs check`: OK, 76 documents.
+    - **Services, live (Compose, project `routes-check`, own volume, removed afterwards):** `demo-data.mjs microservices` ok; register, reserve, confirm through the proxy 200. Proxy: 404 for `/internal…`, `/api/iam/*`, `/api/swagger*`, `/api/unknown` and the old paths; 401 for the three module prefixes without a token. Each service: `/` 302 to `/api/swagger`, page and `/health` 200.
+    - **Monolith, live (throwaway SQL Server and mailbox, identity and monolith by `dotnet run`):** `demo-data.mjs monolith` ok; the same curl steps 200; `/internal/messages/dispatch`, `/iam/roles` and `/swagger/v1/swagger.json` 404; `/api/iam/roles` 401.
+    - The generated `.env` and `cert/` are deleted. Your existing SQL volumes were not used.
+
+    ## Assumptions and open points
+    - The root redirect to Swagger also applies to the monolith until `serve-ui` serves the UI there (note added for that Task).
+    - **An existing example setup needs attention:** the identity setup never changes an existing client, so Swagger sign-in and the demo script fail on an old identity database. The Booking README says to start with an empty one or add the redirect URIs.
+    - Not run: the walkthrough sections other than register, reserve, confirm (their addresses did not change); a browser sign-in through the Swagger page (covered by `HostAddressTests` with the same authorization code flow); Aspire.
+    - `/iam/...` at the web host of the services shows the UI's page, as the approved table says for unknown paths.
+  artifacts: []

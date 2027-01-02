@@ -1,0 +1,21 @@
+schemaVersion: 1
+id: 95be1ce2-3139-80b7-b426-b8611d8cf087
+noteId: 00cc154e-b29f-88d8-8720-ee507e286ec1
+previous: 443e3664-7971-8da0-8441-37798d3a76fa
+at: 2027-01-01T22:16:23.733Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 2
+  attemptId: 2c1069f8-6600-46b3-b584-f7a81abcbca6
+  sessionId: d7a50f39-292d-4f36-85e6-c2c80a685dad
+  taskId: booking-web-core
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "Cause: the test read the row after a fixed wait that under load ends before the list has answered, so row() was null. It now waits for the row (app/narrowWindow.test.ts). The panel timing itself moved to one owner above the pages (shared/panel/nevo/PanelProvider.tsx)."

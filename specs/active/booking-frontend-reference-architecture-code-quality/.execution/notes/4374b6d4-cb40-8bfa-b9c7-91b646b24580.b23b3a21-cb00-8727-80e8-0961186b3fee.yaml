@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: b23b3a21-cb00-8727-80e8-0961186b3fee
+noteId: 4374b6d4-cb40-8bfa-b9c7-91b646b24580
+previous: null
+at: 2027-01-01T23:50:16.037Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 2
+  attemptId: c3e73b28-b742-4abc-8f58-6ca178a4d952
+  sessionId: f82f5b43-8ab1-487c-8038-7d793df8d65b
+  taskId: example-independence
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "Done by D-18: Concepts modules Ordering, Refunds, Accounts, Invoicing, Wallets (MoneyTransfer in Domain/Services, fee policies in Domain/Policies) and Configuration; technique files stay single and README says so. EventSourcing has UseCases/, Contracts/, Integration/, DocumentsEndpoints.cs, DocumentsModule.cs; the aggregate exception is in the walkthrough. IamConsole permissions are in Authorization/. Type checks cover all examples with failing controls. Links corrected. Root tests 3589 passed, AdminUi tests 28 passed."
+  refs:
+    - path: examples/Concepts/README.md

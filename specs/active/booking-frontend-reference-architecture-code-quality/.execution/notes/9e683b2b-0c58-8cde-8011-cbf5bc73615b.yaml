@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: 9e683b2b-0c58-8cde-8011-cbf5bc73615b
+kind: issue
+title: A test with a fixed date fails from 10 February 2027
+body: |-
+  `Operations_SameUserLosingRightAfterCompletion_GetsForbiddenWithoutLeakingReplay` reserves 10 to 15 February 2027, but the test clock follows the real date. From 10 February 2027 the first reservation is refused with `reservation.period-not-in-future` and the test fails on every branch.
+
+  Use the days of the other tests, `new Days(10, 15)` (March 2030). This Task tests lost rights in the same way, so please correct it there and do not copy the date.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 2
+  attemptId: ff060efb-818a-4f08-8f75-5cefb13aee34
+  sessionId: 13274abc-e0ca-49ab-81cf-0bc1b7d9e1f3
+  taskId: reservation-writes
+target:
+  taskId: management-writes
+refs:
+  - path: tests/NEvo.Booking.Tests/Monolith/MonolithHostTests.cs
+    line: 115
+createdAt: 2026-12-31T18:53:40.119Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

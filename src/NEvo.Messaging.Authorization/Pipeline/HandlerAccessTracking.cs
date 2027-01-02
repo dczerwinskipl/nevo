@@ -55,6 +55,12 @@ internal sealed class HandlerAccessTracking : INonInheritableMessageContextFeatu
         lock (_gate)
             return _messageChecked.Contains(permission) || _consulted.Contains(permission);
     }
+
+    public bool IsMessageChecked(PermissionId permission)
+    {
+        lock (_gate)
+            return _messageChecked.Contains(permission);
+    }
 }
 
 /// <summary>

@@ -14,7 +14,7 @@ let client: HttpClient | undefined;
 /** Made with the first request: the address of IAM is known only when the console has started. */
 const iam = () =>
   (client ??= createHttpClient({
-    baseURL: `${currentConfig().authority}/iam`,
+    baseURL: currentConfig().apiAddress,
     credentials: bearerTokenCredentials(currentToken),
   }));
 

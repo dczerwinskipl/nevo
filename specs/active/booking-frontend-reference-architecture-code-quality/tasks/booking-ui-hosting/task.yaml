@@ -1,0 +1,44 @@
+schemaVersion: 1
+id: booking-ui-hosting
+title: Give the Booking UI one name and start it in both setups
+type: implementation
+status: cancelled
+statusChange:
+  source: decision
+  at: 2027-01-01T14:58:49.965Z
+  reason: Replaced by booking-ui-name-and-start, which has the same scope and the missing dependency on module-layout. This draft was created outside the step, so the step may not edit it.
+dependsOn:
+  - room-hotel-ui
+  - stay-ui
+  - example-independence
+origin:
+  kind: session
+  sessionId: f8187b32-cd18-44e8-8114-e19e57684bbd
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    required: true
+  - kind: specification-document
+    id: decisions
+    section: d-20-a-module-from-the-table-to-the-screen
+    required: true
+  - kind: specification-document
+    id: backend
+    section: the-ui-in-the-monolith
+    required: true
+  - kind: project-document
+    id: development.local-setup
+    required: true
+  - kind: project-document
+    id: development.booking-frontend
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
+  - kind: project-document
+    id: guides.api-addresses
+    required: true

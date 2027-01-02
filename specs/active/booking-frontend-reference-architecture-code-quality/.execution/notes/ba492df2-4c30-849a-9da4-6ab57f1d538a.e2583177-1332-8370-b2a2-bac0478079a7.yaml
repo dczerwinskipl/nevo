@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: e2583177-1332-8370-b2a2-bac0478079a7
+noteId: ba492df2-4c30-849a-9da4-6ab57f1d538a
+previous: 304a8f64-c225-806b-b3ca-3b98f2463e4d
+at: 2027-01-01T16:02:02.679Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: bd719c4e-1971-4545-b13a-e9447d3ecddb
+  sessionId: 46b76733-ca7c-46bd-84f1-250bc6552243
+  taskId: module-layout
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Domain/Services, Domain/Policies, the border table, the three questions, the limits and question 15 are in the conventions; step 10 of the DDD guide has the place, MoneyTransfer as model and RoomHolds as counterexample.
+  refs:
+    - path: docs/development/coding-conventions.md
+    - path: docs/usage/domain-driven-design.md

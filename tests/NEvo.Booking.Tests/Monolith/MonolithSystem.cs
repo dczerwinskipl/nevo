@@ -56,7 +56,10 @@ internal sealed class MonolithSystem : WebApplicationFactory<Monolith::Program>,
 
     public string EnvironmentName { get; init; } = Environments.Development;
 
-    public TestClock Clock { get; } = new();
+    public string UiPath { get; init; } = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+
+    /// <summary>A second host on the same database is given the clock of the first.</summary>
+    public TestClock Clock { get; init; } = new();
 
     public SaveProbe Saves { get; } = new();
 
@@ -66,7 +69,7 @@ internal sealed class MonolithSystem : WebApplicationFactory<Monolith::Program>,
     /// <summary>The tables of the IAM database.</summary>
     public List<string> IamTables() => _iam.Tables();
 
-    public HttpClient RoomManagement(User? user) => ClientOf(user);
+    public HttpClient RoomManagement(User? user) => ClientOf(user).WithClock(Clock);
 
     public async Task<IReadOnlyList<AuditRecord>> RoomManagementAuditAsync()
     {
@@ -77,7 +80,7 @@ internal sealed class MonolithSystem : WebApplicationFactory<Monolith::Program>,
 
     public HttpClient Availability(User? user) => ClientOf(user);
 
-    public HttpClient Reservations(User? user) => ClientOf(user);
+    public HttpClient Reservations(User? user) => ClientOf(user).WithClock(Clock);
 
     // One host has one log.
     public Task<IReadOnlyList<AuditRecord>> AvailabilityAuditAsync() => RoomManagementAuditAsync();
@@ -109,6 +112,7 @@ internal sealed class MonolithSystem : WebApplicationFactory<Monolith::Program>,
         foreach (var (key, value) in ExampleRepository.BookingLaunchProfile("NEvo.Booking.Monolith", "embedded-iam"))
             builder.UseSetting(key, value);
         builder.UseEnvironment(EnvironmentName);
+        builder.UseSetting("Ui:Path", UiPath);
         builder.ConfigureLogging(logging => logging.ClearProviders());
         builder.UseSetting("ConnectionStrings:BookingSql", _sqlServer ?? "Server=unused;Database=unused");
         builder.UseSetting("ConnectionStrings:BookingIam", _iam.ConnectionString); // a file of this test; the host migrates it itself

@@ -206,3 +206,18 @@ The column `Partition` is a different thing and stays zero; see [failure semanti
 | Internal in-process command | No — not needed | No — no external transport |
 | Fire-and-forget event with no state | No | No |
 | Event with independently committed handlers | Enable handler records | Stage external sends per transaction |
+
+## Inbox vs repeatable operations
+
+The inbox does **not** remember user operations. Use [Repeatable operations](../usage/repeatable-operations.md)
+(`AddOperations()`) when a client may repeat an HTTP write command after a lost response:
+
+| Aspect | Inbox (`AddInbox()`) | Repeatable operations (`AddOperations()`) |
+|---|---|---|
+| Purpose | Deduplicate at-least-once transport redeliveries | At-most-once execution for user-retried write commands |
+| Key | `MessageId` (and `HandlerKey` at handler level) | `(Principal.ToKey(), OperationId)` (UUIDv7) |
+| Payload comparison | None | SHA-256 fingerprint (`operation.reused` on mismatch) |
+| Result-bearing messages (`IMessage<TResult>`) | Skipped | Supported; serialized JSON result replayed unchanged |
+| Refusals | Not stored | Final refusals (`MessageRefusedException`, `OutdatedVersionException`) stored post-rollback and replayed |
+| Expiry | None | Enforced from UUIDv7 timestamp (`operation.expired`) + hourly bounded cleanup |
+| Wrong store / missing shared transaction | Skipped for another store | Fails with `TransactionGuaranteeException` |

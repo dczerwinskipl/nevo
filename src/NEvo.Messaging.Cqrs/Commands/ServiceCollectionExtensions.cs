@@ -13,7 +13,9 @@ public static partial class ServiceCollectionExtensions
     public static IServiceCollection AddCommands(this IServiceCollection services)
     {
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IMessageHandlerFactory, CommandHandlerAdapterFactory>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IMessageHandlerFactory, CommandWithResultHandlerAdapterFactory>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IMessageProcessingStrategy, CommandProcessingStrategy>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IMessageProcessingStrategyWithResult, CommandProcessingStrategy>());
         services.TryAddScoped<ICommandDispatcher, CommandDispatcher>();
         services.TryAddScoped<IMessageDispatchStrategyFactory<Command>, DefaultCommandDispatchStrategyFactory>();
 

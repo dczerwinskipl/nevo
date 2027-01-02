@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: 899a9a8c-0b30-875c-82a2-83aeadc59557
+kind: issue
+title: "Run after booking-ui-hosting: new folder of the screens (D-20)"
+body: |-
+  The owner decided on 2027-01-01 (D-20 in `decisions.md`) that the screens are in `examples/BookingSystem/NEvo.Booking.Ui` and that both setups of Aspire start them. Task `booking-ui-hosting` does it.
+
+  - **Start only when `booking-ui-hosting` is finished.** SpecFlow does not enforce it, because this Task was approved before.
+  - Where task.md says `examples/BookingSystem/web`, it is this folder now.
+  - Run the services with the resource `Ui` of Aspire or with Docker Compose, not only with the development server.
+source:
+  kind: session
+  sessionId: f8187b32-cd18-44e8-8114-e19e57684bbd
+target:
+  taskId: acceptance-runs
+refs: []
+createdAt: 2027-01-01T14:52:48.661Z
+actor:
+  provider: claude
+  model: opus

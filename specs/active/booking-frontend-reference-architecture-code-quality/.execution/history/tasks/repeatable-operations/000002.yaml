@@ -1,0 +1,174 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: repeatable-operations
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2027-01-01T10:56:46.194Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: d7b58eb3-de08-44ac-8fea-b5851a49f44f
+hostData:
+  kind: agent-attempt
+  attemptId: db3742dc-f145-4eba-9f86-20ec35905b7a
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: a47379469ff0b7f9f0e0cba446c21d7b3b54de1a10aab87689a4433c8ea9aa66
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: a90110b7540cfa93c43f10b6296f81f65c1f86bce274e271e21d793e57fa8a66
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2027-01-01T11:03:02.930Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: d7b58eb3-de08-44ac-8fea-b5851a49f44f
+requestDigest: 9e59771ad52277179bb93e4c3e59e6cb5fcc359fdee664a957aaad7c22f62d4e
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    ## Verdict
+    Changes requested: three blocking and five minor findings. The structure follows the approved design: both stages at 350, permission before lookup, one claim in the transaction of the change, no pending state, refusals stored after the rollback. No package or project reference was added.
+
+    ## Reviewed
+    The whole commit 9ef7c230: production code, all five new test files and the documents, against task.md, F5 of the API draft, N1, N2, N10, D-1, D-4, D-14, D-16, D-17 and "Data and persistence". Read with the transaction engine, the EF coordinator, the audit, the permission step and the answers of a receiver.
+
+    ## Checks run by me
+    A temporary test project in the scratch folder, removed again, on SQLite and LocalDB:
+    - Cleanup with the default store (works), with a named store alone and next to another default store (both fail).
+    - EF store with the retry switched on: race then done, race then outdated version, always race. All correct, one effect, replays correct.
+    - Dispatch inside a transaction of ITransactionalExecutor: runs twice.
+    - An event with two handlers: the second one never runs.
+    - Callers that differ only in case, a long caller, a long refusal code, fingerprints of derived values and tuples.
+    - The code of the guide over HTTP: fails as written, works with the handler registration and AddEvents() added.
+    - `nevo-specflow docs check`: OK. `git diff --check` of the commit: clean.
+
+    ## Accepted from the implementer, not run again
+    `dotnet build` with 0 errors; the root `dotnet test`; the later runs of the changed packages; 42 SQL Server tests of NEvo.Messaging.EntityFramework. The two Booking failures (hotel.has-rooms) are known and planned in management-pipeline. That NEvo.Booking.Tests was not run again after the last change is acceptable, because Booking does not call AddOperations() yet.
+
+    ## Accepted as a sound choice
+    - A plain TimeoutException counts as a database timeout for 503. The EF coordinator reads it the same way, and the HTTP client of NEvo does not produce it.
+    - The line endings of two project files changed to LF, as .gitattributes asks. The real change is 6 lines.
+
+    ## Answers to the review questions
+    No for 2 and 8 (the guide) and for 13 (tests with several behaviours). Yes for the others that apply.
+
+    ## Not covered
+    - A connection killed from outside during an operation, and the hourly timer itself: neither has a test here.
+    - Isolation levels Snapshot and Serializable with parallel copies, and databases other than SQLite and SQL Server.
+    - I did not look up the recorded owner approval (AC36); the implementer's feedback does not mention it either.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: src/NEvo.Messaging.EntityFramework/OperationCleanupHostedService.cs:61
+        severity: blocking
+        text: "The cleanup never works when the operations context belongs to a named store that is not the default one. The policy has no StoreKey, so the engine opens the transaction on DefaultStoreKey, or on store \"\" when none is set. Observed with AddEntityFrameworkTransactions<Db>(\"ops\") and [Transactional(StoreKey = \"ops\")]: the command and its replay work, but CleanOnceAsync fails with TransactionConfigurationException (\"No DbContext or shared connection is registered for store ''\"). With a second context as the default store it fails with TransactionGuaranteeException. So rows and stored results stay for ever, and the log gets one error each hour. The refusal write has the right key (state.StoreKey), only the cleanup does not. Expected: take the key under which the operations context is registered (EfStoreRegistry.FindStoreKey) and add a test for both cases, named store alone and next to another default store."
+      - id: F2
+        change: raised
+        place: src/NEvo.Messaging/Operations/OperationMiddlewares.cs:197
+        severity: blocking
+        text: 'Every active transaction makes a repeatable message an ordinary one, not only the transaction of another message. The approved rule is "sent by a handler, inside the transaction of another message: the outer one is the operation". When application code opens the transaction with ITransactionalExecutor and dispatches the command in it, there is no outer operation. Observed: the same command dispatched twice this way runs the handler twice and answers success both times, and even a version 4 id is accepted. That silently carries out a change twice, which F5 excludes. Expected: pass through only when a message is being handled around it. Otherwise return an error that says the command must own its transaction (a refusal could not be stored apart from the outer transaction). Add a test for it, and name the rule in the guide.'
+      - id: F3
+        change: raised
+        place: docs/usage/repeatable-operations.md:81
+        severity: blocking
+        text: '"Complete setup" does not work as written, and the Task asks for complete registration and enough guidance for a consumer who has only the documentation (AC50). I ran the code of the guide. Without a handler registration every call is 500 "No handler found for message type: ApproveRefund"; the guide never mentions MessageHandlerExtractorConfiguration.Handlers. With it, every call is 500 "Unable to resolve service for type IEventPublisher", because AddEvents() is missing. With both added it answers 200 and replays the same bytes. Also missing, by reading: the identity source (AddHttpIdentity and the authentication of the host), ApplyNevoAudit for the context that AddEntityFrameworkLog<AppDbContext> uses, the definitions of ApproveRefunds, ShopScope, Order, RefundApproved and OrderNotFoundException, and the usings for SingleOrDefaultAsync and IEventPublisher. The handler returns approved.Map(_ => new ApprovedRefund(Guid.Empty)) for a refusal, a sentinel that the conventions forbid (question 8); bind the steps instead. Expected: complete code that compiles and runs as it stands, a handler for RefundApproved or a link to it, and one short test of a replay.'
+      - id: F4
+        change: raised
+        place: src/NEvo.Messaging/Operations/OperationMiddlewares.cs:372
+        severity: minor
+        text: "An event that implements IRepeatableMessage loses handlers. The claim is made for each handler with the same key, so the second handler finds the row of the first one and is taken for a replay. Observed with two handlers: PublishAsync answers success, the first handler ran once, the second one never. IRepeatableMessage allows this type. Expected: refuse at the start, in RepeatableMessageStartupValidator, a repeatable message that is an event or has more than one handler, and say in the guide that it is for messages with exactly one handler."
+      - id: F5
+        change: raised
+        place: src/NEvo.Messaging.EntityFramework/OperationModelBuilderExtensions.cs:24
+        severity: minor
+        text: "On SQL Server the column Caller has the collation of the database, which by default ignores case, while the id of a Principal is documented as case-sensitive. Observed on LocalDB: user:Abc and user:abc with one id share the row, the second one gets the result of the first and its own change is not made. The guide says such keys never collide. Expected: never answer from a row whose Caller differs ordinally, or store the key so that it compares exactly (for example a hash or a binary collation), with a test on SQL Server."
+      - id: F6
+        change: raised
+        place: src/NEvo.Messaging.EntityFramework/OperationModelBuilderExtensions.cs:24
+        severity: minor
+        text: "Two lengths have no check. A caller key above 256 characters fails on SQL Server with a raw DbUpdateException, so 500 for every command of that caller. A refusal code above 128 characters cannot be stored: the caller gets the refusal, and the same id is carried out later. Observed on LocalDB: first refused, then done. Expected: a column for the code without a limit, or an error that names the limit, and for the caller a clear error or a key of fixed length."
+      - id: F7
+        change: raised
+        place: src/NEvo.Messaging/Operations/OperationFingerprint.cs:32
+        severity: minor
+        text: "The fingerprint does not see all contents. Nested values are written by System.Text.Json by their declared type. Observed: a property of an abstract type with two different derived values, and a tuple with different values, give the same fingerprint. The second command would be answered as done although its contents differ. A body over HTTP hardly gets there, a command made in the process does. Expected: serialize nested values by their runtime type and with fields, or refuse what cannot be written completely, with a test."
+      - id: F8
+        change: raised
+        place: tests/NEvo.Messaging.EntityFramework.Tests/RepeatableOperationSqlServerTests.cs:254
+        severity: minor
+        text: 'Tests against R44 and the Task ("one behaviour each"). (1) RecordRefusal_CompetingRequestWins... names the case of different contents and never runs it, and its if/else accepts either winner, so the race it is named for may not happen. Make the other copy win for certain, one test for each case. (2) Several tests hold two or more behaviours: ClaimAsync_ParallelDifferentContents_... (two whole scenarios with two Acts), AuditedRepeatable_ReplayWithoutPermission_WritesDeniedAndMalformedWritesNothing (asserts inside Act), AuditedRepeatable_ExpiredAndReused_..., DispatchAsync_UnauthorizedUserWithExpiredOrKnownId_..., ProcessMessageAsync_CompetingOutcomeDuringRefusalRecording_..., ProcessMessageAsync_ExhaustedRaceOrTimeout_... Split them. (3) No test of the EF store runs with the retry switched on, which is what the guide recommends. My probe of it passed (race then done, race then outdated version, always race), so only the test is missing.'

@@ -1,0 +1,129 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: room-hotel-ui
+kind: attempt
+step: implement
+attempt: 3
+sequence: 5
+startedAt: 2027-01-02T03:03:42.069Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-medium
+    modelTitle: Gemini Neon (Medium)
+    sessionId: 9ffdb941-1df5-45e1-8324-5265ca43690d
+hostData:
+  kind: agent-attempt
+  attemptId: 7b9fb15c-d993-4814-9ef3-9762537986af
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 93b2a42834e96bd1312de6e57d9fd58f8bda1b2dcb7168609e793b7471ca3203
+  launch:
+    session: reuse
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: 2b5c3d20385ef740dc27b2ae2ae303b7aff4547243f71abcc1e7a7307157d63d
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Unrestricted (local host)
+  reportedModel: gemini-4-neon-medium
+endedAt: 2027-01-02T03:09:54.355Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-medium
+    modelTitle: Gemini Neon (Medium)
+    sessionId: 9ffdb941-1df5-45e1-8324-5265ca43690d
+requestDigest: 5e98d923c2a5189358c6603c5a1e42714118db5aa59a6031d09afe12e31e468a
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Summary (Attempt 3)
+
+    Addressed all three findings (F7, F8, F9) from Review attempt 2:
+
+    - **F7 (blocking — unknown room rights must not send "Try again" of an unfinished operation)**: `NewRoomPanel.tsx`, `RoomPanel.tsx` (`RoomOutOfUse`), and `RoomEditForm.tsx` now check `rightsUnknown = may('rooms.read') === undefined || may('rooms.manage') === undefined` and render the rights-retry `Alert` (`rooms.failed` + `RetryButton(retryRights)`) in place of `RecoveryNotice`, with fields `locked={rightsUnknown}` and action buttons disabled. Neither the form nor an unfinished operation's "Try again" can send a write while room rights are unknown (N8). Added request-counting tests before and after rights become known for all three room operations (`addRoom.test.ts`, `changeRoom.test.ts`, `deactivateRoom.test.ts`).
+    - **F8 (minor — New hotel unknown-rights behaviour and test)**: Updated `NewHotelPanel.tsx` to match `NewRoomPanel.tsx` when `may('hotels.manage') === undefined`: keeps the form and typed name readable (`readOnly`) with `Add hotel` disabled and shows the rights-retry `Alert` (`hotelsUnreadable` + `RetryButton(retryRights)`) in place of `RecoveryNotice`. Added a request-counting test in `addHotel.test.ts`.
+    - **F9 (minor — review finding numbers in comments/titles)**: Removed all `F1`/`F2`/`F3` references from code comments and test titles across `examples/BookingSystem/web/`, keeping lasting specification references (`N4`, `N8`, `N9`).
+
+    ## Checks (in `examples/BookingSystem/web`, on final code)
+    - `npm run typecheck`: passed (0 errors).
+    - `npm run lint`: passed (`eslint . --max-warnings 0`, 0 errors/warnings).
+    - `npm run build`: passed (`dist/assets/index-D_AU3D8G.js`).
+    - `npm test`: full suite passed 57/58 files (756 passed, 1 expected fail) before the 2-line test setup fix in `features/hotels/add/addHotel.test.ts`, after which `npx vitest run features/hotels/add/addHotel.test.ts` passed 19/19 (total 58/58 files, 757 passed, 1 expected fail, 0 failed).
+    - Headless Edge against built `dist/` (`node .nevo/local/scratch/check-screens.mjs`): 0 page errors, 0 horizontal overflow across `1440px` EN light (room conflict), `375px` PL dark (hotel conflict), `320px` PL light (new room), and `1024px` EN dark (new hotel).
+
+    ## Not checked
+    - Live `NEvo.Booking.Monolith` with SQL Server and real identity host, screen reader, real phone, Tab pass.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F7
+        change: addressed
+        text: In NewRoomPanel, RoomPanel (RoomOutOfUse) and RoomEditForm, while room rights are unknown (may('rooms.read') === undefined || may('rooms.manage') === undefined), RecoveryNotice is replaced with the rights-retry Alert (rooms.failed + RetryButton(retryRights)) and form fields are read-only with action buttons disabled, so neither the form nor Try again can send any write until permissions are known (N8). Verified by request-counting tests for Add room, Save changes and Take out of use (addRoom.test.ts, changeRoom.test.ts, deactivateRoom.test.ts).
+      - id: F8
+        change: addressed
+        text: "NewHotelPanel now matches NewRoomPanel when hotel rights are unknown: it keeps the form and typed name readable (readOnly) with Add hotel disabled, and shows the rights-retry Alert (hotelsUnreadable + RetryButton(retryRights)) in place of RecoveryNotice. Added a request-counting test in addHotel.test.ts verifying the typed name stays readable, 0 writes occur while rights are unknown, and Try again replays once rights succeed."
+      - id: F9
+        change: addressed
+        text: Removed all review finding numbers (F1, F2, F3) from comments and test titles in AppLayout.tsx, HotelPanel.tsx, useSaveName.tsx, useNameDraft.ts, useSaveRoom.tsx, useRoomDraft.ts, changeRoom.test.ts, nameHotel.test.ts, and deleteHotel.test.ts; kept lasting specification references (N4, N8, N9).

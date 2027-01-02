@@ -1,0 +1,141 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: lint
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-31T11:01:13.327Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 00f332d7-bbd6-4ba8-8d76-16b3b277fa6d
+hostData:
+  kind: agent-attempt
+  attemptId: 57c42669-99ef-4acb-a80a-7e48e1493cd3
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 386fcdd0e12b2d59ee317c0b86c81f723c0e52cbc3e72f73eddec5894474b719
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: adcfc2b83b79fcab5097af52400e8986a0766e99b4fe6eb6baed03183c1da7aa
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-31T11:12:29.409Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 00f332d7-bbd6-4ba8-8d76-16b3b277fa6d
+requestDigest: 219fe4138a3a9f545e905f0b857d6991d4a57fb9c4102dc6edba992a20ceda7b
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done
+    - `eslint` 10.17.0, `eslint-plugin-react-hooks` 7.1.1, `typescript-eslint` 8.79.0 (pinned dev packages, lockfiles) in `examples/BookingSystem/web` and `web/iam`; `eslint.config.js`; `npm run lint` (`eslint . --max-warnings 0`).
+    - typescript-eslint recommended; all 17 rules of `recommended-latest` as errors (checked with `--print-config`); `as never` and `as unknown as` banned.
+    - Two lint steps in the existing `web` job of `.github/workflows/dotnet.yml`.
+    - `eslint.config.js` registered as a configuration file in both `architecture/rules.ts` (the architecture test refused it otherwise). No import direction changed.
+    - Removed the three `eslint-disable-line react-hooks/exhaustive-deps` comments (`useArrivalChoice.ts`, `StayCalendar.tsx`), so that debt is in the suppression file. No switched-off rule is left.
+    - IAM: its one violation, `as never` in `admin/shared/page/PageTabs.tsx`, is removed (no assertion is needed). IAM has no suppression file.
+    - No test removed, replaced or changed. No visible change.
+
+    ## Initial inventory (`examples/BookingSystem/web/eslint-suppressions.json`): 77 in 33 files
+    | Rule | Count |
+    |---|---|
+    | no-restricted-syntax (`as never` / `as unknown as`) | 23 |
+    | react-hooks/refs | 22 |
+    | react-hooks/exhaustive-deps | 17 (12 + 5 that the removed comments hid) |
+    | react-hooks/immutability | 10 |
+    | react-hooks/set-state-in-effect | 2 |
+    | react-hooks/purity | 1 |
+    | @typescript-eslint/no-unused-vars (`useStay.ts`) | 2 |
+
+    ## Test counts, before and after (the same)
+    Booking: 40 files, 573 passed, 1 expected fail. IAM: 25 files, 123 passed.
+
+    ## Checks after the last change
+    - Booking: `npm run typecheck`, `npm test`, `npm run lint`, `npm run build`: pass.
+    - `web/iam`: the same four: pass. `npm run build:login`: pass, committed login pages unchanged.
+    - `dotnet test tests/NEvo.Iam.AdminUi.Tests`: 13 passed, 0 failed, 0 skipped.
+
+    ## Violation on purpose (temporary files and edits, all removed; clean rerun passed)
+    - New file with a conditional `useState`, `as never`, `as unknown as`: `npm run lint` exit 1 in Booking, `web/iam/shared` and `web/iam/login`.
+    - One more `as never` in `app/AppLayout.tsx` and one more `Date.now()` in a hook of `useClock.ts`, both files with suppressions: exit 1.
+    - One suppressed violation repaired without pruning: exit 2. A later Task runs `npx eslint . --prune-suppressions`.
+    - A first purity probe (a function with no hook call) passed lint: the React Compiler rules analyse only what looks like a component or a hook that uses React.
+
+    ## Assumptions
+    - The ban on the two assertions is for application code, as AC8 says: `*.test.ts(x)` and `test-support/` are exempt. Hooks and typescript-eslint rules check them too.
+    - `--max-warnings 0`, so that a warning (for example an unused disable comment) fails too.
+
+    ## Not run
+    CI itself, the Docker image builds of the `web` job, root `dotnet build`/`dotnet test` (no .NET code changed), and no screen was opened: the only source edits are a removed type assertion and removed comments.
+  artifacts: []

@@ -1,0 +1,128 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: recovery-screen
+kind: attempt
+step: implement
+attempt: 2
+sequence: 4
+startedAt: 2026-12-31T16:02:39.835Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 26727528-9358-4f3c-86a5-59c62b2f7a3e
+hostData:
+  kind: agent-attempt
+  attemptId: 454a5f1e-b103-4e76-b3a8-10a283ad1c0a
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: b2c22081357964b97c9bdc5e4b22e6786c3cafae9deb8f1e6b7823c022711b3f
+  launch:
+    session: reuse
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: adcfc2b83b79fcab5097af52400e8986a0766e99b4fe6eb6baed03183c1da7aa
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-31T16:14:19.611Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 26727528-9358-4f3c-86a5-59c62b2f7a3e
+requestDigest: a55a2c62db5447fa3d7bcae159a13129d30ecd92a6009b052162da17ecea1cb6
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    Fixed F1 to F4; details are in the answers. In `examples/BookingSystem/web`: `npm run typecheck`, `npm run lint` and `npm run build` pass, `npm test`
+    gives 646 passed and 1 expected fail, and the built files hold no made-up text. No existing test expectation changed and no lint suppression was added.
+
+    Looked at again in headless Edge with the made-up identity host and API: the date step (unknown, trying again, after the repeated hold) and the
+    not-there screen at `/dates`, at 1440, 1024, 375 and 320 px in English, Polish and dark as before, with no overflow, errors or writes. The other
+    states were not rendered again; their markup did not change.
+
+    One thing to know when trying it: `?madeUp=unknown` stays in the address, so after a repeated hold the reservation shows its own made-up message
+    about "Confirm reservation". This is the made-up data, not the hold, and ux.md says so.
+
+    The accepted ux.md was changed in its Flow section, the screen list (row 23) and the note under "How to open them". For `web-core`: the recovery
+    interface now expects the store to hand back what an operation was sent with.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: addressed
+        text: "`useRecovery` takes the form and keeps the contents the unfinished operation was sent with (`sentContents` in `shared/step/restored.ts`, made-up for now). The done message is made from them. `settled(sent, outcome)` is told them when the answer arrives, meets the step as it is then (latest callback, also changes made while it ran), and clears only a draft that still equals them (`clearSent` in `useRoomDraft` and `useNameDraft`; the days in `ChangeDates`, which also stay while a new choice is under way). A step that was left is not touched. A second operation (take out of use, delete, cancel) clears no draft. Tests in `app/recovery.test.ts`: done with an unchanged and with a changed draft, for rooms, hotels and days, including the message."
+      - id: F2
+        change: addressed
+        text: The hold has no message now. Done with unchanged days, the step goes back to the reservation through the same `leave` as a real hold (`useHoldNewDates().done`); with other days it stays and keeps them. ux.md, Flow, says so. Tests cover both.
+      - id: F3
+        change: addressed
+        text: '"Reserve the next nights" is `aria-disabled` and does nothing while "Try again" runs, and keeps the focus. The calendar stays usable: ux.md says that other days can be chosen then and stay. Test added.'
+      - id: F4
+        change: addressed
+        text: A reservation that is not there, opened at `/dates`, names "Hold new dates". Deleting a hotel ends with `hotels.nameRemoved` for a user who does not manage all hotels, in `HotelForm` and `HotelGone`. The not-there screen is row 23 in ux.md. Tests added for both messages and the operation name.

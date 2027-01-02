@@ -54,7 +54,7 @@ public sealed partial class ConcurrencyConflictTests
             var envelope = scope.ServiceProvider.GetRequiredService<IMessageEnvelopeMapper>()
                 .ToMessageEnvelopeDTO(new MessageEnvelope(message, new MessageContextHeaders()))
                 .Match(dto => dto, error => throw error);
-            return await _http.PostAsJsonAsync("/api/messages/dispatch", envelope);
+            return await _http.PostAsJsonAsync("/internal/messages/dispatch", envelope);
         }
 
         public async ValueTask DisposeAsync()

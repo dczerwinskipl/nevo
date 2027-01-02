@@ -1,0 +1,38 @@
+schemaVersion: 1
+id: attempt-holds
+title: Isolate Availability holds across reservation attempts
+type: implementation
+status: ready
+dependsOn:
+  - reservation-writes
+  - review-rules
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 5
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    required: true
+  - kind: specification-document
+    id: backend
+    required: true
+  - kind: specification-document
+    id: behaviour
+    required: true
+  - kind: specification-document
+    id: decisions
+    required: true
+  - kind: specification-document
+    id: note-hsvzw5
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
+  - kind: project-document
+    id: development.package-boundaries
+    required: true

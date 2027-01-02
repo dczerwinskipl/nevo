@@ -41,7 +41,7 @@ internal sealed class ServiceHost<TProgram> : WebApplicationFactory<TProgram> wh
         var profile = ExampleRepository.BookingLaunchProfile(typeof(TProgram).Assembly.GetName().Name!, _settings.Mode);
         foreach (var (key, value) in profile)
             builder.UseSetting(key, value);
-        builder.UseEnvironment(profile["ASPNETCORE_ENVIRONMENT"]);
+        builder.UseEnvironment(_settings.Environment ?? profile["ASPNETCORE_ENVIRONMENT"]);
         builder.ConfigureLogging(logging => logging.ClearProviders());
         foreach (var (key, value) in _settings.Values)
             builder.UseSetting(key, value);
@@ -89,6 +89,9 @@ internal sealed class ServiceSettings(ExampleIdentityHost identity)
 
     /// <summary>The launch profile the service is started with.</summary>
     public string Mode { get; init; } = BookingRoleSources.LocalRoles;
+
+    /// <summary>Null for the environment of the launch profile.</summary>
+    public string? Environment { get; init; }
 
     public int Port { get; } = FreePort();
 

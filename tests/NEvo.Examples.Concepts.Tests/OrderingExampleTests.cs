@@ -8,6 +8,7 @@ using NEvo.Messaging.Ddd;
 using NEvo.Messaging.Events;
 using Shop.Ordering;
 using Shop.Ordering.Contracts;
+using Shop.Ordering.Domain;
 using Xunit;
 
 namespace NEvo.Examples.Concepts.Tests;

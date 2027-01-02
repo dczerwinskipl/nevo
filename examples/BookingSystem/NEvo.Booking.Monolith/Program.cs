@@ -1,8 +1,11 @@
 using NEvo.Booking.Availability;
+using NEvo.Booking.Availability.Persistence;
 using NEvo.Booking.Monolith;
 using NEvo.Booking.Monolith.Iam;
 using NEvo.Booking.Reservations;
+using NEvo.Booking.Reservations.Persistence;
 using NEvo.Booking.RoomManagement;
+using NEvo.Booking.RoomManagement.Persistence;
 
 // All modules in one host: their data shares one database and one transaction, so there is no outbox and no inbox. Roles and
 // grants are managed by embedded IAM, which has a database of its own.
@@ -22,6 +25,7 @@ builder.Services.AddBookingDatabase();
 builder.Services.AddBookingDbContext<RoomManagementDbContext>(RoomManagementDbContext.Schema);
 builder.Services.AddBookingDbContext<AvailabilityDbContext>(AvailabilityDbContext.Schema);
 builder.Services.AddBookingDbContext<ReservationsDbContext>(ReservationsDbContext.Schema);
+builder.Services.AddBookingOperations();
 builder.Services.AddBookingAudit("booking-monolith", log => log
     .TrackChangesIn<RoomManagementDbContext>()
     .TrackChangesIn<AvailabilityDbContext>());
@@ -38,14 +42,20 @@ builder.Services.AddBookingSwagger(builder.Configuration, "NEvo.Booking.Monolith
 var app = builder.Build();
 
 app.MapDefaultEndpoints();
+app.Use(async (context, next) =>
+{
+    context.Response.Headers.ContentSecurityPolicy = "frame-ancestors 'self'";
+    await next(context);
+});
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapRoomManagementEndpoints();
 app.MapAvailabilityEndpoints();
-app.MapReservationEndpoints();
-app.MapNevoIam();
-app.UseBookingSwagger();
+app.MapReservationsEndpoints();
+app.MapNevoIam("/api/iam");
+app.UseBookingSwagger(redirectRoot: false);
+app.UseBookingUi();
 
 await app.MigrateBookingDatabaseAsync(); // before the host starts
 await app.MigrateIamAsync();

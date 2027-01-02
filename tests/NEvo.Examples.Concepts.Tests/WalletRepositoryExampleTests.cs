@@ -1,4 +1,3 @@
-using System.Text.Json;
 using FluentAssertions;
 using FluentAssertions.LanguageExt;
 using LanguageExt;
@@ -10,8 +9,14 @@ using NEvo.Authorization;
 using NEvo.Ddd;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Cqrs.Commands;
-using NEvo.Messaging.Handling;
 using Shop.Wallets;
+using Shop.Wallets.Authorization;
+using Shop.Wallets.Domain;
+using Shop.Wallets.Domain.Policies;
+using Shop.Wallets.Domain.Services;
+using Shop.Wallets.Persistence;
+using Shop.Wallets.UseCases;
+using System.Text.Json;
 using Xunit;
 
 namespace NEvo.Examples.Concepts.Tests;
@@ -49,8 +54,7 @@ public sealed class WalletRepositoryExampleTests : IAsyncLifetime
                 roles.Assign(new Principal(PrincipalKind.User, "anna"), "teller", a => a.Scope(WalletScopes.Branch, OwnBranch));
             }));
         services.AddSingleton<ITransferFeePolicy, NoTransferFee>();
-        services.AddScoped<MoneyTransfer>();
-        services.Configure<MessageHandlerExtractorConfiguration>(o => o.Handlers.Add(typeof(TransferMoneyHandler)));
+        services.AddWallets();
         _app = builder.Build();
 
         await using var scope = _app.Services.CreateAsyncScope();

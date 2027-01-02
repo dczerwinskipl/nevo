@@ -46,7 +46,7 @@ or uncertain operation leaves one failure record written after the final outcome
 5. Register the health check once: `AddHealthChecks().AddCheck<NevoAuditHealthCheck>(NevoAuditHealthCheck.Name)`.
 6. Read the trail with `authorizer.For<TPermission>().Query(db.AuditRecords())`.
 
-Compiled versions of the snippets of these steps live in `examples/Concepts/NEvo.Examples.Concepts/ConfigurationAudit.cs`.
+Compiled versions of the snippets of these steps live in `examples/Concepts/NEvo.Examples.Concepts/Configuration/` (its host in `Hosts/ConfigurationHost.cs`).
 
 ## One log for several modules
 
@@ -97,6 +97,10 @@ What an audited operation does without `DefaultStoreKey` and without an explicit
 | Uncertain commit | One `OutcomeUnknown` record, reconciled by operation id |
 | Cancelled before commit | None |
 | A retried attempt that was replaced | None; only the final attempt counts |
+| Replay of a [repeatable operation](repeatable-operations.md) answered from memory (done or refused) | None; the first request holds the record |
+| Replay of a repeatable operation after losing permission | One `Denied` record |
+| Expired (`operation.expired`) or reused (`operation.reused`) repeatable operation | One `Failed` record |
+| Malformed repeatable operation (`operation.malformed`) | None (rejected before transaction and audit) |
 
 A lost conflict has the reason `concurrency-conflict`, also when audit rows were in the save that lost, so it can be told
 from a defect. Such failures had the reason `error` before (IAM conflicts already had this reason), so a report that counts

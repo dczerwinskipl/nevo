@@ -28,8 +28,10 @@ Already have a working dispatch: pick the guide below matching what you're addin
 | [Quick start](quick-start.md) | Minimal working setup with `NEvo.Core` + `NEvo.Messaging`, dispatching a first message. |
 | [Choosing packages](choosing-packages.md) | Which packages to reference for a given use case (single-service, cross-service, authorization, persistence, orchestration, event sourcing). |
 | [Commands](commands.md) | Writing and dispatching a command handler via `NEvo.Messaging.Cqrs`. |
+| [Repeatable operations](repeatable-operations.md) | Opt-in at-most-once user commands with entity versions, scope bindings, audit and HTTP recovery codes. |
 | [Events](events.md) | Publishing an event and handling it with multiple independent handlers. |
 | [Domain-driven design](domain-driven-design.md) | Aggregates, domain events and the integration events made from them, typed ids, and when not to use any of it. |
+| [Application modules](application-modules.md) | Adding a module to an application: its screens, how they are hosted, how it is connected to the host, and a module that only keeps data. |
 | [Cross-service messaging](cross-service-messaging.md) | Dispatching a command to another service over REST. |
 | [Inbox/outbox](inbox-outbox.md) | Idempotent processing, transactional publish and delivery of the outbox. |
 | [Authorization](authorization.md) | Permissions, message and data checks, authorized queries, local roles and embedded IAM. |

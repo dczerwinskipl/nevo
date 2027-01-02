@@ -1,0 +1,135 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: iam-path
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-31T14:02:22.204Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 2573ddb6-3ebd-4a2a-8620-f90549365c29
+hostData:
+  kind: agent-attempt
+  attemptId: c5e17049-35d4-4d88-910a-64b4e7b8f247
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 3cb487a62f6412bf64b07cb021fcf987d2e410b823eb5b2620d6b41d9cbd5c0d
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-31T14:05:38.341Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 2573ddb6-3ebd-4a2a-8620-f90549365c29
+requestDigest: 34a71e8c8de00d39595f23b8b3609c23347914f432a26bac51b98df325d67cb4
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    ## Verdict
+    Changes requested for one documentation finding. The code is correct, in scope and matches F2, the API draft, R26 and AC25. A correction of the documents needs only `docs check`; the minor finding, if taken, also the commands of `web/iam`.
+
+    ## Read
+    The whole diff of eba5444f except the generated indexes, against `task.md`, the API draft, "Framework changes" and the IAM front-end and React rules. Validation, default, trailing slash, `config.json`, the one place of `apiAddress` and the nginx files are as approved. No other code of the console writes the path. No import direction, package or lint suppression was added. The two changed test expectations follow from R26 / F2 / AC25; no test was removed.
+
+    ## Checks I ran
+    - Real sign-in and management requests in Chromium, because the implementer had not run them and the acceptance asks for them. Four cases, all passed: the unchanged example host at `/iam`, and a scratch copy of it with everything at `/api/iam`; each with the embedded console and with the existing image `iam-console` on port 80 (`IAM_API_PATH` not set, and `/api/iam`).
+      - `me`, `roles`, `catalog`, `accounts`, `clients` and `audit` answered 200 below the configured path. `/connect/authorize`, `/connect/token` and `/Account/Login` stayed at the root.
+      - Embedded and standalone named the same script file, `index-CtE8mDxz.js`, for both paths.
+    - The mapping of the new package page on a running host: 404 for accounts and clients (the blocking finding).
+    - `dotnet build examples/IamConsole/NEvo.IamConsole.Host`: 0 errors, 0 warnings. `nevo-specflow docs check`: OK, 75 documents.
+    The scratch host, databases and containers are removed.
+
+    ## Accepted from the implementer, not repeated
+    Typecheck, 131 console tests, lint and build in `web/iam`; root `dotnet build` and `dotnet test`; 25 AdminUi tests; the image build; `nginx -t` for both configurations and `config.json` on 443.
+
+    ## Not covered
+    - Writes from the console (create, assign, revoke) in the browser: only reads were sent. They use the same client and base address, and a unit test covers the address of a POST.
+    - A browser sign-in over the 443 server of `compose.network.yaml`.
+    - `OwnProfile.cs` still has a fixed `/iam/me`. Task `routes` moves it; my scratch host mapped it below `/api`.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: docs/reference/packages/NEvo.Iam.AdminUi.md:27
+        severity: blocking
+        text: "The hosting example gives a console that does not work. It moves only MapNevoIam to /api/iam. The accounts and clients of the management API are mapped by MapNevoIamIdentity, which has its own prefix with the default /iam, and the page never names it. I ran a host mapped as the page says: /api/iam/roles answers 401 (it exists, no token), but /api/iam/accounts and /api/iam/clients answer 404, while /iam/accounts still exists. So Users and Applications fail for everyone who follows the page. Expected fix: add app.MapNevoIamIdentity(\"/api/iam\") to the example, and say in the row of ApiBasePath (line 41) that MapNevoIam, MapNevoIamIdentity and the host's own me must have the same prefix. Say the same in the IAM_API_PATH row of examples/IamConsole/README.md (line 36), which also names only MapNevoIam. No code change is needed."
+      - id: F2
+        change: raised
+        place: web/iam/vite.config.ts:55
+        severity: minor
+        text: 'config.json of the development server has authority from IDENTITY_URL but no apiBasePath, so npm run dev always asks below /iam. An identity host with the API at another path, such as the one of Booking after Task routes, cannot be used for live reload. Expected fix: read IAM_API_PATH there as well, beside IDENTITY_URL, with /iam as the default, and name it under "Working on it" in web/iam/README.md.'

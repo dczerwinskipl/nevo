@@ -1,0 +1,138 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: stay-ui
+kind: attempt
+step: review
+attempt: 3
+sequence: 6
+startedAt: 2027-01-02T04:36:42.034Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 12f4cd28-17df-4d96-8263-1189b73a5d2b
+hostData:
+  kind: agent-attempt
+  attemptId: b12a5ade-c0e5-4525-8c5d-16dc9e36ce02
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 7ce042da4147ed2896e51f8b291da864af768c5e79e5d715c4318dc404743a27
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 6a18ef90a62d80c16b8e78121ce62ddcda8a438eba35256ce0451514ed838b94
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2027-01-02T04:44:02.943Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 12f4cd28-17df-4d96-8263-1189b73a5d2b
+requestDigest: 2083c1e7da193632c4db81aef5c102650af847375f8aef3fefb591e7e7105768
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Approved. Both open findings are solved. One new minor finding: on a phone the panel that leaves is now empty for a moment.
+
+    A correction to my review of attempt 2: I wrote that the code before this Task prevented the false sentence on a phone. I had only read that code. Now I built and ran it: it showed the same sentence during the slide. So the sentence was not new there, and this attempt makes it better than before the Task.
+
+    Accepted from the implementer, not repeated: typecheck, lint, build, the whole test run (816 passed, 1 expected failure), and their pass over the screens at the four widths.
+
+    Checks I ran, on commit 84c2f7fd:
+    - Read the whole diff of the attempt, and what rooms and hotels do when "Try again" is done, because the shared `useRecovery` changed its order.
+    - Ten test files touched by that change (Change dates, Confirm, recovery, "Try again", the step store): 142 passed.
+    - Headless Edge with a made-up identity host and API: each frame of the way back, and coming back to the step quickly, because the new guards depend on whether the step was left.
+    - The same way back at 375 px in three builds (before the Task, attempt 2, attempt 3), to tell a new effect from an old one. I looked at the pictures side by side.
+
+    My temporary builds are removed; nothing in the project was changed.
+
+    Nobody checked: a live backend, a real phone, a screen reader, a pass with the Tab key. "Try again" in rooms and hotels with a slow reading was read and is covered by the existing tests only at normal speed.
+
+    For the owner, known since attempt 1: `dates-screen/ux.md` still describes the former way back after a lost hold (a reading in the background no longer goes back by itself, which follows N3).
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: verified
+        text: |-
+          Headless Edge, frame by frame from the press until after the slide: the false sentence is in no frame after "Try again" (375 and 1440 px, fast and slow reading, opened from the panel and by address) and the panel that slides out after "Hold new dates" at 375 px no longer holds it. One write for each hold. The new phone tests pass and watch the whole way out.
+          Also tried what the new guards could break: leaving Change dates and coming back after 0, 60, 150, 300 and 1000 ms, on a phone and a wide window. The step is drawn, days can be chosen and the hold is sent once. The tests of `useRecovery`, recovery, "Try again", Change dates and Confirm pass.
+      - id: F9
+        change: verified
+        text: "Read the diff: the dead line is gone, and both comments now say which hotel can be chosen. Both tests pass."
+      - id: F10
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/change-dates/ChangeDates.tsx:39 and 155 (`mountedWhileLeft`)
+        severity: minor
+        text: |-
+          On a phone the Change dates panel now slides out empty: title and arrow, but no content and no button. This happens after a hold, after "Try again", and also when the user only goes back with the Back of the browser or phone without having sent anything.
+          Measured in Edge at 375 px: about 160 ms. In the last case attempt 2 and the code before this Task kept the calendar during the slide, so the guard takes away more than the false sentence. The arrow in the panel is not affected.
+          Why only minor: it is short, says nothing false, and nothing can be pressed in it.
+          Expected, when this file is next changed: draw nothing only where the reservation would be shown wrongly, that is after an own hold, or better keep the last shown reservation for the panel that leaves.

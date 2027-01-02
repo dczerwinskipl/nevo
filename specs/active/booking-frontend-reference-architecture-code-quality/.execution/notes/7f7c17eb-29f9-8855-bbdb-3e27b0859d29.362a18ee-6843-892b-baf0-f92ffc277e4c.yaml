@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: 362a18ee-6843-892b-baf0-f92ffc277e4c
+noteId: 7f7c17eb-29f9-8855-bbdb-3e27b0859d29
+previous: null
+at: 2027-01-01T16:52:46.162Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 3
+  attemptId: a552beee-4f17-4fe3-b573-02e9c3b8bba6
+  sessionId: 7b7818ec-2da2-44de-82c5-4c4aed52b510
+  taskId: management-pipeline
+actor:
+  archetype: implementer
+  provider: antigravity
+  model: gemini-4-neon-medium
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Updated ModuleReferenceTests.ContractsProject_OfEveryModule_HasNoDomainEvent to skip modules without a .Contracts project and removed the workaround instruction and remark from docs/usage/application-modules.md.
+  refs:
+    - path: tests/NEvo.Booking.Tests/ModuleReferenceTests.cs
+    - path: docs/usage/application-modules.md

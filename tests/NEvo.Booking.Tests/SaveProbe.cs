@@ -2,7 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using NEvo.Booking.Availability;
 using NEvo.Booking.Availability.Domain;
-using NEvo.Booking.Reservations;
+using NEvo.Booking.Availability.Persistence;
+using NEvo.Booking.Reservations.Persistence;
 
 namespace NEvo.Booking.Tests;
 
@@ -51,7 +52,8 @@ public sealed class SaveProbe : SaveChangesInterceptor
                 await eventPause.HoldAsync(cancellationToken);
             }
         }
-        else if (eventData.Context is ReservationsDbContext)
+        else if (eventData.Context is ReservationsDbContext reservations &&
+                 reservations.ChangeTracker.Entries<Reservations.Domain.Reservation>().Any())
         {
             Interlocked.Exchange(ref _reservationSave, null)?.SetResult();
         }

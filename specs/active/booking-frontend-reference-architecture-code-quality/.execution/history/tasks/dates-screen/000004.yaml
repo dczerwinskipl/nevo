@@ -1,0 +1,128 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: dates-screen
+kind: attempt
+step: implement
+attempt: 2
+sequence: 4
+startedAt: 2026-12-31T13:42:17.141Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: f890a4aa-b654-4dbd-89f3-1bd1419570a5
+hostData:
+  kind: agent-attempt
+  attemptId: 35a5bebe-dd12-42c8-8b45-d8c5cade2a86
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 421dde4bbb8e70d46b3d5fe33e08334dae09440495990fc62cf5fc1ad86005b8
+  launch:
+    session: reuse
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: adcfc2b83b79fcab5097af52400e8986a0766e99b4fe6eb6baed03183c1da7aa
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-31T13:47:41.456Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: f890a4aa-b654-4dbd-89f3-1bd1419570a5
+requestDigest: 323a3fc88069c067400dd824318e23459fcd9c20c0df24c6bdb7743ce3d90a00
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done
+    F1 (K8), F2 and F3 of the review are addressed; the answers are with the findings. Changed: `proposeDates.ts`, `useHoldNewDates.tsx`, `ChangeDates.tsx`, `app/changeDates.test.ts`, the Booking guide and the Task's `ux.md`. No new text.
+
+    ## Replaced test (AC15)
+    "still recognizes own lost-answer proposal without changed alert even after choosing other days" expected the step to close and drop the other days. Successor: "keeps other days chosen after a lost answer, and shows the proposal that exists" (a press; a reading in the background), K8, N6, T18. The same-days expectations are unchanged. Added: the not-free-room notice; one reading after a change.
+
+    ## Checks, after the last code change (examples/BookingSystem/web)
+    - `npm run typecheck`, `npm run lint`, `npm run build`: passed. `npm test`: 43 files, 618 passed, 1 expected fail, 0 failed.
+    - `nevo-specflow docs check`: OK.
+    - Headless Edge, made-up identity host and API, 1440 and 375 px EN light: the K8 state after a lost answer (the second press sent nothing) and the not-free room after a change. No script error; I looked at the two 375 px pictures. Other widths, Polish and dark were not repeated: the states use the accepted components and texts.
+    - Not run: a real backend, a screen reader, a real phone, a Tab-key pass. No .NET code changed. The new tests were not run against the former code.
+
+    ## Assumptions
+    - A departure that is still being chosen counts as other days: a reading that then shows the unanswered proposal keeps the step open.
+    - For a room out of use the message does not ask for other days (see F2).
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: addressed
+        text: 'matchesOwnProposal takes the days chosen now and matches only when they are the unanswered ones; the press (proposeDates) and the reading (useShownReservation isOwn) both use it. With other days the reading is followed as the present state: the step stays in "cannot be sent now" with the proposal and "Chosen days", and nothing more is sent. The old test is replaced by one that runs for a press and for a background reading (K8, N6, T18). ux.md and the guide describe the case.'
+      - id: F2
+        change: addressed
+        text: The notice says "Your days no longer fit. Choose other days." when Availability has answered that the room is not free, and after a "not available" refusal. For a room out of use it says the present changedHint, because other days would not help. Test added for the Availability case.
+      - id: F3
+        change: addressed
+        text: useShownReservation is the only one that reads again after a change. hold() calls readAround only for a done press, or when nobody will follow (step left, reading failed), and marks "changed" itself only when the reading shows nothing new or the panel was built again. A test counts one read of the Waiting list, the room's reservations and the free rooms after such a press.

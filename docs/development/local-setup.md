@@ -72,9 +72,14 @@ dotnet build tests/NEvo.Ddd.EventSourcing/NEvo.Ddd.EventSourcing.Tests.csproj --
 The IAM login pages and admin console are in `web/iam` and need Node 24. `NEvo.sln` builds without it: the compiled login pages are
 in the repository, and no project of the solution needs the console to build. AppHost builds it in a container when it starts. See [IAM front end](iam-frontend.md#commands).
 
-The [booking front end](booking-frontend.md#commands) is a separate Node 24 project in `examples/BookingSystem/web`.
-Use Aspire's `microservices` profile with Vite for development, or [Docker Compose](#docker-compose) for the built UI.
-The monolith serves the API and Swagger. Neither Aspire profile starts Vite.
+The [booking front end](booking-frontend.md#commands) is a separate Node 24 project in `examples/BookingSystem/NEvo.Booking.Ui`.
+Aspire's `microservices` profile and [Docker Compose](#docker-compose) build and start the UI container (`Ui` / `ui`) at
+<http://localhost:7209>. For UI development with `npm run dev` (also on port `7209`), stop the `Ui` resource in the Aspire
+dashboard (or run `docker compose stop ui`) first.
+For Aspire's `monolith` profile, run `npm ci` and `npm run build` in `examples/BookingSystem/NEvo.Booking.Ui` before starting
+Aspire, then open <http://localhost:7210> for the same UI. With no build the monolith still runs
+and shows build instructions at its root. See the [Booking README](../../examples/BookingSystem/README.md#addresses)
+for existing identity databases and redirect addresses.
 
 ## Nevo SpecFlow (optional AI workflow)
 
@@ -114,24 +119,25 @@ start slower. Initial probes can fail while the databases are being created.
 | Setup | Hosts and their databases |
 |---|---|
 | both | `Identity` (`IdentitySql`), `AdminConsole`, `Mail` (a test mailbox), `sql` (SQL Server 2022 with a persistent volume) |
-| `monolith` | `Monolith` (`BookingSql`; its IAM database is a SQLite file in the project folder) |
-| `microservices` | `RoomManagement`, `Availability` and `Reservations`, each with its own database (`<module>Sql`) |
+| `monolith` | `Monolith` (`BookingSql`; its IAM database is a SQLite file in the project folder; serves the built UI at `7210`) |
+| `microservices` | `RoomManagement`, `Availability` and `Reservations`, each with its own database (`<module>Sql`), and `Ui` (Nginx serving the built UI at `7209`) |
 
 In `microservices` AppHost also generates the client secrets with which `RoomManagement` and
 `Reservations` call other services, and keeps them in its user secrets.
 
 | Address | What answers |
 |---|---|
-| <http://localhost:7209> | Booking UI (Docker Compose, or `npm run dev` in `examples/BookingSystem/web`) |
+| <http://localhost:7209> | Booking UI (Aspire `microservices`, Docker Compose, or `npm run dev` in `examples/BookingSystem/NEvo.Booking.Ui` after stopping `Ui` / `ui`) |
 | <https://localhost:7204/health> | Identity; it also serves `/.well-known/openid-configuration` |
-| <http://localhost:7210/health> | Monolith (Aspire `monolith` only) |
+| <http://localhost:7210/health> | Monolith (Aspire `monolith` only; also serves the Booking UI at `/`) |
 | <http://localhost:7211/health> | RoomManagement |
 | <http://localhost:7212/health> | Availability |
 | <http://localhost:7213/health> | Reservations |
 | <http://localhost:7207> | Admin console of the identity host (Aspire only) |
 | <http://localhost:7208> | Test mailbox |
 
-Each booking host serves its Swagger UI at the root of its address. The solution builds
+In Development each booking host serves its Swagger UI at `/api/swagger`, and the three services redirect their roots there. In other
+environments there is none ([addresses](../usage/api-addresses.md)). The solution builds
 Documents.Api (`examples/EventSourcing`), but AppHost does not launch it.
 
 ### Docker Compose
@@ -155,7 +161,7 @@ All Compose ports bind to `127.0.0.1` only.
 | `mail` | Test mailbox (`http://localhost:7208`) |
 | `identity` | `NEvo.Booking.Identity.Api` (`https://localhost:7204`) |
 | `rooms`, `availability`, `reservations` | The three booking services (`7211`–`7213`) with `local-roles` |
-| `ui` | Nginx serving the booking UI (`http://localhost:7209`), `/config.json` and reverse proxy for `/api/rooms`, `/api/hotels`, `/api/availability`, `/api/maintenance`, `/api/reservations` |
+| `ui` | Nginx serving the booking UI (`http://localhost:7209`), `/config.json` and reverse proxy for `/api/room-management`, `/api/availability`, `/api/reservations` |
 
 `prepare-compose.mjs` writes random passwords and client secrets to `.env` once and keeps existing files; both `cert/`
 and `.env` are ignored by Git. Because SQL Server keeps the password it first initialized with inside its volume,

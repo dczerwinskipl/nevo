@@ -1,0 +1,226 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+kind: attempt
+step: requirements
+attempt: 2
+sequence: 12
+startedAt: 2026-12-31T20:29:38.241Z
+actor:
+  class: agent
+  details:
+    archetype: spec-writer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f8187b32-cd18-44e8-8114-e19e57684bbd
+hostData:
+  kind: agent-attempt
+  attemptId: 64177a82-8730-4e68-8417-91044f9d8756
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: spec-writer
+      title: Spec writer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-spec-writer/SKILL.md
+      sha256: 27624a46328f0cbf54fec306d4976013165cf55ed832eb0fd5ca60af9df76140
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-31T21:27:50.276Z
+finishedBy:
+  class: agent
+  details:
+    archetype: spec-writer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f8187b32-cd18-44e8-8114-e19e57684bbd
+requestDigest: 81b91ccf63c24736eca83437a6def268e95a0b8af7d44202d18ecd8dc6993ef5
+outcome:
+  kind: transition
+  transition: agreed
+  feedback: |-
+    The owner's note 830dcd77 and the state of the backend are worked into the Specification. No code changed.
+
+    ## What is new
+    - `overview.md`: goal extended to all of `examples/`; R31 to R46; AC35 to AC48; "What is open again"; non-goals, constraints, affected areas, risks; questions Q10 to Q15.
+    - `audit.md` (new): first pass of the audit. The path of one operation, 23 confirmed findings with places, class, severity and cause, 8 observations, guarantees to preserve, coverage.
+    - `audit-brief.md` (new): the owner's full brief. The note was cut in section 10; the owner gave the rest in the Session, with their answers.
+
+    ## Decisions of the owner in this step (2026-12-31)
+    1. Changes of NEvo are in scope, each approved by the owner on a proposal with consumer code before and after. The present flow is questioned first; no Booking concepts in NEvo.
+    2. All examples are audited and repaired here. Deferring needs an explicit, justified decision.
+    3. `management-writes` and `reserve-again` go on hold until the design is revised.
+    4. "All issues should be solved on framework level, not workaround level." Written as R34: a cause in NEvo is solved in NEvo; wrong use of NEvo is corrected in the example.
+
+    The wording of R31 to R46 and AC35 to AC48 is new. The owner confirms it with the result of this step.
+
+    ## Main finding
+    `ReservationAccess` and `RoomManagementAccess` exist because the approved design (D-1) puts the record of operations at the endpoint, in front of the pipeline that authorizes, audits and translates errors. The API draft did not show that `access` is the `IServiceProvider`. So the design has to change, not only the helper.
+
+    ## For the next steps
+    - Write the Specification: check whether `behaviour.md` needs anything. N1 to N9 and the answers stay as approved. `backend.md` ("How it is built"), `decisions.md` (D-1) and `api-draft.md` (`MapUserOperation`) still show the old design; the solution design revises them.
+    - Solution design: complete the audit report first (coverage, solutions, before and after), then Q10 to Q15. Start from the whole life of an operation and the order of the pipeline.
+    - Breakdown: AC36 is a gate. No Task that refactors starts before the owner has accepted findings and architecture. The front-end Tasks depend only on addresses, fields and codes, which stay.
+
+    ## Not done
+    - Builds and tests were not run; no code changed.
+    - The audit is not complete: most example tests, configuration, Docker, demo and the usage guides are unread. `audit.md` lists this under Coverage.
+
+    Blocking questions: none.
+  artifacts: []
+confirmation:
+  state: rejected
+  hostData:
+    kind: owner-decisions
+    taskDecisions:
+      - taskId: management-writes
+        status: on-hold
+        reason: "Owner's decision of 2026-12-31: it uses the pattern the audit rejects (A1 to A8). It waits for the revised design; the code stays."
+      - taskId: reserve-again
+        status: on-hold
+        reason: "Owner's decision of 2026-12-31: it would copy the pattern the audit rejects. It waits for the revised design."
+  at: 2026-12-31T21:32:07.718Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: d80aeb718af69004e008148542f22732458c67e2719751dae0a652565486f894
+  feedback: |-
+    The updated Specification and the initial audit are accepted in principle. The investigation into ReservationAccess and RoomManagementAccess correctly identifies the architectural problem rather than merely treating implementation symptoms.
+
+    Before finalizing this step, please address the following clarifications.
+
+    Requirements and acceptance criteria
+
+    - R36: Preserve legitimate application orchestration. The objective is to remove unnecessary technical ceremony and duplicated framework responsibilities, not to move all application behavior into NEvo.
+    - R38 and AC42: Distinguish expected business failures from unexpected infrastructure failures, programming errors and contract violations. Do not mechanically force every failure or method into Either.
+    - R41: Distinguish technical operation identifiers and persistence versions from meaningful domain identifiers and domain concepts.
+    - R44 and AC48: Preserve behavioral scenarios and guarantees, not necessarily the existing implementation of tests. Integration tests may inspect persisted state when that state represents an explicit system guarantee.
+    - R45 and AC47: Automate architectural rules where they can be enforced reliably. Avoid brittle source-code searches, excessive architecture testing infrastructure and false positives.
+    - AC39: Demonstrate reduced accidental complexity, improved readability, correctness, consistency or developer experience. A reduction in lines of code is useful evidence but must not be a mandatory success criterion.
+    - AC41: Prohibit reimplementation and unnecessary duplication of NEvo mechanisms, not legitimate explicit usage of public APIs such as IAuthorizer.
+
+    Findings requiring further investigation
+
+    A4: Method length and dependency count are indicators, not sufficient evidence of an architectural defect. Establish the actual responsibilities and coupling.
+
+    A7: Investigate whether the implicit mutable CurrentOperation contract can be replaced by an explicit, typed operation result. Do not introduce another ambient context merely to hide the problem.
+
+    A8: Distinguish persistence-level optimistic concurrency from client-supplied expected-version semantics. Investigate how both should be supported by NEvo.
+
+    A13: Do not automatically extend IAuditedExecutor with additional generic service parameters. Consider whether an explicitly injected operation class already solves the problem.
+
+    A15: Establish whether the repeated rights queries represent genuinely reusable functionality or legitimate module-specific behavior.
+
+    A17: Establish whether the property is an unnecessary testing accommodation or a legitimate configuration inspection capability.
+
+    A21: Do not classify database inspection as an anti-pattern when it verifies an explicit persistence, security, audit or recovery guarantee.
+
+    Operation execution architecture
+
+    Do not prematurely decide that a new middleware, pipeline stage, authorization API or generic idempotency framework is required.
+
+    First investigate the existing message execution model, transaction boundaries, handler-level authorization, audit, inbox, retries, recovery and error translation as a whole.
+
+    Compare viable architectural alternatives using complete execution paths and realistic consumer code.
+
+    Pay particular attention to:
+
+    - Authorization before operation information can be disclosed.
+    - Authorization of replays after the original resource has been deleted.
+    - Permission revocation between the original request and replay.
+    - Durable operation records and their transaction boundaries.
+    - Concurrent execution across multiple hosts.
+    - Audit semantics for rejected, successful and replayed operations.
+    - Existing inbox capabilities and their semantic differences from user-operation idempotency.
+    - Explicit operation results and concurrency tokens.
+    - Compatibility with existing NEvo consumers.
+
+    The objective is a coherent execution model with clear responsibilities, not another layer placed around the existing pipeline.
+
+    Developer experience validation
+
+    Add an acceptance criterion that validates the resulting public APIs through a representative new use case.
+
+    Demonstrate how a consumer would implement it using supported NEvo APIs, without copying existing Booking infrastructure or introducing application-specific framework workarounds.
+
+    Evaluate the complete consumer implementation, including configuration, authorization, command handling, persistence, error handling, idempotency where required, and tests.
+
+    Architecture and review process
+
+    A20 is a systemic process finding and must be addressed accordingly.
+
+    Existing guidance was insufficiently enforced during design, implementation and review.
+
+    Future API drafts and architectural proposals must show realistic consumer code, actual dependency types, method signatures, return types and complete representative execution paths.
+
+    Do not hide architectural complexity behind pseudocode parameters, unnamed delegates, generic helpers or omitted infrastructure.
+
+    Reviewers must challenge the necessity of abstractions and verify whether existing framework capabilities already solve the problem.
+
+    Next step
+
+    Keep management-writes and reserve-again on hold.
+
+    Complete the remaining audit coverage during the design step, including tests, configuration, scripts, documentation, cross-service execution paths and other consumers of potentially affected framework APIs.
+
+    The current findings are a good starting point, but the framework-level causes and proposed solutions must be validated before implementation begins.
+
+    No broad refactoring or framework API changes should begin before the revised design is approved.

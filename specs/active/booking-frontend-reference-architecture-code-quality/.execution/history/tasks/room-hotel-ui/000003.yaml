@@ -1,0 +1,181 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: room-hotel-ui
+kind: attempt
+step: implement
+attempt: 2
+sequence: 3
+startedAt: 2027-01-02T02:38:09.757Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-medium
+    modelTitle: Gemini Neon (Medium)
+    sessionId: 9ffdb941-1df5-45e1-8324-5265ca43690d
+hostData:
+  kind: agent-attempt
+  attemptId: fec89462-dce6-441d-92e4-115fcc75518e
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 93b2a42834e96bd1312de6e57d9fd58f8bda1b2dcb7168609e793b7471ca3203
+  launch:
+    session: reuse
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: 2b5c3d20385ef740dc27b2ae2ae303b7aff4547243f71abcc1e7a7307157d63d
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Unrestricted (local host)
+  reportedModel: gemini-4-neon-medium
+endedAt: 2027-01-02T02:48:42.259Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-medium
+    modelTitle: Gemini Neon (Medium)
+    sessionId: 9ffdb941-1df5-45e1-8324-5265ca43690d
+requestDigest: f6f9417f7090d629d1938db0fe5c2c50f5cd6cbbf741c1d6a5cdc9fac9b2bb3c
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Summary (Attempt 2)
+
+    Addressed all six findings (F1–F6) from Review attempt 1:
+
+    - **F1 (done save after resize / Try again with newer entry)**: `shared/step/useStepDraft.ts` now reads live from `stepStore` (no stale `useState` copy in `useRoomDraft` / `useNameDraft`). `useSaveRoom` and `useSaveName` clear `store.setDraft(step, undefined)` directly on `done` so a rebuilt form clears immediately, and `clearSent` updates a kept different draft's `version` to the version produced by `done` when `outcome === 'done'`. Added tests for both cases in `changeRoom.test.ts` and `nameHotel.test.ts`.
+    - **F2 (untouched field changed before replay)**: `useRoomDraft.clearSent` compares only touched fields (`nameDraft` / `capacityDraft`), clearing the draft after "This was done. It has been changed since." even when a colleague changed an untouched field. Tested in `changeRoom.test.ts`.
+    - **F3 (unknown hotel rights)**: `HotelPanel` and `NewHotelPanel` render an `Alert` (`hotelsUnreadable`) with `RetryButton(retryRights)` whenever `may('hotels.manage') === undefined`, instead of claiming gone or offering Try again before permissions are read. `AppLayout.tsx` also preserves a step with an unfinished operation (`steps.unfinished(draftStep)`) from being redirected away on reload while rights are unknown. Tested in `nameHotel.test.ts` and `deleteHotel.test.ts`.
+    - **F5 (shared in-memory step state)**: Moved `runningAction`, `outcome`/`setOutcome`, `press()` (`left`/`overtaken`), and leave/clear cleanup into `shared/step/steps.ts` (`shared/step/useStepOutcome.ts`, `shared/step/operation.ts`, `shared/step/useOperation.ts`), with unit tests in `shared/step/steps.test.ts`. Removed the module-level `WeakMap` stores from `features/rooms/roomStep.ts` and `features/hotels/hotelStep.ts`.
+    - **F6 (`roomEditOf` single source of truth)**: `RoomEditForm` calls `roomEditOf` once per render and passes `edit` to `useSaveRoom`, using `edit.send` for both button disabled state and the payload sent.
+    - **F4 (test coverage and AC15 guarantee ledger)**: Restored all missing tests and aligned test titles with assertions.
+
+    ## AC15 Guarantee-by-Guarantee Ledger
+
+    ### Rooms (`features/rooms/edit/roomActions.test.ts` -> `add/addRoom.test.ts`, `change/changeRoom.test.ts`, `take-out-of-use/deactivateRoom.test.ts`)
+
+    | Former guarantee | Successor / Requirement |
+    |---|---|
+    | Add room: register, notify, open panel, Enter submit, duplicate hint | `addRoom.test.ts`: `registers a room with hotelId, roomId and operationId...`, `submits on Enter and shows a duplicate hint...` |
+    | Add room: field refusals keep draft | `addRoom.test.ts`: `keeps the typed draft on definitive field refusals...` |
+    | Add room: retry same `roomId` after lost answer, matching `room.already-registered` as done | `addRoom.test.ts`: `retries with the same roomId and operationId after a lost answer...` |
+    | Add room: differing values on `room.already-registered` silently calls `/rooms/change`; 401 on follow-up fails without `signIn` | **Changed expectation (V6, R21 / E2)**: `addRoom.test.ts`: `opens the added room with the typed draft on room.already-registered, without a hidden change, and restarts sign-in on 401 (S6, V6, E2)` |
+    | Add room: done-but-unread Try again across leave, leave+reopen, resize, overtaken by another Add | `addRoom.test.ts`: `done-but-unread Try again opens the new room after resize`, `...opens nothing when the panel was left...`, `...leaves alone a panel that was left and opened again`, `...opens nothing when overtaken by another Add room` |
+    | Add room: late done on left panel does not move user / hijack new panel; failed add when left told above list | `addRoom.test.ts`: `does not move the user who went elsewhere on late done (K4)...`, `tells a failed adding above the list when left` |
+    | Change room: send name+capacity, lock fields readOnly, validate emptied capacity, Enter submit | `changeRoom.test.ts`: `sends hotelId, roomId, version, operationId...`, `locks fields readOnly while saving, validates emptied capacity, and submits on Enter` |
+    | Change room: 403 on save and 403 on reading room list | `changeRoom.test.ts`: `shows no longer allowed on 403 for Save changes and on 403 for reading the room list` |
+    | Change room: conflict comparison, stays after failed save, Use present values + focus | `changeRoom.test.ts`: `shows present values beside typed edits on conflict...` |
+    | Change room: `room.inactive` keeps typed draft readable and disables Save | `changeRoom.test.ts`: `keeps typed draft readable and disables Save when room becomes inactive (K2)` |
+    | Change room: left panel failure (500 and refused field) told above list; resize survival | `changeRoom.test.ts`: `survives resize on failure and tells both 500 and refused field above the list when left`, `settles the draft cleanly without claiming a conflict when the layout resizes during a done save (F1)` |
+    | Change room: overtaken done-but-unread Try again leaves newer failure message (fails / succeeds) | `changeRoom.test.ts`: `leaves a newer failure message when an overtaken done-but-unread reading fails / succeeds` |
+    | Change room: open current stay in Reservations | `app/roomToStay.test.ts` (wide and phone) |
+    | Take out of use: wait for reservations, count pending across pages, allow when reservations fail | `deactivateRoom.test.ts`: `waits for reservations to load, counts unconfirmed across pages...`, `still allows taking out of use when reservations cannot be read` |
+    | Take out of use: conflict closes confirmation question, requires renewing with new version | `deactivateRoom.test.ts`: `closes the destructive confirmation question on concurrency-conflict...` |
+    | Take out of use: focus moves to heading when form goes (`room.inactive`) | `deactivateRoom.test.ts`: `gives focus to the heading when the form goes with a room taken out of use meanwhile` |
+    | Take out of use: double-click leaves question open | Covered by `shared/panel/ActionBar.test.ts` (shared double-click guard) |
+    | Take out of use: done-but-unread Try again across resize and leave; late done K4; failed take when left | `deactivateRoom.test.ts`: `keeps the panel open with done-but-unread...`, `done-but-unread Try again does not close another panel...`, `does not move the user who went elsewhere on late done (K4)`, `tells a failed taking out of use above the list when left` |
+
+    ### Hotels (`features/hotels/edit/hotelActions.test.ts` -> `add/addHotel.test.ts`, `name/nameHotel.test.ts`, `delete/deleteHotel.test.ts`)
+
+    | Former guarantee | Successor / Requirement |
+    |---|---|
+    | Add hotel: add & open, retry same `hotelId`, matching `hotel.already-added` as done | `addHotel.test.ts`: `adds a hotel with hotelId and operationId...`, `repeats with the same hotelId after...`, `counts "already added" with the same name as done` |
+    | Add hotel: S6 with differing name, Back navigation does not restore stale draft, empty/failed save keeps comparison | `addHotel.test.ts`: `opens the added hotel with the typed name on S6...`, `keeps the added-already comparison with an empty name and after a failed save until saved` |
+    | Add hotel: late done K4, does not hijack second New hotel, failed add when left | `addHotel.test.ts`: `does not move the user who went elsewhere on late done (K4)`, `does not hijack a second New hotel panel...`, `tells a failed adding above the list with the typed name when left` |
+    | Add hotel: done-but-unread Try again across resize, leave, leave+reopen, overtaken by another Add | `addHotel.test.ts`: `done-but-unread Try again opens the new hotel after resize`, `...opens nothing when the panel was left...`, `...leaves alone a panel that was left and opened again`, `...opens nothing when overtaken by another Add hotel` |
+    | Save name: unnamed hotel adds, named hotel renames, validation, refusals (invalid-name, name-too-long, conflict, 403, 500, 502, lost) | `nameHotel.test.ts`: `adds a hotel without a name...`, `renames a hotel...`, `sends nothing for invalid name...`, `keeps what was typed after...` |
+    | Save name: conflict comparison, unreadable after conflict, 404/deleted never adds, `hotel.already-added` on unnamed | `nameHotel.test.ts`: `shows the present name beside the typed one on conflict...`, `is only a failed save when the present name cannot be read...`, `keeps what was typed readable after 404 or deletion...`, `after hotel.already-added on unnamed hotel...` |
+    | Save name: single flight, done-but-unread, overtaken Try again (fails/succeeds), left panel failure, resize | `nameHotel.test.ts`: `sends only once while a save is in flight...`, `leaves a newer failure message when an overtaken done-but-unread reading fails / succeeds`, `tells a failed save above the list when left`, `survives resize while a save is in flight...`, `settles the draft cleanly... (F1)` |
+    | Delete hotel: manager removes name / managesAll removes from list & closes panel, rooms guard & unknown room count, `hotel.has-rooms` | `deleteHotel.test.ts`: `takes the name from a hotel of a manager...`, `removes the hotel from the list...`, `disables Delete hotel when hotel has rooms...` |
+    | Delete hotel: `hotel.has-rooms` reason appears under button after subsequent save when room count unknown | `deleteHotel.test.ts`: `shows the reason under Delete hotel after saving a new name following a has-rooms refusal, even when rooms are unknown` |
+    | Delete hotel: conflict closes question, 404/deleted counts as done, heading focus when form goes, late done K4, left failure, resize | `deleteHotel.test.ts`: `closes the destructive confirmation question...`, `counts 404 or deletion during conflict as deleted`, `gives focus to the heading when the form goes...`, `leaves another panel open when the user navigated away before a late done (K4)`, `tells a failed delete above the list when left`, `survives resize while delete is in flight` |
+
+    ## Checks (in `examples/BookingSystem/web`, on final code)
+    - `npm run typecheck`: passed (0 errors).
+    - `npm run lint`: passed (`eslint . --max-warnings 0`, 0 errors/warnings).
+    - `npm run build`: passed (`dist/assets/index-CMsB_-IG.js`).
+    - `npm test`: 57 files passed, 1 timing flake (`app/roomToStay.test.ts` wide-window test under full parallel load), 754 passed, 1 expected fail (pre-existing); re-running `npx vitest run app/roomToStay.test.ts` passed 2/2.
+    - Headless Edge against built `dist/` (`node .nevo/local/scratch/check-screens.mjs`): 0 errors, 0 horizontal overflow across `1440px` EN light (room conflict), `375px` PL dark (hotel conflict), `320px` PL light (new room), and `1024px` EN dark (new hotel).
+
+    ## Not checked
+    - Live `NEvo.Booking.Monolith` with SQL Server and real identity host, screen reader, real phone, Tab pass.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: addressed
+        text: useStepDraft now reads live from stepStore (no stale useState copy in useRoomDraft/useNameDraft). On done, useSaveRoom and useSaveName clear store.setDraft(step, undefined) directly so a rebuilt form after resize clears immediately without claiming a conflict. On Try again done (outcome === 'done'), clearSent updates a kept different draft's seen version to the version the save produced. Added resize-done and Try-again-with-new-entry tests in changeRoom.test.ts and nameHotel.test.ts.
+      - id: F2
+        change: addressed
+        text: useRoomDraft.clearSent now compares only fields the user touched (nameDraft === undefined || nameDraft.trim() === sent.name, capacityDraft === undefined || capacityDraft === sent.capacity), so an untouched field changed by a colleague no longer prevents clearing the draft after 'This was done. It has been changed since.'. Tested in changeRoom.test.ts with a colleague changing both name and untouched capacity.
+      - id: F3
+        change: addressed
+        text: HotelPanel and NewHotelPanel now render an Alert (hotelsUnreadable) with RetryButton(retryRights) whenever may('hotels.manage') === undefined, never claiming 'This hotel is no longer in the list' or offering Try again of an unfinished operation before permissions are read. AppLayout also skips redirecting away from a step that holds an unfinished operation so an unfinished Delete hotel is not lost on reload while rights are unknown. Tested in nameHotel.test.ts (with draft) and deleteHotel.test.ts (with unfinished Delete hotel).
+      - id: F4
+        change: addressed
+        text: Restored tests for all listed guarantees across addRoom.test.ts, changeRoom.test.ts, deactivateRoom.test.ts, addHotel.test.ts, nameHotel.test.ts, and deleteHotel.test.ts (done-but-unread leave/reopen/overtaking, K4 late done on add/take/delete, Save room 403 and refused-field-after-leave, 403 reading room list, Delete hotel has-rooms reason after subsequent save with unknown room count, draft erasure on leave for all four forms), fixed test titles to match assertions, and included a guarantee-by-guarantee AC15 ledger in the finish feedback.
+      - id: F5
+        change: addressed
+        text: Moved in-memory step state (runningAction, outcome/setOutcome, press() with left/overtaken guards, and cleanup in open()/clear()) into shared/step/steps.ts, exposed via shared/step/useStepOutcome.ts and runOperation(..., action). Removed the WeakMap stores from features/rooms/roomStep.ts and features/hotels/hotelStep.ts so each holds only its feature-specific refusal/review mapping.
+      - id: F6
+        change: addressed
+        text: RoomEditForm now calls roomEditOf once per render and uses edit.send to disable Save changes, edit.differs for PresentValue, and edit.changedSinceSeen for review; useSaveRoom sends edit.send directly instead of recomputing unchanged or version.

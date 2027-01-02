@@ -1,0 +1,28 @@
+schemaVersion: 1
+id: 8680b9ab-32c1-8feb-aab7-416a993e6505
+kind: issue
+title: Remove the temporary test helper and add the simultaneous T48 case
+body: |-
+  The tests for T46 to T48 delete the open `UserOperation` row after a failed first try, because the present store still refuses other contents while that row is open. The helper is `FailureSteps.RemoveOpenOperationAsync`.
+
+  When Reservations moves to the host operation store:
+
+  - Delete the helper and its calls in `ServicesFailureTests`, `MonolithFailureTests` and `ReservationOperationSqlTests`. The tests then show D-14 by themselves. If they still need the helper, a failed try left a record.
+  - T48 asks for two requests with different days at the same moment, the first one failing after its hold. `Operations_SameIdentityWithDifferentDaysAfterFailedHoldAtTwoHosts_HoldsAndConfirmsSecondTry` sends them one after the other, because the present store makes the simultaneous case impossible. Add the simultaneous case in both deployments on SQL Server.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 2
+  attemptId: bf6057dc-5ab1-4f8c-897b-0069fab0da86
+  sessionId: 8e67eb5c-131e-48e8-85ec-a324c0d8ed83
+  taskId: attempt-holds
+target:
+  taskId: reservation-pipeline
+refs:
+  - path: tests/NEvo.Booking.Tests/Scenarios/FailureSteps.cs
+  - path: tests/NEvo.Booking.Tests/ReservationOperationSqlTests.cs
+createdAt: 2027-01-01T00:54:24.995Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

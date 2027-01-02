@@ -1,0 +1,55 @@
+schemaVersion: 1
+id: ba492df2-4c30-849a-9da4-6ab57f1d538a
+kind: idea
+title: "Addition to the module layout (c191dbff): domain services, policies and the handler"
+body: |-
+  An addition to the decision request c191dbff ("One fixed layout of folders for every example module"). The owner asked for it in the same conversation: say where domain services and policies go, and how they relate to the handler of a use case. Read both together. The text of a note cannot be changed, so this stands beside it.
+
+  ## Layout: inside `Domain/`, only when the module has one
+  ```
+  Domain/
+    <Aggregate>.cs, ids, refusals, domain events
+    Services/     a rule of several aggregates that belongs to none of them: MoneyTransfer
+    Policies/     a rule that varies, as an interface with its variants: ITransferFeePolicy
+  ```
+  Both are part of the domain and follow rule 6: nothing from messaging, persistence or authorization. They are optional. A rule of one aggregate stays on the aggregate.
+
+  ## Who does what
+  | | Domain: aggregate, service, policy | Application: handler of the use case |
+  |---|---|---|
+  | Decides | whether the change is allowed, and what it changes | in which order the steps run |
+  | Knows | aggregates and values it is given | DbContext, permission, version the user saw, other modules, clock, settings |
+  | Does | checks invariants, changes state, raises domain events | loads, calls the domain, saves, dispatches the events, returns the result |
+  | Answers | `Either<Refusal, T>` | `Either<Exception, T>`; turns a `Refusal` into the exception |
+
+  The handler orchestrates and holds no business rule. A domain service orchestrates nothing: it gets the aggregates loaded, makes no call and saves nothing.
+
+  ## The test for a place
+  1. Would the rule still hold if there were no database, no HTTP and no second module? Then it is domain.
+  2. Does it concern one aggregate? On the aggregate. Several? A domain service. Does it vary by configuration or customer? A policy.
+  3. Is it about order, retry, cleanup, or asking another module? Then it is application: in the handler, or beside the use cases when several need it.
+
+  ## Examples that exist
+  - `Patterns/TransferMoney.cs`: the handler loads two wallets through the permission and calls `MoneyTransfer`. `MoneyTransfer` checks the rule of both and changes them, and asks `ITransferFeePolicy` for the fee. This is the model.
+  - `RoomHolds.cs` in Reservations looks like a domain service and is none: it asks Availability and releases a hold after a failure. It belongs in `UseCases/`.
+
+  ## Limits worth writing into the guide
+  - A domain service that changes several aggregates means one transaction over all of them. That is right inside one module with one DbContext. Across modules use an integration event or a command, never a domain service.
+  - The names say what the class does (`MoneyTransfer`), not `OrderDomainService`. A `*Service` that loads and saves is a handler in disguise.
+
+  ## Where it would apply
+  The same places as c191dbff. In addition, `docs/usage/domain-driven-design.md`, step 10, already describes both patterns but not their place or the border to the handler. `Patterns/` in Concepts would be divided the same way. For the reviewer, one question: does a handler contain a business rule, or does the domain load, save or call another module?
+source:
+  kind: session
+  sessionId: 46bbb435-f686-40fc-813c-6ef16d129368
+target: {}
+refs:
+  - path: examples/Concepts/NEvo.Examples.Concepts/Patterns/MoneyTransfer.cs
+  - path: examples/Concepts/NEvo.Examples.Concepts/Patterns/TransferFeePolicy.cs
+  - path: examples/Concepts/NEvo.Examples.Concepts/Patterns/TransferMoney.cs
+  - path: examples/BookingSystem/NEvo.Booking.Reservations/RoomHolds.cs
+  - path: docs/usage/domain-driven-design.md
+createdAt: 2027-01-01T13:07:01.216Z
+actor:
+  provider: claude
+  model: opus

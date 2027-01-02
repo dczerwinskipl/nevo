@@ -1,0 +1,53 @@
+schemaVersion: 1
+id: web-audit
+title: Complete the Booking code audit and verify both deployments
+type: ui-implementation
+status: cancelled
+statusChange:
+  source: decision
+  at: 2026-12-31T23:37:27.598Z
+  reason: Superseded by acceptance-runs under the revised backend order. Approved dependencies cannot be edited. Preserve existing code and accepted screens. The replacement retains the scope and waits for the revised prerequisites.
+dependsOn:
+  - reservation-ui
+  - management-ui
+  - serve-ui
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 2
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    required: true
+  - kind: specification-document
+    id: architecture
+    required: true
+  - kind: specification-document
+    id: behaviour
+    required: true
+  - kind: specification-document
+    id: research
+    required: true
+  - kind: specification-document
+    id: backend
+    section: verification
+    required: true
+  - kind: specification-document
+    id: note
+    required: true
+  - kind: project-document
+    id: guides.example-app-walkthrough
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
+  - kind: project-document
+    id: development.booking-frontend
+    required: true
+  - kind: project-document
+    id: development.react-code
+    required: true

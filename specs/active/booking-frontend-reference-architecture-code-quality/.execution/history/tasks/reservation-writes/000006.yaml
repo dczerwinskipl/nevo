@@ -1,0 +1,142 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: reservation-writes
+kind: attempt
+step: review
+attempt: 2
+sequence: 6
+startedAt: 2026-12-31T18:51:49.810Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 13274abc-e0ca-49ab-81cf-0bc1b7d9e1f3
+hostData:
+  kind: agent-attempt
+  attemptId: ff060efb-818a-4f08-8f75-5cefb13aee34
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: f9987e9918b7d7171c5030ced3941b66d01ef47cf394e1e90a4e57b51a178b4d
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-31T18:53:46.291Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 13274abc-e0ca-49ab-81cf-0bc1b7d9e1f3
+requestDigest: 6d97d9e2f01e558b40f58a7f30ea689e902ea05113550d7d5376927253beeef7
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    ## Verdict
+    Approved. F1 to F4 are solved. There is one new minor finding, a fixed date in a test, which has to be corrected before 10 February 2027. A note gives it to Task management-writes.
+
+    ## Read
+    The whole diff of 97f53201. It changes the endpoint, one guard in the runner and tests. Nothing else changed since attempt 1, so that review of the rest still holds.
+
+    ## Run by me
+    - `dotnet build tests/NEvo.Booking.Tests`: 0 errors.
+    - The SqlServer category on the corrected code, in two parallel parts on LocalDB: 16 and 12 passed, all 28, 0 failed, 0 skipped. The implementer could not run them.
+
+    ## Accepted from the implementer, not repeated
+    `dotnet build` and `dotnet test` at the root without the SqlServer category (27 projects, 461 passed in NEvo.Booking.Tests, the new tests included). The checks of the Booking web and `nevo-specflow docs check` are from attempt 3; nothing they cover changed since.
+
+    ## Not covered
+    - The demo script and the walkthrough against a started system. Task web-audit runs them for both deployments.
+    - The screens in a browser.
+    - An operation lock that runs into the time limit of the database: read only, no test.
+
+    The changed contract of the reservation writes is breaking for callers of the example's API, so it belongs in the `BREAKING CHANGE` note of the pull request too (note 5e9c5820).
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: verified
+        text: Read the check in UserOperationRoutes.HasValidIdentityAndVersion and the guard in OperationRunner. Both use the injected TimeProvider and refuse before anything is recorded. The new shared scenario covers 23 hours ahead, one day and one minute ahead, and the missing record, in both deployments.
+      - id: F2
+        change: verified
+        text: Read the separated reading of the body. A missing body, broken JSON and null now give a 4xx without a code, and a wrong identity or version still gives operation.malformed. The new shared scenario covers a missing body and broken JSON in both deployments.
+      - id: F3
+        change: verified
+        text: Both tests exist. The other kind of operation is tested in both deployments. The lost right is tested in the monolith by revoking the role in IAM. The services take their roles from static configuration, which is the exception the finding allowed.
+      - id: F4
+        change: verified
+        text: Compared the list in the feedback with the changed tests of 847a5450. It is complete, with a requirement for each. One name is wrong, the test with "version + 1" is WithdrawProposal_WithAProposal_KeepsStatusAndPeriod and not Confirm_WithProposal.
+      - id: F5
+        change: raised
+        place: tests/NEvo.Booking.Tests/Monolith/MonolithHostTests.cs:115
+        severity: minor
+        text: |-
+          The new test for a lost right reserves 10 to 15 February 2027, and the test clock follows the real date. From 10 February 2027 the first reservation is refused with reservation.period-not-in-future, so the test fails on every branch.
+          Expected: use new Days(10, 15) as the other tests do. Handed to Task management-writes as a note, because it works on the same tests next.

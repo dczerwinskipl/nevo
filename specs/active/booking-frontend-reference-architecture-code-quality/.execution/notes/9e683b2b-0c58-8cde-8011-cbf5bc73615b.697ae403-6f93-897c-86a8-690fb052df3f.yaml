@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: 697ae403-6f93-897c-86a8-690fb052df3f
+noteId: 9e683b2b-0c58-8cde-8011-cbf5bc73615b
+previous: null
+at: 2026-12-31T19:15:24.755Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: bfc46b5b-55a8-4091-a843-84d4d5a338ff
+  sessionId: 303e3293-ea27-4f7f-8c13-a7588953a2de
+  taskId: management-writes
+actor:
+  archetype: implementer
+  provider: antigravity
+  model: gemini-4-neon-medium
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Replaced the fixed 2027-02-10..2027-02-15 dates in Operations_SameUserLosingRightAfterCompletion_GetsForbiddenWithoutLeakingReplay with new Days(10, 15) (March 2030), matching the other tests, and avoided copying fixed dates into the new RoomManagement lost-right test.
+  refs:
+    - path: tests/NEvo.Booking.Tests/Monolith/MonolithHostTests.cs
+      line: 115

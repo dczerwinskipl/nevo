@@ -6,6 +6,7 @@ using NEvo.Core;
 using NEvo.Iam;
 using NEvo.Messaging.Cqrs.Commands;
 using NEvo.Messaging.Cqrs.Queries;
+using NEvo.Messaging.Web;
 
 namespace Microsoft.AspNetCore.Routing;
 
@@ -62,15 +63,12 @@ public static class IamEndpointRouteBuilderExtensions
         group.MapCommandEndpoint<RevokeGrant>("/grants/revoke");
     }
 
-    // Not MapQueryEndpoint: binding a query message from the request would make its message id and creation time parameters.
     private static void MapQueries(RouteGroupBuilder group)
     {
-        group.MapGet("/catalog", ([FromServices] IQueryDispatcher queries, CancellationToken cancellationToken)
-                => Dispatch(queries, new GetCatalog(), cancellationToken))
+        group.MapQueryEndpoint<GetCatalog, CatalogDto>("/catalog")
             .RequirePermission<ReadCatalog>();
 
-        group.MapGet("/roles", ([FromServices] IQueryDispatcher queries, CancellationToken cancellationToken)
-                => Dispatch(queries, new GetRoles(), cancellationToken))
+        group.MapQueryEndpoint<GetRoles, IReadOnlyList<RoleDto>>("/roles")
             .RequirePermission<ReadRoles>();
 
         // The subject is in the query string: a subject id may contain '/'.

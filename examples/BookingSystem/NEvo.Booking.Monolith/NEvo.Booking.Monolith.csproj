@@ -27,4 +27,8 @@
     <ProjectReference Include="..\NEvo.Booking.Reservations.Api\NEvo.Booking.Reservations.Api.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="../NEvo.Booking.Ui/dist/**/*" Link="ui/%(RecursiveDir)%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

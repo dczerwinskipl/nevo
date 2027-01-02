@@ -141,7 +141,7 @@ public sealed class DispatchEndpointTests : IAsyncLifetime
             .Match(Right: dto => dto, Left: ex => throw ex);
 
     private Task<HttpResponseMessage> Dispatch(MessageEnvelopeDto envelope)
-        => _http.PostAsJsonAsync("/api/messages/dispatch", envelope);
+        => _http.PostAsJsonAsync("/internal/messages/dispatch", envelope);
 
     private static async Task<string?> Outcome(HttpResponseMessage response)
         => (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("nevoOutcome").GetString();

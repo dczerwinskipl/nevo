@@ -1,0 +1,109 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+kind: attempt
+step: breakdown
+attempt: 1
+sequence: 4
+startedAt: 2026-12-31T10:04:24.430Z
+actor:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: 9f80b33d-4190-415d-8f51-744978560942
+hostData:
+  kind: agent-attempt
+  attemptId: 6146f0fd-118b-4119-afdb-512828b40a52
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: task-planner
+      title: Task planner
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-task-planner/SKILL.md
+      sha256: 94b10f761277f0b20ddc529d2977ec412ef474c248f7b6dcd45509f96830aeb4
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Full access
+  reportedModel: gpt-6.3-astra
+endedAt: 2026-12-31T10:07:26.195Z
+finishedBy:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: 9f80b33d-4190-415d-8f51-744978560942
+requestDigest: f3e14be996f4eaaf3f5bda3cbb730105abd3fc2839a0182bb5d7fdd2911e2a20
+outcome:
+  kind: transition
+  transition: proposed
+  feedback: |-
+    Drafted 16 Tasks for R1–30 and AC1–34 including AC6a. Split the framework contracts and three screen approvals for independent review. The screen Tasks require only lint and name the mockups they produce in context instructions. SpecFlow refused own future documents as required inputs, so consumers use predecessor outputs. The shared recovery approval reaches both feature Tasks through web-core.
+
+    Planning assumptions follow the proposed order with lint first for web work. Keep peers compatible until routes switch together. Contract Tasks include minimal current UI, demo and guide changes so the example keeps working. Characterization and failing defect tests precede changes inside each owning Task. Retain the approved clock and publish assumptions. No new design decisions or blocking questions.
+
+    Review the two migrations, SQL Server interruption and cross-host replay, compensation evidence before V2 removal, tab isolation, late answers and phone animation fallback. These remain implementation checks. The final audit owns running both deployments and the existing AC13 proposal review, then guides reconciles durable docs.
+
+    Checks with this specification ID where applicable
+    - nevo-specflow docs get --content development.architecture-overview and docs search "How to test Booking frontend" plus docs get for development.booking-frontend, development.package-boundaries, development.testing and development.iam-frontend returned current guidance.
+    - nevo-specflow workflow findings list and notes list --status open found none. Final notes list --status open --specification also empty.
+    - nevo-specflow tasks list started empty. tasks create registered all written scopes. tasks list --json matched 16 IDs, types, titles and dependencies in prerequisite order.
+    - nevo-specflow specs documents validate passed. Reviewed coverage against overview, behaviour, contracts, architectural decisions, defects and verification tables. No production changes or application tests in this planning step.
+  artifacts: []

@@ -1,0 +1,118 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: reservation-writes
+kind: attempt
+step: implement
+attempt: 3
+sequence: 3
+startedAt: 2026-12-31T18:17:37.553Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-hydrogen-medium
+    modelTitle: Gemini Hydrogen (Medium)
+    sessionId: 07ad8d52-f250-4689-8947-1e803781e5a2
+hostData:
+  kind: agent-attempt
+  attemptId: d7f78c05-4fd1-4431-aa8b-48dd30cec747
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: f9987e9918b7d7171c5030ced3941b66d01ef47cf394e1e90a4e57b51a178b4d
+  launch:
+    session: fresh
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: d786da3798de22f0c012b19f8ca6ed3d186fabe0c673e536a5cdd6451b308d1d
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Unrestricted (local host)
+  reportedModel: gemini-4-hydrogen-medium
+endedAt: 2026-12-31T18:35:49.570Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-hydrogen-medium
+    modelTitle: Gemini Hydrogen (Medium)
+    sessionId: 07ad8d52-f250-4689-8947-1e803781e5a2
+requestDigest: 3c39759f14f71d032f069d6ed2486378e881a541ef082f580e62c3b3f4c5aca1
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    Continued and verified the implementation from attempt 2 (commit 847a5450afec0015374d11c51e97e4ac0531eee7) without further code changes.
+
+    ## What was implemented
+    - Added `examples/BookingSystem/NEvo.Booking.Operations` (`IUserOperation`, `IVersionedOperation`, `CurrentOperation`, `UserOperation`, `UserOperationsModel`, `UserOperationsServices`, `OperationRunner<TContext>`, `OperationCleanup<TContext>`) and `examples/BookingSystem/NEvo.Booking.Operations.Api` (`MapUserOperation`), and narrowed `ModuleReferenceTests` to allow `NEvo.Booking.Operations` only for `Reservations` and `RoomManagement`.
+    - Implemented N1/N2 operation handling: authorization & scope lookup before recording, separate-scope acceptance commit, SHA-256 command fingerprint, row-lock serialization inside `ITransactionalExecutor`, atomic `Done` + `Version` update, post-rollback `Refused` recording with 5s timeout, `operation.malformed` / `operation.reused` / `operation.expired` / `operation.try-again` problem responses, and hourly 500-row `OperationCleanup` after 7d + 1h.
+    - Integrated `NEvo.Booking.Reservations` and `.Domain`/`.Api`: replaced `int Version` with opaque `Guid Version` (`ToString("N")`) in `Reservation` and `ReservationDto` with a single migration (`20261231175105_UserOperations`), added `OperationId` and `Version` to existing user commands, applied D-5 deterministic `HoldId` derivation (`HoldingARoom.HoldForCaller`) from `(caller.Kind, caller.Id, OperationId)`, and applied D-6 / K12 (`503 operation.try-again` on Availability `concurrency-conflict`).
+    - Updated `examples/BookingSystem/web` requests, retry snapshots, tests, `eslint-suppressions.json`, `examples/BookingSystem/demo/demo-data.mjs`, and `docs/usage/example-app-walkthrough.md`.
+    - Updated test expectations per AC15: `SimultaneousReservationScenarios` and `MonolithSqlServerReservationTests` (for reservation operations) now expect `503 operation.try-again` instead of `409 concurrency-conflict` per D-6 / K12 / N2.
+
+    ## Verification
+    - `dotnet build`: 0 errors, 5 pre-existing/unrelated warnings.
+    - `dotnet test --no-build --filter "Category!=SqlServer"`: passed across all 27 test projects, 0 failed, 0 skipped (`NEvo.Booking.Tests`: 451 passed).
+    - `examples/BookingSystem/web`: `npm run typecheck` (0 errors), `npm test` (45 test files passed, 646 passed, 1 expected fail), `npm run lint` (0 warnings/errors), `npm run build` (0 errors).
+    - `nevo-specflow docs check`: OK (76 documents, corpus valid, index current).
+    - `dotnet test tests/NEvo.Booking.Tests --filter Category=SqlServer`: failed 28/28 in `SqlServerDatabase.CreateAsync` due to an environment limitation (`NEVO_TEST_SQLSERVER` is unset and `sqllocaldb` `MSSQLLocalDB` cannot start because `%LOCALAPPDATA%` in this session exceeds `MAX_PATH`, error `0x89c50118`).
+
+    ## Not verified / open risk
+    - The 28 `Category=SqlServer` tests in `NEvo.Booking.Tests` (including `ReservationOperationSqlTests`, `MonolithSqlServerReservationTests`, and `ServicesSqlServerTests`) could not run in this environment because LocalDB fails with `MAX_PATH` and no `NEVO_TEST_SQLSERVER` instance is configured.
+  artifacts: []

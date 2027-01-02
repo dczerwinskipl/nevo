@@ -1,0 +1,83 @@
+id: booking-frontend-reference-architecture-code-quality
+key: nevo-9
+title: Booking Frontend Reference Architecture & Code Quality
+priority: 10
+created: 2026-12-31
+spec_id: b248f612-9332-4cdd-bd2e-b7e064ee80db
+archetype:
+  id: feature
+  version: 1
+  requirements:
+    - documentType: overview
+      minCount: 1
+documents:
+  - authoring:
+      state: draft
+      generation: 6b3e42fa77379306e35105a804395574551ae2d246bddf59e9ada4f861883fd2
+    id: overview
+    path: overview.md
+    type: overview
+    baselineRevision: 61e530823739f7b6a8b6e94948c63b81fe430916bceaefc7c94f9dc7c0605307
+  - authoring:
+      state: draft
+      generation: c05fcc31aeae5914e32a6d6942cd39cfa560680c21f70f4e37b869c8a849c715
+    id: behaviour
+    path: behaviour.md
+    type: behaviour
+    baselineRevision: c851ff15a8802871ccd50f662f7a20e8afd47e58d95686c18d422545ba645377
+  - authoring:
+      state: draft
+      generation: 4fd7ca4f8b46b9e455e3d3e4f20eaae966583259ae580ad0508363744415e209
+    id: backend
+    path: backend.md
+    type: backend
+    baselineRevision: 2fcdc05a77a44500e0d327e06651ebb6f4e108dfa4a8a56a1f8f0330983a1130
+  - authoring:
+      state: draft
+      generation: 25e753d94afafba5132df4d198cee207595872e5f7d5b6311aab8127b3bfce32
+    id: research
+    path: research.md
+    type: research
+    baselineRevision: 4217cc766205b2879a9154f6c012f9d2c92346c2923f3e556b68a12e17fb1102
+  - authoring:
+      state: draft
+      generation: 87e3956c3fd2faf903d4c8522df360b5e121d70eed9dc555dc4ef6e359a89eff
+    id: architecture
+    path: architecture.md
+    type: architecture
+  - authoring:
+      state: draft
+      generation: c2f332d0aa069434e480e801e00867845e9bf55ab5ca33e22b3ac05f0e988ce8
+    id: decisions
+    path: decisions.md
+    type: decisions
+  - authoring:
+      state: draft
+      generation: f4cf7bad71d5280900835d2aa47bf881154512d177989a37f28e3634c29e990b
+    id: api-draft
+    path: api-draft.md
+    type: api-draft
+  - authoring:
+      state: draft
+      generation: d92994261982caba93affeffc36762ad69f7552150a365dd2005ef0f40cd318f
+    id: note
+    path: nevo-ui-proposal.md
+    type: note
+  - authoring:
+      state: draft
+      generation: ab714ddf6b0307952e8f6a5cb3d9a9dbfadc737fe1cb0158c0648cc0d0c5e0c5
+    id: note-lcj2yz
+    path: audit-brief.md
+    type: note
+  - authoring:
+      state: draft
+      generation: 0afa7224c3ad5d08a46f81fc197651a5e87871d2e55c49966d9c33559f40e858
+    id: note-hsvzw5
+    path: audit.md
+    type: note
+  - authoring:
+      state: draft
+      generation: eeccf1394b2e895974d2828e6d4da55eeaaeac2e5bb2e02cb5d74015d0577e56
+    id: note-75lhhx
+    path: execution-comparison.md
+    type: note

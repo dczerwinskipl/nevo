@@ -1,0 +1,160 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: repeatable-operations
+kind: attempt
+step: review
+attempt: 2
+sequence: 4
+startedAt: 2027-01-01T11:10:41.892Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: d7b58eb3-de08-44ac-8fea-b5851a49f44f
+hostData:
+  kind: agent-attempt
+  attemptId: 17bf0f45-4e05-41e7-b1fc-c67711ee0ad2
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: a47379469ff0b7f9f0e0cba446c21d7b3b54de1a10aab87689a4433c8ea9aa66
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: a90110b7540cfa93c43f10b6296f81f65c1f86bce274e271e21d793e57fa8a66
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2027-01-01T11:24:18.494Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: d7b58eb3-de08-44ac-8fea-b5851a49f44f
+requestDigest: 1c22907e28fb072896b530b8b86edbd906937c0b570b7e2f02f63fa976f96cd7
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    ## Verdict
+    Changes requested. All eight findings of attempt 1 are solved, but the repair of the fingerprint brought a new blocking error: different JSON contents can be answered as done. One new minor finding.
+
+    ## Reviewed
+    The full diff of attempt 2 (code, tests, guide) and what it could break. Because MessageProcessor runs for every message, I also looked at the projects that were not run again.
+
+    ## Checks run by me
+    - The code of the guide, taken from its text, compiled and run over HTTP on LocalDB: correct in eight cases.
+    - Fingerprints of eleven kinds of values, each compared with the code of attempt 1, and two of them through a real endpoint.
+    - Nested dispatch through ICommandDispatcher, with and without the retry.
+    - `dotnet build NEvo.sln`: no errors.
+    - `dotnet test --no-build --filter "Category!=SqlServer"` for the 21 test projects that attempt 2 had not run again: 1,886 passed, 0 failed (NEvo.Booking.Tests 579, NEvo.Iam.Tests 191, NEvo.Iam.Identity.Tests 194, NEvo.Messaging.Cqrs.Tests 119, NEvo.Messaging.Ddd.Tests 117 and others). "They do not call AddOperations()" was no reason to leave them out, because MessageProcessor and the startup check changed for everybody.
+
+    ## Accepted from the implementer, not run again
+    The six changed packages with the counts in the handoff, 47 SQL Server tests of NEvo.Messaging.EntityFramework, `docs check`, `git diff --check`.
+
+    ## Accepted as a sound choice
+    The column Caller holds a hash, not a readable key such as user:42 as the table in "Data and persistence" says. It is one of the two ways I proposed; the price is that nobody can read the caller in the table.
+
+    ## Not covered
+    - The SQL Server tests of the other projects (Booking, Iam, Iam.Identity, Ddd.EntityFramework, EntityFramework) after the change of MessageProcessor. Run them with the next attempt.
+    - A connection killed from outside, the hourly timer itself, and the isolation levels Snapshot and Serializable, as in attempt 1.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: verified
+        text: Read the change and both new tests. The key comes from EfStoreRegistry.FindStoreKey, also "" for the default store, which the engine takes as the default store. Named store alone and next to another default store are tested.
+      - id: F2
+        change: verified
+        text: A command dispatched in a transaction of ITransactionalExecutor without a message around it is now refused with TransactionGuaranteeException, tested in the core and with EF, and the guide names the rule. A narrower case that remains is a new minor finding.
+      - id: F3
+        change: verified
+        text: I took the code blocks out of the guide, added only a connection string, a shop id and a test scheme, compiled them and ran them on LocalDB. Done, replay with the same bytes, refused twice, reused, stale version, no permission and malformed id answer as the table says; one ledger entry.
+      - id: F4
+        change: verified
+        text: The startup validator refuses events and messages with several handlers, with a test for each, and the guide says so.
+      - id: F5
+        change: verified
+        text: The store keeps the SHA-256 of the caller, which compares exactly under every collation. Tested on SQL Server with user:Abc and user:abc.
+      - id: F6
+        change: verified
+        text: The hash has a fixed length and the code has no limit. Both are tested on SQL Server.
+      - id: F7
+        change: verified
+        text: The two observed cases, derived values and tuples, now give different fingerprints. The new way to write values has a worse gap of its own, which is a new blocking finding.
+      - id: F8
+        change: verified
+        text: Both races are now forced by PausedRefusalStore, the named tests are split, and three tests run the EF store with the retry switched on.
+      - id: F9
+        change: raised
+        place: src/NEvo.Messaging/Operations/OperationFingerprint.cs:52
+        severity: blocking
+        text: 'The new writer breaks contents that attempt 1 handled, also over HTTP. It reads public members by reflection and ignores what System.Text.Json knows about a type. Observed through MapCommandEndpoint with a property JsonElement Payload: {"amount":1} and then {"amount":2} with the same id both answer 200 with the result of the first one, instead of operation.reused. So the caller is told that something was done which was not. With a property JsonObject every request fails with 500 "A possible object cycle was detected". Compared with the code of attempt 1, which told all of these apart: a type with a JsonConverter and no public property (a value object), Int128 and Half now give equal fingerprints for different values, and ReadOnlyMemory<byte> throws NotSupportedException. BigInteger was equal before and still is. Expected: let System.Text.Json write every value that it can write completely (its own JSON types, types with a converter, built-in scalars), and use the runtime type and the fields only to add what it leaves out, for example by a resolver or converter for abstract, interface and object members. A type that gives no contents at all must be an error, never an empty object. Tests for JsonElement, JsonObject, a type with a converter, a derived value and a tuple, each with different contents and with equal contents.'
+      - id: F10
+        change: raised
+        place: src/NEvo.Messaging/Operations/OperationMiddlewares.cs:202
+        severity: minor
+        text: "Depth > 1 says that some message is around, not that the active transaction is the one of that message. Observed: a handler of a message with [Transactional(Suppress)] opens a transaction with ITransactionalExecutor and dispatches a repeatable command in it. The command runs as an ordinary message, even with a version 4 id, so a repetition would run it again. Also, the counter is one mutable object shared by all child contexts (MessageProcessor.cs:34), and parallel event handlers change it with ++ and -- at the same time. A lost update can make a nested command look like a top-level one and refuse it; this part is by reading, not observed. Expected: decide by who owns the active transaction, or at least set an own value in the context for each message and restore it, and add a test for the Suppress case."

@@ -4,7 +4,8 @@ using FluentAssertions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NEvo.Booking.Availability;
-using NEvo.Booking.RoomManagement;
+using NEvo.Booking.Availability.UseCases;
+using NEvo.Booking.RoomManagement.UseCases;
 using NEvo.Booking.RoomManagement.Contracts;
 using NEvo.Booking.Tests.Scenarios;
 using NEvo.Messaging;
@@ -95,10 +96,23 @@ public sealed class ServiceDispatchTests : IAsyncLifetime
         (await DispatchAsync(_system.AvailabilityHost.Services, _system.AvailabilityHost.Client(service),
             new PlanMaintenance(Guid.NewGuid(), roomId, Stay.Start, Stay.End))).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await DispatchAsync(_system.Rooms.Services, _system.Rooms.Client(service),
-            new RegisterRoom(Guid.NewGuid(), Hotels.A, "102", 2))).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+            new RegisterRoom(Guid.NewGuid(), Hotels.A, "102", 2, Guid.CreateVersion7()))).StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
         (await _system.Availability(Users.ManagerOfA).FreeRoomsAsync(Stay)).Should().Equal(roomId);
         (await _system.RoomManagement(Users.ManagerOfA).RoomsAsync()).Total.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Dispatch_FromAnUnknownService_IsForbiddenByBothReceivers()
+    {
+        // Arrange
+        var unknown = await _system.Identity.ServiceTokenAsync("unknown", ExampleIdentityHost.UnknownSecret);
+
+        // Act & Assert
+        (await DispatchAsync(_system.AvailabilityHost.Services, _system.AvailabilityHost.Client(unknown),
+            new RoomRegistered(Guid.NewGuid(), Hotels.A))).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await DispatchAsync(_system.Rooms.Services, _system.Rooms.Client(unknown), new GetRoomNames([Guid.NewGuid()])))
+            .StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
     [Fact]
@@ -120,6 +134,6 @@ public sealed class ServiceDispatchTests : IAsyncLifetime
         var envelope = scope.ServiceProvider.GetRequiredService<IMessageEnvelopeMapper>()
             .ToMessageEnvelopeDTO(new MessageEnvelope(message, new MessageContextHeaders()))
             .Match(dto => dto, error => throw error);
-        return await client.PostAsJsonAsync("/api/messages/dispatch", envelope);
+        return await client.PostAsJsonAsync("/internal/messages/dispatch", envelope);
     }
 }

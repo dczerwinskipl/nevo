@@ -1,6 +1,7 @@
 ﻿using NEvo.Core;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Handling.Strategies;
+using NEvo.Messaging.Operations;
 using NEvo.Messaging.Transactions;
 
 namespace NEvo.Messaging.Handling;
@@ -38,7 +39,7 @@ public class MessageProcessor(
             (message, context),
             cancellationToken
         );
-        return result.Map(o => (Unit)o);
+        return result.Map(_ => Unit.Default);
     }
 
     public async Task<Either<Exception, TResult>> ProcessMessageAsync<TResult>(IMessage<TResult> message, IMessageContext context, CancellationToken cancellationToken)
@@ -59,11 +60,23 @@ public class MessageProcessor(
         return result.Map(o => (TResult)o);
     }
 
-    // A message demanding a transaction must not silently run without one when AddTransactionalMessaging() was omitted.
-    private static TransactionConfigurationException? UnwiredTransactionalMessage(IMessage message, IMessageContext context)
-        => TransactionalMetadata.RequiresTransaction(message.GetType())
-           && context.ServiceProvider?.GetService(typeof(TransactionalMessagingMarker)) is null
-            ? new TransactionConfigurationException(
-                $"Message '{message.GetType().Name}' declares [Transactional] requiring a transaction, but transactional messaging is not registered (AddTransactionalMessaging()).")
-            : null;
+    // A message demanding a transaction or repeatable-operation tracking must not silently run without its registration.
+    private static Exception? UnwiredTransactionalMessage(IMessage message, IMessageContext context)
+    {
+        if (TransactionalMetadata.RequiresTransaction(message.GetType())
+            && context.ServiceProvider?.GetService(typeof(TransactionalMessagingMarker)) is null)
+        {
+            return new TransactionConfigurationException(
+                $"Message '{message.GetType().Name}' declares [Transactional] requiring a transaction, but transactional messaging is not registered (AddTransactionalMessaging()).");
+        }
+
+        if (message is IRepeatableMessage
+            && context.ServiceProvider?.GetService(typeof(OperationsMarker)) is null)
+        {
+            return new InvalidOperationException(
+                $"Message '{message.GetType().Name}' implements IRepeatableMessage, but repeatable operations are not registered (AddOperations()).");
+        }
+
+        return null;
+    }
 }

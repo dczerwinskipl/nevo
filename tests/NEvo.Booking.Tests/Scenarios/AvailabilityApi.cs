@@ -18,7 +18,7 @@ public readonly record struct Days(int From, int To)
 public static class AvailabilityApi
 {
     public static Task<HttpResponseMessage> PlanAsync(this HttpClient client, Guid maintenanceId, Guid roomId, Days days) =>
-        client.PostAsJsonAsync("/api/maintenance", new { maintenanceId, roomId, start = days.Start, end = days.End });
+        client.PostAsJsonAsync("/api/availability/maintenance", new { maintenanceId, roomId, start = days.Start, end = days.End });
 
     public static async Task<Guid> PlannedAsync(this HttpClient client, Guid roomId, Days days)
     {
@@ -28,13 +28,13 @@ public static class AvailabilityApi
     }
 
     public static Task<HttpResponseMessage> ChangeMaintenanceAsync(this HttpClient client, Guid maintenanceId, Days days) =>
-        client.PostAsJsonAsync("/api/maintenance/change", new { maintenanceId, start = days.Start, end = days.End });
+        client.PostAsJsonAsync("/api/availability/maintenance/change", new { maintenanceId, start = days.Start, end = days.End });
 
     public static Task<HttpResponseMessage> CompleteMaintenanceAsync(this HttpClient client, Guid maintenanceId) =>
-        client.PostAsJsonAsync("/api/maintenance/complete", new { maintenanceId });
+        client.PostAsJsonAsync("/api/availability/maintenance/complete", new { maintenanceId });
 
     public static Task<HttpResponseMessage> CancelMaintenanceAsync(this HttpClient client, Guid maintenanceId) =>
-        client.PostAsJsonAsync("/api/maintenance/cancel", new { maintenanceId });
+        client.PostAsJsonAsync("/api/availability/maintenance/cancel", new { maintenanceId });
 
     public static Task<HttpResponseMessage> GetFreeRoomsAsync(this HttpClient client, Days days, Guid? hotelId = null) =>
         client.GetAsync($"/api/availability/free-rooms?start={days.Start:yyyy-MM-dd}&end={days.End:yyyy-MM-dd}"

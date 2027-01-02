@@ -1,0 +1,60 @@
+schemaVersion: 1
+id: module-layout
+title: Publish one way to lay out, host and connect a module
+type: documentation
+status: ready
+dependsOn:
+  - review-rules
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 7
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    required: true
+  - kind: specification-document
+    id: decisions
+    section: d-18-one-layout-for-every-example-module
+    required: true
+  - kind: specification-document
+    id: decisions
+    section: d-20-a-module-from-the-table-to-the-screen
+    required: true
+  - kind: specification-document
+    id: note-hsvzw5
+    section: guidance-that-can-be-checked
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: f1-the-path-of-dispatch-nevo-messaging-web
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: folders
+    required: true
+  - kind: project-document
+    id: development.coding-conventions
+    required: true
+  - kind: project-document
+    id: guides.domain-driven-design
+    required: true
+  - kind: project-document
+    id: packages.nevo-messaging-web
+    required: true
+  - kind: project-document
+    id: guides.cross-service-messaging
+    required: true
+  - kind: project-document
+    id: guides.api-addresses
+    required: true
+  - kind: project-document
+    id: development.react-code
+    required: true
+  - kind: project-document
+    id: development.booking-frontend
+    required: true

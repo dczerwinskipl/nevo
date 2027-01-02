@@ -27,13 +27,21 @@ via `ICommandDispatcher` or from an HTTP endpoint.
 
 ### 1. Define a command
 
-A command is a `record` deriving from `Command`:
+A command without a return value is a `record` deriving from `Command`:
 
 ```csharp
 public record CreateOrder(string CustomerId) : Command;
 ```
 
+When the caller needs what the command produced (such as a created id or a new version), derive from `Command<TResult>`:
+
+```csharp
+public record CreateOrder(string CustomerId) : Command<Guid>;
+```
+
 ### 2. Write a handler
+
+For a command without a result:
 
 ```csharp
 public class CreateOrderHandler : ICommandHandler<CreateOrder>
@@ -43,9 +51,19 @@ public class CreateOrderHandler : ICommandHandler<CreateOrder>
 }
 ```
 
-Handler discovery is reflection-based — you don't manually register each handler type;
-`NEvo.Messaging`'s `MessageHandlerExtractor` finds it via `ICommandHandler<TMessage>`'s
-adapter (`CommandHandlerAdapterFactory`, registered by `AddCommands()`).
+For a command with a result, implement `ICommandHandler<TCommand, TResult>`:
+
+```csharp
+public class CreateOrderHandler : ICommandHandler<CreateOrder, Guid>
+{
+    public Task<Either<Exception, Guid>> HandleAsync(CreateOrder command, IMessageContext context, CancellationToken cancellationToken)
+        => Task.FromResult<Either<Exception, Guid>>(Guid.NewGuid());
+}
+```
+
+Handler discovery is reflection-based — register the handler type in `MessageHandlerExtractorConfiguration.Handlers`,
+with no extra registration call; `AddCommands()` registers the adapters for both `ICommandHandler<TMessage>` and
+`ICommandHandler<TCommand, TResult>`.
 
 If your handler needs a permission check, put `[RequirePermission<T>]` on the command or the
 handler method; see [Authorization](authorization.md).
@@ -58,8 +76,17 @@ Directly, via `ICommandDispatcher`:
 await commandDispatcher.DispatchAsync(new CreateOrder("customer-1"), cancellationToken);
 ```
 
-Or over HTTP, via `NEvo.Messaging.Web`'s `MapCommandEndpoint<TCommand>` — see [Quick
+When the command derives from `Command<TResult>`, `DispatchAsync<TResult>` returns `Task<Either<Exception, TResult>>`.
+Dispatching a `Command<TResult>` through the base `DispatchAsync(Command, CancellationToken)` overload runs the handler
+and drops its result (`Unit`).
+
+Or over HTTP, via `NEvo.Messaging.Web`'s `MapCommandEndpoint<TCommand>` (200 with `{}`) or
+`MapCommandEndpoint<TCommand, TResult>` (200 with the result as JSON) — see [Quick
 start](quick-start.md) step 5 for the full example.
+
+Transaction defaults (`Required`), retries, permissions, `[Audited]` and `AuditAllCommands` apply to `Command<TResult>`
+the same way as to `Command`. The inbox leaves `Command<TResult>` out (like every `IMessage<TResult>`), and dispatching
+a `Command<TResult>` to another host via `AddRestMessageDispatcher` is not supported.
 
 ### 4. Commit local changes with the command
 

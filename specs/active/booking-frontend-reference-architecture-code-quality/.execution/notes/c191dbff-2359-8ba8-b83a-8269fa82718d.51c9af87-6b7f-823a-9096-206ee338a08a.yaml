@@ -1,0 +1,25 @@
+schemaVersion: 3
+id: 51c9af87-6b7f-823a-9096-206ee338a08a
+noteId: c191dbff-2359-8ba8-b83a-8269fa82718d
+previous: 1ebd2112-5c01-8cd6-b243-d1839336a4bc
+at: 2027-01-01T14:45:14.202Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 6
+  attemptId: db077d2e-85ab-41a6-9955-8e99d02bf269
+  sessionId: f8187b32-cd18-44e8-8114-e19e57684bbd
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: "Task module-layout writes the rule into the coding conventions, the guide and the review questions. D-18, backend.md and audit.md have the new layout instead of the flat one. The five approved Tasks cannot be edited in this step: three name D-18 in their scope, and each of the five got a note with its part. reservation-pipeline finishes flat, management-pipeline moves its files, src is not covered."
+  taskId: module-layout
+  refs:
+    - path: specs/active/booking-frontend-reference-architecture-code-quality/decisions.md
+  decision: 1ebd2112-5c01-8cd6-b243-d1839336a4bc
+  taskTitle: Make one module layout the rule for every example

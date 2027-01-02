@@ -1,0 +1,29 @@
+schemaVersion: 1
+id: 27322c68-f1c6-8f83-871b-a357c719f02e
+kind: issue
+title: Room panels take unknown rights for a lost right when modules name different hotels
+body: |-
+  Left open as a minor finding in the last review of `booking-web-core`, in files this Task changes: `features/rooms/edit/RoomPanel.tsx` and `NewRoomPanel.tsx`.
+
+  When the rights to rooms cannot be read and the other modules name other hotels, the hotel of a draft counts as not choosable. The panel then says
+  "You no longer have access to this" and forgets the unfinished operation. By N8 an unknown right is neither given nor missing, so nothing should be
+  forgotten until the rights are known. The steps to reproduce it are in the finding.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 3
+  attemptId: db8b3925-53f7-4750-a561-5806d5006f78
+  sessionId: ae7a4ac9-b73e-48bf-83d0-a424c097fad3
+  taskId: booking-web-core
+target:
+  taskId: room-hotel-ui
+refs:
+  - path: examples/BookingSystem/web/features/rooms/edit/RoomPanel.tsx
+    line: 95
+  - path: examples/BookingSystem/web/features/rooms/edit/NewRoomPanel.tsx
+    line: 31
+createdAt: 2027-01-02T01:38:58.225Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

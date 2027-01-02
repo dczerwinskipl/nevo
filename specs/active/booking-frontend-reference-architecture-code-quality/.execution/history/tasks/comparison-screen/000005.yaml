@@ -1,0 +1,151 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: comparison-screen
+kind: attempt
+step: review
+attempt: 2
+sequence: 5
+startedAt: 2026-12-31T13:14:32.171Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 9b6e7c00-507c-48d7-8700-095208cdf2c6
+hostData:
+  kind: agent-attempt
+  attemptId: 101bbea1-952d-4714-add8-5cf5a8a30aaf
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 2962ad562e3586c73404266ed6ee9406a40be6d9780a31bf1b5e9192db98112d
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-31T13:17:17.173Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 9b6e7c00-507c-48d7-8700-095208cdf2c6
+requestDigest: cce68d1462c6ada9a62a59712ac693ff15657ed8ce477ee75af0acc3b8bc1ce5
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    ## Verdict
+    Approved. F1 to F5 are verified; one new minor finding about readability, which does not hold the work back.
+
+    ## For the owner
+    One state came after your acceptance: when a save fails while a comparison is open, the usual failure message carries "Use present values" and the present values stay under the fields. The notice of a refused "Take out of use" or "Delete hotel" also offers that button while a typed field differs. Both use the accepted wording. I accept this as following from AC4 and scenario S1; `ux.md` records the state after a failure.
+
+    ## What I reviewed
+    The whole diff of 137cd5f1, the five findings, and what the corrections could have broken: the accepted states, the focus after a deletion, and the shared action bar (its focus function only moved to a file of its own).
+
+    ## Checks I ran
+    Headless Edge with a made-up identity host and API; nothing wider than the window and no script error:
+    - States 1 to 8 at 1440 English light, state 1 also at 375 Polish, state 9 at 375 Polish (the implementer had not run state 9 again).
+    - The new states at 1440 English light and 320 Polish dark.
+    - Deleting a hotel, done and refused because somebody else deleted it, at 1440 and 375, with and without a right for all hotels.
+
+    In a first run my script typed before the page was ready, so the name was missing in state 1 and one part did not start. With a wait for the panel both were right.
+
+    ## Accepted from the implementer, not repeated
+    `npm run typecheck`, `npm run lint`, `npm test` (600 passed, 1 expected fail), `npm run build` and the absence of `madeUp=` in the built files.
+
+    ## Still made up
+    "This room was already added", development only; management-ui replaces it and connects versions. The dates part of `shared/made-up.ts` belongs to the dates screens.
+
+    ## Not covered
+    - A real backend, a screen reader, a real phone, and a pass with the Tab key through each state.
+    - I compared the text, focus and overflow of each state above and looked at four pictures by eye.
+    - The cause of the one unexplained failed test run of attempt 1 is still not known. It has not come back.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: verified
+        text: 'Code read, and seen in Edge at 1440 English light and 320 Polish dark. Room and hotel, conflict then 500, and a hotel added already with an empty name and with 500: the present values and "Use present values" stay. After "Use present values" in the room (conflict then 500) the draft, the message and the comparison are gone and the focus is in the name field. The new tests cover these cases.'
+      - id: F2
+        change: verified
+        text: Code read. `useAddedHotel` in `features/hotels/add` holds the added-already state and the effect on the history. `hotelNoticeOf` and `roomNoticeOf` are plain functions with one result with a `kind` and tests without React. The forms have no `useState` or effect of their own.
+      - id: F3
+        change: verified
+        text: 'Seen in Edge at 1440 and 375, with and without a right for all hotels: a refused deletion of a hotel that somebody else deleted ends on the same address and the same focus as a done one, and the list tells "Hotel deleted". The message for a right for one hotel ("Name of the hotel removed") is covered by the new test.'
+      - id: F4
+        change: verified
+        text: 'Code read (`useSaveName.ts:40-47`) with its test: the hotel is treated as after 404, the typed name stays readable, "Save name" and Enter send nothing more.'
+      - id: F5
+        change: verified
+        text: 'Seen in Edge at 1440: after a refused "Take out of use" of a room that a colleague took out of use the focus is on the heading of the panel. Tests for a room and a hotel. The focus after a done deletion goes to the list, so the new hook does not take it from there.'
+      - id: F6
+        change: raised
+        place: examples/BookingSystem/web/features/hotels/edit/useDeleteHotel.ts:43-49
+        severity: minor
+        text: "Two blocks one after the other have the same condition `answer === 'has-rooms'`, left over from moving the reading of a conflict. Nothing is wrong for the user, but a reader looks for a difference that is not there. Expected: one block."

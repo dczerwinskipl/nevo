@@ -1,0 +1,139 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: comparison-screen
+kind: attempt
+step: implement
+attempt: 2
+sequence: 4
+startedAt: 2026-12-31T12:57:24.203Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: d9817c4d-978d-465a-8846-f583ea0ca13a
+hostData:
+  kind: agent-attempt
+  attemptId: f05fdf9a-4234-434d-bbc3-be56c0072405
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 2962ad562e3586c73404266ed6ee9406a40be6d9780a31bf1b5e9192db98112d
+  launch:
+    session: reuse
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: adcfc2b83b79fcab5097af52400e8986a0766e99b4fe6eb6baed03183c1da7aa
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-31T13:14:25.714Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: d9817c4d-978d-465a-8846-f583ea0ca13a
+requestDigest: 2bec1a656231c2bfbbe2807fb4e3fb495f83d33afa49e19231d076bb4f0eeb0f
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    All five findings are addressed (see the finding answers). The accepted states 1 to 9 are unchanged in look and wording.
+
+    One new state for the owner and the reviewer to know: a failure after a comparison shows the usual failure message with the button "Use present values", and the present values stay under the fields. It follows from F1 and uses the accepted wording; `ux.md` records it and that it came after the acceptance.
+
+    Checks, in examples/BookingSystem/web, on the final code:
+    - `npm run typecheck`: passed.
+    - `npm run lint`: passed; no suppression added.
+    - `npm test`: 600 passed and 1 expected fail, 42 files (one full run).
+    - `npm run build`: passed; the built JavaScript has no `madeUp=`.
+    - Headless Edge with a made-up identity host and API: the eight accepted states that need no unnamed hotel were run again at 1440, 1024, 375 and 320 px (nothing wider than the window, no script error); I compared the text report, not every picture. The new state for a room and a hotel at 1440 English light, 375 Polish light and 320 Polish dark; I looked at two of those pictures. State 9 was not run again.
+
+    Changed expectations (AC15): none of the existing tests changed in this attempt; tests were only added.
+
+    Assumptions and open risks:
+    - A hotel without a name after a `concurrency-conflict` counts as deleted (F3, F4). Somebody who removed only its name has the same effect today, because the API removes a name that way.
+    - A rename conflict on a hotel that never had a name, where the reread still finds none, now shows "Could not save the name" instead of a comparison with nothing.
+    - A panel built again (for example a phone turned) loses the typed values and with them the comparison, as before; drafts that survive belong to the recovery screens.
+    - The one unexplained failed test run of attempt 1 has not been seen again; its cause is still not known.
+    - Still made up, for management-ui: "This room was already added", and versions.
+    - Not tried: a real backend, a screen reader, a real phone, a Tab-key pass.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: addressed
+        text: 'The comparison is now state of its own (`reviewing` in useRoomChange and useHotelChange, `added` in useAddedHotel and useAddedRoom). Only a done action or "Use present values" ends it. A later failure keeps the present values, and its message carries "Use present values"; the notice of a refused "Take out of use" or "Delete hotel" offers it too while a typed field differs. In the made-up "added" panel of a room only "Save changes" ends it now. Tests: conflict then 500 for a room and a hotel; hotel added already with an empty name and with 500.'
+      - id: F2
+        change: addressed
+        text: features/hotels/add/useAddedHotel holds the "added already" behaviour of a hotel, including taking the handed name out of the history. roomNoticeOf and hotelNoticeOf are plain functions with one result with a kind, tested in roomNotice.test.ts and hotelNotice.test.ts. The forms show the result.
+      - id: F3
+        change: addressed
+        text: A refused "Delete hotel" after which the hotel has no name counts as done, with the usual message ("Name of the hotel removed" or "Hotel deleted"). Tested with and without a right for all hotels.
+      - id: F4
+        change: addressed
+        text: 'A refused "Save name" after which a hotel that had a name has none is treated as 404: the reason is said, the typed name stays readable and nothing can be saved. Tested: no second write.'
+      - id: F5
+        change: addressed
+        text: What replaces a form (room out of use, hotel gone) takes the focus to the panel heading when the focus was lost with the form (shared/panel/useFocusWhenReplaced). Tested for a room and a hotel.

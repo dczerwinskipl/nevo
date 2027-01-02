@@ -1,0 +1,78 @@
+schemaVersion: 1
+id: comparison-screen
+title: Review edits beside current room and hotel values
+type: ui-screens
+status: ready
+dependsOn:
+  - lint
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 2
+documents:
+  - id: task
+    path: task.md
+    type: task
+  - id: ux
+    path: ux.md
+    type: ux
+  - id: mockup
+    path: rooms-wide.png
+    type: mockup
+    origin:
+      ref: artifact:1a3b08f2-2208-4cb9-820e-7affd0df48ca@1
+      sessionId: d9817c4d-978d-465a-8846-f583ea0ca13a
+      revision: 9447cacaf0b483efc6bfcde6e87c36e2247b5e3105fa2bfe462fcd8b3f8ccca7
+  - id: mockup-yc2jny
+    path: hotels-wide.png
+    type: mockup
+    origin:
+      ref: artifact:c7364099-1556-423c-a09f-78ddd6f05881@1
+      sessionId: d9817c4d-978d-465a-8846-f583ea0ca13a
+      revision: b4a7a65a5e29f0c83c033a7944e63e348b98a66d12f6b50b26cd6c953c117a87
+  - id: mockup-3fivww
+    path: phones-en.png
+    type: mockup
+    origin:
+      ref: artifact:968917c9-4225-47de-89b5-7daaa7fac295@1
+      sessionId: d9817c4d-978d-465a-8846-f583ea0ca13a
+      revision: 0e5e3a332c3dfbb6572697fad0b6bdc2ec11bc9024d15da2097866e4cd0ca076
+  - id: mockup-jael3z
+    path: phones-pl.png
+    type: mockup
+    origin:
+      ref: artifact:0a5c542d-eb4c-4a81-8929-edd48e2a5b64@1
+      sessionId: d9817c4d-978d-465a-8846-f583ea0ca13a
+      revision: 88e0121656201b759a174375efdd18acf38af444774a739d51cf3333230a89a2
+  - id: mockup-h7tij2
+    path: dark.png
+    type: mockup
+    origin:
+      ref: artifact:db909054-f07b-4d81-a1fc-b48c2b986a3e@1
+      sessionId: d9817c4d-978d-465a-8846-f583ea0ca13a
+      revision: 6ed621fcc770789ef72dc03621e27de175c2d7874436ac8c92be7ca18fdddedc
+context:
+  - kind: specification-document
+    id: overview
+    required: true
+  - kind: specification-document
+    id: behaviour
+    required: true
+  - kind: project-document
+    id: development.nevo-ui
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
+  - kind: project-document
+    id: development.booking-frontend
+    required: true
+  - kind: project-document
+    id: development.react-code
+    required: true
+  - kind: specification-document
+    id: architecture
+    required: true
+  - kind: instructions
+    text: Start with Screens first on made-up data. Record the accepted flow and wording in this Task’s ux.md.
+    required: true

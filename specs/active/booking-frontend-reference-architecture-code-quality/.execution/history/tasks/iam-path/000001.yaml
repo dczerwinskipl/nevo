@@ -1,0 +1,126 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: iam-path
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-31T13:49:43.957Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 64463a73-c124-4001-86a6-ba0f81e81d78
+hostData:
+  kind: agent-attempt
+  attemptId: b8019df1-ad86-442d-802d-56f1d6150653
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 110e81d62108e9f5fd7e1e4547e88dbdf0b8b3c558ec8ab7b29319b3fe04c5cc
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: d786da3798de22f0c012b19f8ca6ed3d186fabe0c673e536a5cdd6451b308d1d
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-31T14:02:16.026Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 64463a73-c124-4001-86a6-ba0f81e81d78
+requestDigest: 5de90339dca2f50e151a5f7bfa62f091eb9b0c485d34f328fefe5d94dc17ebb9
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done (F2, R26, AC25)
+    - `NEvo.Iam.AdminUi`: `AdminUiOptions.ApiBasePath` (default `/iam`); `MapNevoIamAdminUi` throws `ArgumentException` naming the property and value when the path does not begin with `/` or contains `?`, `#` or `//`; a slash at the end is removed; `config.json` has `apiBasePath`. No new reference.
+    - `web/iam`: `admin/shared/config.ts` resolves `apiAddress` once (`/iam` when `apiBasePath` is absent, trailing slashes removed); `http.ts` uses only that. No change in `web/iam/login` or `web/iam/shared`, so `build:login` was not run.
+    - `examples/IamConsole`: image variable `IAM_API_PATH` (default `/iam`), answered by nginx in `config.json` through `console.conf` / `console.inc`. `compose.yaml` is unchanged: its host has the API at `/iam`.
+    - Docs: new `docs/reference/packages/NEvo.Iam.AdminUi.md` (linked from `classification.md`), console README, `web/iam/README.md`, `development/iam-frontend.md`, regenerated indexes.
+    - Sign-in and OAuth addresses are not changed.
+
+    ## Tests
+    - Behaviour pinned first: `admin/shared/api/http.test.ts` (requests go below `/iam`, own and other identity host) passed on the unchanged code; the 13 .NET AdminUi tests and 123 console tests were green before the change.
+    - Added: request addresses for `/iam`, `/api/iam`, trailing slashes and `/`; `admin/shared/session.test.ts` (authorize and token stay at the root of the identity host with `/api/iam`); .NET: default and own path, trailing slash, refused values, same page and script whatever the path.
+    - No test removed or replaced. Changed expectations, both for R26 / F2 / AC25: `start.test.ts` expects `apiAddress` in the configuration; the .NET `Configuration` record and `Configuration_IsWhatTheHostSays` have `ApiBasePath`.
+    - No lint suppression exists in IAM.
+
+    ## Checks (all after the last code change)
+    - `web/iam`: `npm run typecheck` ok; `npm test` 27 files, 131 passed; `npm run lint` ok; `npm run build` ok.
+    - Root `dotnet build`: 0 errors, 5 warnings (the ones read are in files this Task did not change). `dotnet test`: exit 0, 27 test projects, 0 failed, 0 skipped.
+    - `dotnet build examples/IamConsole/NEvo.IamConsole.Host`: 0 errors, 0 warnings. `dotnet test tests/NEvo.Iam.AdminUi.Tests`: 25 passed, 0 skipped.
+    - `nevo-specflow docs check --write`, then `docs check`: OK, 75 documents.
+    - `docker build --file examples/IamConsole/Dockerfile --target admin --tag iam-console .` ok; `nginx -t` successful for the default image and with the `console.network.conf` mount and a temporary self-signed certificate (in scratch, deleted), with `IAM_API_PATH` unset and `/api/iam`. In running containers `config.json` on 80 and 443 answered `/iam` and `/api/iam` respectively.
+    - Not run: a sign-in or management request in a real browser against a running identity host. `/me` below the configured path is checked by the request-address tests, not against a live host.
+
+    ## Assumptions and open points
+    - "Check both configurations serve the configured IAM_API_PATH including /me" is read as: both nginx servers answer the path in `config.json`, and the console asks for `me` below it. The nginx of the console proxies no API.
+    - The console only removes trailing slashes from `apiBasePath`; validation is in the package, as the API draft says. A wrong `IAM_API_PATH` in the standalone image is not refused at the start.
+    - `OwnProfile.cs` (`examples/BookingSystem/NEvo.Booking.Identity.Api`) still maps `/iam/me`. Task `routes` moves IAM including `me` and sets `/api/iam` in the AppHost.
+  artifacts: []

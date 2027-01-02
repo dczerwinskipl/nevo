@@ -17,9 +17,6 @@ public sealed class Hotel
 
     public string Name { get; private set; }
 
-    /// <summary>Raised by every change, so that of two simultaneous writers one can be made to fail.</summary>
-    public int Version { get; private set; }
-
     public static Either<Refusal, Hotel> Add(Guid id, string name) =>
         id == Guid.Empty
             ? Refusals.HotelMissingId
@@ -28,12 +25,7 @@ public sealed class Hotel
     public Either<Refusal, Unit> Rename(string name) =>
         Validate(name).Map(_ =>
         {
-            if (name != Name)
-            {
-                Name = name;
-                Version++;
-            }
-
+            Name = name;
             return unit;
         });
 

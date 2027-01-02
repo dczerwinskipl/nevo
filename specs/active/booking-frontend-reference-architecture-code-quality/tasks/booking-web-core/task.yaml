@@ -1,0 +1,52 @@
+schemaVersion: 1
+id: booking-web-core
+title: Centralize typed navigation, panel control and step state
+type: ui-implementation
+status: ready
+dependsOn:
+  - management-pipeline
+  - reserve-again-command
+  - recovery-screen
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 5
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    required: true
+  - kind: specification-document
+    id: architecture
+    required: true
+  - kind: specification-document
+    id: behaviour
+    required: true
+  - kind: specification-document
+    id: research
+    required: true
+  - kind: specification-document
+    id: note
+    required: true
+  - kind: project-document
+    id: development.nevo-ui
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
+  - kind: project-document
+    id: development.booking-frontend
+    required: true
+  - kind: project-document
+    id: development.react-code
+    required: true
+  - kind: instructions
+    text: Read the accepted ux.md and any accompanying screen captures from recovery-screen before wiring the real answers.
+    required: true
+  - kind: specification-document
+    id: backend
+    section: answers
+    required: true

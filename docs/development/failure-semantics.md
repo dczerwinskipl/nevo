@@ -133,6 +133,29 @@ and discards the suspect connection. **Never automatically replay this outcome.*
 Check the durable business and inbox records in a fresh scope first. After
 confirmed commit, cleanup trouble does not turn success into a retryable failure.
 
+## Repeatable operations
+
+For `IRepeatableMessage` commands when `AddOperations()` is enabled (see
+[Repeatable operations](../usage/repeatable-operations.md)):
+
+- **No persistent pending state.** A claim row is inserted in the command's own transaction. Any non-final failure
+  (`ResourceNotFoundException`, unexpected error, killed connection, or timeout) rolls back the claim along with
+  business changes, leaving no row behind.
+- **Final refusals.** Only `MessageRefusedException` and `OutdatedVersionException` are final refusals. After the
+  command transaction rolls back, message stage 350 records the refusal in a separate transaction with a 5-second
+  timeout. If a concurrent request committed first, same-fingerprint callers adopt that committed outcome while
+  different-fingerprint callers keep their own refusal. If recording fails or times out, the original refusal is
+  still returned and the next attempt is judged anew.
+- **Outdated version vs lost race.** `OutdatedVersionException` (derived from `ConcurrencyConflictException`) is
+  never retried and maps to `409 concurrency-conflict`. A base `ConcurrencyConflictException` that exhausts all
+  configured retries, or a database timeout, maps to `503 operation.try-again` **only** for `IRepeatableMessage`;
+  ordinary commands keep `409 concurrency-conflict` and `500`.
+- **Lost commit response.** `TransactionCommitOutcomeUncertainException` still answers `500`. When the caller
+  retries with the same `OperationId`, the committed row is replayed if the commit succeeded, or the command runs
+  once if it did not.
+- **Malformed ids.** Invalid or >1-day-future `OperationId` values fail at message stage 350 with
+  `MalformedMessageException("operation.malformed")` (`400`) before any transaction or audit starts.
+
 ## Answers of the receiver
 
 `/dispatch` of `NEvo.Messaging.Web` tells the sender whether the same message may be sent again. It says `unavailable` for a

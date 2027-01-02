@@ -46,14 +46,14 @@ Only the modules with rules have a domain model ([when to use one](domain-driven
 - **Reservations** changes its aggregate
   [`Reservation`](../../examples/BookingSystem/NEvo.Booking.Reservations.Domain/Reservation.cs), saves and dispatches. Two
   domain events become the events for others, in
-  [`ReservationIntegrationEvents.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/ReservationIntegrationEvents.cs):
+  [`ReservationIntegrationEvents.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/Integration/ReservationIntegrationEvents.cs):
   `HoldGivenUp` becomes `PeriodGivenUp`, and `Cancelled` becomes `ReservationCancelled`.
 - **Availability** changes its aggregate [`Room`](../../examples/BookingSystem/NEvo.Booking.Availability.Domain/Room.cs).
   Its maintenance events are not announced, because no other module has anything to do. A domain event handler,
-  [`MaintenanceAuditTrail`](../../examples/BookingSystem/NEvo.Booking.Availability/MaintenanceAuditTrail.cs), writes the
+  [`MaintenanceAuditTrail`](../../examples/BookingSystem/NEvo.Booking.Availability/UseCases/MaintenanceAuditTrail.cs), writes the
   audit entries in the transaction of the command.
 - **RoomManagement** only keeps data. It references no DDD package, and its
-  [handlers](../../examples/BookingSystem/NEvo.Booking.RoomManagement/RoomCommands.cs) publish `RoomRegistered` and
+  [handlers](../../examples/BookingSystem/NEvo.Booking.RoomManagement/UseCases/RegisterRoom.cs) publish `RoomRegistered` and
   `RoomDeactivated` with `IEventPublisher`.
 
 Ids are typed inside Reservations and Availability. Commands, events and HTTP keep `Guid`.
@@ -72,7 +72,7 @@ in the monolith. Try the screens and the calls in separate runs so you do not co
 
 | On screen | What happens in the API |
 |---|---|
-| As `maria`, open **Rooms**, choose **Add room** and give A 103 a capacity of two. | Posting to `/api/rooms` registers the room. It can take a moment to appear in free rooms. |
+| As `maria`, open **Rooms**, choose **Add room** and give A 103 a capacity of two. | Posting to `/api/room-management/rooms` registers the room. It can take a moment to appear in free rooms. |
 | As `rafal`, choose **Add reservation** and select arrival and departure. Pick a room and check **Summary**. | The search reads `/api/availability/free-rooms`. Looking at a room gives you no hold. |
 | Choose **Reserve room**, then **Confirm reservation** before the deadline. | The first call creates a pending reservation. The second calls `/confirm`. Find the confirmed stay in **Current**. |
 | Open the stay, choose **Change dates**, select non-overlapping nights and choose **Hold new dates**. | The proposal appears alongside the original dates in **Waiting**. **Keep present dates** withdraws it. **Confirm new dates** replaces the original stay. |
@@ -80,7 +80,8 @@ in the monolith. Try the screens and the calls in separate runs so you do not co
 
 To see why a hotel can lack a name, sign in as `anna` and open **Hotels**. Her grants include a third hotel
 besides Hotel A and Hotel B. Select **No name**, enter a name and choose **Save name**. RoomManagement
-stores names through `/api/hotels` and `/api/hotels/rename`. Deleting the empty hotel removes its name
+stores names through `/api/room-management/hotels` and
+`/api/room-management/hotels/rename`. Deleting the empty hotel removes its name
 but leaves Anna's grant, so she can name it again. Even a room out of use prevents deletion.
 
 ## The scenario in the monolith
@@ -116,17 +117,27 @@ post() { curl -s -w ' [%{http_code}]\n' "$1" -H "Authorization: Bearer $2" -H 'C
 get()  { curl -s -w ' [%{http_code}]\n' "$1" -H "Authorization: Bearer $2"; }
 free() { get "$AVAILABILITY/api/availability/free-rooms?start=$1&end=$2&hotelId=$HOTEL" "$RAFAL"; }
 list() { get "$RESERVATIONS/api/reservations?hotelId=$HOTEL&take=100" "$RAFAL"; }
-reservation() { post "$RESERVATIONS/api/reservations$1" "$RAFAL" "{\"reservationId\":\"$STAY\"$2}"; }
-reserve() { reservation "" ",\"hotelId\":\"$HOTEL\",\"roomId\":\"$ROOM\",\"start\":\"$1\",\"end\":\"$2\""; }
+operation() { node -p "const t=Date.now().toString(16).padStart(12,'0'); t.slice(0,8)+'-'+t.slice(8)+'-7'+crypto.randomUUID().slice(15)"; }
+reservation() {
+  local version=""
+  if [ -n "$1" ]; then
+    version=$(curl -fsS "$RESERVATIONS/api/reservations/$STAY" -H "Authorization: Bearer $RAFAL" |
+      node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).version") || return
+    post "$RESERVATIONS/api/reservations$1" "$RAFAL" "{\"hotelId\":\"$HOTEL\",\"reservationId\":\"$STAY\",\"operationId\":\"$(operation)\",\"version\":\"$version\"$2}"
+  else
+    post "$RESERVATIONS/api/reservations" "$RAFAL" "{\"hotelId\":\"$HOTEL\",\"reservationId\":\"$STAY\",\"operationId\":\"$(operation)\"$2}"
+  fi
+}
+reserve() { reservation "" ",\"roomId\":\"$ROOM\",\"start\":\"$1\",\"end\":\"$2\""; }
 change() { reservation /change-period ",\"start\":\"$1\",\"end\":\"$2\""; }
 ```
 
-Each answer ends with its status. A command that succeeds answers `{} [200]`.
+Each answer ends with its status. Reservation, room and hotel commands all use NEvo's repeatable-operation pipeline and return `{ "version": "..." }` with the opaque version they made (identical bytes on replay; no `replayed` field). Deleting a hotel answers `200` with `{}`. Changing and deactivating a room require `hotelId` alongside `roomId`, `version` and `operationId`. Each call above starts a new operation with a UUIDv7. For a lost answer or `503 operation.try-again`, repeat the exact JSON including the same UUID, hotel and version. A replay returns the original result, so read the entity again. Changing the request requires a new UUID (`409 operation.reused`). An expired UUID gives `409 operation.expired`. Operations are remembered per host for seven days by default (`OperationOptions.Retention`, longer than 24 hours), and store races retry up to three times automatically.
 
 ### Register, reserve, confirm
 
 ```bash
-post "$ROOMS/api/rooms" "$MARIA" "{\"roomId\":\"$ROOM\",\"hotelId\":\"$HOTEL\",\"name\":\"A 103\",\"capacity\":2}"
+post "$ROOMS/api/room-management/rooms" "$MARIA" "{\"operationId\":\"$(operation)\",\"roomId\":\"$ROOM\",\"hotelId\":\"$HOTEL\",\"name\":\"A 103\",\"capacity\":2}"
 sleep 3
 free 2030-03-01 2030-03-05        # the new room is in the list
 reserve 2030-03-01 2030-03-05
@@ -205,7 +216,7 @@ endpoints. The monolith composes them with one database and one transaction. A s
 | The split needs | Where |
 |---|---|
 | A database per module, an outbox and an inbox with their tables | `NEvo.Booking.ServiceHosting` |
-| `/api/messages/dispatch`, open to other services only | `ServiceHosting`, the `.Service` hosts |
+| `/internal/messages/dispatch`, open to other services only | `ServiceHosting`, the `.Service` hosts |
 | Calls with client credentials, and a secret for each calling service | `ServiceHosting`, AppHost, the identity host |
 | Addresses of the other services and time limits for calls | The `.Service` hosts |
 | Roles without embedded IAM: configured, or from the token | The `.Service` hosts |
@@ -218,8 +229,10 @@ events arrive later instead of in the same transaction, and every call between s
 
 A service calls another **as itself**, with a client-credentials token of the identity host, never with the token of the
 user. Permissions are checked on the command of the user, where it arrives. The commands between modules carry none:
-`/dispatch` as a whole requires a permission that only other services have (`availability.call`), so a user who sends
-`HoldRoom` there gets `403`. See [Cross-service messaging](cross-service-messaging.md).
+`/internal/messages/dispatch` as a whole requires a permission that only other services have (`availability.call`), so a user who sends
+`HoldRoom` there gets `403`. The proxy of the UI never publishes the path. Sender and receiver both use the default of NEvo, so
+the example writes it nowhere. See [Cross-service messaging](cross-service-messaging.md) and
+[Addresses of an HTTP API](api-addresses.md).
 
 ## What a failure does
 
@@ -317,7 +330,7 @@ your token. A request for a reservation that does not exist does that, and needs
 identity host:
 
 ```bash
-post "$RESERVATIONS/api/reservations/cancel" "$RAFAL" "{\"reservationId\":\"$(node -p 'crypto.randomUUID()')\"}"   # 404
+post "$RESERVATIONS/api/reservations/cancel" "$RAFAL" "{\"operationId\":\"$(operation)\",\"version\":\"00000000000000000000000000000000\",\"reservationId\":\"$(node -p 'crypto.randomUUID()')\"}"   # 404
 dnx aspire.cli@17.0.2 --yes -- resource Identity stop
 ```
 
@@ -345,9 +358,19 @@ reservation /confirm              # 409 hold.expired
 reservation /cancel               # 200, and it leaves the list
 ```
 
+Instead of cancelling, reception can reserve a waiting reservation again, in one command. It makes a new reservation with a
+new time to confirm and cancels the former one:
+
+```bash
+NEW=$(node -p "crypto.randomUUID()")
+reservation /reserve-again ",\"newReservationId\":\"$NEW\""   # 200, with the version of the new reservation
+```
+
+What a failure leaves behind is in the [table of the Booking README](../../examples/BookingSystem/README.md#reserve-again).
+
 | Entry | Claim in Availability | What helps |
 |---|---|---|
-| `Pending` reservation | Ended | Cancel. Confirming is refused as `hold.expired` |
+| `Pending` reservation | Ended | Reserve again, or cancel. Confirming is refused as `hold.expired` |
 | `Pending` reservation | Firm, because both answers were lost | Confirm again, or cancel |
 | Changed period | Ended | Withdraw the change. Confirming is refused as `hold.expired`; the reservation keeps its period |
 | Changed period | Firm, because both answers were lost | Confirm again, or withdraw the change: that deletes a firm claim too |
@@ -386,16 +409,16 @@ get "$RESERVATIONS/api/reservations/$STAY" "$RAFAL"
 ### Two people at the same time
 
 When two people change one reservation at once, for example one confirms while another withdraws, only one succeeds. The
-other gets `409 concurrency-conflict`, looks again and repeats. Two guests who take the same room at once can get the same
-answer, also for different days. This is the same in both setups: it is not a cost of the split. The modules have no code
-for it: NEvo finds the conflict and [answers it](../reference/packages/NEvo.Messaging.Web.md#concurrency-conflicts).
-It is hard to produce by hand; the tests do it.
+other gets `409 concurrency-conflict`, looks again and repeats. When Availability loses a race on the room, the host
+retries up to three times automatically and answers with the real outcome (`200` or `409 room.not-available`). Only when
+every try loses does a reservation write answer `503 operation.try-again`; retry the same operation then.
 
 Cancelling a reservation, withdrawing or confirming a changed period and deactivating a room also free or close something
 in Availability, with an event. Another guest can take the same room at that moment:
 
-- **Monolith:** the event is handled inside your operation. You get `409 concurrency-conflict`; nothing is stored, and you
-  repeat.
+- **Monolith** handles the event inside your operation. A reservation write retries the lost race automatically and
+  succeeds (returning `503 operation.try-again` only if every try loses). A room deactivation still gets
+  `503 operation.try-again` with neither change stored.
 - **Services:** your operation succeeds. Availability handles the event later, and the event is sent again until it
   succeeds or runs out of attempts ([outbox delivery](inbox-outbox.md#deliver-events-to-other-hosts)).
 
@@ -440,7 +463,7 @@ The roles are `hotel-manager`, `reception`, `maintenance-planner` and `iam-admin
 | `piotr` | `maintenance-planner` of A |
 | `anna` | `reception` in A, `hotel-manager` in B and in a third hotel without a name and rooms |
 
-- **Monolith:** roles are assigned in embedded IAM over `/iam`. The first administrator (`user:admin`) has business access in
+- **Monolith:** roles are assigned in embedded IAM over `/api/iam`. The first administrator (`user:admin`) has business access in
   every hotel from the bootstrap grants of the `embedded-iam` launch profile, not from the role `iam-administrator`. A second
   administrator with only that role sees no business data and cannot assign `reception`.
 - **Services, `local-roles` (default):** the settings of each service assign roles to accounts of the identity host

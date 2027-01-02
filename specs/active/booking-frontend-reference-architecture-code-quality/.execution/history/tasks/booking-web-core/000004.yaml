@@ -1,0 +1,161 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: booking-web-core
+kind: attempt
+step: implement
+attempt: 3
+sequence: 4
+startedAt: 2027-01-02T00:33:53.990Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: d7a50f39-292d-4f36-85e6-c2c80a685dad
+hostData:
+  kind: agent-attempt
+  attemptId: e870ec2b-06f7-46dc-b504-bd8e43c5a1fc
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: d8bf7583357966db4483e3b0bee614ff39f8abf0a1167c5e99fb21e75b51f62b
+  launch:
+    session: reuse
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: 2b5c3d20385ef740dc27b2ae2ae303b7aff4547243f71abcc1e7a7307157d63d
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2027-01-02T01:09:13.378Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: d7a50f39-292d-4f36-85e6-c2c80a685dad
+requestDigest: dbd3f7f73fa5eb3e540e19a98418b2838d79ef50390394c3f9aa644bacac0158
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    Attempt 3 of booking-web-core: review findings F1-F10 are all addressed (see the findings answers). Nothing is committed.
+
+    Checks in examples/BookingSystem/web: typecheck, lint (--max-warnings 0) and build pass; npm test 733 passed, 0 failed, plus the one expected failure that was there before, in three runs in a row (710 after attempt 2, 650 before the Task). `nevo-specflow docs check` passes; docs/development/booking-frontend.md ("What the tab keeps") is updated. The built bundle has no made-up strings.
+
+    Intermittent failures to watch: two full runs of this attempt failed in the same two tests, which pass when their files run alone. app/accessLost "drops the capacity and \"out of use\"" (mine, attempt 2) read the screen without waiting and now waits. app/reservationPanel "shows that the time ran out when the hold has ended" is older and unchanged; I did not establish whether it also failed before this Task.
+
+    Browser check: headless Edge with a made-up identity host and API, not the real backend, at 1440 and 375 px; no page errors, no overflow. Seen there: the message of a lost "Confirm reservation" after "Try again", a width change and a proposal that arrived meanwhile; typed values with the right to rooms lost and with the last right lost. "Changed since", the 24-hour limit, hotel deletion by "Try again" and the second Add/Reserve are verified by tests only. No check on a physical phone.
+
+    Changed expectations (AC15)
+    - shared/step/steps.test.ts: the assertions on `restored` are gone with it. Whether the message shows is now decided by what was said and by the panel's own message, kept in memory (N3); a new test covers that.
+    - app/accessLost.test.ts: waits for the capacity before it expects it; the expectation is unchanged.
+    - app/recovery.test.ts: each simulated click is at another place, so that the double-click guard does not hold it back.
+    - The other replaced tests are those of attempt 2: app/recovery.test.ts replaces the ?madeUp scenarios with real responses and a reload (N2-N4, N8, N9); reservationPanel "sends the same command again after the panel was closed" now expects a new command (N9); roomActions "opens a current reservation" expects no reloadDocument; panels uses view=past (typed addresses); panelHotel names its route param $reservationId; start.test and narrowWindow changed their setup only.
+
+    Inventory that task.md asks for (hooks and components touched by this area, with their tests)
+    - Navigation and panel: app/paths.ts, app/router.tsx, app/AppLayout.tsx, shared/panel/nevo/PanelProvider.tsx; tests in app/ (places, panels, leftPanels, narrowWindow, search, panelHotel, accessLost).
+    - Step state: shared/step (steps, operation, useOperation, useStepDraft, useRecovery, RecoveryNotice, KeptEntries); tests steps, operation, RecoveryNotice and app/recovery.
+    - Reservations: useReservationActions, useReservationRecovery, useHoldNewDates, useShownReservation, useReturnToReservation, useBlockedNights, useRoomFreeInDays, useArrivalAfterHold, useRoomStillFree, useReserveRoom, useStay, useOfferedRooms, useArrivalChoice and the list hooks; tests reservationPanel, changeDates, newReservation, reservationList, roomToStay.
+    - Rooms: useAddRoom, useSaveRoom, useDeactivateRoom, useRoomChange, useRoomDraft, useRoomRecovery, UnsavableRoom (new file); tests roomActions.
+    - Hotels: useAddHotel, useSaveName, useDeleteHotel, useHotelChange, useNameDraft, useHotelRecovery, UnsavableHotel (new file); tests hotelActions.
+
+    Assumptions and notes for the reviewer
+    - With the last right lost, the hotel in the navigation is shown by the short form of its id, as with a right left, because its name may not be read.
+    - A repeated "Confirm" after a reload does not read first; it sends the kept contents.
+    - "Change dates" no longer forgets an unfinished hold when somebody else's change arrives (N2).
+    - "Try again" of "Reserve" and "Reserve again" that is done opens the new reservation.
+    - Left for the successors: E2, a new id for a kept "Add" draft, reading before sending, comparison of contents. The ?madeUp recovery instructions in the recovery-screen ux.md no longer work; only ?madeUp=added remains (room-hotel-ui).
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: addressed
+        text: "The label follows what was sent: 'Confirm new dates' has its own operation name (reservation.confirmNew), and the notification after 'Try again' follows it. Tested in both directions with a present state that says otherwise (app/recovery.test.ts)."
+      - id: F2
+        change: addressed
+        text: "'Confirm new dates' never repeats the confirmation of the reservation. A repetition answered done compares the returned version with the one read, also when its own button sent it, and then says 'changed since' instead of the notification. Applied to reservations, rooms and hotels, including 'Take out of use' and 'Delete hotel' of a hotel that stays; tests for both cases of the finding and for these room and hotel actions."
+      - id: F3
+        change: addressed
+        text: "What the message has said is kept in the step store in memory, so it survives another layout and another step of the same panel, and is dropped when the step is left. Tests: narrow window, 'Change dates' and back, and a layout change while 'Try again' runs."
+      - id: F4
+        change: addressed
+        text: "'Try again' sends the kept operation as it is and never makes an identity. After 24 hours nothing is sent and the step says it can no longer be found out. Test with the clock moved."
+      - id: F5
+        change: addressed
+        text: "A deletion finished by 'Try again', also one found already gone, ends as after a press: the panel closes and the hotel leaves the list, or the hotel loses its name and stays. Tests for all three."
+      - id: F6
+        change: addressed
+        text: A step that is left no longer counts as sending, and a late answer of it writes no draft. Tests for a second 'Add room' and a second room in 'Reserve room' while the first request is unanswered.
+      - id: F7
+        change: addressed
+        text: After the right is lost, the new room panel shows only the typed entries with the reason; the new hotel panel does the same. Tests for both.
+      - id: F8
+        change: addressed
+        text: A room that is not there and a '/dates' address of a reservation that is not there now show the recovery message above the rest; the unsavable hotel view does the same. After a lost right nothing is offered. Tests for the room and the dates.
+      - id: F9
+        change: addressed
+        text: When the last right is lost and a step has typed values, the shell stays with no places and shows the step with the values, as with a right left. The no-access page returns once the panel is left. Test, and checked in the browser at 1440 and 375 px.
+      - id: F10
+        change: addressed
+        text: Added a reason comment at each listed assertion.

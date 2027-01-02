@@ -1,0 +1,132 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: attempt-holds
+kind: attempt
+step: review
+attempt: 2
+sequence: 4
+startedAt: 2027-01-01T00:53:06.518Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 8e67eb5c-131e-48e8-85ec-a324c0d8ed83
+hostData:
+  kind: agent-attempt
+  attemptId: bf6057dc-5ab1-4f8c-897b-0069fab0da86
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 8958a6e4ba26433bee45dee80a0b383c3e5540fb27491ceeb6632920f8491c6f
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: a90110b7540cfa93c43f10b6296f81f65c1f86bce274e271e21d793e57fa8a66
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2027-01-01T00:54:29.993Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 8e67eb5c-131e-48e8-85ec-a324c0d8ed83
+requestDigest: c33f33622116160d3a817ff8169f6736c3722ab0bda5f1ea29bbd1f13b403701
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    ## Verdict
+    Approved. F1 to F3 are solved and I found nothing new. The review of the rest from attempt 1 still holds: this commit changes one rule in Reservation.cs, two comments and tests.
+
+    ## Run by me on the corrected code
+    - `dotnet build tests/NEvo.Booking.Tests`: 0 errors.
+    - SqlServer category on LocalDB, which the implementer cannot run, in two parallel parts: 36 tests, 34 passed, 0 skipped, 2 failed. Both failures are the known A25 (RoomOperations_OnTwoHosts_SurviveDuplicateRequestsAndKilledTransactions, split true and false, 409 hotel.has-rooms). It stays until management-pipeline repairs it. All T48 cases passed.
+    - The same-days tests in all setups and AvailabilityRoomTests: 78 passed.
+    - `git show --check` for the commit: clean.
+
+    ## Accepted from the implementer, not repeated
+    `dotnet build` and `dotnet test` at the root without SqlServer (567 passed in NEvo.Booking.Tests). `nevo-specflow docs check` is from attempt 1; no document changed since.
+
+    ## Review question 13
+    Now yes. The other answers are unchanged from attempt 1.
+
+    ## Not covered
+    - The screens in a browser.
+    - T48 with both requests in flight while the first one fails. The present store makes it impossible; a note gives it to reservation-pipeline, with the removal of the temporary test helper.
+    - A late HoldRoom after the second try was confirmed: read only, no test between services.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: verified
+        text: "Read IsHeld in Reservation.cs: the own period is refused while the reservation is Confirmed or ConfirmBy > now, the proposed one while its ConfirmBy > now; otherwise Availability decides. The comments of ConfirmBy are corrected. The new scenarios cover the three cases of my probe (expired proposal of a confirmed and of a pending reservation, expired pending reservation), each confirmed afterwards, in the monolith and both service setups. The domain tests cover one tick before the end and the end itself, and the earlier hold that is given up. I ran them: passed."
+      - id: F2
+        change: verified
+        text: Read every test the finding names. Each is split into one behaviour with separate phases, or its preparation moved to Arrange. No check was lost in the split.
+      - id: F3
+        change: verified
+        text: One helper in FailureSteps on IBookingSystem, with the reason and its end at row 6. The three copies are gone.

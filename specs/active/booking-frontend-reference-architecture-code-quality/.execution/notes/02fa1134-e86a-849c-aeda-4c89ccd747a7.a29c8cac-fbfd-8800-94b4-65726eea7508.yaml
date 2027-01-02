@@ -1,0 +1,22 @@
+schemaVersion: 3
+id: a29c8cac-fbfd-8800-94b4-65726eea7508
+noteId: 02fa1134-e86a-849c-aeda-4c89ccd747a7
+previous: null
+at: 2027-01-01T14:58:03.272Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 7
+  attemptId: ba73318c-431d-49da-b202-4db3e985c4cc
+  sessionId: f8187b32-cd18-44e8-8114-e19e57684bbd
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-updated
+  reason: task.md now uses NEvo.<System>.Ui, has the part Hosting with the four ways, and says what is true until booking-ui-name-and-start has renamed the folder and added the start with Aspire.
+  taskId: module-layout
+  taskTitle: Publish one way to lay out, host and connect a module

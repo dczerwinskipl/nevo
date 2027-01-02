@@ -1,0 +1,138 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: command-results
+kind: attempt
+step: implement
+attempt: 2
+sequence: 3
+startedAt: 2027-01-01T01:27:28.128Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-medium
+    modelTitle: Gemini Neon (Medium)
+    sessionId: 2915f643-91ae-4aff-8194-09f40cc39c5a
+hostData:
+  kind: agent-attempt
+  attemptId: d13c9b72-b082-475f-b2a2-fe43bc636d4f
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 9599e335c63d3184eb93f31ad8338196caf360f75bf7d54041265da828d8a710
+  launch:
+    session: reuse
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: a40ee4b40e4f02f25bac6d8f71097010b056e0d08cc9ed53765cd0c66883251b
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Unrestricted (local host)
+  reportedModel: gemini-4-neon-medium
+endedAt: 2027-01-01T01:41:04.498Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-medium
+    modelTitle: Gemini Neon (Medium)
+    sessionId: 2915f643-91ae-4aff-8194-09f40cc39c5a
+requestDigest: f7baad9d6b2cebc497cecff4921b8cb037bf9ce834cd0a937499cf9f853d344e
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done (Attempt 2)
+    Addressed all five findings from Review attempt 1 (see `--findings-file` for per-finding details):
+    - **F1 (blocking)**: Fixed `MessageProcessor.ProcessMessageAsync(IMessage, ...)` (`src/NEvo.Messaging/Handling/MessageProcessor.cs:41`) to return `result.Map(_ => Unit.Default)` instead of `result.Map(o => (Unit)o)`, dropping the result on every path when a `Command<TResult>` is dispatched as `Command` (including retry, `RequiresNew`, `Suppress`, `MapCommandEndpoint<TCommand>`, and `/dispatch`).
+    - **F2 (blocking)**: Added pipeline dispatch tests for `Command<TResult>` with real transactions and retry in `tests/NEvo.Messaging.EntityFramework.Tests/CommandWithResultTransactionTests.cs` (5 tests: commit + typed value on `Right`, rollback on `Left`, retry after transient failure returning the successful try's value, base `Command` dispatch with retry enabled, and nested base `Command` dispatch with `RequiresNew`) and with `[RequirePermission]` in `tests/NEvo.Messaging.Authorization.Tests/CommandWithResultAuthorizationTests.cs` (2 tests: denied without invoking handler, allowed returning typed value).
+    - **F3 (minor)**: Updated `MyRights_WhenGrantSourceFailsUnexpectedlyInMonolith_Returns500` in `tests/NEvo.Booking.Tests/Scenarios/MyRightsFailureTests.cs` to fail the real `IamDbContext` grant store via a toggleable `DbCommandInterceptor` (`FailingGrantStoreInterceptor`) attached to `IamDatabase.Additionally` after startup.
+    - **F4 (minor)**: Restored the explanatory comment above `HttpResults.ToProblem` in `src/NEvo.Messaging.Web/HttpResults.cs`.
+    - **F5 (minor)**: Updated `docs/development/event-sourcing.md:376` to reference `HttpResults.ToHttpResult` (`src/NEvo.Messaging.Web/HttpResults.cs`).
+
+    ## Fail-First Evidence (F1)
+    Before editing `src/NEvo.Messaging/Handling/MessageProcessor.cs:41`, running `dotnet test tests/NEvo.Messaging.EntityFramework.Tests --filter FullyQualifiedName~CommandWithResultTransactionTests` produced:
+    - `DispatchAsync_TypedCommandAsBaseCommandWithRetryEnabled_CommitsOnceAndReturnsUnit`: failed with `System.InvalidCastException : Unable to cast object of type 'System.String' to type 'LanguageExt.Unit'` at `MessageProcessor.cs:line 41`.
+    - `DispatchAsync_TypedCommandAsBaseCommandNestedWithRequiresNew_CommitsOnceAndReturnsUnit`: failed with `System.InvalidCastException : Unable to cast object of type 'System.String' to type 'LanguageExt.Unit'` at `MessageProcessor.cs:line 41`.
+    After the fix (with `DeferredBegin` for SQLite nested `RequiresNew`), all 5 tests in `CommandWithResultTransactionTests` pass.
+
+    ## Checks
+    - `nevo-specflow docs check`: OK — 76 documents, corpus valid, index current.
+    - `dotnet build`: succeeded, 0 errors.
+    - `dotnet test --no-build --filter "Category!=SqlServer"`: passed across all 24 test projects in `NEvo.sln`, 0 failed, 0 skipped (including `NEvo.Messaging.EntityFramework.Tests`: 237, `NEvo.Messaging.Authorization.Tests`: 31, `NEvo.Messaging.Cqrs.Tests`: 119, `NEvo.Messaging.Web.Tests`: 276, `NEvo.Messaging.Audit.Tests`: 17, `NEvo.Iam.Web.Tests`: 21, `NEvo.Booking.Tests`: 579).
+    - **Not run / environment error**: `Category=SqlServer` tests were not re-run in attempt 2 because Windows LocalDB cannot start an automatic instance in this session (`error: 50`, `Win32Exception 0x89c50118`, observed in attempt 1).
+    - `git diff --check`: clean for all files changed in attempt 2.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: addressed
+        text: Changed `MessageProcessor.ProcessMessageAsync(IMessage, ...)` (`src/NEvo.Messaging/Handling/MessageProcessor.cs:41`) from `result.Map(o => (Unit)o)` to `result.Map(_ => Unit.Default)` so dispatching a `Command<TResult>` as `Command` drops the result on every path (including retry, `RequiresNew`, `Suppress`, `MapCommandEndpoint<TCommand>`, and `/dispatch`). Added fail-first tests in `tests/NEvo.Messaging.EntityFramework.Tests/CommandWithResultTransactionTests.cs` (`DispatchAsync_TypedCommandAsBaseCommandWithRetryEnabled_CommitsOnceAndReturnsUnit` and `DispatchAsync_TypedCommandAsBaseCommandNestedWithRequiresNew_CommitsOnceAndReturnsUnit`), both observed failing with `InvalidCastException` at `MessageProcessor.cs:41` before the fix and passing after.
+      - id: F2
+        change: addressed
+        text: Added full pipeline dispatch tests through `ICommandDispatcher` for `Command<TResult>` covering transactions and retry in `tests/NEvo.Messaging.EntityFramework.Tests/CommandWithResultTransactionTests.cs` (commit + typed value on `Right`, rollback on `Left`, retry after transient failure returning successful attempt's value) and permissions in `tests/NEvo.Messaging.Authorization.Tests/CommandWithResultAuthorizationTests.cs` (refused without `[RequirePermission<ReadOrders>]` without invoking the handler; allowed with permission returning the typed result).
+      - id: F3
+        change: addressed
+        text: Updated `MyRights_WhenGrantSourceFailsUnexpectedlyInMonolith_Returns500` in `tests/NEvo.Booking.Tests/Scenarios/MyRightsFailureTests.cs` to fail the real `IamDbContext` grant store via a toggleable `DbCommandInterceptor` (`FailingGrantStoreInterceptor`) attached to `IamDatabase.Additionally` after startup, instead of short-circuiting with a middleware.
+      - id: F4
+        change: addressed
+        text: Restored the explanatory comment above `HttpResults.ToProblem` in `src/NEvo.Messaging.Web/HttpResults.cs` explaining the BCL `UnauthorizedAccessException` match (no reference to `NEvo.Messaging.Authorization`), nested concurrency conflict detection via `ConcurrencyConflictException.Find`, and keeping `KeyNotFoundException` as 500.
+      - id: F5
+        change: addressed
+        text: Updated `docs/development/event-sourcing.md:376` to reference `HttpResults.ToHttpResult` (`src/NEvo.Messaging.Web/HttpResults.cs`).

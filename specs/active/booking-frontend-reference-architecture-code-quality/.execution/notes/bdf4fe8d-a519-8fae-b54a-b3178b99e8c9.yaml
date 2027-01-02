@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: bdf4fe8d-a519-8fae-b54a-b3178b99e8c9
+kind: issue
+title: "Module layout (D-18): Availability"
+body: |-
+  The owner decided on 2027-01-01 (decision 1ebd2112) that every module under `examples` has the same folders. The rule is D-18 in `decisions.md`, in its new text. Your task.md names D-18, so this is your scope:
+
+  - Put Availability into the folders: `Authorization/`, `UseCases/`, `Integration/` for the handlers of the events of Reservations and RoomManagement, `Persistence/`. `ServiceCollectionExtensions.cs` becomes `AvailabilityModule.cs`, and the class with the addresses in `.Api` becomes `AvailabilityEndpoints`.
+  - `CallAvailability` goes to `Authorization/` in the host that defines it.
+  - The rule "overdue" is domain and stays in the domain of Reservations. Its translation into a filter of the database is `Persistence/`, and the query is a use case.
+  - Move in a step of its own. Migrations keep their ids; check that an existing database still starts and that no model change is pending.
+  - Extend the check by types to this module, with a counterexample that fails, and correct the links in `docs/` to the files that moved.
+source:
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 6
+  attemptId: db077d2e-85ab-41a6-9955-8e99d02bf269
+  sessionId: f8187b32-cd18-44e8-8114-e19e57684bbd
+target:
+  taskId: booking-queries
+refs: []
+createdAt: 2027-01-01T14:45:11.640Z
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus

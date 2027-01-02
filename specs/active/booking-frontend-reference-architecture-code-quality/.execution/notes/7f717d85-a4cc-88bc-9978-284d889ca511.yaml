@@ -1,0 +1,31 @@
+schemaVersion: 1
+id: 7f717d85-a4cc-88bc-9978-284d889ca511
+kind: issue
+title: D-5 shares one Availability hold across independent users in T11
+body: |-
+  D-5 assigns the client OperationId directly to the hold. N2 and T11 require the same UUID from two users to be independent. Availability has a globally unique HoldId and looks up a hold for confirmation and release by that value alone.
+
+  Suppose A reserves room R for Monday using UUID X. While that hold is valid, B reserves R for Tuesday with a different reservation ID and the same X. Both requests are new under the approved (UserId, OperationId) key. Room.Hold returns success for B on finding X without checking the reservation or dates. Tuesday remains free even though B has a saved reservation. This violates I5. Checking the dates alone would still prevent independent use and could let cleanup release A's hold.
+
+  Please amend D-5 and the corresponding backend text for Reserve, Change period and Reserve again. Derive a stable internal HoldId from the full operation key. Keep the public UUID, the operation table and Availability messages unchanged. Test two users with the same UUID on different dates, independent confirmation and release, and recovery of each user's own hold on retry.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 02e49f65-e96c-4405-b673-2d0db44b97ba
+  sessionId: 143cf55e-3945-4b25-80ca-3bc9e213ff0d
+  taskId: reservation-writes
+target: {}
+refs:
+  - path: examples/BookingSystem/NEvo.Booking.Availability.Domain/Room.cs
+    line: 60
+  - path: examples/BookingSystem/NEvo.Booking.Availability/AvailabilityDbContext.cs
+    line: 50
+  - path: examples/BookingSystem/NEvo.Booking.Availability/ClaimHandlers.cs
+    line: 79
+    endLine: 82
+createdAt: 2026-12-31T16:31:32.569Z
+actor:
+  archetype: implementer
+  provider: codex
+  model: gpt-6.3-astra

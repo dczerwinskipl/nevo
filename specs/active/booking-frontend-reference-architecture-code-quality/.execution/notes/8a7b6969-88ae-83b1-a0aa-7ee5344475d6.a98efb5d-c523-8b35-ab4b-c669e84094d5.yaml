@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: a98efb5d-c523-8b35-ab4b-c669e84094d5
+noteId: 8a7b6969-88ae-83b1-a0aa-7ee5344475d6
+previous: null
+at: 2026-12-31T23:36:09.636Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 4
+  attemptId: ec93eb1e-b78e-4313-b9d5-3614a31475c7
+  sessionId: 9f80b33d-4190-415d-8f51-744978560942
+actor:
+  archetype: task-planner
+  provider: codex
+  model: gpt-6.3-astra
+change:
+  kind: retarget
+  targetTaskId: stay-ui
+  reason: Preserve this open work with the replacement for reservation-ui under the revised dependency order.

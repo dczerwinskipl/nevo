@@ -21,6 +21,8 @@
     <InternalsVisibleTo Include="NEvo.Messaging.Audit" />
     <!-- The EF package registers the internal publish strategy of the outbox delivery. -->
     <InternalsVisibleTo Include="NEvo.Messaging.EntityFramework" />
+    <!-- HttpResults maps OperationTryAgainException to 503 operation.try-again for repeatable operations. -->
+    <InternalsVisibleTo Include="NEvo.Messaging.Web" />
   </ItemGroup>
 
   <ItemGroup>

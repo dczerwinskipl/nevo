@@ -30,7 +30,7 @@ operation fails afterwards. An event is stored in the outbox with your change an
 needs the [inbox](inbox-outbox.md) and reacts with a delay.
 
 An event between services is an **integration event**. A domain event never leaves its service. In the booking system,
-[`ReservationIntegrationEvents.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/ReservationIntegrationEvents.cs)
+[`ReservationIntegrationEvents.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/Integration/ReservationIntegrationEvents.cs)
 says which domain events of a reservation become events for others
 ([Domain-driven design](domain-driven-design.md#6-announce-integration-events)).
 
@@ -39,30 +39,30 @@ says which domain events of a reservation become events for others
 No transaction spans two services, so a command can be done at the receiver although your operation fails: the answer can be
 lost, or your own next step can fail. Where a command reserves something, undo it yourself and let the reservation also end
 by itself. The handlers of the [booking system](example-app-walkthrough.md) hold a room like this
-([`ReservationCommands.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/ReservationCommands.cs)):
+([`RoomHolds.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/UseCases/RoomHolds.cs)):
 
 ```csharp
-public static async Task<Either<Exception, Unit>> ReleaseOnFailureAsync(
-    this Task<Either<Exception, Unit>> holding, HoldRoom hold, ICommandDispatcher commands)
+public static async Task<Either<Exception, TResult>> ReleaseOnFailureAsync<TResult>(
+    this Task<Either<Exception, TResult>> holding, HoldRoom hold, ICommandDispatcher commands)
 {
     var result = await holding;
     if (result.IsLeft)
     {
-        // The cleanup has a time of its own: the one of the request may be over, which can be why it failed.
-        using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        using var cleanup = new CancellationTokenSource(CleanupTime);
         await commands.DispatchAsync(new ReleaseHold(hold.HoldId), cleanup.Token);
     }
 
-    return result; // the first error
+    return result.MapLeft(AvailabilityError);
 }
 ```
 
 The changed period of a reservation uses it around the hold and the dispatch of its domain events, so a failure of either
-releases the new hold:
+releases the new hold ([`ChangeReservationPeriod.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/UseCases/ChangeReservationPeriod.cs)):
 
 ```csharp
 commands.DispatchAsync(hold, cancellationToken)
     .BindAsync(_ => domainEvents.DispatchAsync(reservation, cancellationToken))
+    .MapAsync(_ => new SavedReservation(db.VersionOf(reservation)))
     .ReleaseOnFailureAsync(hold, commands);
 ```
 
@@ -85,7 +85,7 @@ service that gets them:
 
 ```csharp
 builder.Services.AddEntityFrameworkOutboxDelivery<MessagingDbContext>();
-builder.Services.AddRestEventReceiver(o => { o.Name = "service-b"; o.BaseAddress = new Uri("https://service-b.internal/api/messages/"); },
+builder.Services.AddRestEventReceiver(o => { o.Name = "service-b"; o.BaseAddress = MessagesEndpoint.AddressAt(new Uri("https://service-b.internal")); },
     typeof(OrderPlaced));
 ```
 
@@ -109,16 +109,20 @@ receiver's registration, the order, retries and what an operator does.
 builder.Services.AddRestMessageDispatcher(configure =>
 {
     configure.Name = "service-b";
-    configure.BaseAddress = new Uri("https://service-b.internal/api/messages/");
+    configure.BaseAddress = MessagesEndpoint.AddressAt(new Uri("https://service-b.internal"));
 }, typeof(ProcessOrder));
 ```
 
 This registers `ProcessOrder` as externally-routed: dispatching it goes out over REST
 to the configured target instead of being handled locally by this service.
 
-`BaseAddress` is the address of the target's message endpoints, **with a trailing slash**. `AddRestMessageDispatcher` and
-[`AddRestEventReceiver`](#send-events-through-the-outbox-worker) with the same name share one HTTP client, and the later call
-wins, so give both the same settings.
+`BaseAddress` is the address of the target's message endpoints, **with a trailing slash**. `MessagesEndpoint.AddressAt` makes
+it for a target that receives at the default prefix; an address you write yourself is used as it is. An application that used
+the former default, `/api/messages`, reads
+[the breaking change](../reference/packages/NEvo.Messaging.Web.md#breaking-change-the-default-path-of-dispatch).
+
+`AddRestMessageDispatcher` and [`AddRestEventReceiver`](#send-events-through-the-outbox-worker) with the same name share one
+HTTP client, and the later call wins, so give both the same settings.
 
 ### 2. Dispatch normally
 
@@ -127,7 +131,7 @@ await commandDispatcher.DispatchAsync(new ProcessOrder(orderId), cancellationTok
 ```
 
 Because `ProcessOrder` is configured as externally-routed, this call goes out over REST
-to the target service's `POST /api/messages/dispatch` endpoint instead of resolving a
+to the target service's `POST /internal/messages/dispatch` endpoint instead of resolving a
 local handler.
 
 ### 3. Receive it, on the target service
@@ -139,6 +143,28 @@ app.MapMessagesEndpoints(); // generic message-envelope endpoint
 The target service needs a normal `ICommandHandler<ProcessOrder>` registered (see
 [Commands](commands.md)) — from the handler's perspective, a dispatch that arrived over
 REST from another service is indistinguishable from a local one.
+
+## A host with several modules
+
+A monolith needs no dispatch endpoint: its modules talk in the process, so the
+[booking system](example-app-walkthrough.md) does not map one there. In a hybrid deployment, a host with several modules also
+receives messages from services outside it. Switch the endpoint on with one call at the start of that host, one for the whole
+host and not one for each module:
+
+```csharp
+app.MapMessagesEndpoints(o =>
+{
+    o.RejectEventsWithoutHandler = true;
+    o.AcceptQuery<GetRoomNames, IReadOnlyList<RoomName>>(); // the queries of any of its modules that others ask
+}).RequirePermission<ReceiveMessages>(); // a permission that only services have
+```
+
+`ReceiveMessages` stands for a permission of your host, registered with `AddPermission<T>()` and granted to the calling
+services. Register the [inbox](inbox-outbox.md) when events arrive, and keep the path out of every proxy and gateway. The
+callers give the address of this host, `MessagesEndpoint.AddressAt(...)`, for each service name it now answers for. In the
+booking system the call is `MapBookingServiceDispatch<TPermission>()`, and
+[`HybridHostTests`](../../tests/NEvo.Booking.Tests/Monolith/HybridHostTests.cs) starts such a host with the call and
+without it.
 
 ## Asking another service
 

@@ -1,0 +1,187 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: management-pipeline
+kind: attempt
+step: review
+attempt: 2
+sequence: 5
+startedAt: 2027-01-01T16:55:06.272Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 2fd23e8c-5a43-4924-88d4-a6a66ae4331a
+hostData:
+  kind: agent-attempt
+  attemptId: d7da6984-b95b-46f8-9daf-aeafd0ffaecb
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: efc237e70645861301a53fd0c5b14729489cee1939f175e0d3ac78497b518849
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 6a18ef90a62d80c16b8e78121ce62ddcda8a438eba35256ce0451514ed838b94
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2027-01-01T18:14:41.613Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 2fd23e8c-5a43-4924-88d4-a6a66ae4331a
+requestDigest: 38656fa23b7529285f68a161b085de0b7a90910412baeda35202b020310f627c
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    ## Verdict
+    Changes requested. The production code is right: I found no defect in the commands, handlers, bindings, endpoints, migration or registration. But 5 of the 56 SQL Server tests fail, one of them the test this Task had to repair, and the walkthrough describes the old answers. All four blocking findings are in tests and documentation.
+
+    ## Run by me on commit edcc1bc2
+    - Root build: 0 errors.
+    - `NEvo.Booking.Tests`, `Category=SqlServer`, on LocalDB, which the implementer could not run: 56 tests, 51 passed, 5 failed, 0 skipped. All 5 are old expectations (see the findings).
+    - `NEvo.Booking.Tests` without SQL Server: 904 of 904 passed. I ran it because the handoff had no clean full run after its last fix.
+    - `nevo-specflow docs check`: OK. `git diff --check`: clean.
+
+    ## Tried in a scratch copy, removed afterwards
+    - With the expectations corrected as the findings say, all 5 cases pass, in both setups where there are two. So the guarantees hold: kills after the claim, after the result and after the DELETE of a hotel leave one effect, and repeated requests get the same bytes.
+    - With the handling of `DbUpdateException` switched off in `RegisterRoom` and `AddHotel`, `SimultaneousCreates_...` failed in each of 3 runs in both setups (500 instead of 409). So that test does reach the race.
+
+    ## Accepted, not run again
+    The other 26 .NET test projects and the web checks (typecheck, lint, build, tests), as reported by the implementer.
+
+    ## Review questions
+    - 1 to 4: about the draft, approved earlier. The built path matches it.
+    - 5 to 12 and 15: yes, from reading the code.
+    - 13: no, because of the outdated SQL Server tests.
+    - 14: yes for folders and namespaces; the file names of Reservations differ from D-18 (minor finding).
+
+    The two differences from the guide of D-20 (factory `Hotel.Add`, audit events in the handlers) are sound.
+
+    ## Not covered
+    The screens in a browser, the demo script and the walkthrough commands against running hosts, and the hourly cleaning timer.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: tests/NEvo.Booking.Tests/RoomManagementOperationSqlTests.cs:251
+        severity: blocking
+        text: |-
+          RoomOperations_OnTwoHosts_SurviveDuplicateRequestsAndKilledTransactions fails in both setups (split true and false): "Expected lost.StatusCode >= 500, but found 200". The Task asks for this test to be repaired, and it is the only proof of T28 and A25 for rooms and hotels. CI runs it with SQL Server.
+          The product is right, the expectation is old: a connection killed after the INSERT of the operation is now repaired by the host's own retry, so the caller gets 200. The same lines are in ExerciseHotelsAsync.
+          Expected fix: do it as ReservationOperationSqlTests does (lines 69-98 and its KillConnection): count the kills with Fired, check that it is 1, accept 200 or 5xx, and compare the bytes of a 200 with the later answers. Cover ReaderExecutedAsync too. One thing differs: DeleteHotel returns no result, so its operation row is never updated and killAt=2 never fires for "/delete". Give that step another second kill point, for example after DELETE FROM [rooms].[Hotels]. I tried exactly this in a copy and it passed in both setups.
+      - id: F2
+        change: raised
+        place: tests/NEvo.Booking.Tests/Monolith/MonolithSqlServerReservationTests.cs:129
+        severity: blocking
+        text: |-
+          DeactivateRoom_WhoseEventLosesARace_IsRefusedAndSucceedsWhenRepeated fails: it expects 503 operation.try-again and gets 200. Its comment says that RoomManagement still uses OperationRunner "until management-pipeline", which is this Task, so the expectation had to change here (D-6: the next try gives the real answer).
+          Expected fix: remove this test and its comment, add [InlineData("deactivate")] to Operation_WhoseEventLosesARace_RetriesAndSucceeds above it, and name the changed expectation in the result. I tried this in a copy and it passed.
+      - id: F3
+        change: raised
+        place: tests/NEvo.Booking.Tests/Monolith/MonolithSqlServerTests.cs:51
+        severity: blocking
+        text: |-
+          Host_OnSqlServer_MigratesEveryContextAndWorks expects 3 applied migrations for RoomManagementDbContext. With 20270101130000_RemoveUserOperations there are 4, so it fails. Services_OnSqlServer_MigrateTheirDatabasesAndDeliverAnEvent fails for the same reason (tests/NEvo.Booking.Tests/Services/ServicesSqlServerTests.cs:146).
+          Expected fix: expect 4 for RoomManagementDbContext and keep 3 for ReservationsDbContext, in both files. Also pass hasOperations: true for the host of RoomManagement in ServicesSqlServerTests (line 43): it has the operations table now, and nothing checks its migration there.
+      - id: F4
+        change: raised
+        place: docs/usage/example-app-walkthrough.md:135
+        severity: blocking
+        text: |-
+          The walkthrough still says "Room and hotel writes still return `replayed` and `version` (`null` after deleting a hotel)". That is wrong since this change, and the walkthrough is named in the Task. A caller who follows it looks for a field that no answer has (D-16, AC54).
+          Expected fix: describe one contract for reservations, rooms and hotels: `{ "version": "..." }`, the same bytes on a replay, no `replayed`. Deleting a hotel answers 200 with `{}`. Say that change and deactivate of a room need `hotelId` as well.
+      - id: F5
+        change: raised
+        place: tests/NEvo.Booking.Tests/Monolith/MonolithHostTests.cs:164
+        severity: minor
+        text: |-
+          A lost right (T6, T42) is tested for rooms and hotels in the monolith only, for a change of a room and a deletion. The Task asks for both deployments, and Reservations has such a test for the services (ServicesFailureTests.Operations_SameUserLosingRightAfterCompletion_Returns403WithoutLeakingReplay). AC54 also asks that a deletion repeated after its time is 403 for a user without the right, and no test shows it.
+          Expected fix: one test for the services with a room and a hotel command, with the denied audit record, and one case of an expired deletion without the right.
+      - id: F6
+        change: raised
+        place: examples/BookingSystem/NEvo.Booking.Reservations/Authorization/ReservationPermissions.cs:1
+        severity: minor
+        text: |-
+          D-18 fixes the names as <Module>Permissions.cs, <Module>Scopes.cs and <Module>Bindings.cs. The module is Reservations, but the files are ReservationPermissions.cs, ReservationScopes.cs and ReservationBindings.cs, and the last one holds the class ReservationsBindings. RoomManagement follows the rule.
+          Expected fix: ReservationsPermissions.cs, ReservationsScopes.cs, ReservationsBindings.cs.
+      - id: F7
+        change: raised
+        place: examples/BookingSystem/NEvo.Booking.Reservations/UseCases/SavedReservation.cs:1
+        severity: minor
+        text: |-
+          The move added the same two lines, using ...Authorization and using ...Persistence, as a separate block to the files of Reservations/UseCases. Failures.cs, SavedReservation.cs and RoomHolds.cs use neither, GetMyReservationRights.cs does not use Persistence. In an example that people read, a file with one record that imports persistence misleads.
+          Expected fix: remove the unused ones and sort the others into the list above them.
+      - id: F8
+        change: raised
+        place: examples/BookingSystem/NEvo.Booking.RoomManagement.Domain/Room.cs:54
+        severity: minor
+        text: |-
+          Leftovers of the old way. `if (name != Name || capacity != Capacity)` here and `if (name != Name)` in Hotel.Rename only kept the version unchanged; EF Core finds out by itself that nothing changed. The comments in RoomManagement/UseCases/Failures.cs still speak of rooms and hotels that are "not visible", but the 404 now means "unknown, or not in the hotel of the command", and a hotel without the right is 403.
+          Expected fix: assign without the condition, and correct both comments.

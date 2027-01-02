@@ -11,6 +11,7 @@ const PORT = 5190;
 export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, import.meta.dirname, '');
   const identity = env.IDENTITY_URL ?? 'https://localhost:7443';
+  const apiBasePath = env.IAM_API_PATH ?? '/iam';
 
   return {
     root: 'admin',
@@ -44,7 +45,7 @@ export default defineConfig(({ command, mode }) => {
         configureServer: (server) => {
           server.middlewares.use('/config.json', (_request, response) => {
             response.setHeader('content-type', 'application/json');
-            response.end(JSON.stringify({ authority: identity, clientId: 'iam-admin' }));
+            response.end(JSON.stringify({ authority: identity, clientId: 'iam-admin', apiBasePath }));
           });
         },
       },

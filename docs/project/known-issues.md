@@ -136,18 +136,6 @@ code-fix backlog.
 - **Source:** `NEvo.EntityFramework`.
 - **Related spec/task:** First documented by the archived `nevo-documentation-foundation` change.
 
-## Client-credentials authentication configured through options hangs the client
-
-- **Affected feature:** `NEvo.Web`'s `HttpClientServiceConfiguration.AuthenticationStrategy` with
-  `OAuthAuthenticationStrategy`.
-- **Current behavior:** Setting the strategy in an options configuration that resolves `IHttpClientServiceFactory` makes
-  the factory wait for itself, so the first command of the host hangs without an error. The strategy also sends no scope.
-- **Practical consequence:** Create the strategy when the first message is sent and reuse it, so that it keeps its token,
-  as `examples/BookingSystem/NEvo.Booking.ServiceHosting/ServiceCalls.cs` does.
-- **Intended behavior:** A registration method for client credentials.
-- **Severity / usage recommendation:** Follow the example's shape.
-- **Source:** `NEvo.Web`.
-
 ## `/dispatch` accepts messages marked `[PrivateMessage]`
 
 - **Affected feature:** `NEvo.Messaging.Web`'s `/dispatch` endpoint.
@@ -190,22 +178,6 @@ code-fix backlog.
 - **Severity / usage recommendation:** Name the operation, for example `[Audited("room.moved")]`.
 - **Source:** `NEvo.Messaging.Audit` (`MessageAudit.cs`).
 - **Related spec/task:** Found during the `ddd-building-blocks-fundation` specification, which does not repair it.
-
-## `MapQueryEndpoint` cannot take a query without parameters
-
-- **Affected feature:** `NEvo.Messaging.Web`'s `MapQueryEndpoint<TQuery, TResult>`.
-- **Current behavior:** The query is bound with `[AsParameters]`. For a query record without parameters, ASP.NET binds the
-  id and the creation time of the message from the address, so a request without them is answered with `400`.
-  `ToHttpResult`, which turns a failure into `403`, `404` or `409`, is internal.
-- **Practical consequence:** Such a query needs a route of its own that dispatches the message, and that route cannot
-  translate errors in the same way. Two places work around it: `src/NEvo.Iam.Web/IamEndpointRouteBuilderExtensions.cs`
-  (inside the repository it can use `ToHttpResult`), and the `my-rights` routes of the booking system
-  (`examples/BookingSystem`), where a failure is thrown and becomes `500`.
-- **Intended behavior:** Not decided. Both creating a query without parameters in `MapQueryEndpoint` and making the
-  translation public change the public API of the package.
-- **Severity / usage recommendation:** Map such a query with `MapGet` and `IQueryDispatcher`.
-- **Source:** `NEvo.Messaging.Web` (`RoutesExtensions.cs`).
-- **Related spec/task:** Found during the `ui-for-booking-system-example` specification, which does not repair it.
 
 ## An `[Audited]` handler without a default store key fails with an unclear error
 

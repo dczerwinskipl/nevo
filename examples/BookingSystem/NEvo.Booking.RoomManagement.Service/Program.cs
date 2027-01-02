@@ -1,6 +1,8 @@
 using NEvo.Booking.RoomManagement;
 using NEvo.Booking.RoomManagement.Contracts;
+using NEvo.Booking.RoomManagement.Persistence;
 using NEvo.Booking.RoomManagement.Service;
+using NEvo.Booking.RoomManagement.Service.Authorization;
 using NEvo.Booking.ServiceHosting;
 
 // RoomManagement as a service of its own: the module of the monolith, with a database of its own. Its events leave through the outbox.
@@ -23,6 +25,7 @@ builder.Services.AddBookingServiceEventReceiver(
 builder.Services.AddBookingDatabase();
 builder.Services.AddBookingDbContext<RoomManagementDbContext>(RoomManagementDbContext.Schema);
 builder.Services.AddBookingDbContext<MessagingDbContext>(MessagingDbContext.Schema);
+builder.Services.AddBookingOperations();
 builder.Services.AddBookingAudit("booking-roommanagement", log => log.TrackChangesIn<RoomManagementDbContext>());
 
 // modules

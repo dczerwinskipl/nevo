@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: b336d052-2faf-817a-83e7-1ad800cd4fa5
+noteId: 10ba6ad5-86d6-849d-b83e-2c10301134c7
+previous: c3dbb153-f252-80dd-af9d-ba24aea61cc4
+at: 2027-01-02T02:28:09.314Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: af561493-0b12-49a3-800f-acbb6180a5ed
+  sessionId: 9ffdb941-1df5-45e1-8324-5265ca43690d
+  taskId: room-hotel-ui
+actor:
+  archetype: implementer-ui
+  provider: antigravity
+  model: gemini-4-neon-medium
+change:
+  kind: resolve
+  resolution: implemented
+  reason: clearSent in useRoomDraft and useNameDraft now assigns a new random UUID to a kept new-entity draft (and updates sessionStorage) when Try again finds the first add done, so the next Add creates a second entity. Verified in addRoom.test.ts and addHotel.test.ts.
+  refs:
+    - path: examples/BookingSystem/web/features/rooms/useRoomDraft.ts
+    - path: examples/BookingSystem/web/features/hotels/useNameDraft.ts
+    - path: examples/BookingSystem/web/features/rooms/add/addRoom.test.ts
+    - path: examples/BookingSystem/web/features/hotels/add/addHotel.test.ts

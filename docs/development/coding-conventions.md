@@ -5,6 +5,7 @@ title: Coding conventions
 status: current
 read_when:
   - writing new code in any NEvo package
+  - laying out a module under examples, or deciding between its domain and a handler
   - reviewing a pull request
   - deciding how to signal a failure
 summary: >
@@ -73,6 +74,126 @@ decoding it?", not "which rule does it break?". Code that already reads well sta
 7. **Keep queries free of surprises.** A side effect or a `throw` inside `Select` or `Where` runs when the reader does not
    expect it.
 8. **One method, one job.** Parts of a method that need a heading are good candidates for methods of their own.
+
+## Layout of a module
+
+Every module under `examples` is laid out the same way, so that a reader knows where to look without searching.
+
+```
+<Module>/
+  <Module>Module.cs       Add<Module>(): registration only
+  <Module>Endpoints.cs    Map<Module>(): addresses only
+  Authorization/          <Module>Permissions.cs, <Module>Scopes.cs, <Module>Bindings.cs
+  Domain/                 aggregates and entities, ids, refusals, domain events
+    Services/             a rule of several aggregates that belongs to none of them
+    Policies/             a rule that varies: an interface with its variants
+  UseCases/               one file for each operation: message, result, handler. What several share stands beside them
+  Integration/            mappings to integration events, handlers of the events of other modules
+  Contracts/              what other modules may use: integration events, and messages they may send
+  Persistence/            DbContext, mapping, reading through the permission, migrations
+```
+
+1. The names are fixed. A module leaves out a folder it does not need, and never names it differently. `Services` and
+   `Policies` are there only when the module has one.
+2. A folder is used for one file too.
+3. The namespace follows the folder.
+4. `Domain`, `Contracts` and the endpoints may be projects of their own, as in Booking (`.Domain`, `.Contracts`, `.Api`).
+   The part keeps its name and its contents.
+5. The composition of a host stands in the host, never in a module. A permission that a host defines itself stands in an
+   `Authorization/` folder of the host.
+6. `Domain/` takes nothing from messaging, persistence or authorization.
+
+What several operations share keeps the name of what it is (`RoomHolds.cs`), not of its kind (`Helpers.cs`).
+
+**A difference that stays.** In EventSourcing the methods of the aggregate take the command, and may take the identity of
+the caller: that is the convention of `NEvo.Ddd.EventSourcing` and what the example shows. Rule 6 has this one exception.
+
+**Where it applies.** All modules under `examples`. `src` is not covered, because a namespace of a package is public API.
+Moving files changes no behaviour, no address and no code, and a moved migration keeps its id.
+
+- **Good:** [`Authorization/DocumentPermissions.cs`](../../examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api/Authorization/DocumentPermissions.cs)
+  of EventSourcing holds permissions only, in the folder and the namespace of that name.
+- **Bad:** a `RefundsModule.cs` that holds the scope, the permission, the bindings, the registration and the endpoints.
+  The first three belong in `Authorization/`, the endpoints in `RefundsEndpoints.cs`, as in
+  [Refunds of Concepts](../../examples/Concepts/NEvo.Examples.Concepts/README.md#repeatable-operations).
+
+### Domain and handler
+
+**The domain decides, the handler puts the steps in order.**
+
+| | Domain: aggregate, service, policy | Application: handler of the use case |
+|---|---|---|
+| Decides | whether the change is allowed, and what it changes | in which order the steps run |
+| Knows | the aggregates and values it is given | `DbContext`, permission, version the user saw, other modules, clock, settings |
+| Does | checks the rules, changes the state, raises domain events | loads, calls the domain, saves, dispatches the events, returns the result |
+| Answers | `Either<Refusal, T>` | `Either<Exception, T>`; turns a `Refusal` into the exception |
+
+To find the place of a piece of code, ask in this order:
+
+1. Would the rule still hold without a database, HTTP and a second module? Then it is domain.
+2. Does it concern one aggregate? It stands on the aggregate. Several? A domain service. Does it vary by configuration or
+   customer? A policy.
+3. Is it about the order of steps, repeating, cleaning up, or asking another module? It is application: in the handler, or
+   beside the use cases when several need it.
+
+A domain service that changes several aggregates means one transaction over all of them, so it stays inside one module;
+between modules use an integration event or a command. A `*Service` that loads and saves is a handler with another name.
+
+- **Good:** in [`TransferMoney`](../../examples/Concepts/NEvo.Examples.Concepts/Wallets/UseCases/TransferMoney.cs) the handler
+  loads two wallets and calls the domain service
+  [`MoneyTransfer`](../../examples/Concepts/NEvo.Examples.Concepts/Wallets/Domain/Services/MoneyTransfer.cs), which asks
+  `ITransferFeePolicy` for the fee.
+- **Bad, as a domain service:** [`RoomHolds`](../../examples/BookingSystem/NEvo.Booking.Reservations/UseCases/RoomHolds.cs) looks
+  like one and is none, because it asks Availability. It belongs in `UseCases/`, not in `Domain/Services/`.
+
+## Reviewing .NET reference examples
+
+For .NET reference examples and the APIs they teach, answer each applicable question yes or no with evidence. An unanswered question or a no without a written reason blocks approval. Explain exceptions by the guarantee or teaching goal they serve. Follow the [examples below](#evidence-for-the-answers).
+
+1. Does every type exist or have a definition in the draft, with real dependency, parameter and return types, including callbacks and nested results?
+2. Can a consumer reproduce a complete representative path from registration and endpoint through dispatch, handler and persistence to success and refusal? Show helper bodies and infrastructure costs.
+3. Does a table show how the current NEvo pipeline and packages handle each step and exactly where they fall short?
+4. Are there two viable alternatives including one with no new abstraction, with costs and reasons for the choice?
+5. Can each type or helper justify its existence in one sentence independent of its caller? Compare sibling operations side by side for repeated orchestration and independently constructed keys or rules.
+6. Does pre-dispatch code only read the request, leaving permission, audit, transactions and error mapping to their proper stages? Trace each check through retries. Compare the endpoint with the framework implementation for duplicated work and identify any missing public API.
+7. Are dependencies explicit constructor or method parameters, with IServiceProvider confined to host composition or opening a scope?
+8. Do expected failures remain Either to the endpoint without throwing, unsafe extraction, null or sentinel values?
+9. Does the handler return what it produced directly, without a side channel?
+10. Do outcomes requiring different responses have distinct types, with no branching on text codes?
+11. Is the domain free of identifiers and versions needed solely for replay or storage?
+12. Is each operation together in one file named for it, with shared rules owned once?
+13. Does each test demonstrate one behaviour with visible preparation, action and verification, and was it seen to fail for the right reason?
+14. Does every part of a module stand in the folder that has its name, with its namespace?
+15. Does the domain hold every business rule without loading, saving or calling another module, and does the handler only put the steps in order?
+
+### Evidence for the answers
+
+- **1–4.** For a create operation show the actual options binding at startup, registrations, message, handler signature, result and HTTP mapping. Expand an inferred callback into its full signature and body. Compare the same scenario across options.
+
+  | Step | Existing pipeline, no new abstraction | Alternative and cost |
+  |---|---|---|
+  | Write a change and audit it | Use a NEvo command endpoint, an audited handler and a transactional context. This already covers atomic success. | A separate executor must coordinate rollback and failure records. Reject it unless a concrete missing guarantee warrants it. |
+
+- **5–6.** Follow two related writes. Mark who builds each identity, authorizes each attempt and records each outcome. Give a repeated formula one owner. Remove a wrapper that merely renames dispatch. A test of a wrapper cannot justify it.
+  Use NEvo command and query endpoints. ASP.NET checks request shape. Put `[RequirePermission]` on a message with a bound scope and filter reads with `authorizer.For<T>().Query(…)`. Explain deviations such as checking a permission in a handler when only loading the resource reveals its scope.
+- **7–8.** Register with `AddTransactionalDbContext` and inject the concrete context into the handler. Avoid a repository that just forwards calls. Propagate a refused operation as `Left` through composition. A missing required startup setting can fail host startup.
+- **9–10.** Return the created id as the command result. Distinguish stale edits from retryable races by type so the endpoint can ask for a refresh only for the former.
+- **11–12.** Keep a reservation's state transitions and business validation on its aggregate. Map internal domain events to integration events at the module boundary. Use a plain entity for simple room data. Keep client version checks in persistence and replay identity in application infrastructure. Put the message, handler and operation-specific logic together in `ConfirmReservation.cs`.
+- **13.** Test an invalid transition on the aggregate and an HTTP refusal through the host. See [testing conventions](testing-strategy.md#conventions).
+- **14.** Name each part of the module with its folder and namespace, against the [layout](#layout-of-a-module). "No" for
+  a module whose files lie flat: `ApproveRefund.cs` stands in `UseCases/` and `RefundsDbContext.cs` in `Persistence/`.
+- **15.** For each rule name where it is decided, and for each load, save and call who makes it
+  ([domain and handler](#domain-and-handler)). "Yes" for `TransferMoney` with `MoneyTransfer`: the handler loads, the
+  service decides, the transaction of the command saves.
+
+### Limits of automation
+
+In the module and example migrations, use type and reference checks for provider exposure in module and endpoint signatures (7), missing handler registrations and forbidden example references. Require a failing counterexample and a clean repository run for each. These checks can compare actual types, registrations and dependency edges.
+Review scope ownership and hidden lookups manually. Signatures cannot establish consumer completeness or alternative costs (1–4), purpose or execution order (5–6), failure and result semantics (8–10), business ownership or slice cohesion (11–12), or the behaviour a test protects and its observed failure (13).
+Types and references can check part of the layout: that permissions, scopes and bindings are in an `*.Authorization`
+namespace (14), and that the domain references nothing of messaging, persistence or authorization and calls no other module
+through them (15). Whether the other parts stand where their name says, and whether a rule is in the domain or in a handler,
+is reviewed. Text searches and size thresholds misclassify legitimate exceptions.
 
 ## Constructor null-checking
 

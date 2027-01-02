@@ -1,0 +1,169 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: module-layout
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2027-01-01T16:04:41.311Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 3266a189-9bf2-40af-8eb8-ab2cb3fb8c9f
+hostData:
+  kind: agent-attempt
+  attemptId: 1da18456-1828-4d83-88ee-c1453c36b998
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 722188b356fdd0ed9d3f1991f7b736ac2fcd2f516617c724573a188bc0b5d41b
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 6a18ef90a62d80c16b8e78121ce62ddcda8a438eba35256ce0451514ed838b94
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2027-01-01T16:07:43.375Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 3266a189-9bf2-40af-8eb8-ab2cb3fb8c9f
+requestDigest: 7b36ced61a58eff751aff57b109ec3f86cae1c473938cb0e20855920574b7210
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    ## Verdict
+    Changes requested. Two blocking findings, both in `docs/usage/application-modules.md`, in the parts "As a service of its own" and "When it is done" / "Every file of a new plain module". Five minor findings are in the same file: correct them in the same round. Everything else the Task asks for is done and correct; only the guide needs to change.
+
+    ## Confirmed
+    - Commits reviewed: b899e6e0 and 5ab367de (role instructions and projections, committed by the owner).
+    - Layout: the tree was read side by side; the six rules and the border table are equal to D-18 (compared by script). Good and bad examples match the real files.
+    - Questions 14 and 15 stand behind 13, nothing is renumbered, and the text is equal in the conventions and the three roles. Ranges: designer 1-6, 9, 11, 14, 15; implementer 5-15; reviewer 1-15, as in the audit.
+    - The answers to 14 (no for `Refunds/`) and 15 (yes for `TransferMoney`) agree with `RefundsModule.cs`, `TransferMoney.cs` and `MoneyTransfer.cs`. For the other files of `Refunds/` I accepted the implementer's places.
+    - DDD guide step 10 and its links; `ReceiveMessages` is defined as in the draft.
+    - Hosting A to D compared by reading with the monolith, `ui.inc`, `ui.conf`, `Dockerfile`, `compose.yaml`, `vite.config.ts`, `NEvo.Iam.AdminUi` and the console host: they match. The differences are the folder name, the theme plugins (stated in the guide), and the written-out authority key and shorter message in `BookingUi`, which I accept.
+    - The six steps in the monolith and their order match `Program.cs` and `MonolithAuthorization.cs`.
+    - The recovery in the hook agrees with the table of answers in `guides.repeatable-operations`: a new operation after 4xx, the same one after 5xx or no answer.
+    - The five resolved notes: their resolutions hold, apart from the findings on the guide (8ffbe828).
+
+    ## Questions 1-15 for the code of the new guide
+    1 yes. 2 no: see the findings on the service table and the list of files. 3, 4 not applicable, no new API. 5-12 yes. 13 not applicable, the guide has no test. 14 yes, with the minor finding on `Refusal`. 15 yes.
+
+    ## Checks I ran
+    - `dotnet build .nevo/local/scratch/ml/host/GuideHost.csproj`: 0 errors, 0 warnings; the compiled files contain the C# blocks of the published guide unchanged (compared by script).
+    - `npm --prefix tools/agents run agents:check`: OK. `nevo-specflow docs check`: OK, 78 documents.
+
+    ## Accepted from the implementer, not run again
+    The type check of the TypeScript, and the check of links and anchors.
+
+    ## Not checked by anybody
+    No host, container or screen was started, and the guide's code was not executed. The finding about `ModuleReferenceTests` comes from reading the tests; I did not add a module to see them fail.
+
+    ## Assumptions accepted
+    - Registration and endpoint classes of example modules use the module's namespace (rule 3); note 717bf424 tells `management-pipeline`.
+    - `MapReservationEndpoints`, the fixed addresses in `ui.inc` and the missing Aspire resource `Ui`: the guide follows the code, as the Task asks.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: docs/usage/application-modules.md, "As a service of its own", table row "Events from other services, if it handles any"
+        severity: blocking
+        text: 'The direction is the wrong way round. AddBookingServiceEventReceiver "delivers the given events of the outbox to <service>" (NEvo.Booking.ServiceHosting/ServiceCalls.cs): a host calls it for the events it PUBLISHES. RoomManagement.Service uses it to send RoomRegistered and RoomDeactivated to Availability, and Availability.Service, which handles events, does not call it. Somebody who splits a module by this table registers it in the wrong host, so events the module publishes are not delivered. The same table says "only what a split needs" but leaves out AddBookingServiceDispatcher, which Reservations.Service (linked above the table as an example) needs for the commands and queries it sends to other modules, and the ServiceCalls configuration (address, token endpoint, client and secret) both calls need. Expected: say that AddBookingServiceEventReceiver is for events this service publishes, once for each receiving service; that a service which handles events of others needs MapBookingServiceDispatch and the publishing host names it as a receiver; add the row for AddBookingServiceDispatcher, and where ServiceCalls and the client at the identity host are configured (AppHost, compose.yaml).'
+      - id: F2
+        change: raised
+        place: docs/usage/application-modules.md, "When it is done" (ModuleReferenceTests) and "Every file of a new plain module" (row .Contracts)
+        severity: blocking
+        text: 'A new plain module made exactly by this list breaks the tests the guide names as the sign that it is done. The list says NEvo.Booking.<Module>.Contracts "only when other modules use something of it", but ModuleReferenceTests.ContractsProject_OfEveryModule_HasNoDomainEvent calls Assembly.Load("NEvo.Booking.<Module>.Contracts") for every module that has a .Domain project, which throws when there is no such assembly. The guide also says to add the new module to the test of the service projects, without a condition: ServiceProject_OfAModule_SeesOnlyTheContractsOfOthers reads <Module>.Service and fails with a null reference for a module that exists only in the monolith. Found by reading the tests, not by running them. This is the case of the paper trial in the acceptance (an invented module such as guests). Expected: say what the reader has to do today for a module without contracts (for example the line to change in that test), and that the module is added to the test of the service projects only when it has a service. The tests themselves are not changed in this Task; if they should change, add a note for the Task that owns them.'
+      - id: F3
+        change: raised
+        place: docs/usage/application-modules.md, "Every file of a new plain module", front-end table
+        severity: minor
+        text: 'app/applicationState.ts is missing. It names the three modules one by one to decide whether rights are unknown (`const unknown = ...`). When the rights of the new module cannot be read and no place is left, the user is told "You have no access" instead of "Your rights could not be checked". Expected: a row for app/applicationState.ts, the module in `unknown`.'
+      - id: F4
+        change: raised
+        place: docs/usage/application-modules.md, "Every file of a new plain module", backend table, rows of the module project and Persistence
+        severity: minor
+        text: 'The references of the module project end with "the provider of EF Core", and the table then tells the reader to use `dotnet ef migrations add`. That command needs the package Microsoft.EntityFrameworkCore.Design, which every project with a design-time factory in examples/BookingSystem references. Expected: name the package (private assets) in the list.'
+      - id: F5
+        change: raised
+        place: docs/usage/application-modules.md, RenameHotelForm.tsx
+        severity: minor
+        text: 'After a conflict the present name is shown as `<p>{rename.present}</p>`, a name without any words that say what it is. The application has a component for exactly this, shared/panel/PresentValue.tsx, which shows "review.presentValue" inside the Field. A guide that is copied should use it. Expected: `<PresentValue value={rename.present} />`.'
+      - id: F6
+        change: raised
+        place: docs/usage/application-modules.md, useRenameHotel.ts
+        severity: minor
+        text: "The draft does not belong to a hotel. If the component stays mounted while `hotel` changes, the typed name of the first hotel is shown for the second one. The first save gets a conflict because the version is the other one's, the draft then loses its version, and the next press gives the second hotel the name of the first. Expected: one sentence or line that the form is mounted with `key={hotel.hotelId}`, or the id kept in the draft."
+      - id: F7
+        change: raised
+        place: docs/usage/application-modules.md, "One change", RoomManagement.Domain/Hotel.cs
+        severity: minor
+        text: "The snippet declares `Refusal` inside Hotel.cs, while the list of files below puts the refusals in `Refusals.cs`, and the example has `Refusal.cs` and `Refusals.cs`. Expected: show `Refusal` as a file of its own, with the name the list uses."

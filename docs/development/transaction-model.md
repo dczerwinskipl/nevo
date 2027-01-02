@@ -86,7 +86,7 @@ it never makes a closure call fail.
 The compiled examples live in `examples/Concepts/NEvo.Examples.Concepts`
 (`DirectTransactionalExecution.cs`): `InvoiceService` (closure),
 `LoginAuditService` (`RequiresNew` audit that survives the caller's rollback) and
-`ReservationJob` (`StockReservation` retried in a fresh scope).
+`IssueDraftJob` (`DraftIssuer` retried in a fresh scope).
 `tests/NEvo.Examples.Concepts.Tests` runs them on SQLite.
 
 ## Composition
@@ -227,8 +227,12 @@ and `InvalidOperationException` failures are never
 retried, with two exceptions:
 
 - An error of exactly the type `ConcurrencyConflictException` is retried when
-  `TransactionRetryOptions.RetryOnConcurrencyConflict` is on. A type derived from it,
-  such as an IAM or event sourcing conflict, is never retried.
+  `TransactionRetryOptions.RetryOnConcurrencyConflict` is on. A type derived from it —
+  such as `OutdatedVersionException` (a stale client-seen version), an IAM conflict or an
+  event sourcing conflict — is never retried. When a concurrent write wins after
+  `EntityVersions.RequireVersion` succeeds, the first attempt loses the database race
+  (`ConcurrencyConflictException`) and retries; the next attempt reads the updated version
+  and fails immediately with `OutdatedVersionException`.
 - A type that is exactly `InvalidOperationException` with a `DbException` among its
   causes, which the execution strategy of EF Core throws for database errors, is looked
   through. For it only the provider is asked, not `ShouldRetry`, and

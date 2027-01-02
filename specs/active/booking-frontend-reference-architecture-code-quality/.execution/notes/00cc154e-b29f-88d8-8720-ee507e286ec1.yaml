@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 00cc154e-b29f-88d8-8720-ee507e286ec1
+kind: issue
+title: A narrow-window test fails now and then in a full run
+body: |-
+  `app/narrowWindow.test.ts` > "has at 780 px the list in one form, also when a panel opens" failed once in a full `npm test` run of Task `recovery-screen`
+  (`row().querySelector` on null, line 55). It passed 3 times alone and in the later full runs. `web-core` touches the panel timing this test depends on.
+source:
+  step: implement
+  stepTitle: Implement in full
+  attempt: 1
+  attemptId: caeb2df7-06e3-44bb-9ace-983752b0db8d
+  sessionId: 26727528-9358-4f3c-86a5-59c62b2f7a3e
+  taskId: recovery-screen
+target:
+  taskId: web-core
+refs:
+  - path: examples/BookingSystem/web/app/narrowWindow.test.ts
+createdAt: 2026-12-31T15:58:52.191Z
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet

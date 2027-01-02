@@ -1,0 +1,135 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: booking-queries
+kind: attempt
+step: implement
+attempt: 2
+sequence: 2
+startedAt: 2027-01-01T20:01:18.221Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: a78e40d9-7f6f-4452-8e9d-adfd71b0391f
+hostData:
+  kind: agent-attempt
+  attemptId: 7c18ee9a-0d01-4f8a-9312-5f552525e8bd
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 3df44e285cf102191c3340671f4796d69693b1fcf7d5dc30d60d9cdfadbc9d1a
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: fd81ce8b9d026196f64d7f1ea3353139450492ee326d50a2497aed1fc4f97e1b
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2027-01-01T21:14:03.738Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: a78e40d9-7f6f-4452-8e9d-adfd71b0391f
+requestDigest: e81c9c00adaccc1b3b6a63b47edf4ca4ec29f7d3e5171f1aea4820275008565c
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done
+    - **Availability (D-18):** `Authorization/`, `UseCases/` (one file for each operation), `Integration/` (one file for each event handler), `Persistence/` with the migrations; `AvailabilityModule`, `AvailabilityEndpoints`; `CallAvailability` in `Availability.Service/Authorization/`. No address or behaviour changed.
+    - **Overdue:** `Reservation.OverdueAt(now)` is the one rule; `IsOverdue` compiles it, `GetOverdueReservations` filters, orders, pages and counts in the database.
+    - **Times:** `ConfirmBy` and `ProposedConfirmBy` are stored as UTC `datetime2` (`UtcDateTimeConverter`), because SQLite cannot compare `DateTimeOffset`. Migration `20270101203139_ConfirmByAsUtc` turns existing values to UTC with `SWITCHOFFSET` before it changes the type.
+    - Template remains removed from `ServiceDefaults`; Booking README says how the modules differ in style and audit, and why maintenance asks for the permission in its handler; two doc links corrected.
+
+    ## Checks, after the last change
+    - `dotnet build` (root): 0 errors.
+    - `dotnet test --no-build` (root): 27 test projects, 3537 passed, 0 failed, 0 skipped. It includes `Category=SqlServer` on LocalDB in both deployments (1104 tests in `NEvo.Booking.Tests`), so that filter was not run separately.
+    - `nevo-specflow docs check`: OK, 78 documents. `git diff --check`: clean.
+
+    ## Other checks
+    - Characterization before the change: cutoff, offset and page tests passed on the old code on SQLite and SQL Server; the two limited-read tests failed there (no filter on `ConfirmBy`, no limit).
+    - The move on its own: `NEvo.Booking.Tests` without SqlServer, 1016 passed and only the expected limited-read failure.
+    - Existing LocalDB databases: Availability migrated before the move was "already up to date" after it; Reservations migrated before the change took the new migration. No pending model changes in either.
+
+    ## Changed expectations
+    - `Host_OnSqlServer_MigratesEveryContextAndWorks` and `Services_OnSqlServer_MigrateTheirDatabasesAndDeliverAnEvent`: Reservations has 4 migrations, not 3 (the time mapping, S6).
+    - No test was removed or renamed.
+
+    ## New tests
+    `MonolithOverdueListTests` with `OverdueListScenarios`, `ReadProbe` and `TestClock.Freeze`; `ConfirmByMigrationSqlTests`; `AvailabilityArchitectureTests` (every handler, with a missing one as control; layout, with a counterexample); `Reserve_TwoSimultaneousForSeparateDays_BothAreReserved` in both deployments. Maintenance races are covered by the existing `Maintenance_TwoSimultaneousChanges_…` tests.
+
+    ## Assumptions and risks
+    - The move changes the full names of the Availability event handlers, which are their inbox keys. An event handled before an upgrade and delivered again after it would be handled a second time. The handlers can be repeated by design; no test covers the upgrade itself.
+    - The move is not a commit of its own, because SpecFlow commits the attempt.
+    - Times are read back with offset zero. The application only writes UTC, so its answers are the same.
+    - `ConfirmByAsUtc` changes column types, so EF warns about possible data loss; the migration test keeps two offset values and their ticks. `Down` was not run.
+    - The "Waiting" view of `find` still sorts in memory, as before (not part of S6).
+    - Not seen to fail: the migration, separate-days and architecture tests (the last have controls).
+    - Not run: the screens, the demo script and the walkthrough against running hosts.
+
+    ## Review questions
+    1-2 yes: no new abstraction besides an EF value converter; the path is endpoint, `GetOverdueReservationsHandler`, `ReservationsDbContext`. 3-4 not applicable: no change of NEvo. 5 yes: one rule, one converter. 6-10 yes: pipeline and error handling unchanged. 11 yes. 12 yes. 13 no for the tests named above as not seen to fail. 14 yes. 15 yes.
+  artifacts: []

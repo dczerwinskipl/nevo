@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: 3ef62e8c-daa4-80ab-8274-165f0224aea4
+noteId: 8680b9ab-32c1-8feb-aab7-416a993e6505
+previous: null
+at: 2027-01-01T14:30:32.623Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 265e80d6-d5c6-424c-9502-cd4a0d2e649c
+  sessionId: 4bce1bdd-1c0b-457e-8e4a-e419bc21c6d4
+  taskId: reservation-pipeline
+actor:
+  archetype: implementer
+  provider: antigravity
+  model: gemini-4-neon-medium
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Deleted FailureSteps.RemoveOpenOperationAsync and all its calls in MonolithFailureTests, ServicesFailureTests, and ReservationOperationSqlTests (all T46-T48 tests now pass directly under D-14 without deleting open operation rows). Added simultaneous T48 test Operations_SimultaneousDifferentDaysWhileFirstFailsAfterHoldAtTwoHosts_SecondWinsAndConfirms for both monolith and split services on SQL Server.
+  refs:
+    - path: tests/NEvo.Booking.Tests/Scenarios/FailureSteps.cs
+    - path: tests/NEvo.Booking.Tests/Monolith/MonolithFailureTests.cs
+    - path: tests/NEvo.Booking.Tests/Services/ServicesFailureTests.cs
+    - path: tests/NEvo.Booking.Tests/ReservationOperationSqlTests.cs

@@ -14,7 +14,7 @@ read_when:
 # Package classification
 
 The 24 packages under `src/` (not the projects under `examples/`). The folder `src/NEvo.Iam.AdminUi` is not counted: it
-embeds the compiled admin console and is not a package yet (it is not in `NEvo.sln`). See
+embeds the compiled admin console and is not a package yet (it is not in `NEvo.sln`); [`NEvo.Iam.AdminUi`](NEvo.Iam.AdminUi.md) describes it. See
 `docs/development/package-boundaries.md` for the dependency graph these groups are
 drawn from.
 

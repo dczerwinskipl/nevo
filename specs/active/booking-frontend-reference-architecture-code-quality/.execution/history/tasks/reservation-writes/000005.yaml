@@ -1,0 +1,145 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: reservation-writes
+kind: attempt
+step: implement
+attempt: 4
+sequence: 5
+startedAt: 2026-12-31T18:40:29.146Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-hydrogen-medium
+    modelTitle: Gemini Hydrogen (Medium)
+    sessionId: 07ad8d52-f250-4689-8947-1e803781e5a2
+hostData:
+  kind: agent-attempt
+  attemptId: 1c51965e-d8fa-4846-a3f7-48a22aa22ad2
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: f9987e9918b7d7171c5030ced3941b66d01ef47cf394e1e90a4e57b51a178b4d
+  launch:
+    session: reuse
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: d786da3798de22f0c012b19f8ca6ed3d186fabe0c673e536a5cdd6451b308d1d
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Unrestricted (local host)
+  reportedModel: gemini-4-hydrogen-medium
+endedAt: 2026-12-31T18:51:43.810Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-hydrogen-medium
+    modelTitle: Gemini Hydrogen (Medium)
+    sessionId: 07ad8d52-f250-4689-8947-1e803781e5a2
+requestDigest: 6d66873a93a2f9529132bfd447906558e46ceb15c86797d0d2f827f138392cb5
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    Addressed all four findings (F1–F4) from Review attempt 1.
+
+    ## Changes for findings
+    - **F1 (future OperationId > 1 day)**: `UserOperationRoutes.HasValidIdentityAndVersion` now checks the UUIDv7 timestamp against the injected `TimeProvider` and returns `400 operation.malformed` when it is more than 1 day ahead of `clock.GetUtcNow()`, before anything is recorded; `OperationRunner.RunAsync` enforces the same bound. Added `Operations_FutureIdentity_AllowsWithinOneDayAndRefusesBeyondOneDayWithoutRecording` in `tests/NEvo.Booking.Tests/Scenarios/ReservationOperations.cs` (both deployments, using `TestClock` and checking `UserOperations` has no row for the refused UUIDv7).
+    - **F2 (unreadable request bodies)**: `UserOperationRoutes.cs` now separates `ReadFromJsonAsync<T>` from identity/version validation: `BadHttpRequestException`, `JsonException`, `InvalidOperationException`, and `null` JSON bodies return a 4xx `ProblemDetails` response without `nevoCode` / `operation.malformed`, while missing or malformed `OperationId`/`Version` continues to return `400 operation.malformed`. Added `Operations_UnreadableBody_Returns4xxWithoutCode` in `ReservationOperations.cs` (both deployments).
+    - **F3 (missing matrix tests)**:
+      - Added `Operations_SameIdentityForDifferentKindOfOperation_RefusesAsReused` in `ReservationOperations.cs` (T10, AC29, both deployments).
+      - Added `Operations_SameUserLosingRightAfterCompletion_GetsForbiddenWithoutLeakingReplay` in `tests/NEvo.Booking.Tests/Monolith/MonolithHostTests.cs` (T6, AC28), revoking `ReceptionOfA`'s assignment in embedded IAM after `ReserveRoom` and verifying `403 Forbidden` on replay. (`ServicesSystem` in `local-roles` mode uses static configuration where rights cannot be revoked at runtime.)
+
+    ## Replaced tests and changed expectations (F4 / AC15)
+    - `examples/BookingSystem/web/app/changeDates.test.ts`:
+      - `recognizes a lost answer on retry without sending a second proposal, even when Availability shows the room held` (line 317) -> `replays the exact proposal after a lost answer, even when Availability shows the room held`, now asserting `sent` has two identical `/reservations/change-period` requests (`R14/N2`).
+      - `handles lost answers on Confirm new dates and Keep present dates without repeating the write` (line 796) -> `replays the same withdrawal after a lost answer`, now asserting `sent` has two identical `/reservations/withdraw-change` requests (`R14/N2`).
+      - Request body assertions in `proposing new dates` and `new dates while the reservation changes` updated to include `operationId` and `version` (`R10/R14/D-2`).
+    - `examples/BookingSystem/web/app/reservationPanel.test.ts`:
+      - `keeps the id on retry after %j`: `refused('concurrency-conflict')` replaced by `failure(503)` (`D-6/K12`) and `refused('reservation.already-made')` replaced by `{ replayed: true, version }` (`R14/N2`).
+      - Lost confirmation and cancellation retry tests (`confirming` lines 505/529, `cancelling` line 730) updated to mock `{ replayed: true, version }` and assert exact replay of the first request (`R14/N2`).
+      - Request body assertions for `confirm`, `cancel`, and `reserving again`'s `cancel` updated to include `operationId` and `version` (`R10/R14/D-2`).
+    - `tests/NEvo.Booking.Tests/Domain/ReservationTests.cs`:
+      - `Version_EveryChange_IsRaised` -> `Version_EveryChange_GetsANewToken` and `Confirm_WithProposal_...` updated from `++version` / `version + 1` to `NotBe(version)` (`D-3`).
+    - `tests/NEvo.Booking.Tests/Domain/AvailabilityRoomTests.cs`:
+      - Added `Hold_SameRawIdForTwoReservations_OnlyBlocksTheFirstPeriod` and `HoldIdentity_FullOperationKey_IsStableAndUnambiguous` (`D-5/T11a`).
+    - `tests/NEvo.Booking.Tests/Scenarios/SimultaneousReservationScenarios.cs` and `tests/NEvo.Booking.Tests/Monolith/MonolithSqlServerReservationTests.cs`:
+      - Lost Availability race expectations changed from `409 concurrency-conflict` to `503 operation.try-again` for reservation writes (`D-6/K12/N2`).
+
+    ## Verification
+    - `dotnet build`: 0 errors, 5 pre-existing/unrelated warnings.
+    - `dotnet test --no-build --filter "Category!=SqlServer"`: passed across all 27 test projects, 0 failed, 0 skipped (`NEvo.Booking.Tests`: 461 passed).
+    - `dotnet test tests/NEvo.Booking.Tests --filter Category=SqlServer`: not run in this session because `sqllocaldb` (`MSSQLLocalDB`) fails in this sandboxed environment (`%LOCALAPPDATA%` exceeds `MAX_PATH`, error `0x89c50118`) and `NEVO_TEST_SQLSERVER` is unset. Please run `Category=SqlServer` in Review.
+    - `examples/BookingSystem/web` (`typecheck`, `test`, `lint`, `build`) and `nevo-specflow docs check`: unchanged since attempt 3, where all passed.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: addressed
+        text: Enforced the D-4 one-day future limit against the injected TimeProvider in UserOperationRoutes.HasValidIdentityAndVersion (and as a guard in OperationRunner.RunAsync), returning 400 operation.malformed before anything is recorded. Added Operations_FutureIdentity_AllowsWithinOneDayAndRefusesBeyondOneDayWithoutRecording in ReservationOperations.cs covering both deployments with TestClock.
+      - id: F2
+        change: addressed
+        text: Separated JSON body deserialization from identity/version validation in UserOperationRoutes.cs so missing/empty body, unsupported Content-Type, literal null, and invalid JSON return a 4xx ProblemDetails response without nevoCode/operation.malformed. Added Operations_UnreadableBody_Returns4xxWithoutCode in ReservationOperations.cs covering both deployments.
+      - id: F3
+        change: addressed
+        text: Added Operations_SameIdentityForDifferentKindOfOperation_RefusesAsReused in ReservationOperations.cs (T10, AC29, both deployments) and Operations_SameUserLosingRightAfterCompletion_GetsForbiddenWithoutLeakingReplay in MonolithHostTests.cs (T6, AC28, revoking ReceptionOfA's assignment in embedded IAM; ServicesSystem local-roles uses static config where rights cannot be revoked at runtime).
+      - id: F4
+        change: addressed
+        text: Recorded all replaced/updated tests and changed expectations across NEvo.Booking.Tests and Booking web (changeDates.test.ts, reservationPanel.test.ts, AvailabilityRoomTests.cs, ReservationTests.cs, SimultaneousReservationScenarios.cs, MonolithSqlServerReservationTests.cs) with their successors and requirement citations in the finish feedback.

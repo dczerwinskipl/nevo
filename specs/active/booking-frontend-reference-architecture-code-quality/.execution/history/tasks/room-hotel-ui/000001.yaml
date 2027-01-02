@@ -1,0 +1,137 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: room-hotel-ui
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2027-01-02T02:07:26.293Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-medium
+    modelTitle: Gemini Neon (Medium)
+    sessionId: 9ffdb941-1df5-45e1-8324-5265ca43690d
+hostData:
+  kind: agent-attempt
+  attemptId: af561493-0b12-49a3-800f-acbb6180a5ed
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 93b2a42834e96bd1312de6e57d9fd58f8bda1b2dcb7168609e793b7471ca3203
+  launch:
+    session: fresh
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: 2b5c3d20385ef740dc27b2ae2ae303b7aff4547243f71abcc1e7a7307157d63d
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Unrestricted (local host)
+  reportedModel: gemini-4-neon-medium
+endedAt: 2027-01-02T02:28:36.439Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-medium
+    modelTitle: Gemini Neon (Medium)
+    sessionId: 9ffdb941-1df5-45e1-8324-5265ca43690d
+requestDigest: 2487b39d7ae5c7d849c467f94a40b3592113b4d0d04c921edcaf88973b854978
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Summary of implementation
+
+    Migrated `examples/BookingSystem/web/features/rooms` and `features/hotels` to the target vertical-slice structure (`read-model/`, `list/`, `details/`, and the six operation folders `rooms/{add,change,take-out-of-use}` and `hotels/{add,name,delete}`), replacing `useRoomChange`, `useHotelChange`, `useStepAnswer` usage, `history.state.draftName`, and the `shared/made-up.ts` fixtures with `useOperation` + `shared/step` and per-feature in-memory step state (`roomStep.ts`, `hotelStep.ts`).
+
+    ### Key changes
+    - **Hotels (`features/hotels`)**: `read-model/queries.ts` (`useAfterHotelChange`), `list/`, `details/` (`HotelPanel`, `HotelForm`, `hotelNotice`, `useHotelRecovery`, `panel.ts`), `add/` (`NewHotelPanel`, `useAddHotel`, `panel.ts`), `name/` (`useSaveName`, `HotelReviewNotice`), `delete/` (`useDeleteHotel`), and shared feature modules (`operations.ts`, `nameRules.ts`, `useNameDraft.ts`, `NameField.tsx`, `hotelRefusal.ts`, `hotelStep.ts`, `HotelFailure.tsx`, `UnsavableHotel.tsx`). Removed `features/hotels/edit/` and `features/hotels/add/useAddedHotel.ts`.
+    - **Rooms (`features/rooms`)**: `read-model/queries.ts` (`useAfterRoomChange`), `list/`, `details/` (`RoomPanel`, `RoomEditForm`, `CurrentStays`, `roomNotice`, `useRoomRecovery`, `panel.ts`), `add/` (`NewRoomPanel`, `useAddRoom`, `panel.ts`), `change/` (`roomEditOf.ts`, `useSaveRoom`, `RoomReviewNotice`), `take-out-of-use/` (`deactivateQuestion.ts`, `useDeactivateRoom`), and shared feature modules (`operations.ts`, `roomRefusal.ts`, `roomStep.ts`, `useRoomDraft.ts`, `RoomFields.tsx`, `RoomFailure.tsx`, `UnsavableRoom.tsx`). Removed `features/rooms/edit/`, `features/rooms/add/useMadeUpAdded.ts`, `features/rooms/add/useAddedRoom.ts`, `features/rooms/change/differencesOf.ts`, and `shared/made-up.ts`.
+    - **S6 / V6 / E2**: `useAddRoom` no longer sends a hidden `/room-management/rooms/change` on `room.already-registered` with differing values; it hands the typed draft and `'added'` note to `room:<id>/room` via `stepStore` and opens `/rooms/<id>` so only explicit versioned "Save changes" writes (and 401 restarts sign-in via `runOperation`). Before repairing E2, replaced the characterization test with the failing regression test and observed it fail (`expected writes to have a length of 2 but got 3`).
+    - **History & Architecture**: Removed `draftName` from `shared/history.ts`; updated `architecture/rules.ts` operation directions for `rooms` and `hotels`.
+    - **Resolved notes**:
+      - `10ba6ad5`: `useRoomDraft.clearSent` and `useNameDraft.clearSent` assign a new UUID to a kept new-entity draft when "Try again" finds the first add done.
+      - `11bfe016`: `features/hotels` follows the shortest plain-data CRUD layout (`list/`, `details/`, `add/`, `name/`, `delete/`).
+      - `27322c68`: `RoomPanel` and `NewRoomPanel` treat unknown room rights (`may('rooms.read') === undefined`) as unknown rather than lost, preserving unfinished operations when `room-management/my-rights` fails while other modules name different hotels.
+
+    ### AC15 Test Ledger
+    - **Replaced**: `features/hotels/edit/hotelActions.test.ts` -> replaced by per-operation application test files `features/hotels/add/addHotel.test.ts`, `features/hotels/name/nameHotel.test.ts`, and `features/hotels/delete/deleteHotel.test.ts`, plus unit test `features/hotels/nameRules.test.ts`.
+    - **Replaced**: `features/rooms/edit/roomActions.test.ts` -> replaced by per-operation application test files `features/rooms/add/addRoom.test.ts`, `features/rooms/change/changeRoom.test.ts`, and `features/rooms/take-out-of-use/deactivateRoom.test.ts`, plus unit test `features/rooms/change/roomEditOf.test.ts`.
+    - **Moved**: `roomNotice.test.ts` -> `features/rooms/details/`, `hotelNotice.test.ts` -> `features/hotels/details/`, `roomRefusal.test.ts` -> `features/rooms/`, `deactivateQuestion.test.ts` -> `features/rooms/take-out-of-use/`.
+    - **Changed expectations**:
+      - `applies changed name or capacity via /rooms/change when room.already-registered has earlier values` and `characterizes 401 on the follow-up /rooms/change after room.already-registered as a failed save without signIn` -> replaced by `opens the added room with the typed draft on room.already-registered, without a hidden change, and restarts sign-in on 401 (S6, V6, E2)` in `features/rooms/add/addRoom.test.ts`. **Citations**: V6 (visible change: "Add room" after a lost answer with other values opens the added room with its stored values and keeps typed values as a draft; no silent save) and R21 (repair of defect E2 so 401 restarts sign-in instead of failing silently).
+
+    ### Verification
+    In `examples/BookingSystem/web` on final code:
+    - `npm run typecheck`: passed (0 errors).
+    - `npm run lint`: passed (`eslint . --max-warnings 0`, 0 errors/warnings; no suppressions added).
+    - `npm run build`: passed (`dist/assets/index-BJLf8urN.js`; verified 0 occurrences of `madeUp` in `dist/`).
+    - `npm test`: 58 test files passed, 734 passed, 1 expected fail (pre-existing), 0 failed, 0 skipped.
+    - **Rendered screens (built `dist/` served with `/config.json` and SPA fallback in headless Edge with mock OIDC/API)**:
+      - Room conflict (`1440px`, English, light): verified `"Somebody changed this room"`, `"Present value: Theirs 101"`, `"Use present values"`, 0 overflow (`1440/1440`).
+      - Hotel conflict (`375px`, Polish, dark): verified `"Ktoś zmienił ten hotel"`, `"Obecna wartość: Theirs Hotel"`, `"Użyj obecnych wartości"`, 0 overflow (`375/375`).
+      - New room (`320px`, Polish, light): 0 overflow (`320/320`).
+      - New hotel (`1024px`, English, dark): 0 overflow (`1024/1024`).
+      - 0 page/script errors across all runs.
+
+    ### Not checked / Open risks
+    - Live `NEvo.Booking.Monolith` against SQL Server and a real identity host was not started (only the built `dist/` bundle served with `/config.json` and SPA fallback matching `BookingUi.cs` was verified in headless Edge).
+    - `docs/development/booking-frontend.md` was outside this Task's write boundary and still mentions `hotels/edit`, `rooms/edit`, `useHotelChange`, and `useRoomChange` (for the documentation update task).
+  artifacts: []

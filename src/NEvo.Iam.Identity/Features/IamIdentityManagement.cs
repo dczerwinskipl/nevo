@@ -20,7 +20,7 @@ internal static class IamIdentityManagement
         typeof(RegisterClientHandler), typeof(ChangeClientRedirectUrisHandler), typeof(RotateClientSecretHandler), typeof(DeleteClientHandler)
     ];
 
-    private static readonly Type[] QueryHandlers = [typeof(ListAccountsHandler), typeof(GetAccountHandler), typeof(ListClientsHandler)];
+    private static readonly Type[] QueryHandlers = [typeof(ListAccountsHandler), typeof(GetAccountHandler), typeof(GetOwnProfileHandler), typeof(ListClientsHandler)];
 
     public static void Register(IServiceCollection services)
     {

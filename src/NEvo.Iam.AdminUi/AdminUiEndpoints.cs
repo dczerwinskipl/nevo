@@ -13,6 +13,9 @@ public sealed class AdminUiOptions
 
     /// <summary>A public client with the redirect URI <c>{panel}/callback</c>.</summary>
     public string ClientId { get; set; } = "iam-admin";
+
+    /// <summary>Where the identity host has mapped the management API (<c>MapNevoIam</c>). It belongs to <see cref="Authority"/>.</summary>
+    public string ApiBasePath { get; set; } = "/iam";
 }
 
 /// <summary>
@@ -22,19 +25,32 @@ public sealed class AdminUiOptions
 public static class AdminUiEndpoints
 {
     /// <param name="path">Where the console is; <c>/</c> gives it the whole host, except for what the host maps itself.</param>
+    /// <exception cref="ArgumentException"><see cref="AdminUiOptions.ApiBasePath"/> is not a path.</exception>
     public static IEndpointRouteBuilder MapNevoIamAdminUi(
         this IEndpointRouteBuilder endpoints, string path = "/admin", Action<AdminUiOptions>? configure = null)
     {
         var options = new AdminUiOptions();
         configure?.Invoke(options);
+        var apiBasePath = PathOfApi(options.ApiBasePath);
         var prefix = path.Trim('/') is { Length: > 0 } segments ? "/" + segments : "";
 
-        endpoints.MapGet(prefix + "/config.json", () => Results.Json(new { options.Authority, options.ClientId })).ExcludeFromDescription();
+        endpoints.MapGet(prefix + "/config.json", () => Results.Json(new { options.Authority, options.ClientId, ApiBasePath = apiBasePath })).ExcludeFromDescription();
         endpoints.MapGet(prefix + "/{**file}", (HttpContext context, string? file) =>
             file is { Length: > 0 } and not "index.html" && EmbeddedSite.Contains(file) ? EmbeddedSite.File(context, file)
             : file?.StartsWith("assets/", StringComparison.Ordinal) == true ? Results.NotFound()
             : Index(context, prefix)).ExcludeFromDescription();
         return endpoints;
+    }
+
+    // The console puts it after the address of the identity host, so it must be a path and nothing else.
+    private static string PathOfApi(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path, nameof(AdminUiOptions.ApiBasePath));
+        if (!path.StartsWith('/') || path.Contains('?') || path.Contains('#') || path.Contains("//", StringComparison.Ordinal))
+            throw new ArgumentException(
+                $"{nameof(AdminUiOptions.ApiBasePath)} must begin with / and contain no ?, # or //, but is '{path}'.", nameof(AdminUiOptions.ApiBasePath));
+
+        return path.TrimEnd('/');
     }
 
     // Every other path is a route of the panel.

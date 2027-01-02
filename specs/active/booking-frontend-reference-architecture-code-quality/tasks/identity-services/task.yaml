@@ -1,0 +1,37 @@
+schemaVersion: 1
+id: identity-services
+title: Move client credentials and the current profile into NEvo
+type: implementation
+status: ready
+dependsOn:
+  - command-results
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 5
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    required: true
+  - kind: specification-document
+    id: api-draft
+    required: true
+  - kind: specification-document
+    id: behaviour
+    required: true
+  - kind: specification-document
+    id: note-hsvzw5
+    required: true
+  - kind: project-document
+    id: development.iam-frontend
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
+  - kind: project-document
+    id: development.package-boundaries
+    required: true

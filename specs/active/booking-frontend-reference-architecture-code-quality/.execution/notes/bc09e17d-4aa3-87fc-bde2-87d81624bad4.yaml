@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: bc09e17d-4aa3-87fc-bde2-87d81624bad4
+kind: issue
+title: roomToStay test fails now and then in a full run
+body: |-
+  `app/roomToStay.test.ts`, "opens the reservation of a stay in a wide window", fails now and then in a full run: once for the implementer of `room-hotel-ui` (attempt 2) and once in the review of attempt 3, with four parts of the suite running at the same time. Three runs of the file alone passed.
+
+  In the failure I saw, the panel was there but the stays were not loaded yet, so there was no button "2 nights" to press. The test waits a fixed time (`open` and `settle`) instead of waiting for the button.
+
+  Expected: wait for what is pressed, for example with `findByRole`, and for the reservation after it.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 3
+  attemptId: 0ef45362-574d-4140-8881-24e209acaf3b
+  sessionId: 39373664-5ad4-4350-8d87-d996ea255359
+  taskId: room-hotel-ui
+target:
+  taskId: stay-ui
+refs:
+  - path: examples/BookingSystem/web/app/roomToStay.test.ts
+createdAt: 2027-01-02T03:15:53.556Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

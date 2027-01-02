@@ -1,0 +1,148 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+kind: attempt
+step: breakdown
+attempt: 4
+sequence: 16
+startedAt: 2026-12-31T23:32:42.206Z
+actor:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: 9f80b33d-4190-415d-8f51-744978560942
+hostData:
+  kind: agent-attempt
+  attemptId: ec93eb1e-b78e-4313-b9d5-3614a31475c7
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  launch:
+    session: reuse
+    effort: medium
+  configuration:
+    archetype:
+      id: task-planner
+      title: Task planner
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-task-planner/SKILL.md
+      sha256: 94b10f761277f0b20ddc529d2977ec412ef474c248f7b6dcd45509f96830aeb4
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Full access
+  reportedModel: gpt-6.3-astra
+endedAt: 2026-12-31T23:37:15.615Z
+finishedBy:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: 9f80b33d-4190-415d-8f51-744978560942
+requestDigest: 6a677557e1a049bca09b18805f650ed390cf39a4c1b05546d80e57f0f17eb12d
+outcome:
+  kind: transition
+  transition: proposed
+  feedback: |-
+    Proposed 17 written drafts covering the revised 13 rows, R31–53 and AC35–55 alongside the remaining frontend scope. AC36 requires recorded owner approval before any refactoring or framework change. No project implementation here.
+
+    Nine completed Tasks stand. The two held Tasks cannot resume as written. One is already at review with the old implementation and the other specifies the obsolete contract. Their dependencies and those of their five unfinished successors are immutable. Please confirm the seven cancellations together with their replacements. No code is reverted. The six open Task notes were moved to the respective successors.
+
+    Rows 1–5 are review-rules, command-results, entity-versions, repeatable-operations and attempt-holds. Rows 6–8 are reservation-pipeline, management-pipeline and reserve-again-command. Row 9 retains the accepted screens in booking-web-core, room-hotel-ui and stay-ui. Rows 10–12 are refund-example, identity-services, booking-queries and example-independence. Row 13 is acceptance-runs then reference-guides. The isolated refund consumer needs a fresh implementer. Cross-example checks wait for the module migrations. The frontend itself waits only for the revised Booking path and accepted screens.
+
+    Planning assumptions and risks
+    - The latest D-5 replaces the earlier derived key. Prove hold safety at the hold boundary first and run full API cases during the migration before retiring the old path. Delayed delivery is a services scenario. Overlapping different dates can stay blocked until expiry.
+    - Keep A25 visible through row 7. Trial results are not completion evidence. Verify migrations, concurrent cleaning, both deployments, SQL races, audit and browser flows. Respect the F1/F4/F10 breaking-change handoff.
+
+    Checks for this Specification
+    - nevo-specflow specs documents read --json loaded the revised design, audit, comparison and affected Task scopes. docs get --content development.coding-conventions development.testing development.package-boundaries confirmed current guidance.
+    - nevo-specflow tasks list and tasks inspect --json confirmed current states and predecessor contexts. tasks create recorded 17 written scopes. specs documents save refined four verification plans. tasks list --json initially exceeded the output limit. A full reread matched all draft titles and dependencies and returned zero broken Tasks or issues. Checked topological order from nine completed Tasks, no dependency on proposed cancellations, and reachability of all drafts from reference-guides. tasks inspect refund-example confirmed context resolution.
+    - nevo-specflow notes list --status open and notes edit transferred six open notes. notes list --status open --specification returned none. specs documents validate passed.
+    - No build, product tests or walkthroughs run in this planning step.
+  artifacts: []
+confirmation:
+  state: confirmed
+  hostData:
+    kind: owner-decisions
+    taskDecisions:
+      - taskId: guides
+        status: cancelled
+        reason: Superseded by reference-guides under the revised backend order. Approved dependencies cannot be edited. Preserve existing code and accepted screens. The replacement retains the scope and waits for the revised prerequisites.
+      - taskId: web-audit
+        status: cancelled
+        reason: Superseded by acceptance-runs under the revised backend order. Approved dependencies cannot be edited. Preserve existing code and accepted screens. The replacement retains the scope and waits for the revised prerequisites.
+      - taskId: reservation-ui
+        status: cancelled
+        reason: Superseded by stay-ui under the revised backend order. Approved dependencies cannot be edited. Preserve existing code and accepted screens. The replacement retains the scope and waits for the revised prerequisites.
+      - taskId: management-ui
+        status: cancelled
+        reason: Superseded by room-hotel-ui under the revised backend order. Approved dependencies cannot be edited. Preserve existing code and accepted screens. The replacement retains the scope and waits for the revised prerequisites.
+      - taskId: web-core
+        status: cancelled
+        reason: Superseded by booking-web-core under the revised backend order. Approved dependencies cannot be edited. Preserve existing code and accepted screens. The replacement retains the scope and waits for the revised prerequisites.
+      - taskId: reserve-again
+        status: cancelled
+        reason: Superseded by reserve-again-command under the revised backend order. Approved dependencies cannot be edited. Preserve existing code and accepted screens. The replacement uses the hotel binding and a fresh hold per attempt.
+        hold: 1
+      - taskId: management-writes
+        status: cancelled
+        reason: Superseded by management-pipeline under the revised backend order. Approved dependencies cannot be edited. Preserve existing code and accepted screens. The replacement reviews and migrates the built work instead of approving the retired runner.
+        hold: 1
+  at: 2026-12-31T23:37:27.598Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 20fb597576177941e7c3175c322015d82313cf8001499fd18637e3a90cc9bd18

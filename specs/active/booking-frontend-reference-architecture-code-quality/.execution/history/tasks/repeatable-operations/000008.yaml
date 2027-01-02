@@ -1,0 +1,138 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: repeatable-operations
+kind: attempt
+step: review
+attempt: 4
+sequence: 8
+startedAt: 2027-01-01T11:48:52.225Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: d7b58eb3-de08-44ac-8fea-b5851a49f44f
+hostData:
+  kind: agent-attempt
+  attemptId: 22a49aad-28c1-4dc1-9f35-f93cd0743767
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: a47379469ff0b7f9f0e0cba446c21d7b3b54de1a10aab87689a4433c8ea9aa66
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: a90110b7540cfa93c43f10b6296f81f65c1f86bce274e271e21d793e57fa8a66
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2027-01-01T11:51:03.654Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: d7b58eb3-de08-44ac-8fea-b5851a49f44f
+requestDigest: 8015999202eb7099c70051ef76d9f81f206715234c502f6dc0ee05c5e655d568
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    ## Verdict
+    Approved. F9, the last open finding, is solved. Two new minor findings about the fingerprint remain; neither can answer a changed HTTP request as done.
+
+    ## Reviewed
+    The full diff of attempt 4: one internal class and its tests. The rest of the Task was reviewed in attempts 1 to 3 and did not change.
+
+    ## Checks run by me
+    - Probe of about 40 kinds of contents against the code of attempt 4.
+    - `dotnet test tests/NEvo.Messaging.EntityFramework.Tests --no-build --filter Category=SqlServer` on LocalDB, because its last run was older than this change: 47 passed, 0 failed, 0 skipped.
+    - `dotnet test tests/NEvo.Messaging.Web.Tests --filter "FullyQualifiedName~RepeatableOperation"`: 7 passed, 0 failed, 0 skipped.
+    - `git diff --check`: clean.
+
+    ## Accepted, not run again
+    - From the implementer: `dotnet build NEvo.sln`, NEvo.Messaging.Tests 267, NEvo.Messaging.Web.Tests 292, NEvo.Messaging.EntityFramework.Tests 252 without SQL Server.
+    - From attempt 3: 23 other test projects (1,946 passed), the SQL Server tests of the other projects, and `docs check`. Only repeatable messages use the changed class, and no document changed.
+
+    ## Known and older
+    Two SQL Server tests of NEvo.Booking.Tests fail with `hotel.has-rooms`. They are planned in management-pipeline.
+
+    ## Not covered
+    A connection killed from outside, the hourly timer itself, and the isolation levels Snapshot and Serializable.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F9
+        change: verified
+        text: "I repeated my probe against the code of attempt 4, with about 40 kinds of contents. Everything named in this finding now tells different contents apart and keeps equal contents equal: messages and nested types that are not sealed, also behind an interface or object, in a list, a dictionary, an Option or a tuple; Uri; [JsonIgnore] on the message; JsonElement, JsonObject, Int128, Half, BigInteger and ReadOnlyMemory<byte>. Classes with only private state give NotSupportedException. Parallel first use gives one fingerprint. The HTTP test with a command that is not sealed answers 409 operation.reused; I ran it."
+      - id: F11
+        change: raised
+        place: src/NEvo.Messaging/Operations/OperationFingerprint.cs:220
+        severity: minor
+        text: "A member with [JsonIgnore] on a nested type is still left out without an error (Get is null, so it is skipped). Observed: two commands whose nested value differs only in such a member have the same fingerprint, also when it is the only member of the type. The guide says that all public readable properties and fields count, nested values included. It cannot come from a request body, because the serializer does not read it either; only a command built in code is affected. Expected: count it, as for the message itself, or say in the guide that [JsonIgnore] on a nested type takes the member out."
+      - id: F12
+        change: raised
+        place: src/NEvo.Messaging/Operations/OperationFingerprint.cs:31
+        severity: minor
+        text: "TryCompute turns only NotSupportedException and JsonException into Left. Observed: double.NaN throws ArgumentException and a property whose getter throws gives TargetInvocationException, both out of TryCompute. Nothing wrong is answered as done, but the handler stage then throws where NEvo returns Either. Expected: return these as Left too, with the inner exception of a getter, and a test."

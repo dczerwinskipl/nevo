@@ -1,6 +1,7 @@
 using NEvo.Booking.Availability.Contracts;
 using NEvo.Booking.Reservations;
 using NEvo.Booking.Reservations.Contracts;
+using NEvo.Booking.Reservations.Persistence;
 using NEvo.Booking.Reservations.Service;
 using NEvo.Booking.RoomManagement.Contracts;
 using NEvo.Booking.ServiceHosting;
@@ -34,6 +35,7 @@ builder.Services.AddHttpClient("rooms", client => client.Timeout = TimeSpan.From
 builder.Services.AddBookingDatabase();
 builder.Services.AddBookingDbContext<ReservationsDbContext>(ReservationsDbContext.Schema);
 builder.Services.AddBookingDbContext<MessagingDbContext>(MessagingDbContext.Schema);
+builder.Services.AddBookingOperations();
 
 // modules
 builder.Services.AddReservations();
@@ -48,7 +50,7 @@ app.MapDefaultEndpoints();
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapReservationEndpoints();
+app.MapReservationsEndpoints();
 app.UseBookingSwagger();
 
 await app.MigrateBookingDatabaseAsync(); // before the host starts

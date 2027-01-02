@@ -1,0 +1,122 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+kind: attempt
+step: requirements
+attempt: 1
+sequence: 1
+startedAt: 2026-12-31T08:29:39.699Z
+actor:
+  class: agent
+  details:
+    archetype: spec-writer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f8187b32-cd18-44e8-8114-e19e57684bbd
+hostData:
+  kind: agent-attempt
+  attemptId: 5faa82d8-66c2-4b36-97b6-ab6183361e00
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: spec-writer
+      title: Spec writer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-spec-writer/SKILL.md
+      sha256: 27624a46328f0cbf54fec306d4976013165cf55ed832eb0fd5ca60af9df76140
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-31T08:49:28.778Z
+finishedBy:
+  class: agent
+  details:
+    archetype: spec-writer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f8187b32-cd18-44e8-8114-e19e57684bbd
+requestDigest: dd96753e8109e454c23989f3e17f0db3e1fed4c40ab4bb3152f3493461b60024
+outcome:
+  kind: transition
+  transition: agreed
+  feedback: |-
+    Goal, scope and acceptance are confirmed by the owner (2026-12-31) and written in `overview.md`: R1-R23, V1-V5, AC1-AC22 with AC6a. `research.md` has the audit. `behaviour.md` and `backend.md` are still templates and belong to the next step.
+
+    **Main points from the owner**
+    - Required, opaque version for every change of an existing reservation, room or hotel, checked in the write. No silent resend after a conflict.
+    - A replay of a completed operation is not a new operation with an old version (R14, AC5). This is the hardest point of the design (Q1).
+    - "Reserve again" is one command, atomic within Reservations only. The border to Availability is documented and tested. The partial-success message goes only when the case is shown to be impossible (R15, AC6, AC6a).
+    - New scope: the monolith serves the same built UI (R19, AC19-AC22). This replaces U3 and U6 of the archived UI Specification for the monolith.
+    - Nevo UI: a small removable adapter here, and a full proposal (API, compatibility, responsive behaviour, acceptance).
+    - ESLint, typescript-eslint and eslint-plugin-react-hooks are approved for Booking and web/iam, with a CI step.
+
+    **Checks**
+    - `npm ci`, `npm run typecheck` in examples/BookingSystem/web: passed.
+    - `npm test` there: 573 passed, 1 expected failure, 40 files, 104 s.
+    - React Hooks rules on both front ends, with tools installed only in the ignored scratch folder and removed again: Booking 12 `exhaustive-deps` plus 3 switched off by comments, and 35 of the stricter rules; IAM console 0. A deliberate violation in web/iam was reported, so the 0 is real.
+    - `specs documents validate`: valid.
+    - Not run: .NET tests, the running application, the web/iam tests. Nothing in the code changed.
+
+    **Assumptions, named in the overview**
+    - The monolith starts with the Aspire profile `monolith` as today; no Compose setup for it.
+    - `dotnet build` and `dotnet test` keep working without Node and without a built front end.
+    - V5: the Swagger UI of the monolith moves from the root address, because the UI needs it. It follows from R19 and was not asked separately.
+    - Maintenance commands get no version, because the owner named reservations, rooms and hotels.
+
+    **Needs the owner later, if the design wants it:** a public API in `src/` for versions or replays (Q1, Q2), a tool for end-to-end scenarios (Q8), a further CI step for the UI in the monolith (Q7).
+  artifacts: []

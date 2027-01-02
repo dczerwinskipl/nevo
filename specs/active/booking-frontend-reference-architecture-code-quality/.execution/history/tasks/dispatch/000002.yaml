@@ -1,0 +1,123 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: dispatch
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-31T10:59:50.755Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f767454f-8318-4fe4-8f91-a54db9cbf50b
+hostData:
+  kind: agent-attempt
+  attemptId: ebb26f46-4d2d-4806-9e25-2bc2d782536c
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 076ce67d1c0c4e77868d75b92597739094f65fbf58f10b65b91556cbbc3a21ed
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-31T11:01:08.766Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f767454f-8318-4fe4-8f91-a54db9cbf50b
+requestDigest: 4bff783f2f28475843bd6ac2c4f6378dcf580c47a2e4d4bd50416b37f9f13cc3
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Approved. The change matches F1, R27, AC26 (its package part) and the API draft; it stays in the scope of the Task.
+
+    **Read and compared**
+    - `MessagesEndpoint` and both `MapMessagesEndpoints` overloads: same signatures, constant and rules as the draft (base path with and without a slash; relative address, query and fragment refused with the value named). `BaseAddress` handling is untouched. No new package reference.
+    - Tests: explicit, custom, mounted (both slash forms), default and dual paths go through a real sender and receiver over a port. The dual-path inbox test checks 401 at both paths first, then the same envelope at both, and one handler execution.
+    - Changed expectations (AC15): I read each changed test. Only the default path moved, as R27 requires; no assertion was weakened and no test was removed.
+    - Booking: receiver and senders both use `/api/messages` until `routes`. I searched the repository for the old path; every remaining use is intended (upgrade text, explicit-path tests, Booking until `routes`).
+    - Documentation: the three upgrade ways, building again, coordinated deployment, dual mapping and the protection warning are in the package page. What it says about 404 and the outbox agrees with the table of answers on the same page.
+
+    **Evidence accepted from the implementer, not run again**: `dotnet build` (0 errors), `dotnet test` at the root (27 projects, 0 failed, 0 skipped), `nevo-specflow docs check` (OK). Nothing but SpecFlow's records changed since. That the characterization tests passed before the change is the implementer's statement; the history has one commit and cannot show it.
+
+    **Not checked by anybody here**: the front-end commands and `NEvo.Iam.AdminUi.Tests` (nothing they cover changed), and the Booking parts of AC26 (proxy, monolith, hybrid), which belong to `routes`.
+
+    **For later**: two notes. One tells `routes` what it has to move together; the other reminds the owner that the pull request and the merge commit need `!` and `BREAKING CHANGE`, which commit 0fb2abd9 does not have.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: tests/NEvo.Messaging.Web.Tests/DispatchAddressTests.cs:93
+        severity: minor
+        text: "Style. Some new test names have two parts, while development.testing asks new tests for three (UnitOfWork_StateUnderTest_ExpectedBehavior): AddressAt_AddsTheDefaultPrefix, AddressAt_RefusesWhatIsNoHost, ConfiguredBaseAddress_IsNotChanged, and OutboxOverRestTests.OneMessageAtBothProtectedPaths_IsHandledOnce. The state is missing from the name, so a failure in a test list says less. Expected when somebody next works on these files, for example AddressAt_HostWithOrWithoutBasePath_AddsTheDefaultPrefix. It does not block."

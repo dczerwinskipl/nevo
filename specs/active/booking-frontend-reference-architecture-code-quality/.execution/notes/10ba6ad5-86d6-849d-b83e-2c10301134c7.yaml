@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: 10ba6ad5-86d6-849d-b83e-2c10301134c7
+kind: issue
+title: Give a kept Add draft a new id after Try again finds the first one done
+body: |-
+  From the review of Task `recovery-screen`. "Add room" or "Add hotel" lost its answer, the user typed another name, and "Try again" finds the first one done. The accepted flow then keeps the typed values in the "Add" form (`clearSent` in `useRoomDraft` and `useNameDraft`).
+
+  The kept draft contains the id chosen for the new entity (N9), and that id now belongs to the room or hotel just added. The next press of "Add" would be refused as already added and open that one with the typed values as its change (S6), although the user meant a second one. When the operation is connected, give the draft that stays a new id, and test it.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 2
+  attemptId: f75845ec-3b58-4011-94b7-cbb2a970a19b
+  sessionId: e529e6de-af36-415b-84d1-3dd318ad8bdc
+  taskId: recovery-screen
+target:
+  taskId: management-ui
+refs:
+  - path: examples/BookingSystem/web/features/rooms/edit/NewRoomPanel.tsx
+  - path: examples/BookingSystem/web/features/hotels/edit/NewHotelPanel.tsx
+createdAt: 2026-12-31T16:17:20.717Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

@@ -31,9 +31,6 @@ public sealed class Room
 
     public RoomStatus Status { get; private set; } = RoomStatus.Active;
 
-    /// <summary>Raised by every change, so that of two simultaneous writers one can be made to fail.</summary>
-    public int Version { get; private set; }
-
     public static Either<Refusal, Room> Register(Guid id, Guid hotelId, string name, int capacity) =>
         id == Guid.Empty
             ? Refusals.MissingId
@@ -44,13 +41,8 @@ public sealed class Room
             .Bind(_ => Validate(name, capacity))
             .Map(_ =>
             {
-                if (name != Name || capacity != Capacity)
-                {
-                    Name = name;
-                    Capacity = capacity;
-                    Version++;
-                }
-
+                Name = name;
+                Capacity = capacity;
                 return unit;
             });
 
@@ -58,7 +50,6 @@ public sealed class Room
         EnsureActive().Map(_ =>
         {
             Status = RoomStatus.Inactive;
-            Version++;
             return unit;
         });
 

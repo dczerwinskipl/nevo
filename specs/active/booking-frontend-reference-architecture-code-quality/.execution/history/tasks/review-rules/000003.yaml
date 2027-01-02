@@ -1,0 +1,142 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: review-rules
+kind: attempt
+step: review
+attempt: 1
+sequence: 3
+startedAt: 2027-01-01T00:08:51.811Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f0db58d9-f10e-4ca2-8b77-607a06e76ec7
+hostData:
+  kind: agent-attempt
+  attemptId: 82a4e1c0-0d46-4014-a79e-9a5bfe062a22
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: bb8f91c15446675a053f44cf966a883941489489f51baad3f5aed2c34d477b36
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: a90110b7540cfa93c43f10b6296f81f65c1f86bce274e271e21d793e57fa8a66
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2027-01-01T00:10:49.617Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f0db58d9-f10e-4ca2-8b77-607a06e76ec7
+requestDigest: 30bf3cb36c388369dfb4838e7268af8892d3c1d0c0531ca5b869099ec3f183ce
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    ## Verdict
+    Approved. The Task does what task.md asks. Three minor findings, none blocking.
+
+    ## Confirmed by reading and comparing
+    - The 13 questions cover the 13 of the audit; each is a yes/no question with the rule that an unexplained no blocks approval. The text is equal in the conventions and the three canonical role files. The questions given to each role match the audit's table (designer 1-6, 9, 11; implementer 5-13; reviewer all).
+    - Examples exist for every group. The reasons for not automating cover every question; only provider exposure (7), missing registrations and example references are left to the later Tasks.
+    - The exemption for older tests is unchanged, so A22 is not enabled (but see the finding on the wording).
+    - The NEvo APIs I looked up from the guidance exist: AddTransactionalDbContext, RequirePermission, MapCommandEndpoint, MapQueryEndpoint.
+    - Blind trial: I read both recorded answers. They report the untyped `access`, the tuple with its delegate, the missing pipeline comparison, and A1 to A9. File times fit the account: first answers 01:00:02, role files changed 01:00:11, final answers 01:01:21. Attempt 2 changed no question, so not repeating the trial is acceptable.
+    - API draft: looked up 20 existing type names it uses or relies on; all are in src or examples. ReceiveMessages is the only undefined permission.
+
+    ## Checks
+    - Run by me: npm --prefix tools/agents run agents:check, OK, projections current.
+    - Accepted from attempt 2: nevo-specflow docs check (OK, 76 documents), agents:build, git diff --check. I did not run docs check; the two attempts disagree on whether it was allowed. The index does list the new sections.
+    - No .NET build or tests: no code changed.
+
+    ## Not covered
+    - The exact prompt of the blind trial is not recorded, so its independence rests on the implementer's record. I did not repeat it.
+    - I did not check each claim of the blind answers against the code.
+
+    ## Open for the owner
+    - AC51 is not fully met: note c2f0edb6-841b-88ce-89e2-f7e8c5bd53a5 (ReceiveMessages in the API draft) is open and no Task has it. This Task only had to check the draft.
+    - New note for command-results: one sentence in the conventions is outdated once F4 is built.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: docs/development/testing-strategy.md:185
+        severity: minor
+        text: 'The guidance for tests of examples stands at the top of "Characterization tests", before the rule that section is about, and not in "Conventions", where the naming rule and its exemption for older tests are. "Name each test for what runs, when and the expected outcome" has no condition there, so it can be read as asking for the rename of the EventSourcing tests (A22) that this Task must not switch on yet. Expected: move the paragraph to "Conventions" and say that the naming follows the scope given there until the exemption goes.'
+      - id: F2
+        change: raised
+        place: .nevo/agents/instructions/{solution-designer,implementer,reviewer}.md:3
+        severity: minor
+        text: 'The same 13 questions and their introduction are kept by hand in three canonical files and a fourth time in coding-conventions. agents:check compares only the projections with their sources, so nothing notices when one copy is edited. They are equal today (compared). The implementer copy also reaches implementer-ui, always inline, although the questions are about .NET examples. Expected: one shared fragment, as dotnet-conventions.md is, named in the three definitions with an "applies" condition; the role files keep only which questions the role answers.'
+      - id: F3
+        change: raised
+        place: docs/development/coding-conventions.md:5
+        severity: minor
+        text: 'read_when and summary do not mention the new section. "nevo-specflow docs search" for "how do I review a reference example or API draft" does not list this document among its ten results. Designer and reviewer do not have it among their required documents, so a search is one of the ways they would find the examples. Expected: add designing or reviewing a .NET example or a public API draft to read_when, and the review questions to the summary.'

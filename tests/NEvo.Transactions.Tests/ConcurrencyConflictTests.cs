@@ -72,4 +72,40 @@ public sealed class ConcurrencyConflictTests
         result.IsRight.Should().Be(expectedCalls == 2);
         calls.Should().Be(expectedCalls);
     }
+
+    [Fact]
+    public void OutdatedVersionException_WhenConstructed_DerivesFromConcurrencyConflictAndIsFoundByFind()
+    {
+        // Arrange
+        var conflict = new OutdatedVersionException();
+
+        // Act
+        var found = ConcurrencyConflictException.Find(new Exception("wrapper", conflict));
+
+        // Assert
+        conflict.Should().BeAssignableTo<ConcurrencyConflictException>();
+        conflict.Message.Should().Be("The data was changed meanwhile. Look again and repeat.");
+        found.Should().BeSameAs(conflict);
+    }
+
+    [Fact]
+    public async Task Execute_WhenWorkReturnsOutdatedVersionWithConflictRetryEnabled_NeverRetries()
+    {
+        // Arrange
+        await using var harness = new Harness();
+        await using var scope = harness.Start(o => o.Retry.RetryOnConcurrencyConflict = true).CreateAsyncScope();
+        var calls = 0;
+        Work work = (_, _) =>
+        {
+            calls++;
+            return Task.FromResult<Outcome>(new OutdatedVersionException());
+        };
+
+        // Act
+        var result = await scope.ServiceProvider.Dispatch(new RequiredRetryProbe(work));
+
+        // Assert
+        result.Should().BeLeft().Which.Should().BeOfType<OutdatedVersionException>();
+        calls.Should().Be(1);
+    }
 }

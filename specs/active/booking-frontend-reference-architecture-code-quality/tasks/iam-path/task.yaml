@@ -1,0 +1,32 @@
+schemaVersion: 1
+id: iam-path
+title: Configure the IAM console management API at runtime
+type: implementation
+status: ready
+dependsOn:
+  - lint
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 2
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    required: true
+  - kind: specification-document
+    id: api-draft
+    required: true
+  - kind: project-document
+    id: development.iam-frontend
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
+  - kind: specification-document
+    id: backend
+    section: framework-changes
+    required: true

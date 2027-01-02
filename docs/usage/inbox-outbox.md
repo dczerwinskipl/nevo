@@ -171,10 +171,9 @@ builder.Services.AddRestEventReceiver(o => { o.Name = "availability"; o.BaseAddr
 
 `AddEntityFrameworkOutboxDelivery` takes the place of `AddOutbox()` and `AddEntityFrameworkOutbox<TDbContext>()`.
 `BaseAddress` is the address of the receiver's message endpoints **with a trailing slash**, for example
-`https://availability.internal/api/messages/`. Authentication is set on the same options
-(`AuthenticationStrategy`). For client credentials, read the
-[known issue](../project/known-issues.md#client-credentials-authentication-configured-through-options-hangs-the-client) first:
-resolve `IHttpClientServiceFactory` only when a message is sent, or the client hangs.
+`https://availability.internal/internal/messages/`. For client-credentials authentication, call
+`services.AddClientCredentials("availability", ...)` from [`NEvo.Web`](../reference/packages/NEvo.Web.md#configuration)
+(manual strategies on `AuthenticationStrategy` remain supported).
 
 The receiver needs the inbox, because an event can arrive more than once:
 
@@ -189,7 +188,9 @@ app.MapMessagesEndpoints(o => o.RejectEventsWithoutHandler = true);
 ```
 
 Protect that endpoint as for commands. By default an event without a handler counts as delivered;
-`RejectEventsWithoutHandler` answers with a failure instead, so a wrong route shows at the sender.
+`RejectEventsWithoutHandler` answers with a failure instead, so a wrong route shows at the sender. A host with several
+modules maps the endpoint once for all of them
+([a host with several modules](cross-service-messaging.md#a-host-with-several-modules)).
 
 ### 2. Routes
 

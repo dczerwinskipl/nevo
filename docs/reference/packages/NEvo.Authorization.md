@@ -61,7 +61,11 @@ ASP.NET Core or EF dependency.
   one dimension id declared with different value types, zero or more than one unkeyed `IAccessProvider`, and, with
   `StrictGrantDiagnostics`, local-role diagnostics.
 - **Grants.** `Grant(PermissionId, constraints: dimension -> ScopeConstraint.Values | Unrestricted)`;
-  `AccessSource` (roles, assignments, direct grants) is what an `IAccessProvider` returns.
+  `AccessSource(IReadOnlyList<RoleDefinition> Roles, IReadOnlyList<RoleAssignment> Assignments, IReadOnlyList<Grant> DirectGrants, string? Revision)`
+  is what `IAccessProvider.ResolveAsync(AccessRequest request, CancellationToken ct)` returns, where
+  `AccessRequest` wraps `ExecutionIdentity Identity` (`request.Identity.Effective`) and
+  `ScopeConstraint.Values(IReadOnlySet<string> Items)` holds wire-formatted dimension values (e.g. `Guid.ToString("D")`).
+  `UseAccessProvider<T>()` registers `T` by type so DI constructs it; inject any shared state through a separate service.
 - **`GrantNormalizer.Normalize(source, registry)`** (pure): per assignment, `constraints = S ∩ R[p]` (a restriction
   that is not a subset of the scope invalidates the whole assignment; an absent scope dimension counts as empty);
   grants are an additive union and are never merged, so correlated dimensions stay correlated. A constrained

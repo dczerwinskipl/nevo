@@ -34,12 +34,12 @@ dotnet run --launch-profile claims-roles     # or: --launch-profile local-roles
 
 | Concept | Where |
 |---|---|
-| Aggregate-method convention | `CreateDocument`, `ChangeDocument`, `ApproveDocument` (`Document.cs`) |
-| Message-level permission requirement | `[RequirePermission<ApproveDocuments>]` on `ApproveDocument` (`DocumentCommands.cs`) |
+| Aggregate-method convention | `CreateDocument`, `ChangeDocument`, `ApproveDocument` (`Domain/Document.cs`) |
+| Message-level permission requirement | `[RequirePermission<ApproveDocuments>]` on `ApproveDocument` (`UseCases/ApproveDocument.cs`) |
 | `AddEventSourcing(options => {...})` | `Program.cs` |
-| `MapCommandEndpoint` / `MapQueryEndpoint` | `Routes.cs` |
-| Plain, private domain events | `DocumentEvents.cs` |
-| An integration event made from a domain event | `DocumentIntegrationEvents.cs` |
+| `MapCommandEndpoint` / `MapQueryEndpoint` | `DocumentsEndpoints.cs` |
+| Plain, private domain events | `Domain/DocumentEvents.cs` |
+| An integration event made from a domain event | `Integration/DocumentIntegrationEvents.cs`, `Contracts/DocumentWasApproved.cs` |
 | Reload-after-write reconstructing concrete state | Query steps 2 and 4 below |
 
 Every Document command is handled through the aggregate-method convention — no explicit
@@ -55,13 +55,31 @@ authorization integration end to end. Adding a second, resource-aware authorizat
 mechanism on top would mean growing the domain (a `CreatedBy` field with no other use)
 just to exercise the extension point.
 
+## Who may do what
+
+Creating, changing and reading a document need no sign-in, **on purpose**: the example shows one protected operation,
+approving, next to anonymous ones. Do not copy the anonymous endpoints into an application of your own without deciding it.
+
+## Layout
+
+One module, in the folders every module under `examples` has
+([layout of a module](../../../docs/development/coding-conventions.md#layout-of-a-module)): `Domain/`, `UseCases/`,
+`Integration/`, `Contracts/`, `Authorization/`, `DocumentsModule.cs` and `DocumentsEndpoints.cs`. `Program.cs` and
+`HostAuthorization.cs` are the composition of the host.
+
+The methods of the aggregate take the command, and `Approve` takes the identity of the caller. This is the convention of
+`NEvo.Ddd.EventSourcing` and what the example shows, and the one exception to the rule that `Domain/` takes nothing from
+messaging or authorization.
+
+The host answers `GET /health` and `GET /alive`.
+
 ## Events
 
 The events of a document (`DocumentCreated`, `DocumentChanged`, `DocumentApproved` in `Domain/DocumentEvents.cs`) are plain
 records that stay in this service. They are stored in the stream and then dispatched. They do not derive from `Event`.
 
-`Domain/DocumentIntegrationEvents.cs` says what others hear: `DocumentApproved` becomes `DocumentWasApproved`. A draft and
-its changes are not announced, because others may rely on an approved document only. `AddDocumentsDomain` registers that
+`Integration/DocumentIntegrationEvents.cs` says what others hear: `DocumentApproved` becomes `DocumentWasApproved` (`Contracts/`). A draft and
+its changes are not announced, because others may rely on an approved document only. `AddDocuments` registers that
 mapping. The example has no receiver, so step 5 shows nothing of it; `tests/NEvo.EventSourcingExample.Tests` checks it.
 
 See [Event Sourcing](../../../docs/usage/event-sourcing.md#domain-events-and-integration-events).
@@ -115,7 +133,7 @@ curl -i -X POST http://localhost:5299/api/documents/approve \
 ```
 
 Expect `401` — `RequireAuthorization()` on the endpoint rejects an unauthenticated
-request outright (see `Routes.cs`). A token signed by any other key gets `401` too.
+request outright (see `DocumentsEndpoints.cs`). A token signed by any other key gets `401` too.
 
 Then, authenticated but without the permission (`$OTHER_TOKEN`):
 
@@ -156,16 +174,15 @@ Expect a response shaped like
 `ApprovedDocument`, not the previous `EditableDocument` state, and `approvedBy` is the
 key of the authenticated caller from step 5 (see below), not a fabricated value.
 
-### 7. Query a non-existent document (ordinary application failure)
+### 7. Query a non-existent document
 
 ```
 curl -i http://localhost:5299/api/documents/$(uuidgen)
 ```
 
-Expect `500` with `"detail":"Document '...' was not found."` —
-`DocumentNotFoundException` is an ordinary `Exception`, not
-`UnauthorizedAccessException`-derived, so it still maps to `500`, unchanged by the 403
-mapping added above.
+Expect `404` with `"detail":"Document '...' was not found."` —
+`DocumentNotFoundException` derives from `ResourceNotFoundException`, which
+`NEvo.Messaging.Web` maps to `404`.
 
 ### About the resolved `approvedBy`
 
@@ -173,7 +190,7 @@ mapping added above.
 resolves `currentIdentity` per-invocation through the aggregate-method convention's
 parameter-injection mechanism; `ApprovedBy` is set from
 `currentIdentity.Identity.Effective.ToKey()` — the principal the host built from the
-validated token's `sub` (see `Document.cs`). Declaring `ICurrentIdentity` means the decision
+validated token's `sub` (see `Domain/Document.cs`). Declaring `ICurrentIdentity` means the decision
 requires an identity: if none is available, the framework never invokes `Approve` at all,
 rather than the aggregate fabricating an identity or handling the absence itself.
 

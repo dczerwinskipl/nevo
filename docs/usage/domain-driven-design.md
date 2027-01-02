@@ -37,7 +37,8 @@ All of it is optional. A module that does not use it gets no new dependency and 
 ### 1. Decide whether a module needs it
 
 Use it where a module **decides** something: rules that depend on the current state, a refusal the business can name,
-consequences that follow from a change. Leave it out where a module only creates, reads, updates and deletes data.
+consequences that follow from a change. Leave it out where a module only creates, reads, updates and deletes data:
+[Application modules](application-modules.md#plain-data) shows such a module from the table to the screen.
 
 The [booking system](example-app-walkthrough.md) has both:
 
@@ -45,7 +46,7 @@ The [booking system](example-app-walkthrough.md) has both:
 |---|---|---|
 | [Reservations](../../examples/BookingSystem/NEvo.Booking.Reservations.Domain/Reservation.cs) | A reservation is pending, confirmed or cancelled, with a proposed period and holds to give up | Aggregate, domain events, mappings, typed ids |
 | [Availability](../../examples/BookingSystem/NEvo.Booking.Availability.Domain/Room.cs) | Two claims on a room never overlap; maintenance has its own life | Aggregate, domain events, typed ids |
-| [RoomManagement](../../examples/BookingSystem/NEvo.Booking.RoomManagement/RoomCommands.cs) | Keeps hotels and rooms | No DDD package. Its handlers publish integration events with `IEventPublisher` |
+| [RoomManagement](../../examples/BookingSystem/NEvo.Booking.RoomManagement/UseCases/RegisterRoom.cs) | Keeps hotels and rooms | No DDD package. Its handlers publish integration events with `IEventPublisher` |
 
 A CRUD module can still tell others what happened: an integration event needs no domain event.
 
@@ -63,7 +64,7 @@ A CRUD module can still tell others what happened: an integration event needs no
 | `IDomainEventDispatcher` | Handles the waiting events of an aggregate and announces what others have to know |
 | `AddIntegrationEventMapping` | One domain event becomes one integration event |
 | `IIntegrationEventMapper<TAggregate>` | A class for everything else: join, sum up, choose |
-| `IAggregateIntegrationEventMapper<TAggregate>`, `AddAggregateIntegrationEventMapper` | A mapper class that also gets the aggregate ([example](../../examples/Concepts/NEvo.Examples.Concepts/Ordering/ChangeOrder.cs)) |
+| `IAggregateIntegrationEventMapper<TAggregate>`, `AddAggregateIntegrationEventMapper` | A mapper class that also gets the aggregate ([example](../../examples/Concepts/NEvo.Examples.Concepts/Ordering/Integration/ChangeOrder.cs)) |
 | `AddDomainEventCheck<TDbContext>` | Fails the transaction when an event was never dispatched (EF Core) |
 | `AddCustomDomainEventCheck<TValidator>` | The same for another store |
 | `ConvertTypedIds` | Stores typed ids as their plain values |
@@ -101,25 +102,30 @@ You can test it without a host: call the method and compare `DomainEvents`.
 ### 4. Dispatch in the command handler
 
 Change, save, dispatch. Saving first finds an own error or a lost race before anything reaches another module
-([`ReservationCommands.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/ReservationCommands.cs)):
+([`WithdrawPeriodChange.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/UseCases/WithdrawPeriodChange.cs)):
 
 ```csharp
-public Task<Either<Exception, Unit>> HandleAsync(WithdrawPeriodChange command, IMessageContext context, CancellationToken cancellationToken) =>
-    authorizer.LoadForChangeAsync(db, new ReservationId(command.ReservationId), cancellationToken)
-        .BindAsync(reservation => reservation.WithdrawProposal()
-            .MapLeft(RefusalExtensions.ToException)
-            .BindAsync(_ => db.SaveReservationAsync(cancellationToken))
-            .BindAsync(_ => domainEvents.DispatchAsync(reservation, cancellationToken)));
+public Task<Either<Exception, SavedReservation>> HandleAsync(
+    WithdrawPeriodChange command, IMessageContext context, CancellationToken cancellationToken) =>
+    db.FindInHotelAsync(command.HotelId, command.ReservationId, cancellationToken)
+        .BindAsync(reservation => db.RequireVersion(reservation, command.Version))
+        .BindAsync(current => current.WithdrawProposal().MapLeft(RefusalExtensions.ToException).Map(_ => current))
+        .BindAsync(async current =>
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            return await domainEvents.DispatchAsync(current, cancellationToken)
+                .MapAsync(_ => new SavedReservation(db.VersionOf(current)));
+        });
 ```
 
 A handler of a domain event is an ordinary class. One class can handle several events
-([`MaintenanceAuditTrail`](../../examples/BookingSystem/NEvo.Booking.Availability/MaintenanceAuditTrail.cs)). Register it
+([`MaintenanceAuditTrail`](../../examples/BookingSystem/NEvo.Booking.Availability/UseCases/MaintenanceAuditTrail.cs)). Register it
 like every handler, with `MessageHandlerExtractorConfiguration`.
 
 ### 5. Register the module and configure the host
 
 A module registers itself with one call of the host
-([Reservations](../../examples/BookingSystem/NEvo.Booking.Reservations/ServiceCollectionExtensions.cs)):
+([Reservations](../../examples/BookingSystem/NEvo.Booking.Reservations/ReservationsModule.cs)):
 
 ```csharp
 services.AddDomainEvents();
@@ -161,7 +167,7 @@ that reason as a comment.
 #### One event becomes one
 
 One line that reads "from, to"
-([`ReservationIntegrationEvents.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/ReservationIntegrationEvents.cs)):
+([`ReservationIntegrationEvents.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/Integration/ReservationIntegrationEvents.cs)):
 
 ```csharp
 /// <summary>What other modules hear of a reservation.</summary>
@@ -179,14 +185,14 @@ Say why, where the reader looks for the announcement:
 
 - [Maintenance events](../../examples/BookingSystem/NEvo.Booking.Availability.Domain/MaintenanceEvents.cs) are not
   announced: maintenance claims a period in Availability itself, so no other module has anything to do.
-- [Documents](../../examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api/Domain/DocumentIntegrationEvents.cs)
+- [Documents](../../examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api/Integration/DocumentIntegrationEvents.cs)
   announces the approval only: others may rely on an approved document, not on a draft.
 - `Reservation.Cancel()` raises only `Cancelled`: "cancelled" already says that every hold is given up.
 
 #### Several integration events from one domain event
 
 Two calls, independent of each other, so they can stand in two slices
-([`CancelOrder.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Ordering/CancelOrder.cs)):
+([`CancelOrder.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Ordering/Integration/CancelOrder.cs)):
 
 ```csharp
 // Two independent mappings of one event. The second needs the lines, which the event does not carry.
@@ -197,7 +203,7 @@ public static IServiceCollection AddCancelOrder(this IServiceCollection services
 ```
 
 A contract takes primitive values and types of its own, such as `OrderLineDto`, never a type of the domain
-([`Contracts.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Ordering/Contracts.cs)).
+([`OrderingEvents.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Ordering/Contracts/OrderingEvents.cs)).
 
 A mapping that asks for the aggregate sees it **as it is after the handlers** of its domain events, not as it was when the
 event was raised. When the value of that moment matters, put it into the domain event. Event sourcing cannot use this form:
@@ -206,7 +212,7 @@ it does not compile. If an aggregate that collects events is dispatched by its e
 #### A mapper: join or summarize
 
 A mapper sees all events of one dispatch. It is an ordinary scoped class, so it can use services from its constructor
-([`PlaceOrder.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Ordering/PlaceOrder.cs)):
+([`PlaceOrder.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Ordering/Integration/PlaceOrder.cs)):
 
 ```csharp
 /// <summary>A header with its lines: the warehouse can pack only a complete order, so it gets one event and not one per line.</summary>
@@ -226,7 +232,7 @@ internal sealed class OrderWithLinesMapper : IIntegrationEventMapper<Order>
 #### A mapper that also gets the aggregate
 
 Several products removed in one dispatch are one change for the warehouse, which needs the lines that are left. The events
-do not carry them ([`ChangeOrder.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Ordering/ChangeOrder.cs)):
+do not carry them ([`ChangeOrder.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Ordering/Integration/ChangeOrder.cs)):
 
 ```csharp
 internal sealed class ChangedOrderMapper : IAggregateIntegrationEventMapper<Order>
@@ -280,7 +286,7 @@ public static IServiceCollection AddOrdering(this IServiceCollection services) =
 
 #### The group of a mapper is one dispatch
 
-[`StockSummaryMapper`](../../examples/Concepts/NEvo.Examples.Concepts/Ordering/MoveStock.cs) turns the `StockMoved` events of
+[`StockSummaryMapper`](../../examples/Concepts/NEvo.Examples.Concepts/Ordering/Integration/MoveStock.cs) turns the `StockMoved` events of
 one dispatch into one `StockLevelChanged`:
 
 | How you dispatch twenty moves | What others receive |
@@ -365,7 +371,7 @@ protected override void ConfigureConventions(ModelConfigurationBuilder configura
 | Override `ToString()` with `Value.ToString()` | Otherwise audit targets and `"hotel " + id` read `HotelId { Value = … }` |
 | Bind a permission scope with a cast: `reservation => (Guid)reservation.HotelId` | The cast works in queries, object checks and bulk updates |
 | Compare ids in `Where`; never `id.Value` | `Id.Value` inside an EF Core `Where` fails at run time |
-| Sort **in memory** by `.Value` | `ITypedId` is not `IComparable`. `OrderBy(x => x.Id)` translates in an EF Core query but throws `InvalidOperationException` on a list, as in [`WaitingPageAsync`](../../examples/BookingSystem/NEvo.Booking.Reservations/ScreenReservationQueries.cs) |
+| Sort **in memory** by `.Value` | `ITypedId` is not `IComparable`. `OrderBy(x => x.Id)` translates in an EF Core query but throws `InvalidOperationException` on a list, as in [`WaitingPageAsync`](../../examples/BookingSystem/NEvo.Booking.Reservations/UseCases/FindReservations.cs) |
 
 The column is the same as for a `Guid`, so typed ids need no migration.
 
@@ -439,15 +445,35 @@ services.AddCustomDomainEventCheck<RoomFilesCheck>();
 |---|---|---|---|
 | Entity | Plain class. `IEntity<TId>` is optional | Identity is a property; nothing in NEvo needs a base class | [`Claim`](../../examples/BookingSystem/NEvo.Booking.Availability.Domain/Claim.cs), [`Maintenance`](../../examples/BookingSystem/NEvo.Booking.Availability.Domain/Maintenance.cs) |
 | Aggregate root | Framework: `AggregateRoot<TId>` | It replaces the list of events, its reading and its emptying in every aggregate | [`Room`](../../examples/BookingSystem/NEvo.Booking.Availability.Domain/Room.cs) |
-| Value object | Application code: a record | C# records already compare by value. Keep the constructor private and validate in a factory | [`Period`](../../examples/BookingSystem/NEvo.Booking.Availability.Domain/Period.cs), [`Money`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/Money.cs) |
+| Value object | Application code: a record | C# records already compare by value. Keep the constructor private and validate in a factory | [`Period`](../../examples/BookingSystem/NEvo.Booking.Availability.Domain/Period.cs), [`Money`](../../examples/Concepts/NEvo.Examples.Concepts/Wallets/Domain/Money.cs) |
 | Strongly typed id | Framework: `ITypedId`, `ConvertTypedIds` | It stops swapped ids and needs one converter for all of them | [`Ids.cs`](../../examples/BookingSystem/NEvo.Booking.Availability.Domain/Ids.cs) |
 | Domain event | Framework: `IDomainEvent`, dispatcher, check | Order, failures and forgotten events are the same work everywhere | [`ReservationEvents.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations.Domain/ReservationEvents.cs) |
 | Integration event | Framework: `Event`, mappings, mappers | It keeps private events private and uses the delivery NEvo has | [`PeriodGivenUp`](../../examples/BookingSystem/NEvo.Booking.Reservations.Contracts/PeriodGivenUp.cs) |
-| Domain service | Application code: a plain class | For a rule of two aggregates that belongs to neither | [`MoneyTransfer`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/MoneyTransfer.cs) |
-| Domain policy | Application code: an interface of your own | For a rule that varies; the host picks one | [`TransferFeePolicy`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/TransferFeePolicy.cs) |
-| Factory | Application code: a static method | A class is worth it only when making the object needs services or other data | [`Wallet.Open`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/Wallet.cs), [`Reservation.Reserve`](../../examples/BookingSystem/NEvo.Booking.Reservations.Domain/Reservation.cs) |
-| Repository | Application code: extension methods on the `DbContext`. A generic repository is not recommended | The `DbContext` already is one. Load through the permission, so no caller forgets it | [`WalletPersistence.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/WalletPersistence.cs), [`ReservationPersistence.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/ReservationPersistence.cs) |
-| Specification | Application code: a named expression. A base class is not recommended | An expression translates to SQL as it is | [`WalletSpecifications`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/WalletSpecifications.cs) |
+| Domain service | Application code: a plain class | For a rule of two aggregates that belongs to neither | [`MoneyTransfer`](../../examples/Concepts/NEvo.Examples.Concepts/Wallets/Domain/Services/MoneyTransfer.cs) |
+| Domain policy | Application code: an interface of your own | For a rule that varies; the host picks one | [`TransferFeePolicy`](../../examples/Concepts/NEvo.Examples.Concepts/Wallets/Domain/Policies/TransferFeePolicy.cs) |
+| Factory | Application code: a static method | A class is worth it only when making the object needs services or other data | [`Wallet.Open`](../../examples/Concepts/NEvo.Examples.Concepts/Wallets/Domain/Wallet.cs), [`Reservation.Reserve`](../../examples/BookingSystem/NEvo.Booking.Reservations.Domain/Reservation.cs) |
+| Repository | Application code: extension methods on the `DbContext`. A generic repository is not recommended | The `DbContext` already is one. Load with the claimed scope so no caller forgets it | [`WalletQueries.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Wallets/Persistence/WalletQueries.cs), [`ReservationLookup.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/Persistence/ReservationLookup.cs) |
+| Specification | Application code: a named expression. A base class is not recommended | An expression translates to SQL as it is | [`WalletSpecifications`](../../examples/Concepts/NEvo.Examples.Concepts/Wallets/Persistence/WalletSpecifications.cs) |
+
+#### Where a domain service and a policy stand
+
+In a module under `examples` both are part of the domain, in `Domain/Services` and `Domain/Policies`, and only when the
+module has one ([layout of a module](../development/coding-conventions.md#layout-of-a-module)). A rule of one aggregate
+stays on the aggregate.
+
+[`MoneyTransfer`](../../examples/Concepts/NEvo.Examples.Concepts/Wallets/Domain/Services/MoneyTransfer.cs) is the model: it gets two
+loaded wallets, checks the rule that concerns both, changes them, and asks
+[`ITransferFeePolicy`](../../examples/Concepts/NEvo.Examples.Concepts/Wallets/Domain/Policies/TransferFeePolicy.cs) for the fee. The
+handler of [`TransferMoney`](../../examples/Concepts/NEvo.Examples.Concepts/Wallets/UseCases/TransferMoney.cs) loads the wallets
+and calls it.
+
+A domain service loads nothing, saves nothing and calls nobody, and it knows no permission, clock or setting.
+[`RoomHolds`](../../examples/BookingSystem/NEvo.Booking.Reservations/UseCases/RoomHolds.cs) is the counterexample: it looks like a
+domain service, but it asks Availability and releases a hold after a failure. That is application code, beside the use
+cases.
+
+It stays inside one module: changing several aggregates means one transaction over all of them. Between modules use an
+integration event or a command.
 
 ## Constraints and failure modes
 

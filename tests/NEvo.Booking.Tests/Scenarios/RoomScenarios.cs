@@ -6,7 +6,7 @@ using NEvo.Audit.EntityFramework;
 namespace NEvo.Booking.Tests.Scenarios;
 
 /// <summary>The scenarios of RoomManagement. Each setup of the system derives a class and starts the system.</summary>
-public abstract class RoomScenarios : IAsyncLifetime
+public abstract partial class RoomScenarios : IAsyncLifetime
 {
     private IBookingSystem _system = default!;
 
@@ -30,7 +30,9 @@ public abstract class RoomScenarios : IAsyncLifetime
         var expected = new RoomView(roomId, Hotels.A, "101", 2, "Active");
         foreach (var user in new[] { Users.ManagerOfA, Users.ReceptionOfA, Users.PlannerOfA })
         {
-            (await _system.RoomManagement(user).RoomsAsync()).Items.Should().Equal(expected);
+            var room = (await _system.RoomManagement(user).RoomsAsync()).Items.Should().ContainSingle().Subject;
+            room.Should().BeEquivalentTo(expected, o => o.Excluding(r => r.Version));
+            Guid.TryParse(room.Version, out _).Should().BeTrue();
         }
     }
 
@@ -47,7 +49,8 @@ public abstract class RoomScenarios : IAsyncLifetime
         // Assert
         await (await ManagerOfA.ChangeAsync(roomId, "Other", 1)).ShouldBeRefusedAsync("room.inactive");
         await (await ManagerOfA.DeactivateAsync(roomId)).ShouldBeRefusedAsync("room.inactive");
-        (await ManagerOfA.RoomsAsync()).Items.Should().Equal(new RoomView(roomId, Hotels.A, "Suite", 4, "Inactive"));
+        (await ManagerOfA.RoomsAsync()).Items.Should().ContainSingle()
+            .Which.Should().BeEquivalentTo(new RoomView(roomId, Hotels.A, "Suite", 4, "Inactive"), o => o.Excluding(r => r.Version));
     }
 
     [Theory]
@@ -82,7 +85,7 @@ public abstract class RoomScenarios : IAsyncLifetime
         var anonymous = _system.RoomManagement(null);
 
         // Act & Assert
-        (await anonymous.GetAsync("/api/rooms")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await anonymous.GetAsync("/api/room-management/rooms")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await anonymous.RegisterAsync(Guid.NewGuid(), Hotels.A, "101")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
@@ -94,7 +97,7 @@ public abstract class RoomScenarios : IAsyncLifetime
         var nobody = _system.RoomManagement(Users.Nobody);
 
         // Act & Assert
-        (await nobody.GetAsync("/api/rooms")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await nobody.GetAsync("/api/room-management/rooms")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         foreach (var user in new[] { Users.Nobody, Users.ReceptionOfA, Users.PlannerOfA })
         {
             var client = _system.RoomManagement(user);
@@ -115,12 +118,15 @@ public abstract class RoomScenarios : IAsyncLifetime
         // Act & Assert
         (await ManagerOfB.RegisterAsync(Guid.NewGuid(), Hotels.A, "102")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
-        // A room of another hotel and a room that does not exist give the same answer.
+        // Naming hotel A without the right is 403; naming hotel B for a room of hotel A is 404, same as an absent room.
+        (await ManagerOfB.ChangeAsync(roomId, "102", hotelId: Hotels.A)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await ManagerOfB.DeactivateAsync(roomId, hotelId: Hotels.A)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
         var absent = Guid.NewGuid();
         foreach (var (foreign, unknown) in new[]
                  {
-                     (await ManagerOfB.ChangeAsync(roomId, "102"), await ManagerOfB.ChangeAsync(absent, "102")),
-                     (await ManagerOfB.DeactivateAsync(roomId), await ManagerOfB.DeactivateAsync(absent))
+                     (await ManagerOfB.ChangeAsync(roomId, "102", hotelId: Hotels.B), await ManagerOfB.ChangeAsync(absent, "102", hotelId: Hotels.B)),
+                     (await ManagerOfB.DeactivateAsync(roomId, hotelId: Hotels.B), await ManagerOfB.DeactivateAsync(absent, hotelId: Hotels.B))
                  })
         {
             foreign.StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -129,7 +135,8 @@ public abstract class RoomScenarios : IAsyncLifetime
                 .Should().Be((await unknown.ProblemDetailAsync()).Replace(absent.ToString(), "{id}"));
         }
 
-        (await ManagerOfA.RoomsAsync()).Items.Should().Equal(new RoomView(roomId, Hotels.A, "101", 2, "Active"));
+        (await ManagerOfA.RoomsAsync()).Items.Should().ContainSingle()
+            .Which.Should().BeEquivalentTo(new RoomView(roomId, Hotels.A, "101", 2, "Active"), o => o.Excluding(r => r.Version));
     }
 
     [Fact]

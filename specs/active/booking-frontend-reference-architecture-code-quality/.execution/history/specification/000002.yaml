@@ -1,0 +1,139 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+kind: attempt
+step: specification
+attempt: 1
+sequence: 2
+startedAt: 2026-12-31T08:49:56.053Z
+actor:
+  class: agent
+  details:
+    archetype: spec-writer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f8187b32-cd18-44e8-8114-e19e57684bbd
+hostData:
+  kind: agent-attempt
+  attemptId: f3595404-ab50-4159-880e-fe525533c7a8
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: spec-writer
+      title: Spec writer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-spec-writer/SKILL.md
+      sha256: 27624a46328f0cbf54fec306d4976013165cf55ed832eb0fd5ca60af9df76140
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-31T09:21:20.554Z
+finishedBy:
+  class: agent
+  details:
+    archetype: spec-writer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f8187b32-cd18-44e8-8114-e19e57684bbd
+requestDigest: f71745049ef51854697e2f3b2ca4dc43a06aa06a4d0914b21c0fceb04df93070
+outcome:
+  kind: transition
+  transition: written
+  feedback: |-
+    The Specification is written and the owner approved its open points on 2026-12-31. No blocking question is left. Project code did not change.
+
+    **Documents**
+    - `overview.md`: R1-R30, visible changes V1-V9, AC1-AC34 (with AC6a), design questions Q1-Q9.
+    - `behaviour.md`: scenarios, rules B1-B5, agreed rules N1-N9, edge cases K1-K10, audit of create and retry flows, acceptance scenarios T1-T36.
+    - `backend.md`: address convention, complete endpoint mapping, framework changes F1/F2, contracts, record of operations, invariants, answers, failure table for "Reserve again", verification.
+    - `research.md`: defects E5 and E6, the audit, the addresses, input that is lost today.
+
+    **Approved by the owner in this step**
+    - The complete endpoint mapping, old Booking paths removed at once.
+    - F1: `/internal/messages/dispatch` as the default of NEvo for sender and receiver. Breaking; upgrade procedure documented; explicit paths unchanged; never published by the Booking proxy.
+    - F2: optional base path of the IAM management API in `NEvo.Iam.AdminUi`, default `/iam`.
+    - N1-N8 and V8 with amendments, and drafts that survive a reload and an ended sign-in (N9, V9).
+
+    **What the design has to solve first**
+    - Q1, the record of operations. What an identity stands for must stay recorded when the business transaction rolls back and when a host stops. The outcome "done" is written with the change. The age of an identity must be known without its record. This touches transactions and persistence, which need the owner's approval.
+    - Q9: a hold left by a failed try must not turn the repetition of the same operation into a definitive refusal.
+    - F1: today the sender has no default path, only a full `BaseAddress`. The form of the small public addition is shown to the owner. The same for the option of F2.
+    - V2: the partial-success message goes only with a test or proof for each row of the failure table.
+
+    **Needs the owner if the design wants it:** a new public API in `src/` for versions or operations (Q1, Q2), a read endpoint for the result of an operation, which would extend the approved mapping (Q1), a tool for end-to-end scenarios (Q8), a further CI step (Q7), a new package.
+
+    **Assumptions I made**
+    - Periods: records 7 days in the backend (configurable), drafts and unfinished operations 24 hours in the tab. The owner asked to define them and gave no numbers.
+    - An operation refused for good is answered with the same refusal when it arrives again; pressing again is a new operation.
+    - The identity is required for every command of a user on a reservation, room or hotel; without it the answer is 400. Maintenance commands get neither version nor identity.
+    - An identity that is reused with other contents, or too old, is 409 with a code of its own.
+    - Leaving a form counts as dismissing its draft, because the accepted UX does not ask before leaving.
+    - While a colleague's proposal waits, "Change dates" is only paused, although the backend would replace the proposal.
+    - The IAM resource stays `accounts`; `/api/iam/users` was an example of the owner.
+    - From the step before: the monolith starts with the Aspire profile `monolith`; .NET builds and tests need no Node.
+
+    **Checks**
+    - `nevo-specflow specs documents validate`: valid.
+    - Links and section anchors in the four documents, checked by a script: none broken.
+    - Endpoint mapping compared with the `Map...` calls in the code of the example, `NEvo.Iam.Web`, `NEvo.Iam.Identity` and `NEvo.Messaging.Web`.
+    - Not run in this step: .NET tests, front-end tests, the running application. No code changed.
+
+    **Risks**
+    - The contract change, the record of operations and the panel adapter all touch the same front-end operations; the order of Tasks matters, and the example must work after each.
+    - F1 breaks applications outside this repository that use the default path.
+  artifacts: []

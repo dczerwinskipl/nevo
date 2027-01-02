@@ -108,12 +108,59 @@ public sealed partial class AdminUiEndpointTests : IAsyncLifetime
             {
                 options.Authority = "https://iam.example";
                 options.ClientId = "company-console";
+                options.ApiBasePath = "/api/iam";
             });
         });
 
-        (await _http.GetFromJsonAsync<Configuration>("/admin/config.json")).Should().Be(new Configuration(null, "iam-admin"));
+        (await _http.GetFromJsonAsync<Configuration>("/admin/config.json")).Should().Be(new Configuration(null, "iam-admin", "/iam"));
         (await _http.GetFromJsonAsync<Configuration>("/other/config.json"))
-            .Should().Be(new Configuration("https://iam.example", "company-console"));
+            .Should().Be(new Configuration("https://iam.example", "company-console", "/api/iam"));
+    }
+
+    [Theory]
+    [InlineData("/iam/", "/iam")]
+    [InlineData("/api/iam/", "/api/iam")]
+    [InlineData("/", "")]
+    public async Task Configuration_HasThePathOfTheApi_WithoutASlashAtTheEnd(string configured, string answered)
+    {
+        await StartAsync(app => app.MapNevoIamAdminUi(configure: options => options.ApiBasePath = configured));
+
+        (await _http.GetFromJsonAsync<Configuration>("/admin/config.json"))!.ApiBasePath.Should().Be(answered);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("iam")]
+    [InlineData("https://iam.example/iam")]
+    [InlineData("/iam?tenant=1")]
+    [InlineData("/iam#roles")]
+    [InlineData("//other.example/iam")]
+    [InlineData("/api//iam")]
+    [InlineData("/iam//")]
+    public async Task Start_RefusesWhatIsNoPathOfTheApi(string configured)
+    {
+        await using var app = WebApplication.CreateBuilder().Build();
+
+        var map = () => app.MapNevoIamAdminUi(configure: options => options.ApiBasePath = configured);
+
+        map.Should().Throw<ArgumentException>().WithMessage($"*ApiBasePath*'{configured}'*");
+    }
+
+    // The files are the ones built once; only config.json tells the two consoles apart.
+    [Fact]
+    public async Task Page_IsTheSame_WhereverTheApiIs()
+    {
+        await StartAsync(app =>
+        {
+            app.MapNevoIamAdminUi();
+            app.MapNevoIamAdminUi("/other", options => options.ApiBasePath = "/api/iam");
+        });
+
+        var page = await _http.GetStringAsync("/admin/");
+        var other = await _http.GetStringAsync("/other/");
+        other.Should().Be(page.Replace("/admin/", "/other/"));
+        var script = Script().Match(page).Groups[1].Value;
+        (await _http.GetByteArrayAsync("/other/" + script)).Should().Equal(await _http.GetByteArrayAsync("/admin/" + script));
     }
 
     [Fact]
@@ -148,5 +195,5 @@ public sealed partial class AdminUiEndpointTests : IAsyncLifetime
     [GeneratedRegex("<script[^>]* src=\"\\./([^\"]+)\"")]
     private static partial Regex Script();
 
-    private sealed record Configuration(string? Authority, string ClientId);
+    private sealed record Configuration(string? Authority, string ClientId, string ApiBasePath);
 }

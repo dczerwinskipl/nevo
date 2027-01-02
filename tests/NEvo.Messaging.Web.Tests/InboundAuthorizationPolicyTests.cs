@@ -87,5 +87,5 @@ public sealed class InboundAuthorizationPolicyTests : IAsyncLifetime
     }
 
     private Task<HttpResponseMessage> Dispatch()
-        => _http.PostAsJsonAsync("/api/messages/dispatch", new MessageEnvelopeDto(Guid.NewGuid(), "t", "p", new MessageContextHeaders()));
+        => _http.PostAsJsonAsync("/internal/messages/dispatch", new MessageEnvelopeDto(Guid.NewGuid(), "t", "p", new MessageContextHeaders()));
 }

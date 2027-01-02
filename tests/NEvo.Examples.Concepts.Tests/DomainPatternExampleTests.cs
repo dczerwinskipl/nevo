@@ -2,7 +2,10 @@ using FluentAssertions;
 using FluentAssertions.LanguageExt;
 using LanguageExt;
 using NEvo.Ddd;
-using Shop.Wallets;
+using Shop.Wallets.Domain;
+using Shop.Wallets.Domain.Policies;
+using Shop.Wallets.Domain.Services;
+using Shop.Wallets.Persistence;
 using Xunit;
 
 namespace NEvo.Examples.Concepts.Tests;

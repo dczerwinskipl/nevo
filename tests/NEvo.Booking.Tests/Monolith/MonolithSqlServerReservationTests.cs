@@ -89,6 +89,19 @@ public sealed class MonolithSqlServerReservationTests
         await SimultaneousReservationScenarios.ExactlyOneIsConfirmedAsync(system, together);
     }
 
+    [SqlServerFact]
+    [Trait("Category", "SqlServer")]
+    public async Task Reserve_TwoSimultaneousForSeparateDays_BothAreReserved()
+    {
+        // Arrange
+        await using var database = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
+        var together = new AllSaveTogether();
+        await using var system = new MonolithSystem(Users.All, database.ConnectionString, interceptors: together);
+
+        // Act & Assert
+        await SimultaneousReservationScenarios.IndependentDaysAreBothReservedAsync(system, together);
+    }
+
     [SqlServerTheory]
     [Trait("Category", "SqlServer")]
     [InlineData("withdraw")]
@@ -112,7 +125,7 @@ public sealed class MonolithSqlServerReservationTests
     [InlineData("cancel")]
     [InlineData("withdraw")]
     [InlineData("confirm")]
-    public async Task Operation_WhoseEventLosesARace_IsRefusedAndSucceedsWhenRepeated(string operation)
+    public async Task Operation_WhoseEventLosesARace_RetriesAndSucceeds(string operation)
     {
         // Arrange
         await using var database = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
@@ -120,13 +133,10 @@ public sealed class MonolithSqlServerReservationTests
         var race = await EventRaceScenario.PrepareAsync(system, operation);
 
         // Act
-        await (await race.RunAsync()).ShouldBeRefusedAsync("concurrency-conflict");
+        var response = await race.RunAsync();
 
         // Assert
-        await race.ShouldBeUnchangedAsync();
-
-        // Act & Assert
-        await (await race.OperateAsync()).ShouldBeOkAsync();
+        await response.ShouldBeOkAsync();
         await race.ShouldBeDoneAsync();
     }
 }

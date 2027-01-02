@@ -1,0 +1,137 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+kind: attempt
+step: breakdown-review
+attempt: 5
+sequence: 19
+startedAt: 2026-12-31T23:51:33.462Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-high
+    modelTitle: Gemini Neon (High)
+    sessionId: e9c4c439-4be1-4e99-81b2-6f60fe08237c
+hostData:
+  kind: agent-attempt
+  attemptId: 3bb0e204-2af9-4081-8cc5-1b19bae72aab
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  launch:
+    session: reuse
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Unrestricted (local host)
+  reportedModel: gemini-4-neon-high
+endedAt: 2026-12-31T23:52:35.549Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-high
+    modelTitle: Gemini Neon (High)
+    sessionId: e9c4c439-4be1-4e99-81b2-6f60fe08237c
+requestDigest: ea650c72346a0580bf0a55b6d65ade74745443c6c06b6981515f4612506d2b62
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Verified all five findings (F6–F10) from attempt 4 against the five revised task.md files and updated task.yaml metadata. No new gaps or conflicts were introduced; recommending approval of the 17-Task breakdown.
+
+    What the owner approves with this result:
+    - Approving the breakdown transitions all 17 draft Tasks (review-rules, command-results, entity-versions, repeatable-operations, attempt-holds, reservation-pipeline, management-pipeline, reserve-again-command, booking-web-core, room-hotel-ui, stay-ui, refund-example, identity-services, booking-queries, example-independence, acceptance-runs, reference-guides) to ready in dependency order, keeping the 9 completed Tasks and 7 already-cancelled Tasks intact.
+    - Execution starts with review-rules (Row 1, A20 independent trial and regenerated agent instructions) before any framework or refactoring Task begins, followed by NEvo F4–F10, Booking hold isolation and pipeline migration, the accepted-screen frontend wiring, the documentation-only ApproveRefund consumer test, cross-example independence checks, final dual-deployment verification, and reference documentation with ready-to-use F1/F4/F10 breaking-change PR/merge text.
+
+    Checks run (read-only; no project files changed):
+    - Read revised task.md files for command-results, entity-versions, example-independence, identity-services, and review-rules, plus task.yaml metadata for review-rules, command-results, entity-versions, attempt-holds, reserve-again-command, and booking-queries; verified acyclic topological order across all 17 drafts with zero dependencies on cancelled Tasks.
+    - nevo-specflow specs documents validate: Valid (overview 1/1).
+    - nevo-specflow notes list --status all: 0 open Specification-level notes; all 6 open notes remain assigned to unstarted successor Tasks (reference-guides, booking-web-core, room-hotel-ui, stay-ui).
+    - nevo-specflow tasks list: confirmed 17 drafts, 9 completed, 7 cancelled.
+    - Not run: dotnet build/test, npm, and Docker checks (planning-only update; runtime and trial verification belong to the respective Tasks).
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F6
+        change: verified
+        text: "Checked identity-services/task.md and command-results/task.md: identity-services now keeps GET {prefix}/me on NEvo.Iam.Identity's existing IamIdentityManagementEndpoints.Result Either border conversion with NEvo.Iam.Identity.csproj references unchanged, and command-results scopes public F7 usage to existing NEvo.Messaging.Web consumers."
+      - id: F7
+        change: verified
+        text: "Checked review-rules/task.yaml, review-rules/task.md, and command-results/entity-versions/attempt-holds task.yaml: review-rules now requires api-draft in context and mandates a fresh independent trial before comparing with audit results, and command-results, entity-versions, and attempt-holds all depend on review-rules so it runs first on every draft path."
+      - id: F8
+        change: verified
+        text: "Checked reserve-again-command/task.yaml and booking-queries/task.yaml: reserve-again-command now depends on management-pipeline (as well as reservation-pipeline) and booking-queries depends on reserve-again-command, sequencing overlapping Booking backend/web/README/test changes and ensuring A25 is repaired before reserve-again-command and booking-queries run SQL Server suites, with an acyclic DAG."
+      - id: F9
+        change: verified
+        text: "Checked identity-services/task.md and example-independence/task.md: identity-services now removes the Booking COPY line from examples/IamConsole/Dockerfile and verifies 'docker build --file examples/IamConsole/Dockerfile --target iam .', and example-independence reviews all example Dockerfiles (COPY sources and build stages) per image."
+      - id: F10
+        change: verified
+        text: "Checked entity-versions/task.md and command-results/task.md: entity-versions now runs both 'dotnet test tests/NEvo.EntityFramework.Tests --filter Category=SqlServer' and 'dotnet test tests/NEvo.Ddd.EntityFramework.Tests --filter Category=SqlServer', and command-results removes the solved MapQueryEndpoint entry from docs/project/known-issues.md."
+confirmation:
+  state: confirmed
+  at: 2026-12-31T23:53:09.665Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 51c73993afb65dbd5b36cc59cb19d05b52cf77dfb3f41800c7ff747fc393b102

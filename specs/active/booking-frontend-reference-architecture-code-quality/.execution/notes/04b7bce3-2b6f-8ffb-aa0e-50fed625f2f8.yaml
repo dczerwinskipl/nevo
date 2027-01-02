@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: 04b7bce3-2b6f-8ffb-aa0e-50fed625f2f8
+kind: issue
+title: New folder of the screens in all guides (D-20), after booking-ui-name-and-start
+body: |-
+  The owner decided on 2027-01-01 (D-20 in `decisions.md`) that the screens are in `examples/BookingSystem/NEvo.Booking.Ui` and that both setups of Aspire start them. Task `booking-ui-name-and-start` does it before this Task.
+
+  - All guides, READMEs and the walkthrough use this name, and the same words for the start of each setup.
+  - Check the four ways of hosting in `docs/usage/application-modules.md` against the code as it is now.
+  - Mark nothing as breaking for it: it is an example, not a package.
+source:
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 7
+  attemptId: ba73318c-431d-49da-b202-4db3e985c4cc
+  sessionId: f8187b32-cd18-44e8-8114-e19e57684bbd
+target:
+  taskId: reference-guides
+refs: []
+createdAt: 2027-01-01T14:57:59.869Z
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus

@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: 3c9de205-2f92-80f7-977d-c207c2d3eeee
+kind: issue
+title: "Module layout (D-18): where ReserveAgain stands"
+body: |-
+  The owner decided on 2027-01-01 (decision 1ebd2112) that every module under `examples` has the same folders. The rule is D-18 in `decisions.md`, in its new text. Your task.md names D-18, so this is your scope:
+
+  - `ReserveAgain.cs` stands in `UseCases/` of Reservations, with message, result and handler. `management-pipeline` has moved the other files there before.
+  - The rules for reserving again stand on the `Reservation` aggregate or, when they concern both reservations and belong to neither, in `Domain/Services`. Asking Availability and giving up the hold is application: it stays in the handler or in `RoomHolds`.
+  - The handler only puts the steps in order (review question 15).
+source:
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 6
+  attemptId: db077d2e-85ab-41a6-9955-8e99d02bf269
+  sessionId: f8187b32-cd18-44e8-8114-e19e57684bbd
+target:
+  taskId: reserve-again-command
+refs: []
+createdAt: 2027-01-01T14:45:10.762Z
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus

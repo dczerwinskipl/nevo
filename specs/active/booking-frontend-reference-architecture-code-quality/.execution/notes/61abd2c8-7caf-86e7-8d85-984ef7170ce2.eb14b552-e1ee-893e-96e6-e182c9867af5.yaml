@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: eb14b552-e1ee-893e-96e6-e182c9867af5
+noteId: 61abd2c8-7caf-86e7-8d85-984ef7170ce2
+previous: null
+at: 2026-12-31T15:16:50.607Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: e9b20013-555c-4b06-84a4-7658712e8e03
+  sessionId: 0f57659d-76dd-4374-8b30-d108664553b7
+  taskId: routes
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "Receiver and senders moved to the default together: ServiceDispatch has no explicit prefix, ServiceCalls uses MessagesEndpoint.AddressAt, the walkthrough and the four tests name /internal/messages/dispatch, and ServiceHostTests refuses /internal/ for Reservations. dotnet test passed and the demo script ran on the services."
+  refs:
+    - path: examples/BookingSystem/NEvo.Booking.ServiceHosting/ServiceCalls.cs
+    - path: tests/NEvo.Booking.Tests/Services/ServiceHostTests.cs

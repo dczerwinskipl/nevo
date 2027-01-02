@@ -8,6 +8,8 @@ using Microsoft.Extensions.DependencyInjection;
 using NEvo.Authorization;
 using NEvo.Authorization.EntityFramework;
 using NEvo.Booking.Availability;
+using NEvo.Booking.Availability.Authorization;
+using NEvo.Booking.Availability.Persistence;
 using RoomId = NEvo.Booking.Availability.Domain.RoomId;
 
 namespace NEvo.Booking.Tests.Scenarios;
@@ -23,7 +25,7 @@ public abstract class AuthorizationScenarios : IAsyncLifetime
 
     private static readonly (Module Module, string Path)[] Lists =
     [
-        (Module.RoomManagement, "/api/rooms"),
+        (Module.RoomManagement, "/api/room-management/rooms"),
         (Module.Availability, "/api/availability/free-rooms?start=2030-03-10&end=2030-03-15"),
         (Module.Reservations, "/api/reservations")
     ];
@@ -40,7 +42,7 @@ public abstract class AuthorizationScenarios : IAsyncLifetime
 
     private protected static readonly (Module Module, string Path)[] MyRights =
     [
-        (Module.RoomManagement, "/api/rooms/my-rights"),
+        (Module.RoomManagement, "/api/room-management/my-rights"),
         (Module.Availability, "/api/availability/my-rights"),
         (Module.Reservations, "/api/reservations/my-rights")
     ];
@@ -198,7 +200,7 @@ public abstract class AuthorizationScenarios : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ChangeRoom_ReadableButNotChangeable_IsNotFound()
+    public async Task ChangeRoom_ReadableButNotChangeable_IsForbiddenForItsHotelAndNotFoundInOwnHotel()
     {
         // Arrange
         var user = System.RoomManagement(ReceptionInA);
@@ -207,11 +209,14 @@ public abstract class AuthorizationScenarios : IAsyncLifetime
 
         // Act & Assert
         (await user.RoomsAsync()).Total.Should().Be(2);
-        (await user.ChangeAsync(ofA, "Suite")).StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await user.DeactivateAsync(ofA)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await user.ChangeAsync(ofA, "Suite", hotelId: Hotels.A)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await user.DeactivateAsync(ofA, hotelId: Hotels.A)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await user.ChangeAsync(ofA, "Suite", hotelId: Hotels.B)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await user.DeactivateAsync(ofA, hotelId: Hotels.B)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await user.RegisterAsync(Guid.NewGuid(), Hotels.A, "102")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
-        (await user.RoomsAsync($"?hotelId={Hotels.A}")).Items.Should().Equal(new RoomView(ofA, Hotels.A, "101", 2, "Active"));
+        (await user.RoomsAsync($"?hotelId={Hotels.A}")).Items.Should().ContainSingle()
+            .Which.Should().BeEquivalentTo(new RoomView(ofA, Hotels.A, "101", 2, "Active"), o => o.Excluding(r => r.Version));
     }
 
     /// <summary>A condition of one permission: a deactivated room is not among the rooms read for the free ones.</summary>

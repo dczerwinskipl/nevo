@@ -1,0 +1,175 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: entity-versions
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2027-01-01T01:44:04.698Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-medium
+    modelTitle: Gemini Neon (Medium)
+    sessionId: afcad5e5-05cd-453d-8e8d-7edf4013e7d0
+hostData:
+  kind: agent-attempt
+  attemptId: b2f5e2e5-a576-46e3-9c54-0e5d1a252ecf
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 2b6f54786a0965a7a8c43f0fa9a5f636b28c34548d39d35c973decf762fb0f34
+  launch:
+    session: fresh
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: a40ee4b40e4f02f25bac6d8f71097010b056e0d08cc9ed53765cd0c66883251b
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Unrestricted (local host)
+  reportedModel: gemini-4-neon-medium
+endedAt: 2027-01-01T09:19:26.052Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-medium
+    modelTitle: Gemini Neon (Medium)
+    sessionId: afcad5e5-05cd-453d-8e8d-7edf4013e7d0
+requestDigest: 09982299ccd9e04eb0b854efd1bd1c9f19235094de5cd899d5f9b6b62e903b66
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done (Row 3, F6, A8/A27)
+
+    - **AC36**: Confirmed recorded owner approval for F6 and D-3/D-13 in `specs/active/booking-frontend-reference-architecture-code-quality/decisions.md` and `api-draft.md` before editing code.
+    - **`NEvo.Transactions`**:
+      - Added `src/NEvo.Transactions/OutdatedVersionException.cs`: `public sealed class OutdatedVersionException(string? message = null) : ConcurrencyConflictException(message)`.
+      - Inherits default message and `ConcurrencyConflictException.Code` (`concurrency-conflict`). Because it is derived from `ConcurrencyConflictException`, `TransactionEngine` and `EfTransactionProvider` never retry it even when `RetryOnConcurrencyConflict` is enabled, while `ConcurrencyConflictException.Find` and `HttpResults` map both to HTTP 409 `refused` / `concurrency-conflict` outside F5.
+    - **`NEvo.EntityFramework`**:
+      - Added `src/NEvo.EntityFramework/EntityVersions.cs` with `HasVersion<TEntity>`, `VersionOf<TEntity>`, `RequireVersion<TEntity>`, and internal `EntityVersionInterceptor`.
+      - `HasVersion<TEntity>` configures a `Guid` shadow property named `"Version"` with `IsConcurrencyToken()`, `ValueGeneratedNever()`, and model annotation `NEvo:EntityVersion = true`.
+      - `EfTransactionBuilder.AddDbContext<TDbContext>` registers `EntityVersionInterceptor.Instance` alongside `EfCommitOwnershipInterceptor.Instance` (covering `AddTransactionalDbContext` and `AddEntityFrameworkTransactions`).
+      - `EntityVersionInterceptor` assigns a new random `Guid` on `Added` and `Modified` entries that opted in via `HasVersion()`. Unchanged entities and entities without `HasVersion()` (including entities with their own CLR `Version` property) are untouched.
+      - `VersionOf` and `RequireVersion` validate that the entity opted in with `HasVersion()` and is tracked (not `Detached`), throwing `InvalidOperationException` on misuse. `RequireVersion` returns `Right(entity)` when current version equals `seen`, or `Left(OutdatedVersionException)` otherwise.
+    - **Documentation**:
+      - Updated `docs/reference/packages/NEvo.EntityFramework.md` (API, shadow property, read projection `EF.Property<Guid>(entity, "Version")`, concurrent write + retry behavior, compatibility).
+      - Updated `docs/reference/packages/NEvo.Transactions.md` (`OutdatedVersionException`, retry semantics, HTTP 409 mapping, compatibility).
+      - Updated `docs/development/transaction-model.md` (retry distinction between exact `ConcurrencyConflictException` and derived `OutdatedVersionException`).
+    - **Package boundaries**: No new external NuGet packages and no new project references in `src/`. `tests/NEvo.EntityFramework.Tests/NEvo.EntityFramework.Tests.csproj` references existing central package `Microsoft.EntityFrameworkCore.SqlServer` and links `..\NEvo.Iam.Tests\SqlServerDatabase.cs` (matching `NEvo.Ddd.EntityFramework.Tests` and `NEvo.Messaging.EntityFramework.Tests`) to run the required `Category=SqlServer` package suite.
+
+    ## Compatibility notes & before/after consumer comparison (AC39)
+
+    - **Compatibility**: Purely additive in both `NEvo.Transactions` and `NEvo.EntityFramework`. Existing entities without `HasVersion()` (including entities with a CLR `int Version` counter such as Availability's `Room`) are untouched. Existing code matching `ConcurrencyConflictException` also matches `OutdatedVersionException`; retry policies continue to retry only exact `ConcurrencyConflictException`.
+    - **Consumer before (domain-owned version + manual comparison)**:
+      - Domain entity carried persistence-only `public int Version { get; private set; }` (or `Guid`) and had to increment it in every mutating method; recreating a deleted entity with the same id reset `int Version` to 0 (violating AC3).
+      - Handler manually compared `entity.Version != command.Version`, returned an ad-hoc conflict or threw, and could not distinguish a stale client version (must never retry) from a lost database race (retryable).
+    - **Consumer after (F6)**:
+      - Domain entity has no persistence `Version` property; EF mapping declares `entity.HasVersion()`.
+      - Read projection reads `EF.Property<Guid>(room, "Version")`.
+      - Write handler calls `db.RequireVersion(room, command.Version).BindAsync(...)`, saves, and returns `db.VersionOf(room)`. Stale versions return `OutdatedVersionException` (never retried, 409 `concurrency-conflict`); lost DB races between `RequireVersion` and `SaveChangesAsync` map to `ConcurrencyConflictException` (retried when `RetryOnConcurrencyConflict` is on, turning into `OutdatedVersionException` on the retry).
+
+    ## Tests added (R44: Arrange / Act / Assert, What_When_Expected, one behaviour each)
+
+    - `tests/NEvo.EntityFramework.Tests/EntityVersionsTests.cs` (SQLite, 10 tests):
+      - `Insert_WhenEntityHasVersion_AssignsNonEmptyVersionReadableByVersionOfAndProjection`
+      - `Update_WhenTrackedEntityChanges_AssignsNewVersion`
+      - `Save_WhenTrackedEntityIsUnchanged_KeepsExistingVersion`
+      - `Insert_WhenDeletedEntityIsRecreatedWithSameId_AssignsDifferentVersionAndRejectsOldVersion`
+      - `Save_WhenEntityDoesNotOptInWithHasVersion_LeavesEntityAndClrVersionUntouched`
+      - `VersionOfAndRequireVersion_WhenEntityIsDetached_ThrowInvalidOperationException`
+      - `RequireVersion_WhenStaleNoOpRunsWithConflictRetryEnabled_ReturnsOutdatedVersionWithoutRetrying`
+      - `Update_WhenRowChangesAfterRequireVersion_MapsDatabaseRaceToConcurrencyConflict`
+      - `Delete_WhenRowChangesAfterRequireVersion_MapsDatabaseRaceToConcurrencyConflict`
+      - `Update_WhenOrdinaryLostRaceOccursWithoutRequireVersion_RetriesAndSucceeds`
+    - `tests/NEvo.EntityFramework.Tests/EntityVersionsSqlServerTests.cs` (SQL Server, 2 tests, `Category=SqlServer`):
+      - `ConcurrentUpdate_WhenSecondWriterLosesRaceAfterRequireVersionOnSqlServer_RetriesOnceAndReturnsOutdatedVersion`
+      - `ConcurrentUpdate_WhenOrdinaryRaceOccursWithoutRequireVersionOnSqlServer_RetriesAndAppliesBothUpdates`
+    - `tests/NEvo.Transactions.Tests/ConcurrencyConflictTests.cs` (+2 tests):
+      - `OutdatedVersionException_WhenConstructed_DerivesFromConcurrencyConflictAndIsFoundByFind`
+      - `Execute_WhenWorkReturnsOutdatedVersionWithConflictRetryEnabled_NeverRetries`
+    - `tests/NEvo.Messaging.Web.Tests/CommandResultAndHttpResultsTests.cs` (+1 theory row in `FailureCases`, covering both `MapCommandEndpoint` and `HttpResults.ToHttpResult` for `OutdatedVersionException` -> 409 `refused` / `concurrency-conflict`).
+    - No existing test expectations were changed or removed.
+
+    ## Checks and results
+
+    - **SQL Server instance**: Temporary Docker container `mcr.microsoft.com/mssql/server:2022-latest` (`Microsoft SQL Server 2022 (RTM-CU26) (KB5093420) - 16.0.4265.3 (X64) Developer Edition (64-bit) on Linux (Ubuntu 22.04.5 LTS)`), started on an ephemeral loopback port, verified ready before tests, and removed (`docker rm -f`) after tests completed.
+    - `nevo-specflow docs check`: OK — 76 documents, corpus valid, index current.
+    - `dotnet build`: succeeded, 0 errors (5 pre-existing warnings).
+    - `dotnet test tests/NEvo.EntityFramework.Tests --filter Category=SqlServer --no-build`: 1 project, **2 passed, 0 failed, 0 skipped** (confirmed SQL Server execution).
+    - `dotnet test tests/NEvo.Ddd.EntityFramework.Tests --filter Category=SqlServer --no-build`: 1 project, **19 passed, 0 failed, 0 skipped** (confirmed SQL Server execution).
+    - `dotnet test --no-build` (root, with `NEVO_TEST_SQLSERVER` set to the SQL Server 2022 container): 27 test projects, **2,824 passed, 2 failed, 0 skipped**:
+      - 26 of 27 test projects passed with 0 failures and 0 skipped (including `NEvo.EntityFramework.Tests` 41/41, `NEvo.Ddd.EntityFramework.Tests` 67/67, `NEvo.Transactions.Tests` 125/125, `NEvo.Messaging.Web.Tests` 278/278, `NEvo.Authorization.Tests` 209/209, `NEvo.Iam.Tests` 224/224, `NEvo.Iam.Identity.Tests` 201/201, `NEvo.Messaging.EntityFramework.Tests` 273/273).
+      - `NEvo.Booking.Tests`: 613 passed, 2 failed, 0 skipped — both failures are pre-existing in `RoomManagementOperationSqlTests.RoomOperations_OnTwoHosts_SurviveDuplicateRequestsAndKilledTransactions` (`split: True` and `split: False`), where `ExerciseRoomsAsync` leaves deactivated rooms in `Hotels.A` before `ExerciseHotelsAsync` attempts to delete `Hotels.A` (refused with 409 `hotel.has-rooms`). Recorded as a non-blocking issue note targeting `management-pipeline`.
+    - `git diff --check`: clean.
+    - Not run: front-end tests (`web/iam`, `examples/BookingSystem/web`) and `NEvo.Iam.AdminUi.Tests` (no front-end or AdminUi files changed).
+
+    ## Review questions 5–13 (implementer self-check)
+
+    - **5. Justified types/helpers**: Yes — `OutdatedVersionException` distinguishes stale client versions from retryable DB races; `EntityVersions` provides the three approved opt-in EF extension methods (`HasVersion`, `VersionOf`, `RequireVersion`) and internal `EntityVersionInterceptor`. No speculative wrappers.
+    - **6. Pre-dispatch / stages**: N/A (framework persistence and transaction primitives; no HTTP endpoint added).
+    - **7. Explicit dependencies / no `IServiceProvider` in handlers**: Yes — `EntityVersions` takes `DbContext` and `EntityTypeBuilder<TEntity>` directly; no `IServiceProvider` lookup.
+    - **8. Expected failures as `Either`**: Yes — `RequireVersion` returns `Either<Exception, TEntity>` (`Left(OutdatedVersionException)` on mismatch). Only programmer-error preconditions (null args, entity without `HasVersion`, detached entity) throw `ArgumentNullException` / `InvalidOperationException`.
+    - **9. Direct return**: Yes — `VersionOf` returns `Guid` and `RequireVersion` returns `Either<Exception, TEntity>` directly without ambient state.
+    - **10. Distinct types for different responses/retry semantics**: Yes — `OutdatedVersionException` (derived, never retried) vs `ConcurrencyConflictException` (base, retryable), no branching on text codes.
+    - **11. Domain free of storage version**: Yes — shadow property `"Version"` keeps persistence version out of domain classes.
+    - **12. Cohesion / single ownership**: Yes — `EntityVersions` + `EntityVersionInterceptor` live together in `src/NEvo.EntityFramework/EntityVersions.cs`, `OutdatedVersionException` in `src/NEvo.Transactions/OutdatedVersionException.cs`.
+    - **13. Tests**: Yes — every new test covers one behaviour with visible Arrange / Act / Assert phases and `What_When_Expected` naming; SQLite and SQL Server suites both executed.
+  artifacts: []

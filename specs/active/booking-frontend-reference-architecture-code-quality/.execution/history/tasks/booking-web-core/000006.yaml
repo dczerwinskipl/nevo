@@ -1,0 +1,127 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: booking-web-core
+kind: attempt
+step: implement
+attempt: 4
+sequence: 6
+startedAt: 2027-01-02T01:21:46.213Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: d7a50f39-292d-4f36-85e6-c2c80a685dad
+hostData:
+  kind: agent-attempt
+  attemptId: c15562e0-9fd0-42b1-a39e-b5cfc3e4aec6
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 1d4c8a4f2ac9d4d39ce274abff081133965b533a26d03bd2fa5fca624793b3eb
+  launch:
+    session: reuse
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: 2b5c3d20385ef740dc27b2ae2ae303b7aff4547243f71abcc1e7a7307157d63d
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2027-01-02T01:33:06.774Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: d7a50f39-292d-4f36-85e6-c2c80a685dad
+requestDigest: 9aed273a3699bc280e1cd76dd88213b3bae621063ed9845c0cd0e1d05c38356b
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    Attempt 4 of booking-web-core: F11, F12 and F13 are addressed (see the findings answers). The indentation in AppLayout.tsx is fixed too. Nothing is committed.
+
+    Checks in examples/BookingSystem/web, after the last change: `npm run typecheck`, `npm run lint` (exit 0) and `npm run build` pass; `npm test` 52 files, 760 passed, 1 expected fail (the one that was there before; 733 after attempt 3). The built bundle has no made-up strings. `nevo-specflow docs check` passes; docs/development/booking-frontend.md ("What the tab keeps") describes `lost`, `tellDone` and the change of hotel.
+
+    Browser check: headless Edge with a made-up identity host and API, not the real backend, at 1440 and 375 px, English; no page errors, no overflow. Seen: "Confirm reservation" and "Save changes" tried again, the panel closed before the failing answer, and the failure above the list; a room draft after another hotel was remembered, which opens in its own hotel with the message. The other states were not rendered again.
+
+    No existing test expectation changed in this attempt.
+
+    For the reviewer
+    - useReservationRecovery, useRoomRecovery and useHotelRecovery are now .tsx files, because they make the failure texts; Git shows them as deleted and new.
+    - Where a panel has nowhere to say a refusal, I used the existing failure above the list and added no new wording or screen. On a phone it is seen after the panel is closed, and a screen reader hears it at once.
+    - Where the reservation cannot be read, its failure names it only as "Reservation", and "Reserve again" has no room name.
+    - Changing to the draft's hotel is remembered as the chosen hotel, as it already is for a reservation.
+    - The intermittent failure of app/reservationPanel "shows that the time ran out when the hold has ended", reported in attempt 3, did not show in this attempt's full run; its cause is still not known.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F11
+        change: addressed
+        text: "`lost` is now a required field of RecoverableOperation and every operation gives the same failure as its own button, made at the press. It stands above the list after the panel was left, also for no answer and for too old. A panel with nowhere to say a refusal (room out of use, hotel or reservation gone, unsavable draft) tells it above the list. app/recovery.test.ts compares, for each of the 14 buttons and operations, the failure after 'Try again' with the one after the button itself; conflict, 403 and too old for three of them."
+      - id: F12
+        change: addressed
+        text: Both room panels change to the hotel that the draft or the unfinished operation names (useContentHotel). The right is lost only when that hotel cannot be chosen or the right is missing in it. Tests with two hotels for 'Add room' and 'Save changes', and checked in the browser at 1440 and 375 px.
+      - id: F13
+        change: addressed
+        text: One function, tellDone in shared/step/operation.ts, tells 'done' or 'changed since'; the six hooks use it.

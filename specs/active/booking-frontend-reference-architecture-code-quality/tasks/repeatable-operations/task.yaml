@@ -1,0 +1,41 @@
+schemaVersion: 1
+id: repeatable-operations
+title: Remember final command outcomes in the NEvo pipeline
+type: implementation
+status: ready
+dependsOn:
+  - command-results
+  - entity-versions
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 5
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    required: true
+  - kind: specification-document
+    id: api-draft
+    required: true
+  - kind: specification-document
+    id: backend
+    required: true
+  - kind: specification-document
+    id: behaviour
+    required: true
+  - kind: specification-document
+    id: decisions
+    required: true
+  - kind: specification-document
+    id: note-75lhhx
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
+  - kind: project-document
+    id: development.package-boundaries
+    required: true

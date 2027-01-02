@@ -1,0 +1,184 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: identity-services
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2027-01-01T09:36:30.480Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-medium
+    modelTitle: Gemini Neon (Medium)
+    sessionId: f74f65a7-fec7-4e62-8ff5-20d94c9b2b10
+hostData:
+  kind: agent-attempt
+  attemptId: 862431b9-cb77-47ac-a014-e056cbc5eb4d
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 64daf1a8ddd2089a165e134df2d52cd59133223794596cf90ffcc40b34813755
+  launch:
+    session: fresh
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: a40ee4b40e4f02f25bac6d8f71097010b056e0d08cc9ed53765cd0c66883251b
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Unrestricted (local host)
+  reportedModel: gemini-4-neon-medium
+endedAt: 2027-01-01T10:01:44.034Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-medium
+    modelTitle: Gemini Neon (Medium)
+    sessionId: f74f65a7-fec7-4e62-8ff5-20d94c9b2b10
+requestDigest: 2452df706d90114a9faf4a1c955e5ba55af8be0acdb66f4e2b87b7c2f8e8b8ef
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Summary
+
+    Implemented Task `identity-services` (Row 11, F9/F10, A11/A13/A14/A16/A26):
+
+    - **AC36 confirmed:** Owner approval of findings A11/A13/A14/A16/A26 and public APIs F9/F10 is recorded in `decisions.md` (D-13) and `overview.md`.
+    - **F9 (`NEvo.Web` client credentials, A14):**
+      - Reproduced the first-call hang in a bounded test (`ClientCredentialsTests.CreateClient_WhenOptionsConfigureOAuthWithSameClient_HangsOnFirstCall`, throwing `TimeoutException` within 300ms).
+      - Added `ClientCredentialsOptions` (`HttpClientName = "NEvo.ClientCredentials"`, `TokenEndpoint`, `ClientId`, `ClientSecret`) in `src/NEvo.Web/Client/ClientCredentialsOptions.cs` and `AddClientCredentials(this IServiceCollection services, string client, Action<ClientCredentialsOptions> configure)` in `src/NEvo.Web/Client/ServiceCollectionExtensions.cs`.
+      - Token requests go through an internal `IHttpClientFactory`-backed adapter using the named `"NEvo.ClientCredentials"` client (eliminating the `IHttpClientServiceFactory` / `IOptionsMonitor<HttpClientServiceConfiguration>` cycle), keeping one keyed singleton `OAuthAuthenticationStrategy` per client name for caching/refreshing/deduplicating concurrent first sends, respecting `TimeProvider` and named client timeouts, and preserving explicit manual `IAuthenticationStrategy` registrations.
+      - Replaced `BookingServiceCalls`'s nested `ClientCredentials` class and lazy container lock in `examples/BookingSystem/NEvo.Booking.ServiceHosting/ServiceCalls.cs` with `AddClientCredentials` and aliased `BookingServiceCalls.TokenClient` to `ClientCredentialsOptions.HttpClientName`.
+    - **F10 (`NEvo.Iam.Identity` current profile `GET {prefix}/me`, A11, A26):**
+      - Added internal `GetOwnProfile`, `OwnProfileDto`, `OwnPermissionDto`, and `GetOwnProfileHandler` in `src/NEvo.Iam.Identity/Features/Accounts/GetOwnProfile.cs`, registered in `IamIdentityManagement.cs`, and mapped `GET {prefix}/me` in `IamIdentityManagementEndpoints.cs` with unchanged JSON (`userName`, `email`, `mfaEnabled`, `permissions`) and no extra permission.
+      - Kept the query result as `Either<Exception, OwnProfileDto>` through `IamIdentityManagementEndpoints.Result` (no unwrapping by throwing): 401 unauthenticated, 404 for service/application tokens or missing accounts, 403 on authorization refusal (T37), 500 on unexpected grant-store failures (T38).
+      - Kept `src/NEvo.Iam.Identity/NEvo.Iam.Identity.csproj` references completely unchanged.
+      - Removed duplicate `examples/BookingSystem/NEvo.Booking.Identity.Api/OwnProfile.cs` and removed `MapOwnProfile` calls from `IdentityHosting.cs` and `examples/IamConsole/NEvo.IamConsole.Host/Program.cs`.
+    - **A16 & A13 (Independent `IamConsole.Host` and injected setup classes):**
+      - Removed all 4 linked `BookingSystem` source files from `examples/IamConsole/NEvo.IamConsole.Host/NEvo.IamConsole.Host.csproj` and removed `COPY examples/BookingSystem/NEvo.Booking.Identity.Api` from `examples/IamConsole/Dockerfile`.
+      - Added minimal host-local `examples/IamConsole/NEvo.IamConsole.Host/PasswordMail.cs` and refactored `examples/IamConsole/NEvo.IamConsole.Host/ExampleSetup.cs` to use an injected scoped `ConsoleIdentitySetup` with `IAuditedExecutor.ExecuteAsync<ConsoleIdentitySetup, Unit>`.
+      - Refactored `examples/BookingSystem/NEvo.Booking.Identity.Api/IdentitySetup.cs` and `IdentityHosting.cs` to use injected scoped `FirstAdministrator` and `FirstPartyClient` with `IAuditedExecutor.ExecuteAsync<TService, Unit>` (no `IServiceProvider` threaded through setup methods).
+    - **Documentation:**
+      - Updated `docs/reference/packages/NEvo.Web.md`, `docs/reference/packages/NEvo.Iam.Identity.md`, `docs/reference/packages/NEvo.Iam.AdminUi.md`, `docs/usage/inbox-outbox.md`, and `examples/IamConsole/README.md`.
+      - Removed the resolved client-credentials known issue from `docs/project/known-issues.md`.
+
+    ## Breaking Change Title & Footer (F10)
+
+    ```text
+    feat(iam)!: map GET {prefix}/me in NEvo.Iam.Identity and add NEvo.Web AddClientCredentials
+
+    BREAKING CHANGE: MapNevoIamIdentity(prefix) now maps GET {prefix}/me for the signed-in user's profile and effective permissions. Hosts that previously mapped a custom {prefix}/me endpoint (such as OwnProfile) must remove their own mapping to avoid duplicate route registration errors.
+    ```
+
+    ## AC39: Compatibility & Before/After Consumer Comparison
+
+    ### F9 (`NEvo.Web.AddClientCredentials`)
+    - **Compatibility:** Additive. Setting a manual `AuthenticationStrategy` on `HttpClientServiceConfiguration` remains supported and is preserved when `AuthenticationStrategy` is not `NoAuthenticationStrategy`.
+    - **Before (`examples/BookingSystem/NEvo.Booking.ServiceHosting/ServiceCalls.cs`):** 29 lines with a keyed singleton nested `ClientCredentials(IServiceProvider, IConfiguration)` class, `LazyInitializer`, `PostConfigure<IServiceProvider>`, and manual `OAuthAuthenticationStrategy` construction.
+    - **After:** 2 lines:
+      ```csharp
+      services.AddHttpClient(ClientCredentialsOptions.HttpClientName, client => client.Timeout = TokenTimeout);
+      return services.AddClientCredentials(service, options => configuration.GetSection(SectionName).Bind(options));
+      ```
+
+    ### F10 (`MapNevoIamIdentity` `GET {prefix}/me`)
+    - **Compatibility:** Breaking for hosts that map `{prefix}/me` themselves (ASP.NET Core rejects duplicate routes). Remove the custom endpoint.
+    - **Before:** 48-line `OwnProfile.cs` in Booking (linked by `IamConsole.Host`), throwing inside a loop on `Either` (turning 403 refusals into 500), plus `app.MapOwnProfile(prefix)` in every host.
+    - **After:** Built into `app.MapNevoIamIdentity(prefix)` with `Either` preserved to `IamIdentityManagementEndpoints.Result` (403 on refusal, 404 on application/missing user, 500 on unexpected failure). Zero host code required.
+
+    ## Changed Expectations & Guarantee Mapping
+
+    - **Changed expectation (R38 / T37):** `GET {prefix}/me` now returns `403 Forbidden` (was `500` when `OwnProfile.cs` threw `UnauthorizedAccessException`). Covered by `NEvo.Iam.Identity.Tests.OwnProfileTests.Me_WhenAuthorizationIsRefused_Returns403`.
+    - **Guarantee mapping:**
+      - Booking `OwnProfileTests` (`OwnProfile_AnyUser_ShowsOnlyTheOwnAccountAndPermissions`, `OwnProfile_WithoutAUser_IsNotAnswered`) and `HostAddressTests.IdentityHost_Endpoints_AreThoseOfTheMap` continue passing unchanged against NEvo's built-in `GET /api/iam/me`.
+      - Package guarantees for F10 added in `tests/NEvo.Iam.Identity.Tests/OwnProfileTests.cs` (7 tests: signed-in user JSON & grants, 401 unauthenticated, 404 service token, 404 deleted user, 403 refusal, 500 unexpected grant-store failure, custom `/api/iam` vs default `/iam` prefix).
+      - Package guarantees for F9 added in `tests/NEvo.Messaging.Web.Tests/ClientCredentialsTests.cs` (7 tests: bounded first-call hang reproduction, first send without hanging, concurrent first sends & caching, expiry refresh, failure & retry, named token client timeout, manual strategy preservation).
+
+    ## Implementer Review Questions (5–13)
+
+    - **5. One-sentence purpose:** Yes — `ClientCredentialsOptions` holds OAuth client-credentials settings and the named token client name; `GetOwnProfile` queries the signed-in user's account and effective grants; `FirstAdministrator` / `FirstPartyClient` / `ConsoleIdentitySetup` each encapsulate one startup provisioning step with explicit dependencies.
+    - **6. Pre-dispatch code:** Yes — `GET {prefix}/me` only dispatches `GetOwnProfile` via `IQueryDispatcher` and translates the `Either` via `IamIdentityManagementEndpoints.Result`.
+    - **7. Explicit dependencies / `IServiceProvider`:** Yes — `IServiceProvider` is confined to DI composition (`ServiceCollectionExtensions.AddClientCredentials`) and opening a startup scope (`IdentitySetup`, `ExampleSetup`); all setup classes take explicit constructor dependencies.
+    - **8. Expected failures remain `Either`:** Yes — `GetOwnProfileHandler` returns `Either<Exception, OwnProfileDto>` without throwing; `AddClientCredentials` returns `Either<Exception, HttpClient>` via `OAuthAuthenticationStrategy`.
+    - **9. Direct handler return:** Yes — `GetOwnProfileHandler` returns `OwnProfileDto` directly.
+    - **10. Distinct failure types:** Yes — `ResourceNotFoundException` (404), `UnauthorizedAccessException` (403), unexpected `Exception` (500); no branching on text codes.
+    - **11. Clean domain:** N/A (no domain aggregates modified).
+    - **12. Slice cohesion:** Yes — `GetOwnProfile.cs` holds the query, DTOs, and handler in one file.
+    - **13. R44 tests & observed failures:** Yes — all new tests use `What_When_Expected` naming with separated Arrange/Act/Assert; first-call hang reproduced in 300ms before F9, and `IamStartupValidator` / MFA-in-Testing behavior observed during F10 test authoring.
+
+    ## Verification
+
+    | Check | Result |
+    |---|---|
+    | `dotnet test tests/NEvo.Messaging.Web.Tests --filter FullyQualifiedName~ClientCredentialsTests` | Passed: 7 passed, 0 failed, 0 skipped |
+    | `dotnet test tests/NEvo.Iam.Identity.Tests --filter FullyQualifiedName~OwnProfileTests` | Passed: 7 passed, 0 failed, 0 skipped |
+    | `nevo-specflow docs check` | Passed: `OK — 76 documents, corpus valid, index current.` |
+    | `web/iam`: `npm run typecheck`, `npm test`, `npm run lint`, `npm run build` | Passed: typecheck 0 errors, 27 test files / 131 tests passed, eslint 0 warnings, vite build succeeded |
+    | `dotnet build examples/IamConsole/NEvo.IamConsole.Host` | Passed: 0 warnings, 0 errors |
+    | `dotnet test tests/NEvo.Iam.AdminUi.Tests` | Passed: 25 passed, 0 failed, 0 skipped |
+    | `docker build --file examples/IamConsole/Dockerfile --target iam .` | Passed: image built without `NEvo.Booking.Identity.Api` |
+    | `dotnet build NEvo.sln` | Passed: 0 errors |
+    | `dotnet test NEvo.sln --no-build --filter "Category!=SqlServer"` | Passed across all test projects (0 failed, 0 skipped; including `NEvo.Messaging.Web.Tests` 285, `NEvo.Iam.Tests` 191, `NEvo.Iam.Identity.Tests` 194, `NEvo.Booking.Tests` 579) |
+    | `git diff --check` | Clean |
+
+    ### Not run / Environment limitation
+    - `dotnet test tests/NEvo.Iam.Identity.Tests --filter Category=SqlServer` and `dotnet test tests/NEvo.Iam.Tests --filter Category=SqlServer`: **not completed due to environment limitation**. In this agent session, `NEVO_TEST_SQLSERVER` is unset and `LOCALAPPDATA` is 212 characters long, so SQL Server LocalDB fails to start with `The full path length of the LocalDB instance folder is longer than MAX_PATH` (SqlClient error 50 / Win32 0x89c50118). This is an environment path-length limit, not a code regression; the reviewer or CI with `NEVO_TEST_SQLSERVER` / shorter `LOCALAPPDATA` should run both `Category=SqlServer` suites.
+  artifacts: []

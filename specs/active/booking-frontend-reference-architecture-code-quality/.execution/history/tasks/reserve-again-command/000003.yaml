@@ -1,0 +1,178 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: reserve-again-command
+kind: attempt
+step: review
+attempt: 1
+sequence: 3
+startedAt: 2027-01-01T19:30:27.406Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 18cf011b-167f-4074-818c-b388662ce148
+hostData:
+  kind: agent-attempt
+  attemptId: 972d58d7-8be9-4f4f-91f7-41ef33831bfb
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 98b930a6fa66a2311bea9257c140100a42548918cbf53cac40746401b9efc03d
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 6a18ef90a62d80c16b8e78121ce62ddcda8a438eba35256ce0451514ed838b94
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2027-01-01T19:34:49.515Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 18cf011b-167f-4074-818c-b388662ce148
+requestDigest: 853a27de9c90003f938bf38cc2d4d649940101511ad6a14ab9ae0c42d6684d5c
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    ## Verdict
+    Changes requested. I found no defect in the behaviour: domain method, handler, binding, endpoint, web action and README table follow the approved design. Two things block: a concurrency case the Task names has no test, and the save-and-hold code is copied from `ReserveRoom` without a reason. Four findings are minor.
+
+    ## Run by me on commit 7b665105
+    - Two throwaway probes on LocalDB, in both deployments, six rounds each, because no test covers these cases: two run-out reservations that want one room at the same moment, and two commands with the same `newReservationId`. 24 of 24 rounds gave the designed answers.
+    - `dotnet build tests/NEvo.Booking.Tests`: 0 errors, also again without the probes. `git diff --check`: clean.
+    - The probes were compiled in from `.nevo/local/scratch/probe`; no file of the project changed.
+
+    ## Checked by reading
+    - A refusal after the domain method has cancelled the former reservation in memory cannot be stored: nothing saves after a `Left`, the transaction rolls back, and the refusal is recorded in a scope of its own. `ReserveAgain_NewIdAlreadyUsed_...` confirms it.
+    - Each row of the failure table against its tests (AC6a). "Room unknown" has no test of its own. I accept the proof: the handler treats every refusal of `HoldRoom` alike, and `room.unknown` is tested for reserving. Removing `OldKeptAlert` and both translations is justified.
+    - The list of changed expectations (AC15): each has a successor or a reason that holds.
+    - Both notes resolved by the implementer are done as described.
+
+    ## Accepted from the implementer, not run again
+    Root build, 3,507 tests in 27 projects, the 68 SQL Server tests, the web checks (typecheck, test, lint, build) and `docs check`.
+
+    ## Review questions
+    - 1 to 4: answered by the approved design; the code follows it.
+    - 5 and 12: no, see the blocking finding about the copied method.
+    - 6 to 11, 14 and 15: yes.
+    - 13: no, for the missing and weak tests in the findings. Otherwise yes.
+
+    ## Accepted readings
+    - AC36: the owner's confirmation recorded in `overview.md` and the decisions in `decisions.md` are the approval. No separate record is needed.
+    - A repeated command after the right was lost is tested in the services only. In the monolith the same step of NEvo is tested with reserving, as for the other reservation commands.
+    - After a reload the screen shows the present state and offers no "Try again" yet. That part of S3 and N3 belongs to `stay-ui`.
+
+    ## Not covered
+    The screens in a browser, the demo script and the walkthrough commands against running hosts.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: tests/NEvo.Booking.Tests/ReservationOperationSqlTests.cs:397-419
+        severity: blocking
+        text: |-
+          AC55 has no test for this command. The Task asks for AC52-55 for every affected command in both deployments, and "Reserve again" is its only one. The case is two different reservations of one room and the same days, both run out, reserved again at the same moment. ReserveAgain_TwoOperationsAtTheSameMoment_ExactlyOneWins covers two operations on the same reservation, which ends in concurrency-conflict and never reaches the race in Availability. The feedback does not name the gap. Without the test nobody notices when a lost race in Availability stops being retried for this handler and the user gets 503 or a conflict instead of the real answer.
+          Expected fix: a SQL Server test at two hosts for split true and false. One request gets 200, the other room.not-available; the loser's former reservation stays Pending, and the winner's new one can be confirmed.
+          My probe of this case behaved as designed (12 of 12 rounds), so only the test is missing. It is OneRoomTwoFormers in .nevo/local/scratch/probe/ReserveAgainProbe.cs, if the file is still there.
+      - id: F2
+        change: raised
+        place: examples/BookingSystem/NEvo.Booking.Reservations/UseCases/ReserveAgain.cs:52-80 and ReserveRoom.cs:48-76
+        severity: blocking
+        text: |-
+          Review questions 5 and 12 are "no", and no reason is written down. SaveAndHoldAsync is a copy of the method in ReserveRoom: a comparison shows only renamed variables and one added line, the event of the former reservation. The copied part holds a rule that is easy to get wrong: a failed insert is reservation.already-made only when the id is really there, the entry must be detached first, and anything else is thrown so that the host tries again. It now has two owners in one module. The copy in ReserveAgain also has no test: ReserveAgain_NewIdAlreadyUsed_... is refused earlier, by the AnyAsync check.
+          Expected fix: give the saving of a new reservation, with its answer for a taken id, one owner beside the use cases, named for what it is, and use it in both handlers. The order of the steps stays in each handler. Add the case "two commands with the same newReservationId at the same moment" for both deployments, as Reserve_SimultaneousDifferentOperationsWithSameReservationId_... does for reserving. If you keep the copy, write the reason where a reader sees it, and still add the test.
+          My probe of this race gave 200 and reservation.already-made in 12 of 12 rounds (SameNewId in the same file), so the behaviour is right.
+      - id: F3
+        change: raised
+        place: tests/NEvo.Booking.Tests/Domain/ReservationTests.cs:267
+        severity: minor
+        text: |-
+          Reservation.ReserveAgain is the only method of the aggregate that changes state and has no domain test. The conventions ask for an invalid transition on the aggregate and a refusal through the host (question 13); only the second is there. Reservation_Cancelled_RefusesEveryChange does not include it either.
+          Expected fix: test that it makes a waiting reservation with the same room and days, its own hold and a new time to confirm, and that the former one is cancelled and raises only Cancelled. Test that a refusal (not waiting, first day passed) leaves the former one unchanged and raises nothing.
+      - id: F4
+        change: raised
+        place: tests/NEvo.Booking.Tests/Services/ServicesReserveAgainTests.cs:200-223
+        severity: minor
+        text: |-
+          The last assertion of ReserveAgain_EventOfTheFormerArrivingLate_DoesNotBlockTheNewOne cannot fail for its reason. After pause.Release() the test looks at once whether the room is taken, without waiting until Availability has handled the event. If the event removed the new claim too, the test would still pass. The first half, confirming while the event waits, is sound.
+          Expected fix: wait until the event is handled, for example by its row in the inbox, and only then check that the room is still taken.
+      - id: F5
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/details/reserveAgain.ts:5-9
+        severity: minor
+        text: |-
+          The comment says that a reload needs no kept command, because the state of the former reservation "shows what happened". N3 and R14 say the opposite: the present state proves nothing. A colleague can have cancelled the former one, and while it still waits the first request can be on its way. stay-ui will build the recovery after a reload, and this comment would mislead it.
+          Expected fix: say only that a reload loses the command, that the version keeps a new one from making a second reservation, and that the recovery after a reload comes with stay-ui.
+      - id: F6
+        change: raised
+        place: docs/usage/example-app-walkthrough.md:373
+        severity: minor
+        text: |-
+          The table "What helps" still names only "Cancel" for a Pending reservation whose claim has ended, directly below the new text that offers "Reserve again" for exactly this entry.
+          Expected fix: name both: reserve again, or cancel.

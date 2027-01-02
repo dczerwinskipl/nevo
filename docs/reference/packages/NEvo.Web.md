@@ -82,6 +82,16 @@ public abstract class RestClientServiceBase : HttpClientServiceBase
     protected Task<Either<Exception, TResponse>> PostAsync<TRequest, TResponse>(string url, TRequest requestData, IDictionary<string, string>? queryParams = null);
     // Each of the three also has an overload that takes queryParams and then a CancellationToken, both required.
 }
+public sealed class ClientCredentialsOptions
+{
+    public const string HttpClientName = "NEvo.ClientCredentials";
+    public string TokenEndpoint { get; set; } = "";
+    public string ClientId { get; set; } = "";
+    public string ClientSecret { get; set; } = "";
+}
+
+// Microsoft.Extensions.DependencyInjection.ServiceCollectionExtensions
+public static IServiceCollection AddClientCredentials(this IServiceCollection services, string client, Action<ClientCredentialsOptions> configure);
 ```
 
 `HttpClientServiceBase.SendAsync` wraps `HttpClient.SendAsync`, so a caller never needs a `try`/`catch` around
@@ -105,11 +115,17 @@ with its `StatusCode` set; code that checks for exactly `HttpRequestException`, 
 ## Configuration
 
 ```csharp
+builder.Services.AddHttpClient(ClientCredentialsOptions.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(2));
 builder.Services.AddHttpClientService<IMyApiClient, MyApiClient>(opts =>
 {
     opts.Name = "my-api";
     opts.BaseAddress = new Uri("https://api.example.com");
-    opts.AuthenticationStrategy = new OAuthAuthenticationStrategy(/* ... */);
+});
+builder.Services.AddClientCredentials("my-api", options =>
+{
+    options.TokenEndpoint = "https://identity.example.com/connect/token";
+    options.ClientId = "my-service";
+    options.ClientSecret = secret;
 });
 ```
 
@@ -120,6 +136,13 @@ additional DI-resolved constructor parameters beyond the required
 `IHttpClientServiceFactory`/`IOptions<HttpClientServiceConfiguration>`). The simpler
 `AddHttpClientService<TService, TClient>(name, baseAddress)` overload defaults to
 `NoAuthenticationStrategy`.
+
+`AddClientCredentials(client, configure)` attaches an `OAuthAuthenticationStrategy` to
+the named client `client` without circular options dependencies. Token requests use the
+named HTTP client `ClientCredentialsOptions.HttpClientName` (`"NEvo.ClientCredentials"`),
+so the host can configure its timeout or message handlers independently. Setting a manual
+`AuthenticationStrategy` directly on `HttpClientServiceConfiguration` remains supported
+and is preserved.
 
 `OAuthAuthenticationStrategy` fetches a bearer token via the OAuth2 client-credentials
 grant (`grant_type=client_credentials`) against a configured token endpoint, then sets
@@ -136,12 +159,16 @@ refresh-token support.
 - Callers that need a token at the same moment share one request and its result, also an error. A failed request is not
   kept, so the next call asks again.
 
-The token belongs to the instance. **Create one strategy for each client and reuse it:** an instance that is created for
-every call asks for a token every time. Build it when the first call is made, not while options are configured
-(`docs/project/known-issues.md` § "Client-credentials authentication configured through options hangs the client").
+`AddClientCredentials` keeps one strategy singleton per client name so the token is shared
+across scopes and calls. If you construct `OAuthAuthenticationStrategy` manually, create
+one instance per client and reuse it, and give it a token client name of its own, never
+the name of the client it authenticates, or the first call waits for itself;
+`AddClientCredentials` does this for you.
 
-**Changes for existing applications.** One instance that serves several calls no longer asks before each of them.
-Permissions or a client that were withdrawn have an effect only with the next token.
+**Changes for existing applications.** `AddClientCredentials` is additive; setting a
+strategy manually continues to work. One instance that serves several calls no longer asks
+before each of them. Permissions or a client that were withdrawn have an effect only with
+the next token.
 
 ## Limitations
 
@@ -163,4 +190,5 @@ Permissions or a client that were withdrawn have an effect only with the next to
 ## Examples and tests
 
 No dedicated `tests/NEvo.Web.Tests/` project exists in this repository today. `tests/NEvo.Messaging.Web.Tests/` covers the errors and
-cancellation of this package through the REST client of messages, and the kept tokens in `OAuthAuthenticationStrategyTests`.
+cancellation of this package through the REST client of messages, the kept tokens in `OAuthAuthenticationStrategyTests`, and
+`AddClientCredentials` in `ClientCredentialsTests`.

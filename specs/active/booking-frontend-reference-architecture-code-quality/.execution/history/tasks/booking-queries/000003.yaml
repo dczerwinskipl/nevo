@@ -1,0 +1,152 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: booking-queries
+kind: attempt
+step: review
+attempt: 1
+sequence: 3
+startedAt: 2027-01-01T21:14:09.131Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f5912d8b-bd40-4270-86fb-d28211bd4461
+hostData:
+  kind: agent-attempt
+  attemptId: de9a0c27-031e-4f4a-9161-2878ff4114ca
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 3df44e285cf102191c3340671f4796d69693b1fcf7d5dc30d60d9cdfadbc9d1a
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 6a18ef90a62d80c16b8e78121ce62ddcda8a438eba35256ce0451514ed838b94
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2027-01-01T21:18:26.470Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f5912d8b-bd40-4270-86fb-d28211bd4461
+requestDigest: 06cd62389c4d9803b5ea81c1dcd546a97de239af213ef3aaf00282adc3cd6ecc
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    ## Verdict
+    Approved, with three minor findings. I reviewed both commits of the step (e9785a70 and 10ed1a71) as one change against `54ee9e1d`.
+
+    - **Move of Availability:** the handlers, permissions and lookups are the same code in the folders of D-18. Addresses, registration and the migration id are unchanged. The three maintenance commands that load by id share `MaintenanceLookup`; D-19 and the audit of N10 are untouched.
+    - **Overdue:** one expression in the domain, used by the query and by `IsOverdue`. Filter, order, page and count run in the database, with one `now`.
+    - **Times:** the migration turns stored values to UTC before it changes the type.
+
+    ## Run by me
+    In a scratch copy of 10ed1a71, now removed, I broke the code on purpose, because the implementer had not seen some tests fail:
+
+    | Change | Result |
+    |---|---|
+    | `SWITCHOFFSET` removed from the migration | The migration test fails, two hours off |
+    | Repetition of lost races switched off | `Reserve_TwoSimultaneousForSeparateDays` fails in both deployments |
+    | Overdue filter replaced by "not cancelled" | The page, before-cutoff and offset tests fail on SQLite and SQL Server; the two "IsFilteredAndLimited" tests pass (see the findings) |
+
+    With the repetition on again, I logged the saves of the separate-days test: both writers reach the save together in both deployments, and the test passes.
+
+    `git diff --check` for the change: clean.
+
+    ## Accepted from the implementer, not run again
+    Root build, all 3,537 tests with `Category=SqlServer`, `docs check`, and the check of existing LocalDB databases.
+
+    ## Review questions
+    - 1, 2, 5 to 12, 14 and 15: yes. 3 and 4: not applicable, NEvo is not changed.
+    - 13: yes for behaviour, now that the tests above were seen to fail. The exception is the filter assertion in the findings. The architecture tests for handlers and authorization types have controls; the one for pending model changes was not seen to fail.
+
+    ## Assumptions and risks
+    - I accept the new inbox keys of the four event handlers. They follow from the namespaces that D-18 requires, and the handlers can be repeated. An upgrade with an event in flight was not tested.
+    - `IsOverdue` has no caller outside the tests now. The audit (S6) asks for the method, so it stays.
+
+    ## Not covered
+    The screens, the demo script and the walkthrough against running hosts, and `Down` of the new migration.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: tests/NEvo.Booking.Tests/Monolith/MonolithOverdueListTests.cs:54 (and :112)
+        severity: minor
+        text: 'The two tests "Overdue_APage..._IsFilteredAndLimitedByTheDatabase" do not check the filter. They look for "ConfirmBy" anywhere in the query, and the SELECT list always contains that column. With the overdue filter removed from GetOverdueReservations both tests still pass, on SQLite and on SQL Server; only LIMIT/OFFSET is really checked. The behaviour is safe, because the page and cutoff tests fail in that case. Expected: look for the comparison in the part after WHERE, for example that the text after "WHERE" contains both ConfirmBy and ProposedConfirmBy.'
+      - id: F2
+        change: raised
+        place: examples/BookingSystem/README.md, "How the modules differ", paragraph after the table
+        severity: minor
+        text: '"A command of maintenance is the one place where a handler asks for the permission itself" is not true as written. The handlers of the queries ask too, through IAuthorizer: GetFreeRooms, GetRooms, GetHotels, FindReservations, GetOverdueReservations and the my-rights queries. A reader who compares the sentence with the code is misled about when IAuthorizer is right (AC41). Expected: say that these are the only commands that do it, and that queries read through the permission to filter their rows.'
+      - id: F3
+        change: raised
+        place: examples/BookingSystem/NEvo.Booking.Availability/UseCases/CancelMaintenance.cs:16 and CompleteMaintenance.cs:16
+        severity: minor
+        text: 'Remains of the split: the comment says "The days are whole, and the last one is free", but these two commands have no days. HoldRoom.cs and ConfirmClaim.cs also keep "using static LanguageExt.Prelude", which they do not use. Expected: keep the sentence in PlanMaintenance and ChangeMaintenance only, and remove the two usings.'

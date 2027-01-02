@@ -1,0 +1,112 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: serve-ui
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-31T16:31:51.927Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: 947382b3-602c-4b66-8d7d-b5b79ea73b25
+hostData:
+  kind: agent-attempt
+  attemptId: f9ba7bb3-9e8d-48f1-adad-f93702e53a01
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: a605b2ebdcac3743643fecd776ae08d81d96dacfb4b6de54b9ab3dcb82afabb1
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: d786da3798de22f0c012b19f8ca6ed3d186fabe0c673e536a5cdd6451b308d1d
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Full access
+  reportedModel: gpt-6.3-astra
+endedAt: 2026-12-31T16:42:47.178Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: 947382b3-602c-4b66-8d7d-b5b79ea73b25
+requestDigest: 3f9b10c35174f7ee23209206aadb881923124fc393fecd0714285c4f9238b7d3
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    Implemented D-11 in the monolith, including runtime config, static files and fallback, reserved segments, CSP, page revalidation, missing-build diagnostics and optional publish copy. Development identity registers both origins. Documented both starts and the existing-client caveat. Service packaging unchanged. Resolved df48c273.
+
+    AC15 — no tests removed or replaced. R19/V5 changes HostAddressTests.Monolith_Endpoints_AreThoseOfTheMapAndNoDispatch from Development GET / to GET /config.json in both environments. Swagger_OfEveryHostInDevelopment_SignsInFromItsOwnAddress requests /api/swagger on 7210 and still tests service redirects. BookingUiTests covers the new root. Old Swagger file 404 checks run with an explicitly absent UI so they stay independent of local builds. No frontend source or suppressions changed.
+
+    Checks
+    - dotnet test tests/NEvo.Booking.Tests --filter FullyQualifiedName~Monolith_Endpoints_AreThoseOfTheMapAndNoDispatch passed 2 before implementation. The intermediate run after wiring config failed both old inventory assertions as expected. With the existing ignored dist moved into scratch, dotnet build examples/BookingSystem/NEvo.Booking.Monolith passed and dotnet test tests/NEvo.Booking.Tests --filter "FullyQualifiedName~BookingUiTests|FullyQualifiedName~HostAddressTests" passed 11 in one project, zero skipped. These start the actual hosts via test factories with SQLite, exercise PKCE token exchange and verify the logout redirect with a separate request.
+    - npm --prefix examples/BookingSystem/web run build passed (Vite config loader and chunk size warnings). docker build --target ui -f examples/BookingSystem/Dockerfile -t booking-serve-ui-check . and dotnet publish examples/BookingSystem/NEvo.Booking.Monolith -o .nevo/local/scratch/serve-published passed. Compared docker run sha256sum on index.html and assets/* to Get-FileHash on published ui. All seven paths and hashes identical after adapting the comparison to Windows PowerShell. Config served dynamically.
+    - nevo-specflow docs check OK, 76 documents. git diff --check clean. Root dotnet build succeeded with five warnings in unchanged files (NU1510, CS8767, EF1001).
+    - Root dotnet test passed in 27 projects with zero failed or skipped.
+
+    Assumptions and limits — missing index treated like missing folder, root returns 200 with instructions. Relative overrides use content root, default ui uses executable directory. Existing clients are never overwritten. No manual browser walkthrough, Aspire or Compose launch, old database migration, frontend lint or frontend tests. AC22 browser scenarios remain for web-audit.
+  artifacts: []

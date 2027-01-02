@@ -54,5 +54,17 @@ public sealed class DispatchProbe
                 ? new InvalidOperationException($"The test fails the sender of {command.GetType().Name} after it was handled.")
                 : result;
         }
+
+        public async Task<Either<Exception, TResult>> DispatchAsync<TResult>(Command<TResult> command, CancellationToken cancellationToken)
+        {
+            probe._started.AddOrUpdate(command.GetType(), 1, (_, count) => count + 1);
+            var watch = Stopwatch.StartNew();
+            var result = await inner.DispatchAsync(command, cancellationToken);
+            probe._sent.Enqueue((command.GetType(), watch.Elapsed));
+
+            return result.IsRight && probe.FailAfter == command.GetType()
+                ? new InvalidOperationException($"The test fails the sender of {command.GetType().Name} after it was handled.")
+                : result;
+        }
     }
 }

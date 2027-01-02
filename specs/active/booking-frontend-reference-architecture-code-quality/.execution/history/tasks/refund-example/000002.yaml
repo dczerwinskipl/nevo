@@ -1,0 +1,158 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: refund-example
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2027-01-01T12:17:30.184Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 46bbb435-f686-40fc-813c-6ef16d129368
+hostData:
+  kind: agent-attempt
+  attemptId: 72e8cc08-b2d8-4e10-b13a-ebf07544f1b1
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: d8e5b6fe125a245be8c04fb88b8359a923df246e91289bd148d719323d420d87
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: a90110b7540cfa93c43f10b6296f81f65c1f86bce274e271e21d793e57fa8a66
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2027-01-01T12:21:49.966Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 46bbb435-f686-40fc-813c-6ef16d129368
+requestDigest: 7114d146e0adaed927c8644e42b612921a5b7fa694eb4ab922c359e38dc2fa40
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    ## Verdict
+    Changes requested: two blocking and three minor findings. The write path itself works: first request, replay, conflict, both refusals, denial, lost right and rollback give the approved answers, and the module has no code of its own for the order, the memory, the audit or the errors. What is missing is the other module that is told, and the host's part of the runnable path in the Concepts README.
+
+    ## Questions 1 to 13
+    - 1, 3, 4: about the draft and its alternatives, decided in the design. Every type in the example exists.
+    - 2: no, see the finding on the README.
+    - 5 to 11: yes. Endpoints are `MapCommandEndpoint` only, dependencies are constructor parameters, failures stay `Either`, the result is returned directly, and the entity has no version or operation id.
+    - 12: no, see the finding on the accounts handler.
+    - 13: one behaviour and visible phases in each test, yes. The handoff shows a seen failure for one test only, so I ran controlled faults (below).
+
+    ## Checks run by me
+    All in scratch copies; no file of the project changed.
+    - **Guide after its repair.** The handoff had no evidence that the changed snippets compile. I took steps 1 to 4 out of `repeatable-operations.md`, compiled them and ran a replay over HTTP: passed, one ledger entry. I replaced SQL Server with SQLite and supplied a test sign-in.
+    - **Controlled faults, each against the 12 tests.** Tests failed as they should when I removed the version check, the permission, `[Audited]`, `audit.Record`, `IRepeatableMessage`, the rule on the paid amount, the rule on an approved refund, or the registration of the accounts handler.
+    - **Faults no test noticed.**
+      - Without the filter by the shop of the command, and without `amount <= 0`: see the minor findings.
+      - Without the scope of the query: the filter by shop covers it, and with both removed the wrong-shop test fails. Acceptable as a second guard.
+      - With the failure of `PublishAsync` ignored in the handler: the answer is still 500 and everything is rolled back, so NEvo protects it. No finding.
+    - **Probes.** A caller with both shops, and the amounts 0 and -5.
+    - The texts added to `NEvo.Authorization.md` match `AccessProviderTypes.cs` and `NevoAuthorizationBuilder.cs`. `git diff --check`: clean.
+
+    ## Accepted, not run again
+    `dotnet build NEvo.sln`, `dotnet test NEvo.sln` without SQL Server (2,894 passed) and `docs check`, all from the implementer.
+
+    ## Not covered
+    - SQL Server: not run by the implementer or by me. No code in `src/` changed, and the Task does not ask for it.
+    - No controlled fault was made for the `RenameShop` test or for the rollback itself.
+    - That the implementer did not read Booking is their own statement. I saw no code from Booking in the change, but did not compare the two.
+    - The recorded approval of AC36: the handoff does not mention it, and I did not look it up.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: examples/Concepts/NEvo.Examples.Concepts/Refunds/ApproveRefund.cs:53
+        severity: blocking
+        text: 'No other module is told. The approved conditions of the use case (backend.md, The representative use case; AC50) say that ApproveRefund "stores data and tells another module": the handler that writes the entry is "in the module of the accounts". Here RecordApprovedRefundAccountEntryHandler stands in ApproveRefund.cs, AccountEntry in RefundOrder.cs, and AddRefunds() registers the handler, all in the refunds module. A reader learns to publish an event to their own module, and the file of the operation holds the work of another one (question 12). The handoff does not name this as a deviation. Expected: move the handler and AccountEntry to a small accounts module with its own namespace and registration, for example Accounts/AccountsModule.cs with AddAccounts(), which takes only the event RefundApproved from refunds. AddRefunds() no longer registers it. The one DbContext may stay, because the design gives this host one context. Update the README table and the test host.'
+      - id: F2
+        change: raised
+        place: examples/Concepts/NEvo.Examples.Concepts/README.md:18
+        severity: blocking
+        text: 'The README calls Refunds/ "the complete runnable path", but the path cannot be run from what it shows. AddRefunds() registers only handlers. The host must also add the DbContext, transactions with the retry on conflicts, messages, commands, events, AddOperations, AddEntityFrameworkOperations, the permission, its bindings, the EF queries, message authorization, the HTTP identity and the audit. The README names none of this as the work of the host, and does not say where to see it: it is only in the private RefundTestHost of RefundTests.cs and in docs/usage/repeatable-operations.md, which the README does not link. The Task asks for the complete runnable path in the Concepts guide, and AC50 for the path from configuration to tests. Expected: show the composition of the host in the README, or put it into a compiled file of the example (as Registration.cs does for the invoices) that the test host uses and the README names. Link the guide on repeatable operations.'
+      - id: F3
+        change: raised
+        place: examples/Concepts/NEvo.Examples.Concepts/Refunds/RefundOrder.cs:20
+        severity: minor
+        text: 'An amount of 0 or -5 is refused with 409 refund.more-than-paid and "Refund amount exceeds what was paid." (probed over HTTP). That is untrue, and a client that shows a text by the code tells the user the wrong thing. No test covers it: with "amount <= 0" removed all 12 tests pass. The guide has the same rule (docs/usage/repeatable-operations.md, step 1). Expected: refuse an amount that is not positive with its own code and text, in the example and in the guide, and test it.'
+      - id: F4
+        change: raised
+        place: tests/NEvo.Examples.Concepts.Tests/RefundTests.cs:236
+        severity: minor
+        text: 'The wrong-shop test does not protect the filter by the shop of the command. Alice holds only shop A, so the scope of the query already hides the order of shop B. With "x.ShopId == command.ShopId" removed from the handler all 12 tests pass, but a caller who holds both shops then approves an order of shop B by naming shop A: 200 in my probe, 404 with the filter. This is the rule the guide stresses, that the scope id of a command is a claim of the caller. Expected: add a test where the caller holds both shops, names shop A with an order of shop B and gets 404.'
+      - id: F5
+        change: raised
+        place: examples/Concepts/NEvo.Examples.Concepts/Refunds/RefundsModule.cs:47
+        severity: minor
+        text: "/api/shops/rename is mapped without RequireAuthorization(), so anyone can rename any shop without signing in, and the test posts anonymously. The design frees RenameShop from the version, the operation id and the result, not from the sign-in. A reference example is copied, and nothing here warns the reader. Expected: add .RequireAuthorization() and post as a user in the test. Or say in the README that the address is open only to keep the example small and that a real host must protect it."

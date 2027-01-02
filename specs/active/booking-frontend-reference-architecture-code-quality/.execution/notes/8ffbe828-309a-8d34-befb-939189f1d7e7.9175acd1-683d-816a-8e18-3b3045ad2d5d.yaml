@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 9175acd1-683d-816a-8e18-3b3045ad2d5d
+noteId: 8ffbe828-309a-8d34-befb-939189f1d7e7
+previous: f0968d7d-0a9e-8c01-bca8-55e8d304883d
+at: 2027-01-01T16:02:04.466Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: bd719c4e-1971-4545-b13a-e9447d3ecddb
+  sessionId: 46b76733-ca7c-46bd-84f1-250bc6552243
+  taskId: module-layout
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: New guide guides.application-modules with screens, connection and plain data, linked from the five places; its C# compiles and the connection steps were compared with the monolith and services.
+  refs:
+    - path: docs/usage/application-modules.md

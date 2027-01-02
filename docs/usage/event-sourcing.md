@@ -185,7 +185,7 @@ itself if it needs them.
 
 After the append, the events go to the [domain event dispatcher](domain-driven-design.md#7-rely-on-the-life-of-a-domain-event):
 `IDomainEventHandler<T>` handlers of the same service run, and mappings and mappers make integration events
-([`DocumentIntegrationEvents.cs`](../../examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api/Domain/DocumentIntegrationEvents.cs)):
+([`DocumentIntegrationEvents.cs`](../../examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api/Integration/DocumentIntegrationEvents.cs)):
 
 ```csharp
 public sealed record DocumentWasApproved(Guid DocumentId) : Event;
@@ -353,7 +353,8 @@ logical operation — declare the requirement once, at the message level.
 | Unauthenticated request to an endpoint requiring authorization | `401` — the existing ASP.NET authentication/authorization gate rejects it before any NEvo check runs |
 | Authenticated, but a message-level/handler-level permission check fails | `403` — a `PermissionDeniedException` (`UnauthorizedAccessException`-derived) is returned via `Either.Left`, and `NEvo.Messaging.Web`'s HTTP mapping recognizes the BCL base type |
 | Somebody else appended to the stream first (`AggregateConcurrencyException`) | `409` — see § 7 |
-| Any other failure (e.g. the target document doesn't exist) | `500` — unchanged, unrelated to authorization |
+| A query for something that does not exist, as a `ResourceNotFoundException` | `404` |
+| Any other failure | `500` — unrelated to authorization |
 
 **`ICurrentIdentity`** (`NEvo.Authorization`) is an identity-only,
 **required** capability — `ExecutionIdentity Identity { get; }`, never `Option`-wrapped — a decision
@@ -440,6 +441,13 @@ one step — an existing `Left` passes through unchanged, `Some` becomes `Right`
 becomes a `Left` built from the factory you supply — so the rest of the handler can
 `.Map` over the loaded aggregate as if it were already known to exist.
 
+Declare the "does not exist" failure as a `ResourceNotFoundException`, so that the HTTP endpoint answers `404` and
+not `500`:
+
+```csharp
+public class DocumentNotFoundException(Guid documentId) : ResourceNotFoundException($"Document '{documentId}' was not found.");
+```
+
 This is **not the final recommendation for complex read models** — it re-derives
 current state from the event stream on every query. Persisted, continuously-updated
 projections are a future specification's scope; there is no projection API to use yet,
@@ -474,7 +482,8 @@ See its own `WALKTHROUGH.md`
 (`examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api/WALKTHROUGH.md`) for the full
 step-by-step: create → query → change → approve denied (401 unauthenticated, then 403
 authenticated-but-unpermitted) → approve succeeding → query again showing the
-`ApprovedDocument`-shaped result with the real approver's id.
+`ApprovedDocument`-shaped result with the real approver's id. Creating, changing and reading need no sign-in there, on
+purpose.
 
 ## Constraints and failure modes
 

@@ -39,6 +39,7 @@ then runs through its own chain before `HandleAsync`.
 | 100 | Context (correlation at 100, causation at 110) | Observability |
 | 200 | Observability (telemetry at 210) | Authorization |
 | 300 | Authorization | Transaction |
+| 350 | Operation (`AddOperations()`) | Operation (`AddOperations()`) |
 | 400 | TransactionRetry | Inbox |
 | 500 | Transaction | Resilience |
 | 600 | Inbox | Custom |
@@ -102,6 +103,26 @@ The audit **outcome** is not decided by a message stage. An observer of the tran
 (`IExecutionLifecycleObserver`) classifies each operation from the final outcome, after retries and commit or
 rollback, so a message stage cannot report success for work that was rolled back. See
 [`NEvo.Messaging.Audit`](../reference/packages/NEvo.Messaging.Audit.md) and [Audit](../usage/audit.md).
+
+## Operation stages
+
+`AddOperations()` (`NEvo.Messaging`) installs two opt-in middlewares at stage **350** for messages implementing
+`IRepeatableMessage` (see [Repeatable operations](../usage/repeatable-operations.md)):
+
+- **Message 350 (`MessageProcessingStage.Operation`)**, outside `TransactionRetry` (400) and `Transaction` (500):
+  validates the UUIDv7 `OperationId` (rejecting invalid or >1-day-future ids with `MalformedMessageException`
+  before any transaction or audit starts), passes nested messages inside an active transaction through as ordinary
+  messages, records final refusals (`MessageRefusedException` and `OutdatedVersionException`) in a separate 5-second
+  transaction after rollback, and maps exhausted concurrency races or database timeouts to `503 operation.try-again`
+  for repeatable messages only.
+- **Handler 350 (`MessageProcessingHandlerStage.Operation`)**, inside the transaction and after `AuditEntryMiddleware`
+  (150) and `PermissionEnforcementMiddleware` (200): identifies the caller via `IOperationCaller`, checks retention
+  (`operation.expired`), claims or replays the operation in `IOperationStore` (detecting `operation.reused` via
+  SHA-256 fingerprint), tags `Activity.Current` with `nevo.operation.replayed = true` on replay (signaling audit
+  to stay silent), and stores the serialized result in the same transaction on success.
+
+**Stage compatibility:** Stage `350` is newly occupied only when `AddOperations()` is registered. Custom middleware
+registered at `350` runs adjacent to it; choose a distinct order when relative placement matters.
 
 The message retry and transaction middlewares are adapters: they resolve the policy and hand the pipeline to the
 `NEvo.Transactions` engine, which owns transactions and the retry loop (see the

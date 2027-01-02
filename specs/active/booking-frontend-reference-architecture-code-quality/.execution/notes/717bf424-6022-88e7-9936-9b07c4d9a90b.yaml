@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 717bf424-6022-88e7-9936-9b07c4d9a90b
+kind: issue
+title: Namespace of registration and endpoint classes in the new module layout
+body: Layout rule 3 says the namespace follows the folder. The guide `application-modules.md` therefore puts `<Module>Module` and `<Module>Endpoints` in the module's namespace. The existing modules use `Microsoft.Extensions.DependencyInjection` and `Microsoft.AspNetCore.Routing`, and "DI registration shape" asks that of packages. When the files of RoomManagement and Reservations move, follow the guide, or say otherwise and correct it.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: bd719c4e-1971-4545-b13a-e9447d3ecddb
+  sessionId: 46b76733-ca7c-46bd-84f1-250bc6552243
+  taskId: module-layout
+target:
+  taskId: management-pipeline
+refs:
+  - path: docs/usage/application-modules.md
+  - path: docs/development/coding-conventions.md
+  - path: examples/BookingSystem/NEvo.Booking.RoomManagement/ServiceCollectionExtensions.cs
+createdAt: 2027-01-01T16:01:59.801Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

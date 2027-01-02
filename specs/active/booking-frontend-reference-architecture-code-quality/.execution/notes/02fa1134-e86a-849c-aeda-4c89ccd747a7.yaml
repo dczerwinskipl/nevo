@@ -1,0 +1,19 @@
+schemaVersion: 1
+id: 02fa1134-e86a-849c-aeda-4c89ccd747a7
+kind: issue
+title: The screens are called NEvo.<System>.Ui, and the guide shows all four ways to host them (D-20)
+body: |-
+  This changes one thing in note 8ffbe828 about the guide `docs/usage/application-modules.md`. The owner decided on 2027-01-01 that the screens are called `NEvo.<System>.Ui`, not `web`. D-20 in `decisions.md` has it in its new text.
+
+  - The guide uses the name `NEvo.Booking.Ui` as the rule and says that the folder is still `web` until Task `booking-ui-hosting` renames it. Links go to the files where they are today.
+  - It gets a fourth part, **Hosting**: the four ways of D-20, "How the screens are hosted", with when to use each and complete code: the host of the modules, a web server in front of the services, a package, the development server. The start with Aspire for the services is not built yet; say so until `booking-ui-hosting` has done it.
+source:
+  kind: session
+  sessionId: f8187b32-cd18-44e8-8114-e19e57684bbd
+target:
+  taskId: module-layout
+refs: []
+createdAt: 2027-01-01T14:52:47.808Z
+actor:
+  provider: claude
+  model: opus

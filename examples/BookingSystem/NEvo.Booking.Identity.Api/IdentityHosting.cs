@@ -19,6 +19,9 @@ public static class IdentityHosting
     /// <summary>The admin console. A user who came from no application goes there after signing in or out.</summary>
     private const string ConsoleKey = "Example:Console";
 
+    /// <summary>Where the management API of IAM is; the protocol endpoints and the login pages do not move.</summary>
+    private const string ManagementApi = "/api/iam";
+
     public static WebApplicationBuilder AddExampleIdentity(this WebApplicationBuilder builder, Action<DbContextOptionsBuilder> database)
     {
         // nEvo: messaging with transactions, which the IAM operations run on
@@ -40,7 +43,7 @@ public static class IdentityHosting
         // Iam:Identity:TrustedRedirectUris lists every client's redirect and post-logout URI, here also in Development.
         builder.Services.AddNevoIamIdentity(builder.Configuration);
 
-        // The management API (/iam) takes access tokens of this server, not the login cookie.
+        // The management API (/api/iam) takes access tokens of this server, not the login cookie.
         builder.Services.AddOpenIddict().AddValidation(validation =>
         {
             validation.UseLocalServer();
@@ -59,6 +62,8 @@ public static class IdentityHosting
 
         // After AddNevoIam: hosted services start in this order, so the bootstrap administrator already has the role.
         builder.Services.AddOptions<IdentitySetupOptions>().BindConfiguration(IdentitySetupOptions.SectionName);
+        builder.Services.AddScoped<FirstAdministrator>();
+        builder.Services.AddScoped<FirstPartyClient>();
         builder.Services.AddHostedService<IdentitySetup>();
         return builder;
     }
@@ -70,9 +75,8 @@ public static class IdentityHosting
         app.UseAuthentication();
         app.UseAuthorization(); // after UseAuthentication, for the management API
 
-        app.MapNevoIam(); // roles, permissions and the audit log, for the admin console
-        app.MapNevoIamIdentity();
-        app.MapOwnProfile();
+        app.MapNevoIam(ManagementApi); // roles, permissions and the audit log, for the admin console
+        app.MapNevoIamIdentity(ManagementApi);
         app.MapNevoIamLogin();
         if (app.Configuration[ConsoleKey] is { Length: > 0 } console)
             app.MapGet("/", () => Results.Redirect(console)).ExcludeFromDescription();

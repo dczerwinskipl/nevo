@@ -1,0 +1,21 @@
+schemaVersion: 1
+id: 1da5b68c-632f-8bbe-b584-27af6c7b9219
+noteId: b1ed72f4-5528-8655-938f-c68394c176bc
+previous: e70d793f-fe56-8c5e-96eb-ec4681b5a3f1
+at: 2027-01-01T22:16:22.853Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 2
+  attemptId: 2c1069f8-6600-46b3-b584-f7a81abcbca6
+  sessionId: d7a50f39-292d-4f36-85e6-c2c80a685dad
+  taskId: booking-web-core
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: useRecovery and the restored drafts run on shared/step/steps.ts; the recovery part of made-up.ts and restored.ts are deleted. A room or hotel step with a draft stays when the right to the whole place is lost (draftStepOf in app/paths.ts, AppLayout), KeptEntries shows what was typed and the list behind is empty; covered in app/recovery.test.ts.

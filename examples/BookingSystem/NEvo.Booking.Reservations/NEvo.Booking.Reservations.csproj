@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\NEvo.Authorization\NEvo.Authorization.csproj" />
+    <ProjectReference Include="..\..\..\src\NEvo.EntityFramework\NEvo.EntityFramework.csproj" />
     <ProjectReference Include="..\..\..\src\NEvo.Messaging\NEvo.Messaging.csproj" />
     <ProjectReference Include="..\..\..\src\NEvo.Messaging.Cqrs\NEvo.Messaging.Cqrs.csproj" />
     <ProjectReference Include="..\..\..\src\NEvo.Messaging.Ddd\NEvo.Messaging.Ddd.csproj" />
@@ -21,6 +22,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="NEvo.Booking.Reservations.Api" />
     <InternalsVisibleTo Include="NEvo.Booking.Tests" />
   </ItemGroup>
 

@@ -1,0 +1,46 @@
+schemaVersion: 1
+id: reserve-again
+title: Replace the two requests with one ReserveAgain command
+type: implementation
+status: cancelled
+statusChange:
+  source: decision
+  at: 2026-12-31T23:37:27.598Z
+  reason: Superseded by reserve-again-command under the revised backend order. Approved dependencies cannot be edited. Preserve existing code and accepted screens. The replacement uses the hotel binding and a fresh hold per attempt.
+holds: 1
+dependsOn:
+  - reservation-writes
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 2
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    required: true
+  - kind: specification-document
+    id: backend
+    required: true
+  - kind: specification-document
+    id: behaviour
+    required: true
+  - kind: specification-document
+    id: decisions
+    required: true
+  - kind: specification-document
+    id: research
+    section: defects-found-on-the-way
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
+  - kind: project-document
+    id: development.booking-frontend
+    required: true
+  - kind: project-document
+    id: development.react-code
+    required: true

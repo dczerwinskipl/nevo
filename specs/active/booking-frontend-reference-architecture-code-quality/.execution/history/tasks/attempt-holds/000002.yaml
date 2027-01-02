@@ -1,0 +1,176 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: attempt-holds
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2027-01-01T00:38:02.763Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 8e67eb5c-131e-48e8-85ec-a324c0d8ed83
+hostData:
+  kind: agent-attempt
+  attemptId: 4a0edaf2-3ff3-4001-ab5d-0b435af0b530
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 8958a6e4ba26433bee45dee80a0b383c3e5540fb27491ceeb6632920f8491c6f
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: a90110b7540cfa93c43f10b6296f81f65c1f86bce274e271e21d793e57fa8a66
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2027-01-01T00:42:45.325Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 8e67eb5c-131e-48e8-85ec-a324c0d8ed83
+requestDigest: 8dabb151572c3e0c9d65312f79cffac2c54ea3cf3f8b4525ed0a1988c20b2e0d
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    ## Verdict
+    Changes requested. The isolation of the holds is correct and proven. One blocking finding: the new rule in Reservations also refuses days whose hold has run out. Two minor findings concern the tests. All can be corrected together.
+
+    ## Confirmed by reading
+    - Both handlers make a fresh HoldId per attempt; the hash, the caller and the operation id are gone from them (A6, A28). No public message and no NEvo API changed.
+    - Room: only an open hold of the same reservation with identical days coexists. Firm claims, other overlapping days, other reservations, maintenance and an inactive room still exclude. IsFree and the maintenance rules are unchanged.
+    - Late HoldRoom and ReleaseHold are sent with new message ids, so the inbox does not hide them, and only between services.
+    - The operation store is unchanged. The README states the overlap limitation correctly.
+    - AC36: D-5 and D-14 are recorded as approved in decisions.md.
+    - The removed test covered only the deleted hash. T11 and T11a are still held by the tests named in the handoff.
+
+    ## Review questions
+    - 5, 7, 8, 10, 11, 12: yes. 6 and 9: unchanged by this Task; the operation runner and CurrentOperation go with later rows.
+    - 13: no for some tests, see the minor finding.
+    - 1 to 4: this Task adds no API; the design was approved with D-5.
+
+    ## Run by me
+    - `dotnet build tests/NEvo.Booking.Tests`: 0 errors.
+    - `dotnet test tests/NEvo.Booking.Tests --filter Category=SqlServer` on LocalDB, because the implementer could not run it: 36 tests, 34 passed, 0 skipped, 2 failed. All four new T48 cases passed. The two failures are RoomOperations_OnTwoHosts_SurviveDuplicateRequestsAndKilledTransactions (split true and false), 409 hotel.has-rooms at RoomManagementOperationSqlTests.cs:147. That is the known A25, not caused by this Task.
+    - The new tests against the production code before the change, in a scratch copy: T46 and T47 between services fail 10 of 12, as the implementer reported. T48 after a failed hold also fails between services. The monolith cases pass on the old code too, which is expected because everything rolls back there.
+    - A probe for the blocking finding: 9 of 9 passed on the old production code, 9 of 9 fail on the new one.
+    - The fix described in the finding, tried in the scratch copy only: the probe, the ChangePeriod scenarios (monolith and services with local roles, 19 each) and the domain tests of Reservation and Room (75) passed.
+    - `git diff --check` for the commit: clean.
+
+    ## Accepted from the implementer, not repeated
+    `dotnet build` and `dotnet test` at the root without SqlServer (547 passed in NEvo.Booking.Tests), and `nevo-specflow docs check`.
+
+    ## Not covered
+    - The screens in a browser. That the UI offers the refused days was read in canChangeDates.ts and datesStepOf.ts, not clicked.
+    - T48 with a first request that fails while the second is in flight. The test runs them one after the other, because the present store refuses other contents while a record is open. Row 6 has to show the simultaneous case.
+    - A late HoldRoom after the second try was already confirmed: read only (refused, because the claim is firm), no test between services.
+
+    After the correction, the SqlServer category needs a run only if more than the rule in Reservation.cs and tests changes.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: examples/BookingSystem/NEvo.Booking.Reservations.Domain/Reservation.cs:80
+        severity: blocking
+        text: |-
+          The new rule refuses the same days also when their hold has already run out. D-5, backend "A hold for each try" point 3 and T51 speak of exactly the days the reservation HOLDS, "refused as today". Days whose time to confirm is over are not held, and the code before this change accepted them.
+
+          Shown with a probe in all three setups (monolith, services with local roles, services with claims roles), run on the production code before and after this commit:
+          1. Confirmed or pending reservation, propose other days, 16 minutes pass, the room is free on those days, propose the same days again, confirm. Before: 200 and confirmed. Now: 409 room.not-available.
+          2. Pending reservation whose own time ran out, propose its own days again, confirm. Before: 200 and confirmed. Now: 409 room.not-available.
+          9 of 9 probe cases passed before and 9 of 9 fail now.
+
+          Impact: case 1 is a normal path of the screens. N6 says that after a proposal has run out the days can be confirmed again, and canChangeDates.ts opens "Change dates" when the proposal has no time left. The user picks the same free days again and is told that the room is not available. It stays so until somebody withdraws the old proposal. Case 2 is reachable through the API only.
+
+          Expected fix: refuse in Reservations only while the days may still be held, and let Availability decide otherwise:
+          - the own period: when the reservation is Confirmed or ConfirmBy > now;
+          - the period of the proposal: when its ConfirmBy > now.
+          Availability still refuses when the claim is firm after all (both answers of a confirmation lost), so nothing unsafe is let through. Correct the comments of ConfirmBy, which say that it is for display only.
+          Add tests: domain tests at the boundary (one tick before the end refused, at the end accepted, the earlier hold given up), and a scenario in both deployments that proposes the same days after the time ran out and confirms them.
+      - id: F2
+        change: raised
+        place: tests/NEvo.Booking.Tests/Scenarios/ReservationScenarios.cs:215
+        severity: minor
+        text: |-
+          Some new tests do not follow R44 (separate preparation, action and checks, one behaviour each), which task.md asks for and the answer to question 13 claims.
+          - ChangePeriod_SameDaysAsHeldOrProposed_IsRefusedAsNotAvailable runs Arrange, Act, Assert twice, for two behaviours: the held days and the proposed days.
+          - AvailabilityRoomTests.Hold_CoexistingOpenHolds_StillBlockMaintenanceAndOtherReservationsUntilExpiry checks maintenance, other reservations and expiry in one "Act & Assert".
+          - AvailabilityRoomTests.Hold_SameReservationAndIdenticalDaysWithOpenHold_CoexistsAndReleasesIndependently releases and confirms inside Assert.
+          - ReservationOperationSqlTests.RetryDifferentDaysAfterFailedHoldAsync puts the first, failing request and the removal of its record under Act. Both are preparation.
+          Impact: these tests are an example for readers, and a failure does not say which guarantee broke.
+          Expected fix: one test for each behaviour, and the preparation in Arrange.
+      - id: F3
+        change: raised
+        place: tests/NEvo.Booking.Tests/Services/ServicesFailureTests.cs:744
+        severity: minor
+        text: |-
+          The removal of the open UserOperation row exists three times: RemoveOpenOperationAsync here and in MonolithFailureTests, and inline in ReservationOperationSqlTests. Nothing says why a test deletes this row.
+          Impact: row 6 has to find and remove all three when a failed try no longer leaves a record, and a reader cannot see that this is a temporary stand-in for D-14.
+          Expected fix: one helper beside FailureSteps that takes IBookingSystem, with one sentence that it stands in for D-14 until row 6.

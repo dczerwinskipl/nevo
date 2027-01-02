@@ -1,0 +1,19 @@
+schemaVersion: 2
+id: 871c367e-173d-88d4-b0ff-6c749f05391c
+noteId: 7f717d85-a4cc-88bc-9978-284d889ca511
+previous: 8dbf438a-e367-423b-86c6-7cef697cd28c
+at: 2026-12-31T17:05:51.497Z
+author:
+  kind: owner
+  actorId: user:dominikczerwinski
+  trust: authenticated
+change:
+  kind: decide
+  instruction: |-
+    Approved. Derive a stable internal HoldId from the complete operation identity using an unambiguous, deterministic encoding.
+
+    Keep the public OperationId and existing Availability contracts unchanged. Use a simple internal implementation without introducing additional public abstractions or framework building blocks.
+
+    Cover the identified collision scenario and independent retry, confirmation and release with targeted regression tests.
+  route:
+    kind: in-place

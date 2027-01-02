@@ -1,0 +1,29 @@
+schemaVersion: 1
+id: f3100c8e-bc6c-8108-b846-5afb61209976
+kind: issue
+title: Mark the pull request and merge commit as breaking (F10)
+body: |-
+  Task `identity-services` delivered F10 (`MapNevoIamIdentity(prefix)` now maps `GET {prefix}/me`).
+
+  When preparing the pull request and merge commit, include the F10 breaking change note alongside F1 and F4:
+
+  - Breaking title/scope: `feat(iam)!: map GET {prefix}/me in NEvo.Iam.Identity`
+  - Footer: `BREAKING CHANGE: MapNevoIamIdentity(prefix) now maps GET {prefix}/me for the signed-in user's profile and effective permissions. Hosts that previously mapped a custom {prefix}/me endpoint (such as OwnProfile) must remove their own mapping to avoid duplicate route registration errors.`
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 862431b9-cb77-47ac-a014-e056cbc5eb4d
+  sessionId: f74f65a7-fec7-4e62-8ff5-20d94c9b2b10
+  taskId: identity-services
+target:
+  taskId: reference-guides
+refs:
+  - path: src/NEvo.Iam.Identity/Features/IamIdentityManagementEndpoints.cs
+    line: 36
+    endLine: 38
+createdAt: 2027-01-01T10:01:29.598Z
+actor:
+  archetype: implementer
+  provider: antigravity
+  model: gemini-4-neon-medium

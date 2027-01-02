@@ -1,0 +1,45 @@
+schemaVersion: 1
+id: c6f2d5eb-7f3f-8a7b-8c3c-b59a1a61ea98
+kind: issue
+title: Review the refund example again and correct its domain model and structure
+body: |-
+  The owner asked for this after `refund-example` was approved: review the refund example again in full, catch what breaks our rules, and correct it. The approval of `refund-example` (review, attempt 2) was wrong on the domain model and the structure. It checked behaviour over HTTP well, but not these points. Do not rely on its answers to questions 5, 11 and 12.
+
+  ## Review again
+  All of `Refunds/`, `Accounts/`, `RefundTests.cs`, the README section and `docs/usage/repeatable-operations.md`, against:
+  - questions 1 to 13 of `development.coding-conventions`, with evidence for each answer
+  - R40, R41 and R43 of the Specification
+  - the criteria of `docs/usage/domain-driven-design.md`, step 1
+  - the neighbours `Ordering/` and `Patterns/` in the same project
+
+  The list below is what is known now, not the limit of the review.
+
+  ## Known violations
+  1. **`RefundOrder` is a plain class.** It has rules that depend on its state, named refusals and a consequence for another module, which is where the DDD guide asks for an aggregate. `Ordering/Order.cs` does it with `AggregateRoot<Guid>` and `Raise`. Nothing explains the difference (R41, R43).
+  2. **The event is made outside the domain.** `ApproveRefundHandler` creates `RefundApproved` and calls `PublishAsync`. Whoever calls `order.ApproveRefund()` elsewhere changes the state without an event. Expected: the aggregate raises a domain event, and a mapping makes the integration event of it, as in `Ordering/CancelOrder.cs`.
+  3. **The domain depends on messaging.** `RefundOrder` returns `MessageRefusedException` from `NEvo.Messaging.Context`. Expected: `Refusal` from `NEvo.Ddd`, turned into the exception in the handler. `RefundOrder.cs` also holds `Shop` and two not-found exceptions of the application.
+  4. **Authorization is mixed into the registration.** `RefundsModule.cs` holds `ShopScope`, `ApproveRefunds` and `RefundBindings`. The design gives it `AddRefunds()` and `MapRefunds()` only. Expected: a place of their own, for example `Refunds/Authorization/`, as in the EventSourcing example.
+  5. **The composition of the host is inside one module.** `RefundsHostRegistration` is in `Shop.Refunds` but puts refunds and accounts together. Expected: outside both modules. Look also at the circle between them: `RefundsDbContext` uses `Shop.Accounts`, and the accounts handler uses `RefundsDbContext`.
+  6. **The guide teaches the same.** `docs/usage/repeatable-operations.md` shows the plain class, `MessageRefusedException` in the entity and the event made in the handler. Correct it together with the example.
+
+  ## Must stay
+  The answers, codes and guarantees that `RefundTests` holds: one effect, the same answer at a replay, rollback of the order, the entry and the operation together, permission asked again at a replay, and the audit records. Compile and run the changed snippets of the guide.
+
+  ## Scope
+  The text of `example-independence` does not cover these corrections yet. Whoever takes this note settles that first with `tasks propose-change`.
+source:
+  kind: session
+  sessionId: 46bbb435-f686-40fc-813c-6ef16d129368
+target:
+  taskId: example-independence
+refs:
+  - path: examples/Concepts/NEvo.Examples.Concepts/Refunds/RefundOrder.cs
+  - path: examples/Concepts/NEvo.Examples.Concepts/Refunds/ApproveRefund.cs
+  - path: examples/Concepts/NEvo.Examples.Concepts/Refunds/RefundsModule.cs
+  - path: examples/Concepts/NEvo.Examples.Concepts/Refunds/RefundsHostRegistration.cs
+  - path: examples/Concepts/NEvo.Examples.Concepts/Accounts/AccountsModule.cs
+  - path: docs/usage/repeatable-operations.md
+createdAt: 2027-01-01T13:02:12.812Z
+actor:
+  provider: claude
+  model: opus

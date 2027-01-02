@@ -48,7 +48,7 @@ public sealed class EmbeddedIamAuthorizationTests : AuthorizationScenarios
         var client = monolith.ClientWith(monolith.TokenWithClaimedRoles(Users.Nobody.Name, $"hotel-manager;hotel={Hotels.A}"));
 
         // Act & Assert
-        (await client.GetAsync("/api/rooms")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await client.GetAsync("/api/room-management/rooms")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 }
 
@@ -58,7 +58,7 @@ public sealed class EmbeddedIamAuthorizationTests : AuthorizationScenarios
 /// </summary>
 public sealed class EmbeddedIamTests : IAsyncLifetime
 {
-    private const string SwaggerRedirect = "http://localhost:7210/oauth2-redirect.html";
+    private const string SwaggerRedirect = "http://localhost:7210/api/swagger/oauth2-redirect.html";
 
     private static readonly Days Stay = new(10, 15);
 
@@ -86,7 +86,7 @@ public sealed class EmbeddedIamTests : IAsyncLifetime
     private async Task<HttpClient> SignedInAsync(string user) => _monolith.ClientWith(await _identity.PasswordTokenAsync(user));
 
     private static Task<HttpResponseMessage> AssignAsync(HttpClient client, string user, string role, params Guid[] hotels) =>
-        client.PostAsJsonAsync("/iam/assignments", new
+        client.PostAsJsonAsync("/api/iam/assignments", new
         {
             subject = new { kind = "user", id = user },
             roleId = role,
@@ -109,7 +109,7 @@ public sealed class EmbeddedIamTests : IAsyncLifetime
 
         await (await rafal.ConfirmAsync(reservationId)).ShouldBeOkAsync();
         (await rafal.RegisterAsync(Guid.NewGuid(), Hotels.A, "102")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        (await rafal.GetAsync("/iam/roles")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await rafal.GetAsync("/api/iam/roles")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await AssignAsync(rafal, "second", "reception", Hotels.A)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
@@ -117,7 +117,7 @@ public sealed class EmbeddedIamTests : IAsyncLifetime
     public async Task FirstAdministrator_BusinessAccess_ComesFromTheBootstrapGrants()
     {
         // Act
-        var roles = await _admin.GetFromJsonAsync<List<JsonElement>>("/iam/roles");
+        var roles = await _admin.GetFromJsonAsync<List<JsonElement>>("/api/iam/roles");
 
         // Assert
         roles!.Select(r => r.GetProperty("roleId").GetString())
@@ -141,10 +141,10 @@ public sealed class EmbeddedIamTests : IAsyncLifetime
         var before = (await DenialsAsync()).Count;
 
         // Act & Assert
-        foreach (var path in new[] { "/api/rooms", "/api/reservations", "/api/availability/free-rooms?start=2030-03-10&end=2030-03-15" })
+        foreach (var path in new[] { "/api/room-management/rooms", "/api/reservations", "/api/availability/free-rooms?start=2030-03-10&end=2030-03-15" })
             (await second.GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
-        (await second.GetAsync("/iam/roles")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await second.GetAsync("/api/iam/roles")).StatusCode.Should().Be(HttpStatusCode.OK);
         (await AssignAsync(second, "rafal", "reception", Hotels.A)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
         var denials = await DenialsAsync();
@@ -162,7 +162,7 @@ public sealed class EmbeddedIamTests : IAsyncLifetime
         var token = UserJwts.Sign(key, UserJwts.Issuer, "admin", [], ExampleIdentityHost.Audience);
 
         // Act & Assert
-        (await _monolith.ClientWith(token).GetAsync("/iam/roles")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await _monolith.ClientWith(token).GetAsync("/api/iam/roles")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
     [Fact]
@@ -186,17 +186,17 @@ public sealed class EmbeddedIamTests : IAsyncLifetime
         var client = _monolith.CreateClient();
 
         // Act & Assert
-        var document = JsonDocument.Parse(await client.GetStringAsync("/swagger/v1/swagger.json")).RootElement;
+        var document = JsonDocument.Parse(await client.GetStringAsync("/api/swagger/v1/swagger.json")).RootElement;
         document.GetProperty("components").GetProperty("securitySchemes").GetProperty("Identity").GetProperty("flows")
             .GetProperty("authorizationCode").GetProperty("authorizationUrl").GetString().Should().Be("https://localhost:7204/connect/authorize");
-        (await client.GetAsync("/oauth2-redirect.html")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await client.GetAsync("/api/swagger/oauth2-redirect.html")).StatusCode.Should().Be(HttpStatusCode.OK);
 
         // Arrange
         var browser = new IdentityBrowser(_identity.Client(), SwaggerRedirect);
 
         // Act & Assert
         await browser.PasswordAsync("admin");
-        (await _monolith.ClientWith(await browser.TokenAsync()).GetAsync("/api/rooms")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await _monolith.ClientWith(await browser.TokenAsync()).GetAsync("/api/room-management/rooms")).StatusCode.Should().Be(HttpStatusCode.OK);
 
         // The page calls the token endpoint from its own origin.
         using var identity = _identity.Client();
@@ -208,7 +208,7 @@ public sealed class EmbeddedIamTests : IAsyncLifetime
     }
 
     private async Task<List<JsonElement>> DenialsAsync()
-        => (await _admin.GetFromJsonAsync<List<JsonElement>>("/iam/audit?take=1000"))!
+        => (await _admin.GetFromJsonAsync<List<JsonElement>>("/api/iam/audit?take=1000"))!
             .Where(a => a.GetProperty("outcome").GetString() == "Denied").ToList();
 }
 
@@ -240,7 +240,7 @@ public sealed class EmbeddedIamProductionTests
         // A second administrator of the monolith only: the identity host does not know that role, so it issues a token for the
         // password alone.
         await identity.CreateAccountAsync(adminToken, "manager");
-        (await monolith.ClientWith(adminToken).PostAsJsonAsync("/iam/assignments",
+        (await monolith.ClientWith(adminToken).PostAsJsonAsync("/api/iam/assignments",
                 new { subject = new { kind = "user", id = "manager" }, roleId = "iam-administrator", scope = new { dimensions = new { } } }))
             .StatusCode.Should().Be(HttpStatusCode.OK);
         var manager = identity.Browser();
@@ -248,8 +248,8 @@ public sealed class EmbeddedIamProductionTests
         var passwordOnly = await manager.TokenAsync();
 
         // Act & Assert
-        (await monolith.ClientWith(passwordOnly).GetAsync("/iam/roles")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        (await monolith.ClientWith(passwordOnly).PostAsJsonAsync("/iam/roles", NewRole)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await monolith.ClientWith(passwordOnly).GetAsync("/api/iam/roles")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await monolith.ClientWith(passwordOnly).PostAsJsonAsync("/api/iam/roles", NewRole)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
         // Arrange
         var managerKey = await manager.EnrollAsync();
@@ -258,8 +258,8 @@ public sealed class EmbeddedIamProductionTests
         var mfaToken = await withMfa.TokenAsync();
 
         // Act & Assert
-        (await monolith.ClientWith(mfaToken).GetAsync("/iam/roles")).StatusCode.Should().Be(HttpStatusCode.OK);
-        (await monolith.ClientWith(mfaToken).PostAsJsonAsync("/iam/roles", NewRole)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await monolith.ClientWith(mfaToken).GetAsync("/api/iam/roles")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await monolith.ClientWith(mfaToken).PostAsJsonAsync("/api/iam/roles", NewRole)).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     private static readonly object NewRole = new { roleId = "empty", displayName = "Empty", permissions = Array.Empty<string>() };

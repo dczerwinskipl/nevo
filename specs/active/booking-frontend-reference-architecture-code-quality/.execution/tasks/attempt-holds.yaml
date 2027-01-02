@@ -1,0 +1,12 @@
+version: 5
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: attempt-holds
+run:
+  workflow:
+    id: task-standard
+    version: 1
+    revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
+  position:
+    state: terminal
+    outcome: completed
+  lastEntry: 4

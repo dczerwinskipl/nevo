@@ -63,7 +63,7 @@ public abstract class ServiceAuthorizationScenarios : AuthorizationScenarios
         var service = await Services.Identity.ServiceTokenAsync("reservations", ExampleIdentityHost.ReservationsSecret);
 
         // Act & Assert
-        await ShouldHaveNoRightsAsync(System.Client(Module.RoomManagement, service), "/api/rooms/my-rights");
+        await ShouldHaveNoRightsAsync(System.Client(Module.RoomManagement, service), "/api/room-management/my-rights");
         await ShouldHaveNoRightsAsync(System.Client(Module.Availability, service), "/api/availability/my-rights");
     }
 
@@ -76,7 +76,7 @@ public abstract class ServiceAuthorizationScenarios : AuthorizationScenarios
     }
 
     private async Task<HttpStatusCode> DispatchAsync(string? token, object envelope) =>
-        (await Services.AvailabilityHost.Client(token).PostAsJsonAsync("/api/messages/dispatch", envelope)).StatusCode;
+        (await Services.AvailabilityHost.Client(token).PostAsJsonAsync("/internal/messages/dispatch", envelope)).StatusCode;
 
     private async Task<(int Messages, int Handlers)> InboxAsync()
     {
@@ -101,7 +101,7 @@ public sealed class LocalRolesAuthorizationTests : ServiceAuthorizationScenarios
 
         // Act & Assert
         var unassigned = System.Client(Module.RoomManagement, UserJwts.Sign(key, issuer, "mallory", [claim, "hotel-manager"], audience));
-        (await unassigned.GetAsync("/api/rooms")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await unassigned.GetAsync("/api/room-management/rooms")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
         var assigned = System.Client(Module.RoomManagement, UserJwts.Sign(key, issuer, Users.ManagerOfA.Name, [claim], audience));
         (await assigned.RoomsAsync()).Total.Should().Be(0);
@@ -128,7 +128,7 @@ public sealed class LocalRolesAuthorizationTests : ServiceAuthorizationScenarios
         var token = await IdentityUserTokenAsync();
 
         // Act & Assert
-        (await System.Client(Module.RoomManagement, token).GetAsync("/api/rooms")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await System.Client(Module.RoomManagement, token).GetAsync("/api/room-management/rooms")).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 }
 
@@ -141,11 +141,11 @@ public sealed class ClaimsRolesAuthorizationTests : ServiceAuthorizationScenario
     {
         // Act & Assert
         // 'maria' and the users of the test are assigned in configuration, which this mode does not read.
-        (await System.RoomManagement(new User("maria", null)).GetAsync("/api/rooms")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        (await System.RoomManagement(new User(Users.ManagerOfA.Name, null)).GetAsync("/api/rooms"))
+        (await System.RoomManagement(new User("maria", null)).GetAsync("/api/room-management/rooms")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await System.RoomManagement(new User(Users.ManagerOfA.Name, null)).GetAsync("/api/room-management/rooms"))
             .StatusCode.Should().Be(HttpStatusCode.Forbidden);
         // Nor does the identity host give roles.
-        (await System.Client(Module.RoomManagement, await IdentityUserTokenAsync()).GetAsync("/api/rooms"))
+        (await System.Client(Module.RoomManagement, await IdentityUserTokenAsync()).GetAsync("/api/room-management/rooms"))
             .StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
@@ -153,7 +153,7 @@ public sealed class ClaimsRolesAuthorizationTests : ServiceAuthorizationScenario
     public async Task ClaimsRoles_RoleClaimWithoutAHotel_GivesNothing()
     {
         // Act & Assert
-        (await System.RoomManagement(new User("carol", "hotel-manager")).GetAsync("/api/rooms"))
+        (await System.RoomManagement(new User("carol", "hotel-manager")).GetAsync("/api/room-management/rooms"))
             .StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 }

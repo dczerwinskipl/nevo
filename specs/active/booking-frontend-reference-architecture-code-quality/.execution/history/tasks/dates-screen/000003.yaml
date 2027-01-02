@@ -1,0 +1,173 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: dates-screen
+kind: attempt
+step: review
+attempt: 1
+sequence: 3
+startedAt: 2026-12-31T13:37:56.179Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 661e6d16-c1a0-41d6-8eed-81fb6049d093
+hostData:
+  kind: agent-attempt
+  attemptId: 054d63c8-db9d-4afe-9d6a-d1edf7b105f2
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 421dde4bbb8e70d46b3d5fe33e08334dae09440495990fc62cf5fc1ad86005b8
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-31T13:42:11.588Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 661e6d16-c1a0-41d6-8eed-81fb6049d093
+requestDigest: 11ac063fdb613d2a64932a49f66029d1e14eddd8d6d3c1777e4627836ab9d611
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    ## Verdict
+    Changes requested: one blocking finding (K8 is in `task.md` and is missing), two minor ones. The rest holds: the rendered screens are the accepted ones,
+    the new parts each have one job, and no made-up data of this Task is left.
+
+    ## Read
+    All of commit 11514e61 outside SpecFlow's records, the whole `change-dates` folder with what it uses (`writeOutcome`, `useStepAnswer`, `ActionBar`, read model),
+    `task.md`, `ux.md`, Behaviour, Architecture, the React and Booking guides, and `task.md` of the Tasks that build on this one.
+    - **Scope:** V3, N6, K11, S5 (T20 to T22) are done and tested. K8 is not.
+    - **Structure:** `useShownReservation`, `useReturnToReservation`, `datesStepOf`, `KeepFocus` are cohesive and in the folder of the operation. No import direction changed.
+    - **Made-up data:** the dates part is gone from `shared/made-up.ts`. The "Add room" part that stays belongs to the rooms screens (`management-ui`).
+    - **Replaced tests (AC15):** the list matches the diff; each removed expectation has the successor it names.
+    - **Suppressions:** the entries of the three files are removed, and the casts are really gone.
+    - **Lost days on a layout change, reload, lost right or not-found:** left out openly, in note 8a7b6969 to `reservation-ui`. Accepted.
+
+    ## Checks I ran
+    - **Rendered screens**, because the implementer's look came before their last refactor. Headless Edge, made-up identity host and API, the eight states of `ux.md` at
+      1440 EN light, 1024 PL dark, 375 PL light, 320 EN dark (32 pictures; "cancelled" found by a press, the others by a reading). All texts are the accepted ones, nothing is wider
+      than the window, no script error, no write. I opened five of the pictures and compared them with the accepted ones; for the rest I relied on their texts and measurements.
+      The focus went to the room and its state when the calendar went. The focus ring there is named in `ux.md` and is no finding.
+    - **Four probe tests** in the whole application, removed again: two for K8, one for a room that is not free after a change, one counting requests. They are the evidence of the findings.
+
+    ## Accepted from the implementer, not repeated
+    Typecheck, lint, the full test run (615 passed, 1 expected fail, which is the deliberate one in `testSupport.test.ts`), build and docs check: reported after the last code change.
+
+    ## Not checked by anybody
+    A real backend, a screen reader, a real phone, a pass with the Tab key. I did not repeat the other combinations of width, language and theme, the longest room name, or a proposal running out on the
+    rendered screen.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/change-dates/useHoldNewDates.tsx:42 (isOwn, and the effect that leaves) and proposeDates.ts (matchesOwnProposal in proposeDates)
+        severity: blocking
+        text: |-
+          K8 is in the scope of this Task ("S5, N6, K8/K11 and V3") and is not done; neither ux.md nor the feedback says so.
+          After a lost answer the step still closes by itself and drops days the user chose since. Reproduced with two probe
+          tests in the whole application: hold 13-16 Jan, the proposal is made and the answer is a 500, then choose 17-19 Jan.
+          (a) Press "Hold new dates": the step goes to /reservations/{id}, which shows 13-16 Jan, and 17-19 Jan are lost.
+          (b) Press nothing, the window only reads again: the same.
+          Why it matters: N6 says the step never closes by itself and never removes the chosen days; K8 says the proposal that
+          exists is shown and the other days stay. The user asked for 17-19 Jan and lands on a panel that offers to confirm
+          13-16 Jan. The guide now says that the step "stays open until the user leaves it, and keeps the chosen days", which is
+          not true here. app/changeDates.test.ts, "still recognizes own lost-answer proposal without changed alert even after
+          choosing other days", keeps the old behaviour as an expectation.
+          Expected fix, possible with the existing reads: go back to the reservation only when the days chosen now are the
+          unanswered ones. With other days, take the reading as the present state and stay: the accepted state 3 ("New dates
+          cannot be sent now", the proposal, "Chosen days") fits without a new text. Do this for the press and for a reading in
+          the background. Replace that test and add one for the background reading, both citing K8/N6 (T18), list them for AC15,
+          and add the case to ux.md and to the guide. Versions, replay and reload stay with reservation-ui.
+      - id: F2
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/change-dates/ChangeDates.tsx:50 (fits) and the notice made from it
+        severity: minor
+        text: |-
+          `fits` knows only the first possible day and the nights of the reservations that were read, not the answer of
+          Availability. When the reservation changed and Availability says that the room is not free (probe test with no free
+          room, as with maintenance), the screen says "the room is not available. Choose other days." under the calendar, but
+          "Check your days and confirm again." above a button that cannot be used. The user is told to do what is not possible.
+          Expected fix: when the check has answered and the room is not free, the notice says the accepted "Your days no longer
+          fit. Choose other days." Add a test.
+      - id: F3
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/change-dates/useShownReservation.ts (effect on `seen`) and useHoldNewDates.tsx (readAround before the answer "changed")
+        severity: minor
+        text: |-
+          One press that finds a change reads the three lists and the free rooms three times (12 requests after the one that
+          found it, counted in a probe test): readAround() in `hold`, then the effect after markChanged(), then the effect again
+          when the reservation is followed. It costs requests and restarts the check of the room, so the button is unusable
+          for longer. Two places own the same rule "after a change, read again".
+          Expected fix: one owner. Leave the reading after a change to useShownReservation, once for each change, and call
+          readAround() in `hold` only for a done press.

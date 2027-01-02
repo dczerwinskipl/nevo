@@ -1,0 +1,155 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: stay-ui
+kind: attempt
+step: review
+attempt: 2
+sequence: 4
+startedAt: 2027-01-02T04:14:26.973Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 12f4cd28-17df-4d96-8263-1189b73a5d2b
+hostData:
+  kind: agent-attempt
+  attemptId: 80db6c07-1096-4a26-8e92-df7e01103efc
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 7ce042da4147ed2896e51f8b291da864af768c5e79e5d715c4318dc404743a27
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 6a18ef90a62d80c16b8e78121ce62ddcda8a438eba35256ce0451514ed838b94
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2027-01-02T04:25:27.864Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 12f4cd28-17df-4d96-8263-1189b73a5d2b
+requestDigest: c58db780f25cd963b5d81d9e1367765cb0b2b76ae33b83d22cf639eaf02a7e5c
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    Seven of the eight findings are fixed. F1 is fixed for the second write and for wide windows, but not for the phone, so the Task goes back once more. The remaining correction is small and stays in the Change dates step.
+
+    Accepted from the implementer, not repeated: typecheck, lint, build, the whole test run (814 passed, 1 expected failure), `docs check`, and their Edge scenarios.
+
+    Checks I ran, all on commit 303029b6:
+    - Read the whole diff of the attempt, and the users of `useRecovery` in rooms and hotels, because that shared hook was changed. Their buttons now also wait for the reading after "Try again"; I found no regression by reading.
+    - Temporary tests of the whole application, because the corrections change timing that the new tests see only at single moments: holds on a wide window and a phone, with a fast and a slow reading, opened from the panel and by address; "Try again" with a slow reading; a failed hold followed by a colleague's change; leaving during the reading and coming back; each right failing alone; renderings of the clock. Everything behaved right except the phone case in F1.
+    - Headless Edge with a made-up identity host and API. Measured frame by frame how long the false sentence is visible. Looked at the changed states at 1440 EN light, 1024 PL dark, 375 PL light and 320 EN dark: nothing wider than the window, no script errors of the application. I opened three of the pictures; the others were checked only by their text and width.
+
+    The temporary tests are removed, and nothing in the project was changed.
+
+    Nobody checked: a live backend, a real phone, a screen reader, a pass with the Tab key. "Try again" in rooms and hotels with a slow reading was only read, not run.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: still-open
+        text: |-
+          The double write is fixed. On a phone, the user's own proposal is still shown as somebody else's change after every successful hold.
+
+          Fixed, seen in tests of the whole application with a slow reading: a second press of "Hold new dates", of a repeated "Reserve room", or of "Reserve room" during "Try again" sends nothing. On a wide window the own proposal is never drawn, neither after a press nor after "Try again".
+
+          Missing: on a phone the former step stays on the screen while it slides out. Going back calls `open()` in `shared/step/steps.ts`, which deletes the outcome and `said` of the step. `holding` in `change-dates/useHoldNewDates.tsx:66` becomes false, `setShown(row)` takes the new row, and the panel that slides out is drawn anew: the calendar disappears, and "New dates cannot be sent now. Another change of dates waits for a confirmation" stands above the button.
+          Measured in Edge at 375 px: about 290 ms, 19 frames, full opacity, starting at the resting place of the panel. It happens every time, after a press and after "Try again", with a fast and a slow reading, opened from the panel or by address. Before this Task the hook prevented it on purpose ("Until the step has gone, it keeps what the user saw").
+
+          Expected: once the step is going back or was left, it keeps drawing the reservation it had, for example by counting `store.isLeft(step)` or the leaving of `useReturnToReservation` as holding too. Add a phone test (`resizableWindow().becomePhone()`) that watches the page with a MutationObserver from the press until the step has gone. The present tests look only at single moments on a wide window, so they cannot see this.
+      - id: F2
+        change: verified
+        text: 'Tests of the whole application with the rights of Rooms, Availability and Reservations failing one at a time. Every panel that waits for the missing right shows "Try again" (reservation, Change dates, summary), and after it the actions are back. Edge at 1440, 1024, 375 and 320 px: the retry is there and brings the actions back without a write. `retryRights`, which drives the notice of the list, is unchanged.'
+      - id: F3
+        change: verified
+        text: 'Edge at all four widths with a reservation of a hotel that cannot be chosen and unknown rights: without kept days the alert with "Try again" instead of the endless skeleton; with kept days the sentence once, the retry and the chosen days.'
+      - id: F4
+        change: verified
+        text: "Read `useClock.ts` and the two new tests (remaining time after 20 minutes, nights freed after another hold ran out). Counted renderings in a probe: none extra for a new rendering, one per second while the time runs, none after it or without a time. So the cached snapshot causes no endless rendering and no needless ticking, and a new rendering has the present time."
+      - id: F5
+        change: verified
+        text: 'Read the order in `useReserveAgain.tsx`, and ran the case the new test leaves out: leaving while the last reading of a repetition is under way. No "held" note in the tab, no failure above the list, and the new reservation opens later without "changed since".'
+      - id: F6
+        change: verified
+        text: Read the tests. Cancel has the refusal and the new identity, Reserve again has the conflict and a second press with new ids, and E6 chooses other days before the reload and "Try again".
+      - id: F7
+        change: verified
+        text: The state is set in `useLayoutEffect` again, with two suppressions on their lines, each with its reason. The calendar opens at the right weeks in Edge.
+      - id: F8
+        change: verified
+        text: The sentence in the guide no longer names `useReserveRoom`, `leftFailure` is no longer returned and `readAll` now has a caller, and both tests have names that fit.
+      - id: F9
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/confirm/confirmReservation.test.ts ("shows the rights-retry alert for a reservation of an unchoosable hotel ...") and change-dates/changeDates.test.ts ("shows the rights-retry alert once with kept days ...")
+        severity: minor
+        text: |-
+          The set-up of the two new tests for F3 misleads the reader. The first sets `srv.state.hotels = [B]` and overwrites it two lines later, so the first line does nothing. The comment of the second says the reservation is in hotel B, which cannot be chosen; it is in hotel A, and only B can be chosen.
+          The tests check the right thing. Expected: remove the dead line and correct the comment.

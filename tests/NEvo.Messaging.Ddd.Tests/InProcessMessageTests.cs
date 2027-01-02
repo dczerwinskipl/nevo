@@ -207,7 +207,7 @@ public class InProcessMessageTests
         using var http = new HttpClient { BaseAddress = new Uri(app.Urls.First()) };
 
         // Act
-        var response = await http.PostAsJsonAsync("/api/messages/dispatch", Forged());
+        var response = await http.PostAsJsonAsync("/internal/messages/dispatch", Forged());
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);

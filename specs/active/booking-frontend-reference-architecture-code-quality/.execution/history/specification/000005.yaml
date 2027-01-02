@@ -1,0 +1,139 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+kind: attempt
+step: breakdown-review
+attempt: 1
+sequence: 5
+startedAt: 2026-12-31T10:12:16.561Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-high
+    modelTitle: Gemini Neon (High)
+    sessionId: e9c4c439-4be1-4e99-81b2-6f60fe08237c
+hostData:
+  kind: agent-attempt
+  attemptId: 84fee42d-b1d0-42ac-aedc-3726e13d2388
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  launch:
+    session: fresh
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Unrestricted (local host)
+  reportedModel: gemini-4-neon-high
+endedAt: 2026-12-31T10:18:48.536Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-high
+    modelTitle: Gemini Neon (High)
+    sessionId: e9c4c439-4be1-4e99-81b2-6f60fe08237c
+requestDigest: c66c366d486f1bb968e3f5f67938b5a8219a748340bc55500490e1da1711fef4
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    Reviewed all 16 draft Tasks against the Specification (overview, behaviour, backend, architecture, decisions, api-draft, research, nevo-ui-proposal), SpecFlow task-type/workflow definitions, and repository conventions. Requesting changes for three blocking issues and two minor clarifications recorded in the findings list.
+
+    Coverage and coupling summary:
+    - Requirements R1–R30, visible changes V1–V9, rules N1–N9, edge cases K1–K13, defects E1–E6, framework changes F1–F2, acceptance criteria AC1–AC34 (including AC6a), and durable documentation targets in backend.md#documentation-impact are all mapped across the 16 Tasks with an acyclic DAG.
+    - Structural, temporal, and data coupling follow development.package-boundaries: no upward src/ references, no new NuGet packages, only the three owner-approved npm dev packages, and per-module UserOperations persistence with no cross-module reads.
+    - The three blocking issues concern ui-screens workflow/context alignment, missing out-of-solution IamConsole/nginx verification on iam-path and routes, and an ordering gap between reserve-again and web-core.
+
+    Checks run (all read-only; no project files changed):
+    - nevo-specflow docs get --content for development.architecture-overview, development.package-boundaries, development.coding-conventions, development.testing, development.react-code, development.booking-frontend, development.iam-frontend, development.ui-design, development.nevo-ui: loaded current authoritative guidance.
+    - nevo-specflow workflow actions, workflow context, workflow findings list, notes list --status all, tasks list --json: verified 16 draft Tasks, 0 open findings, 0 open notes.
+    - nevo-specflow specs documents validate: Valid (overview 1/1).
+    - Inspected .nevo/definitions/task-type/*.yaml, .nevo/definitions/workflow/task-*.yaml, NEvo.sln, .github/workflows/dotnet.yml, examples/IamConsole/*, examples/BookingSystem/docker/ui.inc, NEvo.Booking.Identity.Api/OwnProfile.cs, examples/BookingSystem/web/features/rooms/edit/useAddRoom.ts, tests/NEvo.Booking.Tests SqlServer traits, and docs/ file inventory to verify Task assumptions and verification commands against the repository.
+    - Not run: dotnet build/test and npm checks (no production or test code changed in this breakdown step).
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: specs/active/booking-frontend-reference-architecture-code-quality/tasks/comparison-screen/task.md
+        severity: blocking
+        text: "All three ui-screens Tasks (comparison-screen, dates-screen, recovery-screen) contradict the task-ui-screens workflow exit gate and omit architecture.md from required context. First, task-ui-screens.yaml Step 1 (screens, archetype implementer-ui) enforces exit gate screens-recorded requiring a Task ux document (ux.md with sections 'Screens to accept' and 'Differences from the mockup'), whereas these three Tasks instruct implementer-ui to produce *-mockup.md via malformed hyphenated context instructions ('Produce-comparison-screen-mockup.md', 'Produce-dates-screen-mockup.md', 'Produce-recovery-screen-mockup.md') and downstream Tasks (web-core, management-ui, reservation-ui) carry matching broken instructions ('Read-recovery-screen-mockup.md', 'Read-comparison-screen-and-recovery-screen-mockups', 'Read-dates-screen-and-recovery-screen-mockups'). Second, none of the three ui-screens Tasks include architecture (architecture.md) in required context while requiring development.booking-frontend (which documents the old architecture to be retired), hiding the approved UnfinishedOperation Alert design, DatesStep states, roomEditOf/differs model, and target slice layout during Step 1/Step 2 implementation. Third, management-ui and reservation-ui instruct reading recovery-screen outputs for N2/N4/N8/N9 recovery copy and states without declaring a direct dependency on recovery-screen. Expected fix: update comparison-screen, dates-screen, and recovery-screen task.md and contexts to align with task-ui-screens (start with 'Screens first' on made-up data since no Spec mockup exists, record owner acceptance and EN/PL wording in each Task's ux.md with required sections plus optional screenshot/mockup artifacts, and keep Step 2 fixtures isolated from production); add architecture (or its relevant sections) to all three ui-screens Task contexts; replace the hyphenated context instructions with plain-sentence references to predecessor ux.md/mockup outputs; and add recovery-screen to dependsOn of management-ui and reservation-ui."
+      - id: F2
+        change: raised
+        place: specs/active/booking-frontend-reference-architecture-code-quality/tasks/iam-path/task.md
+        severity: blocking
+        text: "Out-of-solution IamConsole build and nginx/Docker configuration verification are missing from both iam-path and routes. NEvo.sln does not build src/NEvo.Iam.AdminUi, tests/NEvo.Iam.AdminUi.Tests, or examples/IamConsole/NEvo.IamConsole.Host. iam-path changes src/NEvo.Iam.AdminUi, web/iam, and examples/IamConsole (IAM_API_PATH across Dockerfile and nginx configs) but omits 'dotnet build examples/IamConsole/NEvo.IamConsole.Host' (required by development.iam-frontend and CI's web job) and iam-console 'nginx -t' validation. Similarly, routes modifies OwnProfileEndpoint.MapOwnProfile in NEvo.Booking.Identity.Api/OwnProfile.cs, which examples/IamConsole/NEvo.IamConsole.Host/Program.cs:57 calls directly, and updates examples/BookingSystem/docker/ui.inc, yet routes omits 'dotnet build examples/IamConsole/NEvo.IamConsole.Host' and booking-ui 'nginx -t' validation; a signature break in OwnProfile or broken nginx config would pass all Task checks and fail CI. Expected fix: add 'dotnet build examples/IamConsole/NEvo.IamConsole.Host' to both iam-path and routes verification commands (after 'npm run build' in web/iam for iam-path), and add nginx config checks matching .github/workflows/dotnet.yml's web job (iam-console 'nginx -t' in iam-path covering Dockerfile, console.conf, console.network.conf, and console.inc; booking-ui 'nginx -t' in routes)."
+      - id: F3
+        change: raised
+        place: specs/active/booking-frontend-reference-architecture-code-quality/tasks/web-core/task.md
+        severity: blocking
+        text: "Missing dependency between reserve-again and web-core allows concurrent, conflicting edits to examples/BookingSystem/web. reserve-again depends only on reservation-writes and adapts the pre-web-core Booking web action, test-support, and OldKeptAlert removal (AC6a), while web-core depends only on management-writes and recovery-screen and simultaneously refactors app/, shared/, architecture/, and test-support while keeping existing features working. Running them in parallel or with web-core before reserve-again creates direct conflicts and breaks reserve-again's assumption that it adapts the current web structure before reservation-ui migrates features/reservations. Expected fix: add reserve-again to web-core's dependsOn so all backend contract and current-UI bridge Tasks (routes, reservation-writes, management-writes, reserve-again) complete before web-core refactors app/, shared/, and test-support."
+      - id: F4
+        change: raised
+        place: specs/active/booking-frontend-reference-architecture-code-quality/tasks/dispatch/task.md
+        severity: minor
+        text: "Both dispatch and iam-path omit backend#framework-changes from their required context even though api-draft.md defers to backend.md#framework-changes for F1's three-way upgrade table, the dual-mapped receiver inbox deduplication test ('A receiver with an inbox handles a message that arrives at both only once'), the endpoint protection warning, and F2's three-row console table and /me prefix rule. Additionally, iam-path says 'Update package reference', whereas docs/reference/packages/NEvo.Iam.AdminUi.md does not exist yet and must be created. Expected fix: add backend#framework-changes to the required context of dispatch and iam-path, explicitly include the dual-path inbox deduplication test in dispatch acceptance, and clarify in iam-path that docs/reference/packages/NEvo.Iam.AdminUi.md must be created."
+      - id: F5
+        change: raised
+        place: specs/active/booking-frontend-reference-architecture-code-quality/tasks/management-writes/task.md
+        severity: minor
+        text: "The instruction 'Capture E2 before touching add-room retries' in management-writes is ambiguous alongside management-ui's 'Demonstrate E2 restarts sign-in and no hidden second write occurs.' Because management-writes minimally adapts examples/BookingSystem/web/features/rooms/edit/useAddRoom.ts while keeping the current UI structure and green npm test, writing a failing E2 regression test without fixing line 62 would fail npm test in management-writes, whereas removing the hidden update there would change visible behavior (V6) before comparison-screen is wired in management-ui. Expected fix: state explicitly whether management-writes records current add-room behavior as a characterization test (leaving the failing-before E2 repair test and V6 replacement to management-ui) or fixes only the outside-mutation 401 handling on line 62 while leaving the S6/V6 UI flow to management-ui."

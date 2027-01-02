@@ -1,0 +1,169 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: management-pipeline
+kind: attempt
+step: implement
+attempt: 3
+sequence: 4
+startedAt: 2027-01-01T16:16:10.922Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-medium
+    modelTitle: Gemini Neon (Medium)
+    sessionId: 7b7818ec-2da2-44de-82c5-4c4aed52b510
+hostData:
+  kind: agent-attempt
+  attemptId: a552beee-4f17-4fe3-b573-02e9c3b8bba6
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: efc237e70645861301a53fd0c5b14729489cee1939f175e0d3ac78497b518849
+  launch:
+    session: reuse
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: fd81ce8b9d026196f64d7f1ea3353139450492ee326d50a2497aed1fc4f97e1b
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Unrestricted (local host)
+  reportedModel: gemini-4-neon-medium
+endedAt: 2027-01-01T16:54:59.052Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-medium
+    modelTitle: Gemini Neon (Medium)
+    sessionId: 7b7818ec-2da2-44de-82c5-4c4aed52b510
+requestDigest: 76f0e8aecbcbdadf228487001959c8eedf187fc85c2dbc2d7d0aa5c658a31f88
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    # Management Pipeline — Implementation Summary (Attempt 3)
+
+    ## Summary of Changes
+    1. **RoomManagement writes migrated to the NEvo host operation store (Row 7, F4/F5/F6, D-1/D-2/D-3/D-14/D-15/D-16/D-17/D-20):**
+       - Removed `Version` from `Room` and `Hotel` in `NEvo.Booking.RoomManagement.Domain`; configured `HasVersion()` shadow concurrency tokens in `RoomManagementDbContext`.
+       - Migrated all 6 commands (`RegisterRoom`, `ChangeRoom`, `DeactivateRoom`, `AddHotel`, `RenameHotel`, `DeleteHotel`) to `Command<SavedRoom>` / `Command<SavedHotel>` / `Command` + `IRepeatableMessage`, with `[property: JsonRequired]` `HotelId`, `OperationId`, and `Version` (for existing entities) and scope bindings in `RoomManagementBindings`.
+       - Updated handlers to load by `Id` and `HotelId` (for rooms) / `Id` (for hotels), validate `db.RequireVersion(...)`, handle simultaneous create races via `DbUpdateException` + recheck, and return `SavedRoom`/`SavedHotel` (`Unit` for `DeleteHotel`) directly.
+       - Updated `GetRooms` and `GetHotels` to project `EF.Property<Guid>(..., "Version")` as `Guid Version`.
+       - Added SQL Server migration `20270101130000_RemoveUserOperations` dropping `[rooms].[UserOperations]` without copying outcomes, and registered `AddBookingOperations()` in `NEvo.Booking.RoomManagement.Service` (and `HybridHostTests`).
+       - Replaced `MapUserOperation` endpoints with 1-line `MapCommandEndpoint` / `MapQueryEndpoint` in `RoomManagementEndpoints`.
+    2. **Removed `NEvo.Booking.Operations`, `NEvo.Booking.Operations.Api`, and `RoomManagementAccess`:**
+       - Deleted both projects and removed them from `NEvo.sln` and all `.csproj` references.
+       - Removed the temporary `RoomManagement` exception from `ModuleReferenceTests` and obsolete `SharedSqliteModelCustomizer` from `TestBookingDatabase`.
+    3. **D-18 module layout applied to `RoomManagement` and `Reservations` (and `CallRoomManagement`):**
+       - `NEvo.Booking.RoomManagement`: `RoomManagementModule.cs` (`NEvo.Booking.RoomManagement`), `Authorization/` (`RoomManagementScopes.cs`, `RoomManagementPermissions.cs`, `RoomManagementBindings.cs`), `Persistence/` (`RoomManagementDbContext.cs`, `RoomManagementDesignTimeFactory.cs`, `Migrations/`), `UseCases/` (one file per operation plus `Failures.cs`, `SavedRoom.cs`, `SavedHotel.cs`), and `NEvo.Booking.RoomManagement.Api/RoomManagementEndpoints.cs` (`NEvo.Booking.RoomManagement`).
+       - `NEvo.Booking.Reservations`: `ReservationsModule.cs` (`NEvo.Booking.Reservations`), `ReservationOptions.cs`, `Authorization/` (`ReservationScopes.cs`, `ReservationPermissions.cs`, `ReservationBindings.cs`), `Integration/` (`ReservationIntegrationEvents.cs`), `Persistence/` (`ReservationsDbContext.cs`, `ReservationsDesignTimeFactory.cs`, `ReservationLookup.cs`, `Migrations/`), `UseCases/` (one file per operation plus `RoomHolds.cs`, `ReservationReadModel.cs`, `SavedReservation.cs`, `Failures.cs`), and `NEvo.Booking.Reservations.Api/ReservationsEndpoints.cs` (`NEvo.Booking.Reservations`, `MapReservationsEndpoints`).
+       - `CallRoomManagement` moved to `NEvo.Booking.RoomManagement.Service/Authorization/CallRoomManagement.cs`.
+       - All existing migration IDs preserved; `HasPendingModelChanges()` verified `false` for `OperationsDbContext`, `ReservationsDbContext`, and `RoomManagementDbContext`.
+    4. **Web UI, docs, and architecture tests:**
+       - Updated `examples/BookingSystem/web/features/rooms/api.ts`, `useAddRoom.ts`, `useDeactivateRoom.ts`, `useSaveRoom.ts`, and `roomActions.test.ts` to send `hotelId` on `/rooms/change` and `/rooms/deactivate` (preserving existing add-room retry and 401 characterization tests). No touched files are in `eslint-suppressions.json`.
+       - Updated `ModuleReferenceTests.ContractsProject_OfEveryModule_HasNoDomainEvent` to skip modules without `.Contracts` (note `7f7c17eb`), and updated all moved-file links and removed the workaround remark in `docs/` (`coding-conventions.md`, `application-modules.md`, `cross-service-messaging.md`, `domain-driven-design.md`, `example-app-walkthrough.md`).
+       - Fixed A25 in `RoomManagementOperationSqlTests` (separate `EmptyHotel` without rooms) and added `SimultaneousCreates_DifferentOperationsWithSameId_OneWinsAndOtherRefusesAsAlreadyExists` and `RoomManagementDatabase_UpgradedFromUserOperations_MatchesEmptySchemaAndGuardsLostAnswersAcrossUpgrade`.
+
+    ## Minor Differences from D-20 Guide Snippet (Note `53ecf39c`)
+    1. `Hotel` keeps `private Hotel(Guid id, string name)` + `Hotel.Add(Guid id, string name)` returning `Either<Refusal, Hotel>` (instead of a public constructor) so `AddHotel` validates `HotelMissingId`, `HotelInvalidName`, and `HotelNameTooLong` inside the domain.
+    2. `AddHotelHandler`, `RenameHotelHandler`, and `DeleteHotelHandler` also inject `IAuditLog` to record domain audit events (`hotel.added`, `hotel.renamed`, `hotel.deleted`) alongside `[Audited(...)]`.
+
+    ## Changed Expectations (with Requirement)
+    - `ChangeRoom` / `DeactivateRoom` now require `hotelId` in the command body (`D-2`, `D-15`, `AC52`): naming a hotel without `ManageRooms` returns `403` (identical bytes for existing/absent hotel), while naming an authorized hotel for a room of another hotel returns `404`.
+    - `RenameHotel` / `DeleteHotel` without `ManageHotels` for the named hotel now return `403` instead of `404` (`D-15`, `AC52`), with identical bytes for existing and absent hotels.
+    - Replaying a completed RoomManagement command after losing the hotel right now returns `403` (and records a `Denied` audit entry, `T42`) instead of `404` (`D-15`, `AC52`).
+    - Replay responses return identical bytes to the first response with no `replayed` field (`D-16`, `AC53`); `DeleteHotel` returns `200 {}` (standard NEvo `Command` endpoint) with no `version`.
+    - `RoomDto.Version` and `HotelDto.Version` are `Guid` (hyphenated UUID strings in JSON, `D-3`, `R12`, `D-20`).
+    - `HotelOperations_AfterExpiry_RefusesAsExpiredEvenAfterCleanupAndForDeletedHotel` expects `409 operation.expired` (not `404`) after cleanup because age is checked from UUIDv7 before loading (`D-4`, `N2`).
+
+    ## Guarantee-to-Test Mapping (AC48)
+    - Order of judging (`T4`, `T5`): `ChangeRoom_NoOpAndStaleVersionWithBrokenRule_JudgesVersionBeforeBusinessRules`, `HotelChanges_NoOpAndStaleVersionWithBrokenRule_JudgesVersionBeforeBusinessRules`, `RoomCommand_MissingRequiredField_Returns400WithoutCode`, `HotelCommand_MissingRequiredField_Returns400WithoutCode`, `RoomCommand_MalformedOperationId_Returns400WithMalformedCodeAndRecordsNothing`, `HotelCommand_MalformedOperationId_Returns400WithMalformedCodeAndRecordsNothing`.
+    - Replay / lost right / nothing remembered without right (`T6`, `T8`, `T29`): `RoomCommand_FirstAndReplayAfterLaterEdit_ReturnsIdenticalBytesWithoutReplayedAndWritesNoAudit`, `HotelCommand_FirstAndReplayAfterLaterEdit_ReturnsIdenticalBytesWithoutReplayedAndWritesNoAudit`, `RoomCommand_UnauthorizedForExistingAndAbsentHotel_ReturnsIdentical403BytesAndRecordsNothing`, `HotelCommand_UnauthorizedForExistingAndAbsentHotel_ReturnsIdentical403BytesAndRecordsNothing`, `RoomManagement_SameUserLosingRightAfterChangeOrDeletion_RefusesWithoutLeakingReplay`.
+    - Wrong-hotel 404 & changed-hotel reuse (`AC52`): `RoomCommand_WrongHotelWithRightForNamedHotel_Returns404AndChangesNothing`, `RoomCommand_SameIdentityWithChangedHotel_RefusesAsReusedAndKeepsOriginal`, `HotelCommand_SameIdentityWithChangedHotel_RefusesAsReusedAndKeepsOriginal`.
+    - Two hosts & killed transactions (`T28`, `A25`): `RoomManagementOperationSqlTests.RoomOperations_OnTwoHosts_SurviveDuplicateRequestsAndKilledTransactions`.
+    - Simultaneous writes & creates (`T1`, `T19`): `RoomManagementOperationSqlTests.SimultaneousWrites_DifferentOperationsOnSameRoomAndHotel_ExactlyOneWins`, `SimultaneousCreates_DifferentOperationsWithSameId_OneWinsAndOtherRefusesAsAlreadyExists`, `RegisterRoom_ChangedCreateWithSameRoomId_RefusesAndNeverUpdates`, `AddHotel_ChangedCreateWithSameHotelId_RefusesAndNeverUpdates`.
+    - Identity never changes meaning (`T10`): `RoomOperations_SameIdentityForDifferentKindOfOperation_RefusesAsReused`, `RoomCommand_FreshIdentityWithStaleVersionOrExistingId_RefusesWithoutChangingState`.
+    - Users independent (`T11`): `RoomOperations_OtherUserWithSameOperationId_IsIndependent`, `HotelOperations_OtherUserWithSameOperationId_IsIndependent`.
+    - Expiry & cleanup (`T30`, `T31`): `RoomOperations_AfterExpiry_AreNeverAppliedEvenAfterCleanup`, `HotelOperations_AfterExpiry_RefusesAsExpiredEvenAfterCleanupAndForDeletedHotel`, `RoomOperations_FutureIdentity_AllowsWithinOneDayAndRefusesBeyondOneDayWithoutRecording`.
+    - Deletion replay after recreation (`T3`, `T14`): `DeleteHotel_RecreatedWithSameId_OldTokensFailAndEarlierDeletionReplayLeavesNewHotelIntact`.
+    - Clean & upgraded store (`AC48`): `RoomManagementOperationSqlTests.RoomManagementDatabase_UpgradedFromUserOperations_MatchesEmptySchemaAndGuardsLostAnswersAcrossUpgrade`.
+    - Audit N10 (`T40`–`T42`, `A24`): `RoomOperations_AuditRecords_MatchAllN10OutcomesAndWriteNothingOnReplay`, `HotelOperations_AuditRecords_MatchN10ForNotFoundRefusedAndReplay`, `RoomManagement_SameUserLosingRightAfterChangeOrDeletion_RefusesWithoutLeakingReplay`.
+    - Structural checks (`S7`, `AC43`, `D-18`): `RoomManagementArchitectureTests`, `ReservationsArchitectureTests`, `ModuleReferenceTests`.
+
+    ## Review Questions 5–15
+    - **5:** Yes. Every type in `RoomManagement` and `Reservations` has one clear role; `OperationRunner`, `UserOperations`, `UserOperationRoutes`, `RoomManagementAccess`, `RoomPersistence`, and `HotelPersistence` are removed.
+    - **6:** Yes. Pre-dispatch endpoints are 1-line `MapCommandEndpoint`/`MapQueryEndpoint` calls; permission, audit, transaction, and operation replay run in their NEvo pipeline stages.
+    - **7:** Yes. Verified by `RoomManagementArchitectureTests.RoomManagementModuleAndApi_ConstructorsAndMethods_DoNotTakeIServiceProvider` and `ReservationsArchitectureTests.ReservationsModuleAndApi_ConstructorsAndMethods_DoNotTakeIServiceProvider` (with failing control).
+    - **8:** Yes. All expected failures (`RoomNotFoundException`, `HotelNotFoundException`, `OutdatedVersionException`, `RefusalTranslation.ToException`) remain `Either<Exception, T>` to the endpoint.
+    - **9:** Yes. Handlers return `SavedRoom`, `SavedHotel`, or `Unit` directly; `CurrentOperation` side channel is removed.
+    - **10:** Yes. `OutdatedVersionException`, `ConcurrencyConflictException`, `ResourceNotFoundException`, and `MessageRefusedException` are distinct types; no text-code branching.
+    - **11:** Yes. `Room`, `Hotel`, and `Reservation` have no `Version` or `OperationId` properties.
+    - **12:** Yes. Every RoomManagement and Reservations operation is in its own `UseCases/<Operation>.cs` file.
+    - **13:** Yes. R44 naming (`What_When_Expected`, checked by `TestNamingTests`) and Arrange/Act/Assert phases; failures were observed and fixed (`HybridHostTests` missing `AddOperations()`, `TestNamingTests`, `EventRaceScenario` missing `hotelId`, `DeleteHotel` returning `{}`).
+    - **14:** Yes. `RoomManagement` and `Reservations` follow D-18 folders and namespaces (`Authorization/`, `UseCases/`, `Persistence/`, `Integration/`, `<Module>Module`, `<Module>Endpoints`, `CallRoomManagement` in `Service/Authorization/`); checked by `RoomManagementArchitectureTests` and `ReservationsArchitectureTests` with failing controls.
+    - **15:** Yes. `Room` and `Hotel` decide validation and state transitions in `Domain/` without persistence, messaging, or authorization (checked by `RoomManagementArchitectureTests` and `ModuleReferenceTests`); handlers only load, check version, call domain, save, audit, and publish.
+
+    ## Verification Evidence
+    - `dotnet build` (root): succeeded, 0 errors.
+    - `dotnet test --no-build --filter "Category!=SqlServer"` (root): 27 test projects; 26 projects passed 100%, `NEvo.Booking.Tests` had 903/904 pass on first full run (1 failure: `MonolithFailureTests.Operation_EventFailingForAnotherReason_IsAnErrorAndStoresNothing("deactivate")` due to missing `hotelId` in `EventRaceScenario.cs`). After fixing `EventRaceScenario.cs`, `dotnet test tests/NEvo.Booking.Tests --filter "FullyQualifiedName~Operation_EventFailingForAnotherReason"` passed 4/4 (0 failed, 0 skipped).
+    - `examples/BookingSystem/web`: `npm run typecheck` (0 errors), `npm run lint` (0 errors, 0 warnings), `npm run build` (succeeded), `npm test` (45/45 files passed, 647 passed, 1 expected fail, 0 failed).
+    - `nevo-specflow docs check`: `OK — 78 documents, corpus valid, index current.`
+    - `git diff --check`: clean.
+    - **Not run (environment block):** `Category=SqlServer` (`RoomManagementOperationSqlTests`, etc.) failed to start LocalDB in this sandbox because `%LOCALAPPDATA%` is 212 characters (> `MAX_PATH`, Win32 error `0x89c50118`) and `NEVO_TEST_SQLSERVER` is not set. Ready for the reviewer to run on SQL Server / LocalDB.
+  artifacts: []

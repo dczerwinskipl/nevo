@@ -6,9 +6,10 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using NEvo.Audit;
 using NEvo.Booking.Availability;
+using NEvo.Booking.Availability.Persistence;
 using NEvo.Booking.Hosting;
-using NEvo.Booking.Reservations;
-using NEvo.Booking.RoomManagement;
+using NEvo.Booking.Reservations.Persistence;
+using NEvo.Booking.RoomManagement.Persistence;
 using NEvo.Booking.Tests.Scenarios;
 using NEvo.Iam.Tests;
 
@@ -39,13 +40,19 @@ public sealed class MonolithSqlServerTests
                      scope.ServiceProvider.GetRequiredService<RoomManagementDbContext>(),
                      scope.ServiceProvider.GetRequiredService<AvailabilityDbContext>(),
                      scope.ServiceProvider.GetRequiredService<ReservationsDbContext>(),
+                     scope.ServiceProvider.GetRequiredService<OperationsDbContext>(),
                      scope.ServiceProvider.GetRequiredService<AuditDbContext>()
                  })
         {
             context.Database.HasPendingModelChanges().Should().BeFalse($"{context.GetType().Name} has a migration for its model");
             (await context.Database.GetPendingMigrationsAsync()).Should().BeEmpty();
             (await context.Database.GetAppliedMigrationsAsync()).Should()
-                .HaveCount(context is RoomManagementDbContext ? 2 : 1, "each context has a history of its own");
+                .HaveCount(context switch
+                {
+                    RoomManagementDbContext => 4,
+                    ReservationsDbContext => 4,
+                    _ => 1
+                }, "each context has a history of its own");
         }
     }
 
@@ -68,7 +75,8 @@ public sealed class MonolithSqlServerTests
 
         // Assert
         await change.ShouldBeRefusedAsync("concurrency-conflict");
-        (await manager.RoomsAsync()).Items.Should().Equal(new RoomView(roomId, Hotels.A, "101", 2, "Inactive"));
+        (await manager.RoomsAsync()).Items.Should().ContainSingle()
+            .Which.Should().BeEquivalentTo(new RoomView(roomId, Hotels.A, "101", 2, "Inactive"), o => o.Excluding(r => r.Version));
         (await system.RoomManagementAuditAsync()).Where(r => r.Operation == "rooms.change")
             .Should().ContainSingle().Which.Outcome.Should().Be(AuditOutcome.Failed);
     }

@@ -1,0 +1,211 @@
+version: 1
+definition:
+  id: specification-standard
+  version: 1
+  title: Standard Specification
+  description: Requirements with the owner, Specification, solution design, a breakdown into draft Tasks with a review that approves them, then waiting for the Tasks and owner acceptance.
+  entryStep: requirements
+  steps:
+    - id: requirements
+      title: Gather requirements
+      purpose: A shared, owner-confirmed picture of the goal, scope and acceptance.
+      transitions:
+        - id: agreed
+          label: Requirements agreed
+          target:
+            kind: step
+            step: specification
+          continuation: auto
+          feedback: optional
+          annotations:
+            effects: []
+            escalate: false
+      kind: work
+      executors:
+        - agent
+        - human
+      annotations:
+        archetype: spec-writer
+        interaction: interactive
+        sessionGroup: specification
+    - id: specification
+      title: Write the Specification
+      purpose: Documents that state what to build and how to tell it is done.
+      transitions:
+        - id: written
+          label: Specification written
+          target:
+            kind: step
+            step: solution
+          continuation: auto
+          feedback: optional
+          annotations:
+            effects: []
+            escalate: false
+      kind: work
+      executors:
+        - agent
+        - human
+      annotations:
+        archetype: spec-writer
+        interaction: autonomous
+        sessionGroup: specification
+    - id: solution
+      title: Design the solution
+      purpose: A chosen approach, with its trade-offs and decisions written down.
+      transitions:
+        - id: designed
+          label: Solution designed
+          target:
+            kind: step
+            step: breakdown
+          continuation: auto
+          feedback: optional
+          annotations:
+            effects: []
+            escalate: false
+            confirmation: owner
+      kind: work
+      executors:
+        - agent
+        - human
+      annotations:
+        archetype: solution-designer
+        interaction: autonomous
+        sessionGroup: solution
+    - id: breakdown
+      title: Break the solution down
+      purpose: Draft Tasks that together cover the solution, each one verifiable.
+      transitions:
+        - id: proposed
+          label: Breakdown proposed
+          target:
+            kind: step
+            step: breakdown-review
+          continuation: auto
+          feedback: optional
+          annotations:
+            effects: []
+            escalate: false
+      kind: work
+      executors:
+        - agent
+        - human
+      annotations:
+        archetype: task-planner
+        interaction: autonomous
+        produces: tasks
+        sessionGroup: breakdown
+        exitGates:
+          - id: specification-notes
+            type: notes
+            scope: specification
+    - id: breakdown-review
+      title: Review the breakdown
+      purpose: No gaps or conflicts between the Specification, solution and Tasks.
+      transitions:
+        - id: approved
+          result: pass
+          label: Breakdown approved
+          target:
+            kind: step
+            step: implementation
+          continuation: owner-action
+          feedback: optional
+          annotations:
+            effects:
+              - approve-draft-tasks
+            escalate: false
+        - id: changes-requested
+          result: fail
+          label: Changes requested
+          target:
+            kind: step
+            step: breakdown
+          continuation: auto
+          feedback: required
+          annotations:
+            effects: []
+            escalate: false
+      kind: work
+      executors:
+        - agent
+        - human
+      annotations:
+        archetype: reviewer
+        interaction: autonomous
+        sessionGroup: breakdown-review
+    - id: implementation
+      title: Waiting for Tasks
+      purpose: The Specification is built, Task by Task.
+      transitions:
+        - id: tasks-finished
+          label: All Tasks finished
+          target:
+            kind: step
+            step: acceptance
+          continuation: owner-action
+          feedback: optional
+          on: tasks-finished
+          annotations:
+            effects: []
+            escalate: false
+        - id: task-escalated
+          label: A Task needs a Specification change
+          target:
+            kind: step
+            step: breakdown
+          continuation: owner-action
+          feedback: required
+          on: task-escalated
+          annotations:
+            effects: []
+            escalate: false
+      kind: wait
+      annotations: {}
+    - id: acceptance
+      title: Acceptance
+      purpose: Confirmation that the delivered work does what the owner asked for.
+      transitions:
+        - id: accepted
+          label: Specification accepted
+          target:
+            kind: terminal
+            outcome: completed
+          continuation: owner-action
+          feedback: optional
+          annotations:
+            effects: []
+            escalate: false
+      kind: work
+      executors:
+        - human
+      annotations:
+        interaction: autonomous
+        exitGates:
+          - id: all-notes
+            type: notes
+            scope: all
+  returns:
+    - step: requirements
+      label: Back to requirements
+      feedback: required
+      annotations:
+        effects: []
+    - step: specification
+      label: Back to the Specification
+      feedback: required
+      annotations:
+        effects: []
+    - step: solution
+      label: Back to the solution
+      feedback: required
+      annotations:
+        effects: []
+    - step: breakdown
+      label: Add or change Tasks
+      feedback: required
+      annotations:
+        effects: []
+  annotations:
+    subject: specification

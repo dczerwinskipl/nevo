@@ -1,0 +1,42 @@
+schemaVersion: 1
+id: management-writes
+title: Protect room and hotel writes including deletion replay
+type: implementation
+status: cancelled
+statusChange:
+  source: decision
+  at: 2026-12-31T23:37:27.598Z
+  reason: Superseded by management-pipeline under the revised backend order. Approved dependencies cannot be edited. Preserve existing code and accepted screens. The replacement reviews and migrates the built work instead of approving the retired runner.
+holds: 1
+dependsOn:
+  - reservation-writes
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 2
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    required: true
+  - kind: specification-document
+    id: backend
+    required: true
+  - kind: specification-document
+    id: behaviour
+    required: true
+  - kind: specification-document
+    id: api-draft
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
+  - kind: project-document
+    id: development.booking-frontend
+    required: true
+  - kind: project-document
+    id: development.react-code
+    required: true

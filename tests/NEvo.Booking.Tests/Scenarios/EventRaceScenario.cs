@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using FluentAssertions;
 using static NEvo.Booking.Tests.Scenarios.FailureSteps;
 
@@ -16,6 +17,8 @@ internal sealed class EventRaceScenario
     private readonly string _operation;
     private readonly Guid _roomId;
     private readonly Guid _reservationId;
+    private readonly Guid _operationId = Guid.CreateVersion7();
+    private string? _version;
 
     private EventRaceScenario(IBookingSystem system, string operation, Guid roomId, Guid reservationId) =>
         (_system, _operation, _roomId, _reservationId) = (system, operation, roomId, reservationId);
@@ -38,17 +41,21 @@ internal sealed class EventRaceScenario
         return new(system, operation, roomId, reservationId);
     }
 
-    public Task<HttpResponseMessage> OperateAsync()
+    public async Task<HttpResponseMessage> OperateAsync()
     {
-        var reception = _system.Reservations(Users.ReceptionOfA);
-        return _operation switch
+        if (_operation == "deactivate")
         {
-            "deactivate" => _system.RoomManagement(Users.ManagerOfA).DeactivateAsync(_roomId),
-            "cancel" => reception.CancelAsync(_reservationId),
-            "withdraw" => reception.WithdrawChangeAsync(_reservationId),
-            "confirm" => reception.ConfirmAsync(_reservationId),
-            _ => throw new ArgumentOutOfRangeException(_operation)
-        };
+            var manager = _system.RoomManagement(Users.ManagerOfA);
+            _version ??= (await manager.RoomsAsync()).Items.Single(room => room.RoomId == _roomId).Version;
+            return await manager.PostAsJsonAsync("/api/room-management/rooms/deactivate",
+                new { hotelId = Hotels.A, roomId = _roomId, operationId = _operationId, version = _version });
+        }
+
+        var reception = _system.Reservations(Users.ReceptionOfA);
+        _version ??= (await reception.ReservationAsync(_reservationId)).Version;
+        var path = _operation == "withdraw" ? "withdraw-change" : _operation;
+        return await reception.PostAsJsonAsync($"/api/reservations/{path}",
+            new { hotelId = Hotels.A, reservationId = _reservationId, operationId = _operationId, version = _version });
     }
 
     /// <summary>Runs the operation and changes the room before the event is saved; returns the answer of the operation.</summary>

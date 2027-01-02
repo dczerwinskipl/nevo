@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: b8c20c53-f6a0-8dca-99cf-987df827440b
+kind: issue
+title: "Run after booking-ui-name-and-start: new folder of the screens (D-20)"
+body: |-
+  The owner decided on 2027-01-01 (D-20 in `decisions.md`) that the screens are in `examples/BookingSystem/NEvo.Booking.Ui` and that both setups of Aspire start them. Task `booking-ui-name-and-start` does it.
+
+  - **Start only when `booking-ui-name-and-start` is finished.** SpecFlow does not enforce it, because this Task was approved before.
+  - Where task.md says `examples/BookingSystem/web`, it is this folder now.
+  - Run the services with the resource `Ui` of Aspire or with Docker Compose, not only with the development server.
+source:
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 7
+  attemptId: ba73318c-431d-49da-b202-4db3e985c4cc
+  sessionId: f8187b32-cd18-44e8-8114-e19e57684bbd
+target:
+  taskId: acceptance-runs
+refs: []
+createdAt: 2027-01-01T14:57:59.007Z
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus

@@ -52,9 +52,10 @@ all through the `Either<Exception, T>` convention inherited from
 - Propagate cross-cutting context (correlation/causation IDs, ambient feature storage)
   via `IMessageContext`/`IMessageContextAccessor` — see
   `docs/development/message-context.md` for the full contract.
-- Provide opt-in idempotency (`IMessageInbox`) and transactional-publish (`IMessageOutbox`)
-  abstractions — see `docs/development/inbox-outbox.md` for when to use each and the
-  wire format (`MessageEnvelopeDto`).
+- Provide opt-in idempotency (`IMessageInbox`), transactional-publish (`IMessageOutbox`),
+  and repeatable user operations (`IRepeatableMessage`, `IOperationStore`, `IOperationCaller`,
+  `AddOperations()`) abstractions — see `docs/development/inbox-outbox.md` and
+  `docs/usage/repeatable-operations.md`.
 - Define the event side of messaging (`NEvo.Messaging.Events` namespace: `Event`,
   `IEventHandler<T>`, `IEventPublisher`) — unlike commands, this lives in
   `NEvo.Messaging` itself, not `NEvo.Messaging.Cqrs`. See "Public surface" below.
@@ -142,6 +143,45 @@ public class MessageReceiverUnavailableException(string receiver, bool reached, 
 The same message may be sent again, although the receiver may have handled it. `/dispatch` of `NEvo.Messaging.Web` treats it as
 [transient](../../development/failure-semantics.md), whatever its cause is. The REST client of
 [`NEvo.Messaging.Web`](NEvo.Messaging.Web.md#how-the-caller-reads-an-answer) returns it.
+
+### Repeatable operations (`NEvo.Messaging.Operations`)
+
+Opt-in at-most-once execution for user-retried commands (see [Repeatable operations](../../usage/repeatable-operations.md)):
+
+```csharp
+namespace NEvo.Messaging.Operations;
+
+public interface IRepeatableMessage : IMessage { Guid OperationId { get; } }
+
+public sealed class OperationOptions
+{
+    public TimeSpan Retention { get; set; } = TimeSpan.FromDays(7);
+}
+
+public interface IOperationCaller
+{
+    Either<Exception, string> Identify(IMessageHandler handler, IMessage message, IMessageContext context);
+}
+
+public interface IOperationStore
+{
+    Task<Either<Exception, Option<OperationEntry>>> ClaimAsync(OperationEntry entry, CancellationToken cancellationToken);
+    Task<Either<Exception, Unit>> SetResultAsync(OperationKey key, string result, CancellationToken cancellationToken);
+    Task<Either<Exception, int>> RemoveAsync(DateTimeOffset before, int atMost, CancellationToken cancellationToken);
+}
+
+public sealed record OperationKey(string Caller, Guid OperationId);
+public sealed record OperationEntry(OperationKey Key, string Fingerprint, DateTimeOffset ExpiresAt, string? Code = null, string? Detail = null, string? Result = null);
+public class MalformedMessageException(string code, string message) : Exception(message) { public string Code { get; } }
+
+// Microsoft.Extensions.DependencyInjection
+public static IServiceCollection AddOperations(this IServiceCollection services, Action<OperationOptions>? configure = null);
+```
+
+`AddOperations()` registers the two stage-350 middlewares (`MessageProcessingStage.Operation = 350`,
+`MessageProcessingHandlerStage.Operation = 350`). Any registered handler for an `IRepeatableMessage`
+without `AddOperations()` fails startup validation (`ValidateOnStart`) and runtime dispatch.
+Results stored for replay must remain safe to disclose throughout `Retention`.
 
 ### Events (`NEvo.Messaging.Events`)
 

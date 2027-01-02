@@ -1,7 +1,12 @@
 using System.Collections.Concurrent;
 using System.Data.Common;
 using System.Diagnostics;
+using System.Net;
+using System.Net.Http.Json;
+using System.Security.Claims;
+using System.Text.Encodings.Web;
 using LanguageExt;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -12,12 +17,14 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using NEvo.Iam.Tests;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Cqrs.Commands;
 using NEvo.Messaging.EntityFramework.Models;
 using NEvo.Messaging.Events;
 using NEvo.Messaging.Handling;
+using NEvo.Messaging.Transporting;
 using NEvo.Messaging.Web;
 using NEvo.Web.Client;
 using Status = NEvo.Messaging.EntityFramework.Models.OutboxMessage.OutboxMessageStatus;
@@ -496,6 +503,52 @@ public sealed class OutboxOverRestTests
         availability.Handled.Count<HoldRoom>().Should().Be(1);
     }
 
+    // The first step of an upgrade in steps: a sender that repeats a message at the new path must not run its handler again.
+    [Fact]
+    public async Task OneMessageAtBothProtectedPaths_IsHandledOnce()
+    {
+        await using var receiver = await Host.ReceiverAsync(Database.Sqlite, [typeof(HoldRoomHandler)],
+            configure: services =>
+            {
+                services.AddAuthentication("service").AddScheme<AuthenticationSchemeOptions, ServiceOnly>("service", null);
+                services.AddAuthorization();
+            },
+            map: app =>
+            {
+                app.MapMessagesEndpoints("/api/messages").RequireAuthorization();
+                app.MapMessagesEndpoints().RequireAuthorization();
+            });
+        var envelope = receiver.Services.GetRequiredService<IMessageEnvelopeMapper>()
+            .ToMessageEnvelopeDTO(new MessageEnvelope(new HoldRoom(1), new MessageContextHeaders()))
+            .Match(Right: dto => dto, Left: ex => throw ex);
+        using var http = new HttpClient { BaseAddress = receiver.Address };
+        string[] paths = ["api/messages/dispatch", "internal/messages/dispatch"];
+
+        foreach (var path in paths)
+        {
+            (await http.PostAsJsonAsync(path, envelope)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        }
+
+        http.DefaultRequestHeaders.Add(ServiceOnly.Header, "test");
+        foreach (var path in paths)
+        {
+            (await http.PostAsJsonAsync(path, envelope)).StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+
+        receiver.Handled.Count<HoldRoom>().Should().Be(1);
+    }
+
+    private sealed class ServiceOnly(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
+        : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+    {
+        public const string Header = "X-Service";
+
+        protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+            => Task.FromResult(Request.Headers.ContainsKey(Header)
+                ? AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(new ClaimsIdentity(Scheme.Name)), Scheme.Name))
+                : AuthenticateResult.NoResult());
+    }
+
     private static Action<HttpClientServiceConfiguration> Client(string name, Uri address) => o =>
     {
         o.Name = name;
@@ -698,7 +751,8 @@ public sealed class OutboxOverRestTests
 
         public static Task<Host> ReceiverAsync(Func<Task<Database>> database, Type[] handlers,
             Action<KestrelServerOptions>? kestrel = null, bool rejectEventsWithoutHandler = false,
-            Func<DbException, bool>? transient = null, Action<IServiceCollection>? configure = null)
+            Func<DbException, bool>? transient = null, Action<IServiceCollection>? configure = null,
+            Action<WebApplication>? map = null)
             => StartAsync(database, handlers,
                 services =>
                 {
@@ -710,7 +764,7 @@ public sealed class OutboxOverRestTests
                     configure?.Invoke(services);
                 },
                 kestrel,
-                app => app.MapMessagesEndpoints(o => o.RejectEventsWithoutHandler = rejectEventsWithoutHandler, ""));
+                map ?? (app => app.MapMessagesEndpoints(o => o.RejectEventsWithoutHandler = rejectEventsWithoutHandler, "")));
 
         /// <summary>A host that publishes through the outbox. An event is set aside after <paramref name="maxAttempts"/>.</summary>
         public static Task<Host> SenderAsync(Func<Task<Database>> database, Action<IServiceCollection> receivers, params Type[] handlers)

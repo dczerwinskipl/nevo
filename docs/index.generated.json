@@ -265,11 +265,11 @@
       "file": "docs/development/booking-frontend.md",
       "read_when": [
         "changing the screens of the booking system example",
-        "adding a feature, a screen or an operation to examples/BookingSystem/web",
+        "adding a feature, a screen or an operation to examples/BookingSystem/NEvo.Booking.Ui",
         "adding a panel, a step of a panel or an action at its bottom",
         "running the booking UI"
       ],
-      "summary": "Conventions of the front end in examples/BookingSystem/web: commands, features, allowed directions between them, the list with a panel and its addresses, and the bar of actions.",
+      "summary": "Conventions of the front end in examples/BookingSystem/NEvo.Booking.Ui: commands, features, allowed directions between them, the list with a panel and its addresses, and the bar of actions.",
       "related": [
         "development.react-code",
         "development.ui-design",
@@ -286,6 +286,7 @@
       "file": "docs/development/coding-conventions.md",
       "read_when": [
         "writing new code in any NEvo package",
+        "laying out a module under examples, or deciding between its domain and a handler",
         "reviewing a pull request",
         "deciding how to signal a failure"
       ],
@@ -390,7 +391,7 @@
       "status": "current",
       "file": "docs/development/nevo-ui.md",
       "read_when": [
-        "choosing a component for a screen in web/iam or examples/BookingSystem/web",
+        "choosing a component for a screen in web/iam or examples/BookingSystem/NEvo.Booking.Ui",
         "styling something with Tailwind or a token of Nevo UI",
         "a component of Nevo UI does not do what a screen needs",
         "updating the tarball of @nevo/ui"
@@ -509,6 +510,41 @@
         "development.iam-frontend"
       ],
       "scope": "web"
+    },
+    {
+      "id": "guides.api-addresses",
+      "type": "product",
+      "title": "Addresses of an HTTP API",
+      "status": "current",
+      "file": "docs/usage/api-addresses.md",
+      "read_when": [
+        "choosing the paths of the endpoints of an application or of a new module",
+        "configuring a reverse proxy or gateway in front of NEvo services",
+        "moving a module between a monolith and a service of its own"
+      ],
+      "summary": "The recommended convention for the addresses of a NEvo application: one prefix for each module, the same in a modular monolith and in services, Swagger and IAM under /api, and messages between hosts under /internal. With the addresses of the booking system example.",
+      "related": []
+    },
+    {
+      "id": "guides.application-modules",
+      "type": "product",
+      "title": "Application modules",
+      "status": "current",
+      "file": "docs/usage/application-modules.md",
+      "read_when": [
+        "adding a module to an application that has screens",
+        "deciding where the front end of a module goes or how it is hosted",
+        "connecting a module to a monolith or moving it into a service of its own",
+        "writing a module that only creates, reads, changes and deletes data"
+      ],
+      "summary": "How a module of an application gets to the screen: where its screens go, four ways to host them, the lines that connect it to a monolith or a service of its own, and a module that only keeps data, from the endpoint to the table and the screen.",
+      "related": [
+        "guides.domain-driven-design",
+        "guides.api-addresses",
+        "guides.repeatable-operations",
+        "development.booking-frontend",
+        "development.react-code"
+      ]
     },
     {
       "id": "guides.audit",
@@ -707,6 +743,27 @@
       "related": []
     },
     {
+      "id": "guides.repeatable-operations",
+      "type": "product",
+      "title": "Repeatable operations",
+      "status": "current",
+      "file": "docs/usage/repeatable-operations.md",
+      "read_when": [
+        "implementing a user command that can be safely repeated after a lost response",
+        "configuring AddOperations and AddEntityFrameworkOperations",
+        "understanding operation.malformed, operation.expired, operation.reused, and operation.try-again",
+        "combining repeatable operations with permissions, audit, and optimistic entity versions"
+      ],
+      "summary": "End-to-end guide to opt-in repeatable user commands in NEvo: complete compiling setup, scope bindings, entity versions, transaction and refusal sequence, HTTP recovery codes, retention, cleanup, and a before/after consumer comparison.",
+      "related": [
+        "guides.commands",
+        "guides.authorization",
+        "guides.audit",
+        "development.messaging-pipeline",
+        "development.inbox-outbox"
+      ]
+    },
+    {
       "id": "guides.transactional-execution",
       "type": "product",
       "title": "Transactional execution",
@@ -880,6 +937,19 @@
         "monitoring failure-audit writes (nevo-audit, store nevo-iam)"
       ],
       "summary": "Composable Identity and Access Management: the single IamDbContext persistence and transaction boundary, audited through NEvo.Audit (log of store \"nevo-iam\", schema iam) with the IAM protocol rules as one write exemption; the permission catalog, roles and templates, the authorized and audited management commands and queries with anti-escalation, and the bootstrap and recovery runs.",
+      "related": []
+    },
+    {
+      "id": "packages.nevo-iam-admin-ui",
+      "type": "reference",
+      "title": "NEvo.Iam.AdminUi",
+      "status": "draft",
+      "file": "docs/reference/packages/NEvo.Iam.AdminUi.md",
+      "read_when": [
+        "hosting the admin console (MapNevoIamAdminUi)",
+        "mapping the IAM management API under another path than /iam"
+      ],
+      "summary": "The admin console of IAM embedded in a .NET library: MapNevoIamAdminUi serves the compiled files and config.json, and AdminUiOptions tells the console where IAM and its management API are.",
       "related": []
     },
     {

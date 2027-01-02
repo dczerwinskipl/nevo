@@ -22,6 +22,121 @@ public class AvailabilityRoomTests
     private static Period Days(int from, int to) =>
         Period.Create(new DateOnly(2027, 2, from), new DateOnly(2027, 2, to)).ShouldSucceed();
 
+    [Fact]
+    public void Hold_SameRawIdForTwoReservations_OnlyBlocksTheFirstPeriod()
+    {
+        // D-5: Availability treats the id alone as the identity of a hold.
+        var id = AHold();
+        _room.Hold(id, AReservation(), HotelId, Days(20, 25), Duration, Now).ShouldSucceed();
+        _room.IsFree(Days(20, 25), Now).Should().BeTrue();
+    }
+
+    [Fact]
+    public void Hold_SameReservationAndIdenticalDaysWithOpenHold_Coexists()
+    {
+        // Arrange
+        var first = AHold();
+        var second = NewHold();
+
+        // Act
+        _room.Hold(second, _reservation, HotelId, Days(10, 15), Duration, Now).ShouldSucceed();
+
+        // Assert
+        _room.Claims.Select(claim => claim.HoldId).Should().BeEquivalentTo([first, second]);
+    }
+
+    [Fact]
+    public void ReleaseHold_WithCoexistingOpenHold_LeavesOtherHoldConfirmable()
+    {
+        // Arrange
+        var first = AHold();
+        var second = AHold();
+
+        // Act
+        _room.ReleaseHold(first);
+
+        // Assert
+        _room.Claims.Should().ContainSingle().Which.HoldId.Should().Be(second);
+        _room.IsFree(Days(10, 15), Now).Should().BeFalse();
+        _room.ConfirmClaim(second, Now).ShouldSucceed();
+        _room.IsFree(Days(10, 15), Now + Duration).Should().BeFalse();
+    }
+
+    [Fact]
+    public void Hold_SameReservationAndIdenticalDaysWithFirmClaim_IsRefused()
+    {
+        // Arrange
+        var first = AHold();
+        _room.ConfirmClaim(first, Now).ShouldSucceed();
+
+        // Act
+        var refused = _room.Hold(NewHold(), _reservation, HotelId, Days(10, 15), Duration, Now).ShouldBeRefused();
+
+        // Assert
+        refused.Should().Be(Refusals.RoomNotAvailable);
+        _room.Claims.Should().ContainSingle();
+    }
+
+    [Theory]
+    [InlineData(9, 11)]
+    [InlineData(14, 16)]
+    [InlineData(11, 14)]
+    [InlineData(9, 16)]
+    public void Hold_SameReservationWithOverlappingDifferentDays_IsRefused(int from, int to)
+    {
+        // Arrange
+        AHold();
+
+        // Act
+        var refused = _room.Hold(NewHold(), _reservation, HotelId, Days(from, to), Duration, Now).ShouldBeRefused();
+
+        // Assert
+        refused.Should().Be(Refusals.RoomNotAvailable);
+        _room.Claims.Should().ContainSingle();
+    }
+
+    [Fact]
+    public void PlanMaintenance_WithCoexistingOpenHolds_IsRefused()
+    {
+        // Arrange
+        AHold();
+        AHold();
+
+        // Act
+        var refused = _room.PlanMaintenance(NewMaintenance(), Days(10, 15), Now).ShouldBeRefused();
+
+        // Assert
+        refused.Should().Be(Refusals.RoomNotAvailable);
+    }
+
+    [Fact]
+    public void Hold_OtherReservationWithCoexistingOpenHolds_IsRefused()
+    {
+        // Arrange
+        AHold();
+        AHold();
+
+        // Act
+        var refused = RefusedHold(10, 15);
+
+        // Assert
+        refused.Should().Be(Refusals.RoomNotAvailable);
+    }
+
+    [Fact]
+    public void IsFree_AfterCoexistingOpenHoldsExpire_ReturnsTrue()
+    {
+        // Arrange
+        AHold();
+        AHold();
+
+        // Act
+        var free = _room.IsFree(Days(10, 15), Now + Duration);
+
+        // Assert
+        free.Should().BeTrue();
+    }
+
     private HoldId AHold(int from = 10, int to = 15, ReservationId? reservation = null)
     {
         var holdId = NewHold();

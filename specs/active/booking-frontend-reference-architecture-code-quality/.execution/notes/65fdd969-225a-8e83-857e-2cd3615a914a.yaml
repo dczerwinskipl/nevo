@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: 65fdd969-225a-8e83-857e-2cd3615a914a
+kind: issue
+title: "Module layout (D-18): guides, walkthrough and READMEs"
+body: |-
+  The owner decided on 2027-01-01 (decision 1ebd2112) that every module under `examples` has the same folders. The rule is D-18 in `decisions.md`, which is not in the context of this Task: read it with `specs documents read <spec> decisions#d-18-one-layout-for-every-example-module`. Bring this part into task.md with `tasks propose-change` before you begin:
+
+  - The walkthrough ("How the modules are built"), the READMEs of the examples and the guides show the layout as it was built, and the border between domain and handler, in the same words as `development.coding-conventions`.
+  - `docs/usage/domain-driven-design.md` and `docs/usage/repeatable-operations.md` name the files where they stand now, and their snippets are the code of the examples.
+  - Name the differences that stay with their reason: aggregates of EventSourcing take the command; in Booking the domain, the contracts and the endpoints are projects of their own; `src` is not covered.
+source:
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 6
+  attemptId: db077d2e-85ab-41a6-9955-8e99d02bf269
+  sessionId: f8187b32-cd18-44e8-8114-e19e57684bbd
+target:
+  taskId: reference-guides
+refs: []
+createdAt: 2027-01-01T14:45:13.368Z
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus

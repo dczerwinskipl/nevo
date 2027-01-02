@@ -1,0 +1,131 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: lint
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-31T11:12:35.552Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: ccd8a25a-cb5b-4eba-8f52-675d55f1516f
+hostData:
+  kind: agent-attempt
+  attemptId: 171a7dfd-c2b1-48b3-9513-3b9feb4d9970
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 386fcdd0e12b2d59ee317c0b86c81f723c0e52cbc3e72f73eddec5894474b719
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-31T11:13:49.798Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: ccd8a25a-cb5b-4eba-8f52-675d55f1516f
+requestDigest: e8f87d462351dc94d7cef93e26580f81862a7f2b00caa4ab6db4b22da510621f
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    ## Verdict
+    Approved, no findings. The commit matches `task.md`, the "Lint" section of the architecture and D-10.
+
+    ## Read
+    The diff of 7b6a2715 except the bodies of the two lockfiles, where I checked only removed lines and package sources: nothing was dropped or changed in version, and every package comes from the npm registry or the existing vendor files.
+    - Only the three approved packages are added, in both front ends, with identical `eslint.config.js`.
+    - CI has one lint step for each front end in the existing `web` job and no other change.
+    - `architecture/rules.ts` only names the new configuration file. No import direction changed.
+    - A search finds no `eslint-disable`, and the two banned assertions in application code only in Booking files listed in `eslint-suppressions.json`. In IAM they are left only in `admin/test-support/render.tsx`, which is exempt.
+
+    ## Checks I ran
+    - `npm run lint` in `web/iam` and in Booking: exit 0 in both. I repeated it because the whole Task rests on it.
+    - `npx eslint --print-config` on one file of each: 17 of the 17 Hooks rules of the preset are errors, and the assertion ban is an error.
+    - `npm ls` for the three packages and TypeScript: exit 0, no peer conflict.
+    - The three changed source files, compiled before and after with comments removed: the same JavaScript. So these edits change nothing on the screen.
+
+    ## Accepted from the implementer, not repeated
+    Typecheck, tests with the same counts before and after, builds, `build:login`, `dotnet test tests/NEvo.Iam.AdminUi.Tests`, and the violations made on purpose, removed again. No test file is in the commit, so there is no list of replaced tests (AC15).
+
+    ## Assumptions accepted
+    - Tests and `test-support/` are exempt from the assertion ban: AC8 speaks of application code.
+    - `--max-warnings 0`.
+
+    ## Not checked by anybody
+    - The CI job itself and the Docker image builds.
+    - No screen was opened, because the compiled code of the changed files is the same.
+
+    ## For later Tasks
+    - ESLint counts suppressions for each file and rule. A repaired violation and a new one of the same rule in the same file cancel out, so look at touched files yourself. After a repair run `npx eslint . --prune-suppressions`.
+    - The documents do not name `npm run lint` yet. Note 6cf7b64e gives that to Task `guides`.
+  artifacts: []

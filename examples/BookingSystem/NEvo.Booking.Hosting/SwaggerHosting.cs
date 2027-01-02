@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 using Microsoft.OpenApi;
 
 namespace Microsoft.Extensions.DependencyInjection;
@@ -54,16 +56,24 @@ public static class BookingSwaggerHosting
         });
     }
 
-    public static WebApplication UseBookingSwagger(this WebApplication app)
+    /// <summary>
+    /// In Development only: Swagger at <c>/api/swagger</c>, with a root redirect for the services.
+    /// </summary>
+    public static WebApplication UseBookingSwagger(this WebApplication app, bool redirectRoot = true)
     {
-        app.UseSwagger();
+        if (!app.Environment.IsDevelopment())
+            return app;
+
+        app.UseSwagger(options => options.RouteTemplate = "api/swagger/{documentName}/swagger.json");
         app.UseSwaggerUI(options =>
         {
-            options.SwaggerEndpoint("/swagger/v1/swagger.json", "v1");
-            options.RoutePrefix = string.Empty;
+            options.SwaggerEndpoint("/api/swagger/v1/swagger.json", "v1");
+            options.RoutePrefix = "api/swagger";
             options.OAuthClientId("web");
             options.OAuthUsePkce();
         });
+        if (redirectRoot)
+            app.MapGet("/", () => Results.Redirect("api/swagger")).ExcludeFromDescription();
         return app;
     }
 }

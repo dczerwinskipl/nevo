@@ -1,0 +1,169 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: reservation-pipeline
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2027-01-01T12:26:35.751Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-medium
+    modelTitle: Gemini Neon (Medium)
+    sessionId: 4bce1bdd-1c0b-457e-8e4a-e419bc21c6d4
+hostData:
+  kind: agent-attempt
+  attemptId: 265e80d6-d5c6-424c-9502-cd4a0d2e649c
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: da7d6f898f9ac5aeec0164d0593b149d3de2603708bffe51228b30c1a4f51815
+  launch:
+    session: fresh
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: a40ee4b40e4f02f25bac6d8f71097010b056e0d08cc9ed53765cd0c66883251b
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Unrestricted (local host)
+  reportedModel: gemini-4-neon-medium
+endedAt: 2027-01-01T14:31:25.841Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-medium
+    modelTitle: Gemini Neon (Medium)
+    sessionId: 4bce1bdd-1c0b-457e-8e4a-e419bc21c6d4
+requestDigest: d600c6f4b3cd9e0dd9b197202fe7a8ebe661e3ac4314b5dae0978287ea18476c
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Summary of Changes
+
+    Moved Reservations write commands to NEvo's host operation store (`AddOperations` / `AddEntityFrameworkOperations<OperationsDbContext>`), shadow entity versions (`HasVersion` / `RequireVersion` / `VersionOf`), typed command results (`Command<SavedReservation>`), and D-18 use-case files while keeping RoomManagement on its existing path until `management-pipeline` (row 7):
+
+    - **Host operations store & store-race retries (`NEvo.Booking.Hosting`, `NEvo.Booking.Monolith`, `NEvo.Booking.Reservations.Service`)**:
+      - Added `OperationsDbContext` (`IOperationDbContext`, schema `operations`, `ApplyOperationConfiguration("operations")`) with initial migration `20270101120000_InitOperations`.
+      - Added `AddBookingOperations()` in `DatabaseHosting.cs` and wired it into `NEvo.Booking.Monolith` and `NEvo.Booking.Reservations.Service`.
+      - Enabled host retries for store races (`DefaultRetryMode = TransactionRetryMode.Enabled`, `Retry.RetryOnConcurrencyConflict = true`, default 3 retries) in `AddBookingDatabase()`, covering all hosts and inter-module messages.
+    - **Reservations domain & module (`NEvo.Booking.Reservations.Domain`, `NEvo.Booking.Reservations`, `NEvo.Booking.Reservations.Api`)**:
+      - Removed `Version` property and assignments from `Reservation` (A27, D-3).
+      - Replaced `Property(x => x.Version).IsConcurrencyToken()` with `HasVersion()`, removed `.ApplyUserOperations()`, and added migration `20270101120000_RemoveUserOperations` (drops `reservations.UserOperations` without copying outcomes, preserves `Reservations.Version`).
+      - Removed `NEvo.Booking.Operations` and `NEvo.Booking.Operations.Api` references from Reservations projects.
+      - Reorganized into D-18 use-case files: `ReserveRoom.cs`, `ChangeReservationPeriod.cs`, `WithdrawPeriodChange.cs`, `ConfirmReservation.cs`, `CancelReservation.cs`, `GetReservations.cs`, `GetOverdueReservations.cs`, `FindReservations.cs`, `GetReservation.cs`, `MyReservationRights.cs`, plus shared `ReservationsModule.cs`, `ReservationPermissions.cs`, `RoomHolds.cs`, `SavedReservation.cs`, `ReservationReadModel.cs`.
+      - Deleted `ReservationAccess.cs`, `ReservationPersistence.cs`, `ReservationCommands.cs`, `ReservationQueries.cs`, `ScreenReservationQueries.cs`, `Permissions.cs`, `ServiceCollectionExtensions.cs`.
+      - Added `[property: JsonRequired]` on `HotelId`, `ReservationId`, `RoomId`, `Start`, `End`, `Version`, `OperationId` so missing fields return `400` without `nevoCode`.
+      - Bound all five reservation write commands to `HotelScope.Hotel` in `ReservationsBindings` and mapped all five endpoints with `MapCommandEndpoint<TCommand, SavedReservation>(...).RequireAuthorization()`.
+      - Updated query projections (`ReservationReadModel.ToVersionedListAsync` / `GetReservationHandler`) to project shadow `EF.Property<Guid>(reservation, "Version")` and format hyphenated opaque versions.
+    - **Web UI, demo, README, walkthrough, docs**:
+      - Updated `examples/BookingSystem/web` (`features/reservations/api.ts`, `details/performAction.ts`, `change-dates/useHoldNewDates.tsx`, `app/changeDates.test.ts`, `app/reservationPanel.test.ts`) to send `hotelId` on reservation updates and expect `{ version }` without `replayed`. No touched ESLint suppressions.
+      - Updated `examples/BookingSystem/demo/demo-data.mjs`, `examples/BookingSystem/README.md`, `docs/usage/example-app-walkthrough.md`, and fixed 5 renamed Reservations file links in `docs/usage/cross-service-messaging.md` and `docs/usage/domain-driven-design.md`.
+    - **Agent note `8680b9ab-32c1-8feb-aab7-416a993e6505` resolved (`implemented`)**:
+      - Deleted `FailureSteps.RemoveOpenOperationAsync` and all its calls in `MonolithFailureTests`, `ServicesFailureTests`, and `ReservationOperationSqlTests`.
+      - Added simultaneous T48 test `Operations_SimultaneousDifferentDaysWhileFirstFailsAfterHoldAtTwoHosts_SecondWinsAndConfirms` in `ReservationOperationSqlTests` for both deployments on SQL Server.
+
+    ## Implementer Review Questions (5–13)
+
+    - **5. One-sentence purpose per new type/helper**: **Yes.** `OperationsDbContext` owns the host's `operations.Operations` table; `SavedReservation` carries the new version produced by a reservation command; `RoomHolds` coordinates holding/releasing a room with Availability and translating cross-service concurrency conflicts; `ReservationReadModel` projects authorized reservations with shadow versions and room names. Sibling command handlers share no repeated pre-pipeline orchestration.
+    - **6. Pre-dispatch code only reads request**: **Yes.** All 5 reservation write routes are single-line `MapCommandEndpoint<TCommand, SavedReservation>(...).RequireAuthorization()` calls; permission, repeatability, transaction, retry, and error mapping are handled in NEvo's pipeline stages.
+    - **7. Explicit dependencies; no `IServiceProvider` outside host composition/scopes**: **Yes.** Enforced by `ReservationsArchitectureTests.ReservationsModuleAndApi_ConstructorsAndMethods_DoNotTakeIServiceProvider`.
+    - **8. Expected failures remain `Either` to the endpoint**: **Yes.** Every handler returns `Either<Exception, SavedReservation>` with `ReservationNotFoundException`, `OutdatedVersionException` (`RequireVersion`), and `RefusalExtensions.ToException`; no throwing, null, or sentinel values for expected refusals.
+    - **9. Handler returns what it produced directly**: **Yes.** Each command handler returns `Task<Either<Exception, SavedReservation>>` directly; `CurrentOperation` side channel is removed from Reservations.
+    - **10. Distinct types for outcomes needing different responses; no text-code branching**: **Yes.** `OutdatedVersionException` (non-retried 409) is distinct from `ConcurrencyConflictException` (retried store race -> 503 `operation.try-again` if exhausted). The only remaining code check is `RoomHolds.AvailabilityError` comparing `ConcurrencyConflictException.Code` on cross-service `MessageRefusedException` (over HTTP `/dispatch`, Availability's concurrency conflict arrives as a refusal with that constant).
+    - **11. Domain free of replay/storage ids and versions**: **Yes.** `Reservation` no longer has `Version`, `OperationId`, or caller keys; version is a shadow property via `HasVersion()`.
+    - **12. One file per operation named for it, shared rules owned once**: **Yes.** Every command and query of Reservations has its own file named after the operation (`ReserveRoom.cs`, `ChangeReservationPeriod.cs`, `WithdrawPeriodChange.cs`, `ConfirmReservation.cs`, `CancelReservation.cs`, `GetReservations.cs`, `GetOverdueReservations.cs`, `FindReservations.cs`, `GetReservation.cs`, `MyReservationRights.cs`).
+    - **13. Each test demonstrates one behaviour with visible Arrange/Act/Assert and was seen to fail for the right reason**: **Yes.** `ReservationOperations.cs` splits the former monolithic `Write_AfterAnEdit_ReplaysOnlyTheOriginalOperation` into single-behaviour `What_When_Expected` tests with explicit Arrange/Act/Assert phases. `ReservationsArchitectureTests.AddReservations_RegistersEveryHandlerInAssembly_WithMissingHandlerControl` includes a missing-handler control.
+
+    ## Changed Expectations & Requirements
+
+    - **Unauthorized update on reservation (`hotelId` without right)**: changed from `404` to `403` (identical bytes for existing and absent hotels) — `behaviour.md` N1, R50, AC52. Updated `ReservationScenarios.Reservation_ReceptionOfAnotherHotel_SeesAndChangesNothing`.
+    - **Missing `hotelId`, `version`, or `operationId`**: changed to `400` without `nevoCode` — `behaviour.md` "Answers of the API that change with the audit", N7.
+    - **Command response body**: changed from `{ replayed, version }` to `{ version }` (identical bytes on replay, hyphenated opaque GUID) — `decisions.md` D-16, AC54. Updated `ReservationOperations`, `ReservationOperationSqlTests`, and `examples/BookingSystem/web/app/reservationPanel.test.ts`.
+    - **Different contents after failed try (D-14)**: `ServicesFailureTests.Hold_AfterRollbackOnAnotherHost_RecoversOnlyTheCallersOwnDays` updated so reuse is asserted after a completed outcome rather than after a 500 failure — `decisions.md` D-14, N2, R51.
+    - **Store races on Availability room (D-6, T44, T49)**: `SimultaneousReservationScenarios`, `MonolithSqlServerReservationTests.Operation_WhoseEventLosesARace_RetriesAndSucceeds`, and `MonolithSqlServerClaimTests` updated to expect the real outcome after host retries (`room.not-available` / `200 OK`) instead of `operation.try-again` / `concurrency-conflict`.
+    - **Domain `Version` tests**: removed `ReservationTests.Version_*` assertions on `Reservation.Version` (A27, D-3); version advancement and no-op preservation are now covered over HTTP in `ReservationOperations.Command_FirstAndReplayAfterLaterEdit_*` and `NoOp_CurrentAndStale_OnlyAcceptsTheSeenVersion`.
+
+    ## Guarantee Mapping (Old -> New Tests)
+
+    - Order of judging (T4, T5, AC28): `Write_AfterAnEdit_ReplaysOnlyTheOriginalOperation` -> `Command_StaleVersionWithBrokenRule_RefusesAsConflictBeforeBusinessRule`, `Command_StaleVersionWithoutPermission_Returns403BeforeConflict`.
+    - Replay, lost right, no record without right (T6, T8, T29, AC28, AC29, AC54): `Write_AfterAnEdit_ReplaysOnlyTheOriginalOperation` -> `Command_FirstAndReplayAfterLaterEdit_ReturnsIdenticalBytesWithoutReplayedAndWritesNoAudit`, `Command_UnauthorizedForExistingAndAbsentHotel_ReturnsIdentical403BytesAndRecordsNothing`, `MonolithHostTests.Operations_SameUserLosingRightAfterCompletion_GetsForbiddenWithoutLeakingReplay`, `ServicesFailureTests.Operations_SameUserLosingRightAfterCompletion_Returns403WithoutLeakingReplay`.
+    - Scope enforcement & changed-hotel reuse (T40, T50, AC52): new -> `Command_UnauthorizedForExistingAndAbsentHotel_ReturnsIdentical403BytesAndRecordsNothing`, `Command_WrongHotelWithRightForNamedHotel_Returns404AndChangesNothing`, `Command_SameIdentityWithChangedHotel_RefusesAsReusedAndKeepsOriginal`.
+    - Identity reuse & fresh stale/duplicate id (T9, T10, B2): `Write_AfterAnEdit_ReplaysOnlyTheOriginalOperation`, `Operations_SameIdentityForDifferentKindOfOperation_RefusesAsReused` -> `Command_SameIdentityWithDifferentContents_RefusesAsReusedAndKeepsOriginal`, `Command_SameIdentityForDifferentKindOfOperation_RefusesAsReused`, `Command_FreshIdentityWithStaleVersionOrExistingId_RefusesWithoutChangingState`.
+    - Missing/malformed fields (N1, N2, N7): `Write_AfterAnEdit_ReplaysOnlyTheOriginalOperation` -> `Command_MissingRequiredField_Returns400WithoutCode`, `Command_InvalidVersionFormat_Returns400WithoutCode`, `Command_MalformedOperationId_Returns400WithMalformedCodeAndRecordsNothing`.
+    - T43 / exhausted retries: new -> `MonolithFailureTests.Cancel_StaleVersion_IsJudgedOnceWithoutHiddenRetry`, `ServicesFailureTests.Cancel_StaleVersion_IsJudgedOnceWithoutHiddenRetry`, `MonolithFailureTests.Reserve_ExhaustedConcurrencyRetries_Returns503TryAgainWithoutRecordingAndAllowsRetry`, `ServicesFailureTests.Reserve_ExhaustedConcurrencyRetries_Returns503TryAgainWithoutRecordingAndAllowsRetry`.
+    - T46–T48 (including simultaneous T48, killed connections, lost commit acks, upgrade comparison): `MonolithFailureTests` + `ServicesFailureTests` (without `RemoveOpenOperationAsync`), `ReservationOperationSqlTests` (`Operations_OnTwoHosts_SurviveDuplicateRequestsAndKilledTransactions`, `Operations_LostCommitAcknowledgementOnEitherSideOfCommit_RecoversCleanly`, `Operations_SimultaneousDifferentDaysWhileFirstFailsAfterHoldAtTwoHosts_SecondWinsAndConfirms`, `ReservationsDatabase_UpgradedFromUserOperations_MatchesEmptySchemaAndGuardsLostAnswersAcrossUpgrade`).
+    - S7 handler registration & AC43 `IServiceProvider`: `ReservationsArchitectureTests`.
+
+    ## Verification Evidence
+
+    - Baseline characterization before code edits: `dotnet test tests/NEvo.Booking.Tests --no-build --filter "Category!=SqlServer&(FullyQualifiedName~MonolithFailureTests.Reserve_|...)"` — 31 passed, 0 failed, 0 skipped.
+    - Root build: `dotnet build` — succeeded, 0 errors.
+    - Root test suite (non-SqlServer): `dotnet test --no-build --filter "Category!=SqlServer"` — **27 test projects, 2,968 passed, 0 failed, 0 skipped** (`NEvo.Booking.Tests`: 750 passed, 0 failed, 0 skipped).
+    - Web UI (`examples/BookingSystem/web`):
+      - `npm run typecheck` — passed, 0 errors.
+      - `npm test` — 45 test files passed, 647 passed, 1 expected fail (648 total).
+      - `npm run lint` (`eslint . --max-warnings 0`) — passed, 0 warnings/errors.
+      - `npm run build` (`vite build`) — succeeded.
+    - Documentation check: `nevo-specflow docs check` — `OK — 77 documents, corpus valid, index current.`
+    - Whitespace check: `git diff --check` — clean (exit 0).
+    - **Not run (environment limitation)**: `Category=SqlServer` tests (`dotnet test tests/NEvo.Booking.Tests --filter Category=SqlServer`). In this sandbox `%LOCALAPPDATA%` exceeds `MAX_PATH`, so `MSSQLLocalDB` fails to start with `Local Database Runtime. Cannot create an automatic instance` / `The full path length of the LocalDB instance folder is longer than MAX_PATH`. The SQL Server tests (including `ReservationOperationSqlTests`, `MonolithSqlServer*Tests`, `ServicesSqlServerTests`, and the known A25 baseline in `RoomManagementOperationSqlTests`) compile cleanly, and `ReservationsArchitectureTests.SqlServerMigrations_ForOperationsAndReservations_HaveNoPendingModelChanges` verified both SQL Server migration models have zero pending changes. Reviewer should run `dotnet test tests/NEvo.Booking.Tests --filter Category=SqlServer` on LocalDB/SQL Server.
+  artifacts: []

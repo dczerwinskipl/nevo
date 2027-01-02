@@ -5,7 +5,19 @@ public sealed class TestClock : TimeProvider
 {
     private TimeSpan _ahead;
 
+    private DateTimeOffset? _frozen;
+
     public void Advance(TimeSpan by) => _ahead += by;
 
-    public override DateTimeOffset GetUtcNow() => base.GetUtcNow() + _ahead;
+    /// <summary>
+    /// Stops the clock at the moment it shows, so that only <see cref="Advance"/> moves it. With an offset the same moment is told
+    /// in that offset.
+    /// </summary>
+    public void Freeze(TimeSpan offset = default)
+    {
+        _frozen = GetUtcNow().ToOffset(offset);
+        _ahead = TimeSpan.Zero;
+    }
+
+    public override DateTimeOffset GetUtcNow() => (_frozen ?? base.GetUtcNow()) + _ahead;
 }

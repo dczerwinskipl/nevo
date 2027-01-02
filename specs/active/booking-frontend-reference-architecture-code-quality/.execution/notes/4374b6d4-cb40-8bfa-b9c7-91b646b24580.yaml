@@ -1,0 +1,28 @@
+schemaVersion: 1
+id: 4374b6d4-cb40-8bfa-b9c7-91b646b24580
+kind: issue
+title: "Module layout (D-18): Concepts, EventSourcing and IamConsole"
+body: |-
+  The owner decided on 2027-01-01 (decision 1ebd2112) that every module under `examples` has the same folders. The rule is D-18 in `decisions.md`, in its new text. It belongs to this Task, together with note c6f2d5eb about the refund example. Your task.md covers neither yet: bring both into it with `tasks propose-change` before you begin.
+
+  - **Concepts.** Modules with the folders: Ordering, Refunds, Accounts, Invoicing (today `Domain.cs`, `InvoiceCommands.cs`, `InvoiceQueries.cs`), Wallets (today `Patterns/`) and the configuration in `ConfigurationAudit.cs`. In Wallets `MoneyTransfer` goes to `Domain/Services` and `ITransferFeePolicy` with its variants to `Domain/Policies`.
+  - A file that only shows one technique and is no module, such as `DirectTransactionalExecution.cs` and `NestedExecution.cs`, stays a single file, and the README says so.
+  - **EventSourcing.** Commands and queries leave `Domain/` for `UseCases/`, integration events go to `Contracts/`, `Routes.cs` and `ServiceCollectionExtensions.cs` get the names of the rule. The methods of the aggregate keep taking the command and the identity: that is the one exception to rule 6, and the walkthrough explains it.
+  - **IamConsole.** It is a host. Its example permissions go to `Authorization/`; nothing else moves.
+  - Extend the check by types to all examples, with a counterexample that fails. Correct the links in `docs/`; `docs/usage/domain-driven-design.md` links to several files of `Patterns/`.
+
+  This makes a large Task larger. If it does not fit one review, propose to divide it: first the refunds and Concepts, then EventSourcing and the checks over all examples.
+source:
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 6
+  attemptId: db077d2e-85ab-41a6-9955-8e99d02bf269
+  sessionId: f8187b32-cd18-44e8-8114-e19e57684bbd
+target:
+  taskId: example-independence
+refs: []
+createdAt: 2027-01-01T14:45:12.517Z
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus

@@ -1,5 +1,7 @@
 using NEvo.Booking.Availability;
+using NEvo.Booking.Availability.Persistence;
 using NEvo.Booking.Availability.Service;
+using NEvo.Booking.Availability.Service.Authorization;
 using NEvo.Booking.ServiceHosting;
 
 // Availability as a service of its own: the module of the monolith, with a database of its own. It hears of rooms through /dispatch.

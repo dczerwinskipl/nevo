@@ -14,7 +14,6 @@ WORKDIR /repo
 COPY Directory.Build.props Directory.Packages.props ./
 COPY src ./src
 COPY examples/IamConsole/NEvo.IamConsole.Host ./examples/IamConsole/NEvo.IamConsole.Host
-COPY examples/BookingSystem/NEvo.Booking.Identity.Api ./examples/BookingSystem/NEvo.Booking.Identity.Api
 COPY --from=web /web/dist ./web/iam/dist
 RUN --mount=type=cache,target=/root/.nuget/packages dotnet publish examples/IamConsole/NEvo.IamConsole.Host -c Release -o /app --nologo -v q
 
@@ -32,5 +31,7 @@ ENTRYPOINT ["dotnet", "NEvo.IamConsole.Host.dll"]
 FROM nginx:1.29-alpine AS admin
 COPY --from=web /web/dist/admin /usr/share/nginx/html
 ENV IAM_URL="https://\$host:7443"
+# Where that IAM has mapped its management API.
+ENV IAM_API_PATH="/iam"
 COPY examples/IamConsole/docker/console.conf /etc/nginx/templates/default.conf.template
 COPY examples/IamConsole/docker/console.inc /etc/nginx/console.inc

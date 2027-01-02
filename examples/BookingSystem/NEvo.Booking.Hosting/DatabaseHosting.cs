@@ -6,6 +6,8 @@ using Microsoft.Extensions.Hosting;
 using NEvo.Audit.EntityFramework;
 using NEvo.Audit.Internal;
 using NEvo.Booking.Hosting;
+using NEvo.Messaging.Operations;
+using NEvo.Transactions;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
@@ -17,7 +19,12 @@ public static class BookingDatabaseHosting
         services.TryAddSingleton<BookingDatabase>();
         services.AddEntityFrameworkSharedConnection(
             sp => sp.GetRequiredService<BookingDatabase>().CreateConnection(), BookingDatabase.StoreKey);
-        services.AddTransactionalExecution(o => o.DefaultStoreKey = BookingDatabase.StoreKey);
+        services.AddTransactionalExecution(o =>
+        {
+            o.DefaultStoreKey = BookingDatabase.StoreKey;
+            o.DefaultRetryMode = TransactionRetryMode.Enabled;
+            o.Retry.RetryOnConcurrencyConflict = true;
+        });
         services.AddEntityFrameworkTransactions(b => b.TreatAsTransient(IsTransient));
         return services;
     }
@@ -54,6 +61,18 @@ public static class BookingDatabaseHosting
             .AddEntityFrameworkLog<AuditDbContext>(track)
             .AddMessageAudit());
         services.AddHealthChecks().AddCheck<NevoAuditHealthCheck>(NevoAuditHealthCheck.Name);
+        return services;
+    }
+
+    /// <summary>
+    /// The one operations store of the host, for repeatable user commands (<see cref="IRepeatableMessage"/>).
+    /// </summary>
+    public static IServiceCollection AddBookingOperations(
+        this IServiceCollection services, Action<OperationOptions>? configure = null)
+    {
+        services.AddBookingDbContext<OperationsDbContext>(OperationsDbContext.Schema);
+        services.AddOperations(configure);
+        services.AddEntityFrameworkOperations<OperationsDbContext>();
         return services;
     }
 

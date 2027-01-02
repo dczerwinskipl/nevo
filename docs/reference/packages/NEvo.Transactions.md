@@ -52,7 +52,7 @@ engine with the same policies, defaults, checkpoints and retry rules. See the
   in fresh scopes, one `AsyncLocal` scope tree, lifecycle notifications, validators before a commit.
 - Exceptions: `TransactionGuaranteeException`, `TransactionConfigurationException`,
   `TransactionAbortedException`, `TransactionCommitOutcomeUncertainException`,
-  `ConcurrencyConflictException`.
+  `ConcurrencyConflictException`, `OutdatedVersionException`.
 
 ## Dependencies
 
@@ -65,8 +65,8 @@ supplies `EfTransactionProvider`.
 
 Namespace `NEvo.Transactions` (application code): `TransactionPolicy`,
 `TransactionPropagation`, `TransactionRetryMode`, `TransactionalOptions`,
-`TransactionRetryOptions`, `ITransactionalExecutor`, the transaction exceptions and
-`ConcurrencyConflictException`.
+`TransactionRetryOptions`, `ITransactionalExecutor`, the transaction exceptions,
+`ConcurrencyConflictException` and `OutdatedVersionException`.
 
 Namespace `NEvo.Transactions.Extensibility` (library authors): `ITransactionProvider`,
 `ITransactionBoundary`, `ITransactionContext`, `TransactionOptions`,
@@ -119,9 +119,24 @@ compensation of what other systems did, and `Abandon` only forgets what the vali
 `ConcurrencyConflictException` is NEvo's one type for "somebody else changed the same data
 first". It depends on no store and is an `InvalidOperationException`. When an error leaves a
 message handler or a transaction, the provider turns the conflict of its store into this type,
-with the original as the inner exception. `IamConcurrencyConflictException` and
-`AggregateConcurrencyException` (event sourcing) derive from it. An application may throw or
-return it for a store that NEvo does not know, and may derive from it.
+with the original as the inner exception. `OutdatedVersionException`,
+`IamConcurrencyConflictException` and `AggregateConcurrencyException` (event sourcing) derive
+from it. An application may throw or return it for a store that NEvo does not know, and may
+derive from it.
+
+`OutdatedVersionException` signals that the caller acted on a stale client-seen version rather
+than losing an in-flight database race (for example from
+[`EntityVersions.RequireVersion`](NEvo.EntityFramework.md#entity-versions)). Because it derives
+from `ConcurrencyConflictException`:
+
+- The transaction engine **never retries** `OutdatedVersionException`, even when
+  `TransactionRetryOptions.RetryOnConcurrencyConflict` is enabled. Ordinary database races
+  translated to exact `ConcurrencyConflictException` remain retryable.
+- `ConcurrencyConflictException.Find` returns it, and HTTP endpoints map both
+  `ConcurrencyConflictException` and `OutdatedVersionException` to 409 with
+  `nevoCode: "concurrency-conflict"`.
+- **Compatibility:** purely additive. Existing code matching `ConcurrencyConflictException`
+  also matches `OutdatedVersionException`.
 
 `ConcurrencyConflictException.Find(exception)` returns the conflict that decides the answer to
 an error, or `null`. It looks through inner exceptions and through an `AggregateException` with
@@ -190,7 +205,7 @@ now it was never retried.
 ## Examples and tests
 
 - `examples/Concepts/NEvo.Examples.Concepts/DirectTransactionalExecution.cs`: compiled
-  `InvoiceService`, `LoginAuditService`, `StockReservation`, `ReservationJob`, run on
+  `InvoiceService`, `LoginAuditService`, `DraftIssuer`, `IssueDraftJob`, run on
   SQLite by `tests/NEvo.Examples.Concepts.Tests`.
 - `tests/NEvo.Transactions.Tests`: equivalence with handlers, ownership, composition,
   rollback, guarantees, defaults, observers, single-engine checks.

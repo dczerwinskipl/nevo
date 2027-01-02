@@ -22,3 +22,27 @@ public class CommandHandlerAdapterFactory(ILogger<MessageHandlerAdapter> logger)
         );
     }
 }
+
+internal sealed class CommandWithResultHandlerAdapterFactory(ILogger<MessageHandlerAdapter> logger) : IMessageHandlerFactory
+{
+    public Type ForInterface => typeof(ICommandHandler<,>);
+
+    public IMessageHandler Create(MessageHandlerDescription messageHandlerDescription)
+        => new MessageHandlerAdapter(messageHandlerDescription, logger);
+
+    public IEnumerable<MessageHandlerDescription> GetMessageHandlerDescriptions(Type handlerType, Type handlerInterface)
+    {
+        var genericArguments = handlerInterface.GetGenericArguments();
+        var commandType = genericArguments[0];
+        var resultType = genericArguments[1];
+
+        yield return new MessageHandlerDescription(
+            Key: $"{handlerType.FullName}-{commandType.FullName}",
+            HandlerType: handlerType,
+            MessageType: commandType,
+            InterfaceType: handlerInterface,
+            ReturnType: resultType,
+            Method: InterfaceMethodResolver.Resolve(handlerType, handlerInterface, nameof(ICommandHandler<Command<object>, object>.HandleAsync))
+        );
+    }
+}

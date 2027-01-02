@@ -1,10 +1,11 @@
+using System.Net.Http.Json;
 using System.Net;
 using FluentAssertions;
 
 namespace NEvo.Booking.Tests.Scenarios;
 
 /// <summary>The scenarios of Reservations. Each setup of the system derives a class and starts the system.</summary>
-public abstract class ReservationScenarios : IAsyncLifetime
+public abstract partial class ReservationScenarios : IAsyncLifetime
 {
     private static readonly Days Stay = new(10, 15);
     private static readonly Days Later = new(20, 25);
@@ -52,6 +53,23 @@ public abstract class ReservationScenarios : IAsyncLifetime
         }
 
         return reservationId;
+    }
+
+    [Fact]
+    public async Task ChangePeriod_AfterLostAnswer_CannotReplayOtherDays()
+    {
+        var room = await _system.ARoomAsync();
+        var reservationId = await AReservationAsync(room, true);
+        var version = (await Reception.GetFromJsonAsync<System.Text.Json.JsonElement>($"/api/reservations/{reservationId}"))
+            .GetProperty("version").GetString();
+        var operationId = Guid.CreateVersion7();
+        Task<HttpResponseMessage> Send(Days days, Guid id) => Reception.PostAsJsonAsync(
+            "/api/reservations/change-period", new { hotelId = Hotels.A, reservationId, version, operationId = id, days.Start, days.End });
+
+        await (await Send(Later, operationId)).ShouldBeOkAsync();
+        await (await Send(Latest, operationId)).ShouldBeRefusedAsync("operation.reused");
+        await (await Send(Latest, Guid.CreateVersion7())).ShouldBeRefusedAsync("concurrency-conflict");
+        (await Reception.ReservationAsync(reservationId)).Proposal!.Start.Should().Be(Later.Start);
     }
 
     private static string StatusOf(bool confirmed) => confirmed ? "Confirmed" : "Pending";
@@ -185,6 +203,79 @@ public abstract class ReservationScenarios : IAsyncLifetime
 
         // Act
         await (await Reception.ChangePeriodAsync(reservationId, new(from, to))).ShouldBeRefusedAsync("room.not-available");
+
+        // Assert
+        await _system.ShouldBeAsync(reservationId, "Confirmed", Stay);
+        await ShouldBeTakenAsync(roomId, Stay);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ChangePeriod_SameDaysAsHeldPeriod_IsRefusedAsNotAvailable(bool confirmed)
+    {
+        // Arrange
+        var roomId = await _system.ARoomAsync();
+        var reservationId = await AReservationAsync(roomId, confirmed);
+
+        // Act
+        await (await Reception.ChangePeriodAsync(reservationId, Stay)).ShouldBeRefusedAsync("room.not-available");
+
+        // Assert
+        await _system.ShouldBeAsync(reservationId, StatusOf(confirmed), Stay);
+        await ShouldBeTakenAsync(roomId, Stay);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ChangePeriod_SameDaysAsActiveProposal_IsRefusedAsNotAvailable(bool confirmed)
+    {
+        // Arrange
+        var roomId = await _system.ARoomAsync();
+        var reservationId = await AReservationAsync(roomId, confirmed);
+        await (await Reception.ChangePeriodAsync(reservationId, Later)).ShouldBeOkAsync();
+
+        // Act
+        await (await Reception.ChangePeriodAsync(reservationId, Later)).ShouldBeRefusedAsync("room.not-available");
+
+        // Assert
+        await _system.ShouldBeAsync(reservationId, StatusOf(confirmed), Stay, proposed: Later);
+        await ShouldBeTakenAsync(roomId, Stay, Later);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ChangePeriod_SameDaysAsExpiredProposal_IsAcceptedAndConfirmable(bool confirmed)
+    {
+        // Arrange
+        var roomId = await _system.ARoomAsync();
+        var reservationId = await AReservationAsync(roomId, confirmed);
+        await (await Reception.ChangePeriodAsync(reservationId, Later)).ShouldBeOkAsync();
+        _system.Clock.Advance(MoreThanTheTimeToConfirm);
+
+        // Act
+        await (await Reception.ChangePeriodAsync(reservationId, Later)).ShouldBeOkAsync();
+        await (await Reception.ConfirmAsync(reservationId)).ShouldBeOkAsync();
+
+        // Assert
+        await _system.ShouldBeAsync(reservationId, "Confirmed", Later);
+        await ShouldBeTakenAsync(roomId, Later);
+        await ShouldBecomeFreeAsync(roomId, Stay);
+    }
+
+    [Fact]
+    public async Task ChangePeriod_SameDaysAsExpiredPendingReservation_IsAcceptedAndConfirmable()
+    {
+        // Arrange
+        var roomId = await _system.ARoomAsync();
+        var reservationId = await AReservationAsync(roomId, confirmed: false);
+        _system.Clock.Advance(MoreThanTheTimeToConfirm);
+
+        // Act
+        await (await Reception.ChangePeriodAsync(reservationId, Stay)).ShouldBeOkAsync();
+        await (await Reception.ConfirmAsync(reservationId)).ShouldBeOkAsync();
 
         // Assert
         await _system.ShouldBeAsync(reservationId, "Confirmed", Stay);
@@ -590,10 +681,21 @@ public abstract class ReservationScenarios : IAsyncLifetime
         {
             foreach (var response in new[]
                      {
-                         await receptionOfB.ChangePeriodAsync(id, Later),
-                         await receptionOfB.WithdrawChangeAsync(id),
-                         await receptionOfB.ConfirmAsync(id),
-                         await receptionOfB.CancelAsync(id)
+                         await receptionOfB.ChangePeriodAsync(id, Later, Hotels.A),
+                         await receptionOfB.WithdrawChangeAsync(id, Hotels.A),
+                         await receptionOfB.ConfirmAsync(id, Hotels.A),
+                         await receptionOfB.CancelAsync(id, Hotels.A)
+                     })
+            {
+                response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+            }
+
+            foreach (var response in new[]
+                     {
+                         await receptionOfB.ChangePeriodAsync(id, Later, Hotels.B),
+                         await receptionOfB.WithdrawChangeAsync(id, Hotels.B),
+                         await receptionOfB.ConfirmAsync(id, Hotels.B),
+                         await receptionOfB.CancelAsync(id, Hotels.B)
                      })
             {
                 response.StatusCode.Should().Be(HttpStatusCode.NotFound);

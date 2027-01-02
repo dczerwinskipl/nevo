@@ -1,0 +1,25 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: management-pipeline
+kind: attempt
+step: implement
+attempt: 2
+sequence: 2
+startedAt: 2027-01-01T15:54:25.667Z
+actor:
+  class: human
+  details:
+    actorId: user:dominikczerwinski
+    trust: authenticated
+endedAt: 2027-01-01T15:54:37.778Z
+finishedBy:
+  class: human
+  details:
+    actorId: user:dominikczerwinski
+    trust: authenticated
+requestDigest: e1987bdcedd1dac61374e4a32e5ad8c7dc31cb9142138641c20d9b211f432413
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  artifacts: []

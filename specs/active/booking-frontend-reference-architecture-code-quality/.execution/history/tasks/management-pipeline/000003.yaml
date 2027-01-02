@@ -1,0 +1,26 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: management-pipeline
+kind: attempt
+step: review
+attempt: 1
+sequence: 3
+startedAt: 2027-01-01T15:54:43.356Z
+actor:
+  class: human
+  details:
+    actorId: user:dominikczerwinski
+    trust: authenticated
+endedAt: 2027-01-01T15:55:05.838Z
+finishedBy:
+  class: human
+  details:
+    actorId: user:dominikczerwinski
+    trust: authenticated
+requestDigest: bb0c55f91099b416a1ac34189ff2d43d45914dc2262353d9334f89a9c6b231d4
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: Continue after module rework completed
+  artifacts: []

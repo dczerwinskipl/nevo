@@ -94,7 +94,8 @@ public sealed class TransactionMessageProcessingMiddleware : IMessageProcessingM
                 Isolated: active is null && TransactionEngine.HasForeignTransaction(context.ServiceProvider),
                 CheckpointOnJoin: true,
                 KeepsJoinedTransaction: MessagingTransactionSupport.IsIsolatedOnlyFailure),
-            MessagingExecutionHost.ForMessage(message, context, next, MessageProcessingStage.Transaction, _contextAccessor),
+            MessagingExecutionHost.ForMessage(message, context, next, MessageProcessingStage.Transaction, _contextAccessor,
+                outerTransactionId: active?.Boundary.TransactionId),
             cancellationToken);
 
     private (Type? HandlerType, System.Reflection.MethodInfo? Method) SingleHandler(IMessage message)

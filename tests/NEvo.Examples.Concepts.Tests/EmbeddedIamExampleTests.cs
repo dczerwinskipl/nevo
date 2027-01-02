@@ -4,20 +4,21 @@ using LanguageExt;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using NEvo.Authorization;
 using NEvo.Iam;
 using NEvo.Messaging.Cqrs.Commands;
-using NEvo.Messaging.Handling;
-using Shop.Invoicing;
+using Shop.Hosts;
+using Shop.Invoicing.Persistence;
+using Shop.Invoicing.UseCases;
 using Xunit;
 
 namespace NEvo.Examples.Concepts.Tests;
 
 /// <summary>
-/// F11 (reference-example-complete): the §7 embedded IAM registration starts, and access given through an IAM command protects the same
-/// handlers as under local roles.
+/// The embedded-IAM host starts, and access given through an IAM command protects the same handlers as under local roles.
 /// </summary>
 public sealed class EmbeddedIamExampleTests : IAsyncLifetime
 {
@@ -39,16 +40,72 @@ public sealed class EmbeddedIamExampleTests : IAsyncLifetime
         builder.Configuration["Iam:Bootstrap:Grants:0"] = "invoices.read";
         builder.Configuration["Iam:Bootstrap:Grants:1"] = "invoices.create";
         builder.Configuration["Iam:Bootstrap:Grants:2"] = "invoices.update";
-        Registration.EmbeddedIam(builder);
+        // Other test classes build many hosts, and EF counts their providers across the test run.
+        InvoicingHost.EmbeddedIam(builder, o => o.ConfigureWarnings(w => w.Ignore(CoreEventId.ManyServiceProvidersCreatedWarning)));
+        builder.Services.ConfigureDbContext<ShopDbContext>(
+            o => o.ConfigureWarnings(w => w.Ignore(CoreEventId.ManyServiceProvidersCreatedWarning)));
         builder.Services.AddScoped<ReportService>();
         builder.Services.AddSingleton<IReportGenerator, NoReports>();
-        builder.Services.Configure<MessageHandlerExtractorConfiguration>(o => o.Handlers.Add(typeof(CreateInvoiceHandler)));
         _app = builder.Build();
-        Registration.Endpoints(_app);
+        InvoicingHost.Endpoints(_app);
     }
 
     [Fact]
-    public async Task EmbeddedIam_TheAdministratorAssignsTheTemplate_AndTheHandlersFollowTheAssignment()
+    public async Task Endpoints_EmbeddedIamHost_MapsTheIamManagementApi()
+    {
+        // Arrange
+        await StartAsync();
+
+        // Act
+        var routes = ((IEndpointRouteBuilder)_app).DataSources.SelectMany(s => s.Endpoints).OfType<RouteEndpoint>()
+            .Select(e => e.RoutePattern.RawText!.TrimStart('/'));
+
+        // Assert
+        routes.Should().Contain("iam/assignments");
+    }
+
+    [Fact]
+    public async Task CreateInvoice_UserWithoutAnAssignment_IsDenied()
+    {
+        // Arrange
+        await StartAsync();
+
+        // Act
+        var result = await DispatchAsync("anna", new CreateInvoice(CompanyA, "N-0", 5m));
+
+        // Assert
+        result.Should().BeLeft().Which.Should().BeOfType<PermissionDeniedException>();
+    }
+
+    [Fact]
+    public async Task CreateInvoice_CompanyOfTheAssignedTemplate_IsAllowed()
+    {
+        // Arrange
+        await StartAsync();
+        (await DispatchAsync("admin", new AssignRole(new SubjectRef("user", "anna"), "accountant", Company(CompanyA), null))).Should().BeRight();
+
+        // Act
+        var result = await DispatchAsync("anna", new CreateInvoice(CompanyA, "N-1", 5m));
+
+        // Assert
+        result.Should().BeRight();
+    }
+
+    [Fact]
+    public async Task CreateInvoice_CompanyOutsideTheAssignment_IsDenied()
+    {
+        // Arrange
+        await StartAsync();
+        (await DispatchAsync("admin", new AssignRole(new SubjectRef("user", "anna"), "accountant", Company(CompanyA), null))).Should().BeRight();
+
+        // Act
+        var result = await DispatchAsync("anna", new CreateInvoice(CompanyB, "N-2", 5m));
+
+        // Assert
+        result.Should().BeLeft().Which.Should().BeOfType<PermissionDeniedException>();
+    }
+
+    private async Task StartAsync()
     {
         await using (var scope = _app.Services.CreateAsyncScope())
         {
@@ -57,14 +114,6 @@ public sealed class EmbeddedIamExampleTests : IAsyncLifetime
         }
 
         await _app.StartAsync();
-        ((IEndpointRouteBuilder)_app).DataSources.SelectMany(s => s.Endpoints).OfType<RouteEndpoint>()
-            .Should().Contain(e => e.RoutePattern.RawText!.TrimStart('/') == "iam/assignments");
-
-        (await DispatchAsync("anna", new CreateInvoice(CompanyA, "N-0", 5m))).Should().BeLeft().Which.Should().BeOfType<PermissionDeniedException>();
-        (await DispatchAsync("admin", new AssignRole(new SubjectRef("user", "anna"), "accountant", Company(CompanyA), null))).Should().BeRight();
-
-        (await DispatchAsync("anna", new CreateInvoice(CompanyA, "N-1", 5m))).Should().BeRight();
-        (await DispatchAsync("anna", new CreateInvoice(CompanyB, "N-2", 5m))).Should().BeLeft().Which.Should().BeOfType<PermissionDeniedException>();
     }
 
     private async Task<Either<Exception, Unit>> DispatchAsync(string user, Command command)

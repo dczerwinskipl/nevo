@@ -1,0 +1,213 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: stay-ui
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2027-01-02T03:45:22.970Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 12f4cd28-17df-4d96-8263-1189b73a5d2b
+hostData:
+  kind: agent-attempt
+  attemptId: b7a439e9-7f27-4e55-a5a7-af580cb96ed4
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: e8ac80b197bee202df72bab6ad6c77fca049c7c562181af1539e44a6e419b58f
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 6a18ef90a62d80c16b8e78121ce62ddcda8a438eba35256ce0451514ed838b94
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2027-01-02T03:53:22.215Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 12f4cd28-17df-4d96-8263-1189b73a5d2b
+requestDigest: b3adcb9b6c6256fd43faa9ff45a93056dcb5b5534a80c2b2eb06b395def7d381
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    ## Verdict
+    Changes requested: four blocking findings and four minor ones. The structure is the approved one, and the accepted screens are connected and look as accepted. What fails is mostly between the answer and the reading after it, and while the rights are unknown.
+
+    ## What I reviewed
+    The whole diff of f9d53bf6 outside SpecFlow's records, compared with the hooks it deletes, against N2 to N4, N6, N8, N9, K6 to K13, the architecture and both accepted `ux.md`.
+
+    ## Run by me
+    - Throwaway tests of the whole application (removed again): slow reading after a hold and after a repeated reservation, unknown rights with a hotel that can and cannot be chosen, a panel open for 20 minutes (also with the former clock, as a control), "Reserve again" done after leaving, and E6 with other days over a reload.
+    - The running application in headless Edge with a made-up identity host and API: lost answer, real reload, "Try again" with a change since; chosen days, a colleague's proposal, days kept over a reload; a hold with a slow reading; unknown rights; summary with an unknown result. At 1440 EN light, 1024 PL dark, 375 PL light and 320 EN dark. Nothing was wider than the window and the application raised no script error. I opened four of the pictures and compared them with the accepted ones; for the others I relied on their texts and measurements.
+
+    ## Accepted from the implementer, not repeated
+    Typecheck, lint, build, `npm test` (805 passed, 1 expected fail), `docs check`. These results are consistent with the findings: no test covers the four blocking cases.
+
+    ## Structure (AC14)
+    - confirm, cancel, withdraw-change, reserve-again, reserve, change-dates: each has its folder, its `Operation` and one hook, and none imports another. What they share stands in the feature and has several users.
+    - No operation reads before it sends, and every write names its hotel (AC7).
+    - State has one owner, the step store. The gap is how long `busy` lasts (first finding).
+
+    ## Accepted as it is
+    - After a lost hold with the same days still chosen, a background reading no longer goes back to the reservation; the step asks with "Try again". The `ux.md` of `dates-screen` still describes the former way, but N3 and this Task ("no inferred success") settle it. For the owner to know.
+    - The replaced tests are listed with their requirements (AC15), and I agree with them.
+    - AC6a: nothing of the old message is left in the front end; the evidence is the approved `reserve-again-command`.
+
+    ## Not covered
+    A real backend, a screen reader, a real phone, a pass with the Tab key, and the longest room names in the browser.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/change-dates/useHoldNewDates.tsx:64 and reserve/useReserveRoom.tsx:58
+        severity: blocking
+        text: |-
+          The button can be used again while the result of a successful press is still being read, and a second press sends a second write.
+          `busy` is only `runningAction` of the store, which ends with the answer. The former hooks kept it until the step was left; `reservationStep.tsx` still does (`state.busy`).
+
+          Seen in tests of the whole application with a slow `GET /reservations/{id}`:
+          - Change dates: after "Hold new dates" was done the button has no `aria-disabled` and no spinner (also seen in Edge). A second press sent another `change-period` with a new identity and the old version.
+          - Summary: after a repeated "Reserve room" was answered as done, a second press sent another `POST /reservations` with another `reservationId`. The first answer then counts as overtaken, so the reservation that was made is not opened. With the real backend the second one is refused, and the user reads that the room is no longer free although they hold it.
+
+          The same cause has a second effect on every normal hold: as soon as the reservation is read, the step takes the user's own proposal for a change by somebody else. Before it goes back it draws "New dates cannot be sent now. Another change of dates waits for a confirmation", as an alert.
+
+          Expected: one press stays busy until its result is shown or the step is left, and the step does not follow the reservation meanwhile. Look at "Try again" in Change dates too: by the code its reading has the same gap (I did not run that). Add a test with a slow reading for both operations that counts the writes, and one that the own proposal is never announced.
+      - id: F2
+        change: raised
+        place: examples/BookingSystem/web/shared/step/RightsOrRecovery.tsx:22 with app/AppLayout.tsx:114
+        severity: blocking
+        text: |-
+          When only the rights of Reservations cannot be read, the new alert has no "Try again", so the panel is a dead end.
+          `AppLayout` gives `retryRights` only when the rights of *Rooms* are missing (`rights.rooms ? undefined : retry`). For Rooms that is enough. Here the usual case is that `reservations/my-rights` fails alone: the panel then shows "Could not load the reservations" and no action at all. Before this change the actions were offered.
+          Seen in Edge at all four widths and in a test. N8 wants the UI to wait; the hand-over and the resolution of note 2afb6d37 say that a retry is shown. The tests check only the sentence, not the button.
+
+          Expected: a retry whenever a right that the panel waits for is unknown, also for Availability in the summary, without the notice "partly unknown" of the list appearing where it does not today. Test: rights fail, "Try again", the actions and the message about the unfinished operation are there, and nothing was sent.
+      - id: F3
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/details/ReservationDetails.tsx:103
+        severity: blocking
+        text: |-
+          A reservation of a hotel that cannot be chosen loads for ever while the rights are unknown.
+          `!rightsUnknown && hotel === 'not-here'` skips "This reservation is not here", and no other branch fits, so the last one draws the skeleton without any text or button. Seen in a test: the reservation was read, `reservations/my-rights` answered 500, and the panel stayed empty.
+          The branch for kept days (line 87) handles this case; the one without days is missing.
+
+          Also, that branch says the same sentence twice: the alert and the title of `UnsavableDates` are both "Could not load the reservations".
+
+          Expected: the alert with its retry in both cases, and the sentence once. Add a test for each.
+      - id: F4
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/read-model/useClock.ts:5
+        severity: blocking
+        text: |-
+          The clock stands still when nothing counts down, and its old time is then used. It was `Date.now()` at each rendering; now it is state that only the timer moves. For a confirmed reservation it stays at the moment the panel was opened. The Task asks to preserve the countdown.
+
+          Seen in tests, 20 minutes after the panel was opened:
+          - Change dates: nights held by another reservation whose time had run out stay "taken", also after reading again, so the days cannot be chosen until the panel is opened anew. With the former clock in the same test they can be chosen and "Hold new dates" can be pressed. The calendar of the reservation uses the same value.
+          - A colleague's proposal with 10 minutes left first shows "30:01", and only a second later "9:59".
+
+          Expected: the present moment whenever something is computed from it, without a suppression, for example by also moving the clock when `until` or the data that was read changes. Add a test for both cases.
+      - id: F5
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/reserve-again/useReserveAgain.tsx:48
+        severity: minor
+        text: |-
+          "Reserve again" that is done after the panel was left still writes for the new reservation: the note "held" goes into the tab, where nothing removes it for up to 24 hours, and a repetition also leaves "changed since".
+          Seen: press again after a lost answer, leave, the answer comes, open the new reservation later from the list. It says "This was done. It has been changed since." with no action before it. The note can also say "The room is held" about a reservation that was cancelled meanwhile. The former reservation is not read again either.
+          The former code asked first whether the step was left. Expected: the same here; after leaving only read again (`readAll`).
+      - id: F6
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/{cancel,reserve-again,change-dates}/*.test.ts
+        severity: minor
+        text: |-
+          Some tests do not do what their names say, so the matrix of the Task looks more complete than it is:
+          - cancel: "handles conflict, definitive refusal, and replays ..." has only the replay.
+          - reserve-again: "handles concurrency-conflict and reports failure ..." has no conflict; "... uses a new identity on next press" never presses again.
+          - change-dates: "proves E6 / K8 across reload and changed choices" never changes the choice. This is the case the acceptance names.
+          `app/reservationPanel.test.ts` covers most of the cells. I ran the missing E6 case (other days after a lost answer, reload, "Try again"): the behaviour is right, the other days stay and are not reported as held.
+          Expected: the missing steps, above all for E6, or names that say what is tested.
+      - id: F7
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/calendar/StayCalendar.tsx:55
+        severity: minor
+        text: |-
+          `queueMicrotask` with an `active` flag inside the effect only hides the `setState` from the rule `set-state-in-effect`. The pattern the rule refuses is still there, now harder to read and after the first painting instead of before it. AC10 wants an exception to be visible, with its reason.
+          Expected: no state set in an effect here, or one suppression on the line with a comment that says why Nevo UI or React Aria needs it.
+      - id: F8
+        change: raised
+        place: docs/development/booking-frontend.md ("A list with a panel") and features/reservations/reservationStep.tsx:222
+        severity: minor
+        text: |-
+          Left over from the move:
+          - The guide still names `useReserveRoom` as the example of content that "draws nothing and offers no action" outside its page. The context is gone, so the sentence has no example any more.
+          - `useSettleReservationAction` returns `leftFailure` and `readAll`, which no caller takes.
+          - The name of the test "reads first, sends, shows the new state ..." in `app/reservationPanel.test.ts` (and "asks, reads, sends ...") describes the removed reading.

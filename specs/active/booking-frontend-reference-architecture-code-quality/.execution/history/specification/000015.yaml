@@ -1,0 +1,147 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+kind: attempt
+step: solution
+attempt: 2
+sequence: 15
+startedAt: 2026-12-31T21:57:49.339Z
+actor:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f8187b32-cd18-44e8-8114-e19e57684bbd
+hostData:
+  kind: agent-attempt
+  attemptId: fb246124-4fea-4158-9b94-2bf9162c3f66
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: solution-designer
+      title: Solution designer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-solution-designer/SKILL.md
+      sha256: 7fda86fe793da64d75baa5078c9943b0248b395c5cb8c80d061863c06fc25e1b
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-31T23:05:37.680Z
+finishedBy:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f8187b32-cd18-44e8-8114-e19e57684bbd
+requestDigest: 177449294ec65eed0221ea28669757fc26bc210e508b41ef1c3819f0308a5aa1
+outcome:
+  kind: transition
+  transition: designed
+  feedback: |-
+    The design of R31 to R49 is written. Only documents of the Specification changed; no code of the project and nothing of NEvo. Everything named "tried" ran in a throwaway copy that git ignores. The documents validate and their links resolve.
+
+    **What the owner approves with this result**
+
+    - **The way of an operation** (`backend.md`, "How an operation is carried out"; the four ways compared in `execution-comparison.md`): the pipeline of NEvo does it, with two steps at 350 and one table for each host. `NEvo.Booking.Operations` and `.Operations.Api` go. There is no stored state "in progress".
+    - **Seven changes of NEvo**, F4 to F10 in `api-draft.md`. No new package and no new reference between packages. **Two are breaking:** F4 (results of commands) for whoever implements or decorates `ICommandDispatcher`; F10 (`me` in the IAM identity package) for a host that maps this address itself.
+    - **D-5, a hold for each try.** The derived id of a hold was unsafe between services: a repetition with other days was answered as done on the old days, and a late release freed the days of the next try. Now each try has its own id, and Availability lets open holds of the same reservation for exactly the same days stand next to each other.
+    - **D-17:** an audited operation with a too old or reused identity leaves one failed audit record. **D-18:** one file for each operation. **D-19:** `my-rights` stays in the modules.
+    - **The findings and their solutions** in `audit.md`. New: A25 to A28. Dropped with a reason: A17, S2, S4, S5, S8. S1, S3, S6, S7 are findings of low severity.
+    - **The order of the work** (13 rows at the end of `backend.md`) and the new example use case for R48, `ApproveRefund` in `examples/Concepts`.
+
+    **How the decisions of 2027-01-01 were followed**
+
+    - `hotelId` is in every write command and is a claim, never a proof: each handler reads by id and hotel. No right gives the same 403 whether the hotel exists or not.
+    - An identity is remembered only with an outcome. The condition, proof in both deployments, is met in the copy: the tests with other contents, late messages and simultaneous requests pass, and the tests between services fail with the old id. The Tasks must bring these tests over before the old way is removed.
+    - No `replayed` in an answer. A deletion stays `200 {}` and does not become 204, because NEvo answers every command without a result this way.
+    - The host repeats lost races.
+
+    **Checks run in the copy**
+
+    - Holds and late messages 14 of 14; different contents at the same moment on SQL Server 4 of 4; domain and refusals 48 of 48.
+    - NEvo: 1,020 tests of the eight changed packages and 775 of the packages and examples around them pass, without the SQL Server category.
+    - **The Booking tests are not all green in the copy.** Monolith 148 of 155, services 216 of 228 plus all failure tests, SQL Server 30 of 42. I put every failure down to an approved change of an answer, a migration the copy does not have, or one assertion of my own that was too strict. The Tasks must adapt these tests and confirm it.
+
+    **Fails today, in the unchanged project (A25):** `RoomManagementOperationSqlTests.RoomOperations_OnTwoHosts_…`, in both deployments. It deletes a hotel that still has rooms. Row 7 repairs it.
+
+    **Not tried:** cleaning of old rows, and migrations. The front end was not run.
+
+    **Risks**
+
+    - A hold that a failed try left can block other days that share a day with it, until it ends by itself. The user is told the room is not available. It is so today for a new operation.
+    - A command without its permission binding is refused by the step at 350. This is on purpose, and the first test finds it.
+
+    **For the breakdown**
+
+    - `management-writes` and `reserve-again` stay on hold; no Task decision is proposed. Row 7 says what becomes of the first, row 8 of the second.
+    - The front end Tasks wait for rows 2 to 8. They change in one thing: commands send `hotelId`, and answers have no `replayed`.
+    - No refactoring and no change of NEvo before the owner has confirmed this result (AC36).
+
+    Blocking questions: none.
+  artifacts: []
+confirmation:
+  state: confirmed
+  at: 2026-12-31T23:32:28.743Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: ab26c2dd0d5105d73f1dd0baf46c028523b0a38ed21aa556cf6fa55c95488cc4

@@ -22,8 +22,10 @@ public sealed class EfTransactionBuilder
     {
         _registry.AddDbContext(typeof(TDbContext), storeKey);
 
-        // Commit ownership: every enlisted context rejects a begin, commit or rollback the coordinator did not issue.
-        _services?.ConfigureDbContext<TDbContext>(options => options.AddInterceptors(EfCommitOwnershipInterceptor.Instance));
+        // Commit ownership and entity versions: every enlisted context rejects a begin, commit or rollback the coordinator did
+        // not issue, and maintains the shadow Version token for entities that opted in with HasVersion().
+        _services?.ConfigureDbContext<TDbContext>(options =>
+            options.AddInterceptors(EfCommitOwnershipInterceptor.Instance, EntityVersionInterceptor.Instance));
         return this;
     }
 

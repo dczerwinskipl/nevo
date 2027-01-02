@@ -1,0 +1,25 @@
+schemaVersion: 2
+id: 2a24873b-a8e2-8f53-ab1b-dfc9be14b043
+noteId: 7f717d85-a4cc-88bc-9978-284d889ca511
+previous: 871c367e-173d-88d4-b0ff-6c749f05391c
+at: 2026-12-31T17:08:28.459Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 3
+  attemptId: 83c7506a-f77b-44e9-99ff-3c350b7fc484
+  sessionId: 9f80b33d-4190-415d-8f51-744978560942
+actor:
+  archetype: task-planner
+  provider: codex
+  model: gpt-6.3-astra
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Applied the planning decision in D-5, Q9, backend Hold identity and Verification, and T11a. The required context of reservation-writes and reserve-again now assigns the internal derivation and independent hold tests to those Tasks. Product implementation remains with them.
+  refs:
+    - path: specs/active/booking-frontend-reference-architecture-code-quality/decisions.md
+    - path: specs/active/booking-frontend-reference-architecture-code-quality/backend.md
+    - path: specs/active/booking-frontend-reference-architecture-code-quality/behaviour.md
+  decision: 871c367e-173d-88d4-b0ff-6c749f05391c

@@ -1,0 +1,21 @@
+schemaVersion: 1
+id: 0165a8aa-8ad4-86fe-a356-10a6f0e94350
+noteId: df48c273-1c45-8fce-8d32-4f1e8cd0b35f
+previous: null
+at: 2026-12-31T16:35:34.147Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: f9ba7bb3-9e8d-48f1-adad-f93702e53a01
+  sessionId: 947382b3-602c-4b66-8d7d-b5b79ea73b25
+  taskId: serve-ui
+actor:
+  archetype: implementer
+  provider: codex
+  model: gpt-6.3-astra
+change:
+  kind: resolve
+  resolution: implemented
+  reason: The monolith disables the Swagger root redirect. HostAddressTests checks GET /config.json instead of GET / and opens /api/swagger directly for 7210. Service roots still lead to Swagger. All 11 focused host and UI tests passed.

@@ -65,14 +65,26 @@ public record Command : Message
     public Command(Guid id, DateTime createdAt);
 }
 
+public abstract record Command<TResult> : Command, IMessage<TResult>
+{
+    public Command();
+    public Command(Guid id, DateTime createdAt);
+}
+
 public interface ICommandHandler<in TMessage> where TMessage : Command
 {
     Task<Either<Exception, Unit>> HandleAsync(TMessage message, IMessageContext messageContext, CancellationToken cancellationToken);
 }
 
+public interface ICommandHandler<in TCommand, TResult> where TCommand : Command<TResult>
+{
+    Task<Either<Exception, TResult>> HandleAsync(TCommand command, IMessageContext messageContext, CancellationToken cancellationToken);
+}
+
 public interface ICommandDispatcher
 {
     Task<Either<Exception, Unit>> DispatchAsync(Command command, CancellationToken cancellationToken);
+    Task<Either<Exception, TResult>> DispatchAsync<TResult>(Command<TResult> command, CancellationToken cancellationToken);
 }
 
 public abstract record Query<TResult> : Message<TResult>, IQuery
@@ -100,7 +112,9 @@ public record QueryDispatchStrategyConfiguration
 `CommandDispatcher` (the default `ICommandDispatcher`) resolves the current
 `IMessageContext` via `IMessageContextAccessor` (creating one via
 `IMessageContextProvider` if none is set yet), then delegates to
-`IMessageDispatchStrategyFactory<Command>`. `QueryDispatcher` (the default
+`IMessageDispatchStrategyFactory<Command>` for both `Command` and `Command<TResult>`.
+Dispatching a `Command<TResult>` through the base `DispatchAsync(Command, CancellationToken)`
+overload runs the handler and drops the result (`Unit`). `QueryDispatcher` (the default
 `IQueryDispatcher`) resolves/creates the context the same way. A query type in
 `QueryDispatchStrategyConfiguration.ExternalTypes` goes to the registered
 `IExternalMessageDispatchStrategy` that applies to it, so another host answers it. Every
@@ -108,6 +122,14 @@ other query, also a listed one without such a strategy, is processed in this hos
 `IMessageProcessor.ProcessMessageAsync<TResult>`. This package holds no transport and no
 HTTP reference: [`NEvo.Messaging.Web`](NEvo.Messaging.Web.md) brings REST and fills the
 list.
+
+### Breaking change: `ICommandDispatcher` adds `DispatchAsync<TResult>`
+
+`ICommandDispatcher` adds `Task<Either<Exception, TResult>> DispatchAsync<TResult>(Command<TResult> command, CancellationToken cancellationToken)`.
+Callers that only inject `ICommandDispatcher` and handlers implementing `ICommandHandler<TCommand>` are unaffected.
+Any custom implementer, decorator or test double of `ICommandDispatcher` must implement the new overload.
+
+`BREAKING CHANGE`: `ICommandDispatcher` now defines `DispatchAsync<TResult>(Command<TResult>, CancellationToken)`; update custom implementations and decorators to delegate or handle typed result commands.
 
 ## Configuration
 
@@ -117,8 +139,9 @@ builder.Services.AddCommands();   // this package
 builder.Services.AddQueries();    // this package — independent of AddCommands()
 ```
 
-`AddCommands()` registers `IMessageHandlerFactory` → `CommandHandlerAdapterFactory`,
-`IMessageProcessingStrategy` → `CommandProcessingStrategy`, `ICommandDispatcher` →
+`AddCommands()` registers `IMessageHandlerFactory` for both `ICommandHandler<>` and
+`ICommandHandler<,>`, `IMessageProcessingStrategy` and `IMessageProcessingStrategyWithResult`
+→ `CommandProcessingStrategy`, `ICommandDispatcher` →
 `CommandDispatcher`, and `IMessageDispatchStrategyFactory<Command>` →
 `DefaultCommandDispatchStrategyFactory`. `AddQueries()` registers
 `IMessageHandlerFactory` → `QueryHandlerAdapterFactory`,
@@ -129,7 +152,7 @@ serves every `Query<TResult>` regardless of `TResult`), and `IQueryDispatcher` �
 duplicate registration.
 
 Both helpers register `IMessageTransactionPolicyContributor` implementations.
-With `AddTransactionalMessaging`, commands default to `Required` and `IQuery`
+With `AddTransactionalMessaging`, commands (including `Command<TResult>`) default to `Required` and `IQuery`
 to `Supports`. To customize `CqrsTransactionPolicyOptions`, import `NEvo.Messaging.Cqrs`,
 `NEvo.Messaging.Transactions` and `NEvo.Transactions` (for `TransactionPropagation`) and configure the transaction registration.
 
@@ -145,6 +168,9 @@ The contributors alone enable no transactions and introduce no EF dependency.
 - Command/Query handler resolution follows `NEvo.Messaging`'s single-handler rule (see
   [`NEvo.Messaging.md`](NEvo.Messaging.md) § Limitations). There is no multi-handler
   Query semantics.
+- Commands with a result (`Command<TResult>`) are excluded from the inbox like every
+  `IMessage<TResult>`, and cannot be dispatched to another host via
+  [`NEvo.Messaging.Web`](NEvo.Messaging.Web.md)'s `AddRestMessageDispatcher`.
 
 ## Related packages
 

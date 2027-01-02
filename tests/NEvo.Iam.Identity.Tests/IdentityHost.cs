@@ -109,6 +109,7 @@ public sealed class IdentityHost : IAsyncDisposable
         bool? identityPermissions = null,
         IInterceptor? interceptor = null,
         IReadOnlyList<string>? trusted = null,
+        string prefix = "/iam",
         params (string Key, string Value)[] settings)
     {
         var file = sqlServer is null ? database ?? Path.Combine(Path.GetTempPath(), $"nevo-identity-{Guid.NewGuid():N}.db") : null;
@@ -175,7 +176,7 @@ public sealed class IdentityHost : IAsyncDisposable
         {
             app.UseAuthentication();
             app.UseAuthorization();
-            app.MapNevoIamIdentity();
+            app.MapNevoIamIdentity(prefix);
             app.MapNevoIamLogin();
             MapTestEndpoints(app);
         }

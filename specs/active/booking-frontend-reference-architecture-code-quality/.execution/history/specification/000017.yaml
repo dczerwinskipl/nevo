@@ -1,0 +1,139 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+kind: attempt
+step: breakdown-review
+attempt: 4
+sequence: 17
+startedAt: 2026-12-31T23:37:37.927Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-high
+    modelTitle: Gemini Neon (High)
+    sessionId: e9c4c439-4be1-4e99-81b2-6f60fe08237c
+hostData:
+  kind: agent-attempt
+  attemptId: ba445520-0248-4e50-bef6-4c43cadff887
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  launch:
+    session: reuse
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Unrestricted (local host)
+  reportedModel: gemini-4-neon-high
+endedAt: 2026-12-31T23:41:39.946Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-high
+    modelTitle: Gemini Neon (High)
+    sessionId: e9c4c439-4be1-4e99-81b2-6f60fe08237c
+requestDigest: 2badacfa3ad03eadf09890e6d94b086f3c6d803af05b8eda0187ac806d8ba79c
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    Reviewed all 17 new draft Tasks (commit 919ec201), the 7 owner-confirmed cancellations, the 6 transferred open notes, and the revised Specification documents (overview, behaviour, backend, architecture, decisions, api-draft, audit). Requesting changes for three blocking issues and two minor improvements recorded in the findings list.
+
+    Coverage and continuity summary:
+    - Requirements R31–R53, visible change V10, rules N1–N10, scenarios T37–T51, findings A1–A28 and S1–S8, framework changes F4–F10, acceptance criteria AC35–AC55, and all 13 rows of backend.md#order-of-the-work are mapped across the 17 drafts, with the 9 completed Tasks preserved and zero dependencies on the 7 cancelled Tasks.
+    - All 6 open Task notes were accurately transferred to their successor Tasks (reference-guides, booking-web-core, room-hotel-ui, stay-ui), with 0 open Specification-level notes remaining.
+    - Owner approval for AC36 (solution attempt 2) and the 7 task cancellations (breakdown attempt 4) are confirmed in SpecFlow history.
+    - The three blocking findings address a package-boundary contradiction in identity-services (requiring F7 from NEvo.Messaging.Web inside NEvo.Iam.Identity without adding a reference), missing api-draft context and premature non-blocking placement of review-rules (Row 1 / A20), and unsequenced parallel edits plus A25 SQL Server test overlap across management-pipeline, reserve-again-command, and booking-queries.
+
+    Checks run (read-only; no project files changed):
+    - Read revised overview.md, behaviour.md, backend.md, architecture.md, decisions.md, api-draft.md, audit.md, and all 17 draft task.md and task.yaml files.
+    - nevo-specflow workflow actions, specs documents validate (Valid, overview 1/1), notes list --status all (6 open planned on future Tasks, 5 done, 0 Specification-level open), tasks list and tasks list --json (verified 17 drafts, 9 completed, 7 cancelled, owner confirmations).
+    - Verified repository constraints directly against src/NEvo.Iam.Identity/NEvo.Iam.Identity.csproj, src/NEvo.Iam.Identity/Features/IamIdentityManagementEndpoints.cs, tests/NEvo.Authorization.Tests/PackageBoundaryTests.cs, examples/IamConsole/NEvo.IamConsole.Host/NEvo.IamConsole.Host.csproj, examples/IamConsole/Dockerfile, examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api/NEvo.EventSourcingExample.Documents.Api.csproj, docs/reference/packages/NEvo.Iam.AdminUi.md, and Category=SqlServer traits across tests/.
+    - Not run: dotnet build/test, npm, and Docker commands (no production or test code changed in this breakdown step).
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F6
+        change: raised
+        place: specs/active/booking-frontend-reference-architecture-code-quality/tasks/identity-services/task.md
+        severity: blocking
+        text: "identity-services requires using F7 inside NEvo.Iam.Identity while forbidding any new package or project reference, which is contradictory against the current package graph. Specifically, task.md states 'Map the signed-in user query through NEvo.Iam.Identity at the configured prefix with unchanged JSON, no extra permission, Either and F7' and 'Keep existing package directions and opt-in behaviour. Add no package or reference.' However, F7 (HttpResults.ToHttpResult) lives in NEvo.Messaging.Web (api-draft.md), whereas src/NEvo.Iam.Identity/NEvo.Iam.Identity.csproj references only NEvo.Iam and NEvo.Web.Authorization and must not gain a new reference (backend.md#framework-changes, development.package-boundaries). NEvo.Iam.Identity already maps Either<Exception, T> results at its HTTP border via IamIdentityManagementEndpoints.Result (src/NEvo.Iam.Identity/Features/IamIdentityManagementEndpoints.cs:81-106), translating UnauthorizedAccessException to 403, ResourceNotFoundException to 404, ConcurrencyConflictException to 409, and unexpected failures to 500. Expected fix: update identity-services/task.md so GET {prefix}/me uses NEvo.Iam.Identity's existing Either border conversion (IamIdentityManagementEndpoints.Result) rather than F7 from NEvo.Messaging.Web, keeping NEvo.Iam.Identity.csproj references unchanged."
+      - id: F7
+        change: raised
+        place: specs/active/booking-frontend-reference-architecture-code-quality/tasks/review-rules/task.md
+        severity: blocking
+        text: "review-rules omits api-draft from its required context and is not sequenced ahead of the new implementation Tasks. First, review-rules/task.md requires 'Check the revised API draft for complete types' (AC51), yet review-rules/task.yaml includes only overview, note-hsvzw5, decisions, development.coding-conventions, and development.testing — not api-draft. Second, review-rules is Row 1 to repair A20 by putting the 13 yes/no review questions into .nevo/agents/instructions and regenerating .agents/skills, and to test them against the pre-migration write path (AC47, audit.md#guidance-that-can-be-checked: 'repeats the trial with an agent that does not know the result'). Because only acceptance-runs depends on review-rules, all 14 framework and example implementation Tasks can run and be reviewed under the old agent instructions before A20 is repaired, and management-pipeline can delete the pre-migration write path (ReservationAccess, RoomManagementAccess, NEvo.Booking.Operations*) before review-rules executes its trial. Expected fix: add api-draft to review-rules's required context; sequence the root implementation Tasks (command-results, entity-versions, attempt-holds) to depend on review-rules so all subsequent implementation and review steps use the updated A20 rules and the pre-migration write path is still present during review-rules; and clarify that the trial on the old draft and present write path must be run fresh rather than copied from the paper table in audit.md."
+      - id: F8
+        change: raised
+        place: specs/active/booking-frontend-reference-architecture-code-quality/tasks/booking-queries/task.md
+        severity: blocking
+        text: "management-pipeline, reserve-again-command, and booking-queries have unsequenced parallel dependencies despite overlapping edits and shared SQL Server test execution against A25. Currently management-pipeline (dependsOn: [reservation-pipeline]), reserve-again-command (dependsOn: [reservation-pipeline]), and booking-queries (dependsOn: [identity-services, reservation-pipeline, attempt-holds]) can execute concurrently. Both reserve-again-command and booking-queries edit NEvo.Booking.Reservations.Domain, NEvo.Booking.Reservations, examples/BookingSystem/README.md, and tests/NEvo.Booking.Tests; both management-pipeline and reserve-again-command edit examples/BookingSystem/web (api.ts, test-support, tests, eslint-suppressions.json) and tests/NEvo.Booking.Tests; and management-pipeline is the Task that fixes A25 (RoomManagementOperationSqlTests.cs:147), yet both reserve-again-command and booking-queries run 'dotnet test tests/NEvo.Booking.Tests --filter Category=SqlServer' without depending on management-pipeline or noting A25 as a baseline failure. Expected fix: sequence reserve-again-command to depend on management-pipeline (so A25 is fixed and the old Booking.Operations projects are removed before reserve-again-command touches web/tests), and sequence booking-queries to depend on reserve-again-command (or management-pipeline and reserve-again-command) so Reservations domain/migration, README, and Booking SQL Server test edits do not collide."
+      - id: F9
+        change: raised
+        place: specs/active/booking-frontend-reference-architecture-code-quality/tasks/identity-services/task.md
+        severity: minor
+        text: "examples/IamConsole/Dockerfile:17 still contains 'COPY examples/BookingSystem/NEvo.Booking.Identity.Api ./examples/BookingSystem/NEvo.Booking.Identity.Api' to support the linked Booking source files (A16). Neither identity-services (which removes the linked source from NEvo.IamConsole.Host.csproj) nor example-independence (which enforces cross-example independence per AC45) mentions removing this Dockerfile COPY line or checking 'docker build --file examples/IamConsole/Dockerfile --target iam .'. Expected fix: include removing the Booking COPY line from examples/IamConsole/Dockerfile and verifying the iam Docker target in identity-services, and include Dockerfiles in example-independence's cross-example reference review."
+      - id: F10
+        change: raised
+        place: specs/active/booking-frontend-reference-architecture-code-quality/tasks/entity-versions/task.md
+        severity: minor
+        text: "entity-versions implements F6 in NEvo.EntityFramework and NEvo.Transactions and specifies running 'dotnet test tests/NEvo.Ddd.EntityFramework.Tests --filter Category=SqlServer', but omits running 'dotnet test tests/NEvo.EntityFramework.Tests --filter Category=SqlServer' for the new SQL Server package tests it adds to NEvo.EntityFramework.Tests. Similarly, command-results resolves A10 (F8 parameterless query, an entry in docs/project/known-issues.md) without noting the known-issues.md update alongside its docs updates. Expected fix: add 'dotnet test tests/NEvo.EntityFramework.Tests --filter Category=SqlServer' to entity-versions verification, and note removing the solved parameterless-query entry from docs/project/known-issues.md in command-results."

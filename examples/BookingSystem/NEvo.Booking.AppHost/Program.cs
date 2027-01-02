@@ -44,6 +44,7 @@ var identityHttps = identity.GetEndpoint("https");
 builder.AddDockerfile("AdminConsole", "../../..", "examples/IamConsole/Dockerfile", "admin")
     .WithHttpEndpoint(port: 7207, targetPort: 80)
     .WithEnvironment("IAM_URL", "https://localhost:7204")
+    .WithEnvironment("IAM_API_PATH", "/api/iam")
     .WithHttpHealthCheck("/")
     .WaitFor(identity);
 
@@ -83,6 +84,16 @@ void AddServices()
     reservations
         .WithEnvironment("ServiceCalls__Addresses__availability", availability.GetEndpoint("http"))
         .WithEnvironment("ServiceCalls__Addresses__rooms", roomManagement.GetEndpoint("http"));
+
+    // The booking UI: static files, config.json and reverse proxy to the three services, using the same image as Docker Compose.
+    builder.AddDockerfile("Ui", "../../..", "examples/BookingSystem/Dockerfile", "ui")
+        .WithHttpEndpoint(port: 7209, targetPort: 80)
+        .WithEnvironment("IDENTITY_URL", "https://localhost:7204")
+        .WithEnvironment("ROOM_MANAGEMENT_URL", roomManagement.GetEndpoint("http"))
+        .WithEnvironment("AVAILABILITY_URL", availability.GetEndpoint("http"))
+        .WithEnvironment("RESERVATIONS_URL", reservations.GetEndpoint("http"))
+        .WithHttpHealthCheck("/config.json")
+        .WaitFor(identity);
 }
 
 // A module in a host of its own, with a database of its own.

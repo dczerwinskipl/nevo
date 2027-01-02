@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using NEvo.Core;
 using NEvo.EntityFramework.Transactions;
 using NEvo.Messaging.EntityFramework;
+using NEvo.Messaging.Operations;
 using NEvo.Messaging.Outbox;
 using NEvo.Messaging.Publishing.External;
 
@@ -91,6 +92,23 @@ public static class ServiceCollectionExtensions
 
         services.TryAddSingleton<OutboxDeliveryProcessor>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, OutboxDeliveryHostedService>());
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the EF Core store for repeatable operations (<see cref="IOperationStore"/>) and its bounded hourly
+    /// cleanup service. Pair with <c>AddOperations()</c> and <c>AddEntityFrameworkTransactions</c>.
+    /// </summary>
+    public static IServiceCollection AddEntityFrameworkOperations<TDbContext>(this IServiceCollection services)
+        where TDbContext : DbContext, IOperationDbContext
+    {
+        Check.Null(services);
+        services.TryAddScoped<IOperationDbContext>(sp => sp.GetRequiredService<TDbContext>());
+        services.TryAddScoped<IOperationStore>(sp => new EntityFrameworkOperationStore(
+            sp.GetRequiredService<IOperationDbContext>(),
+            sp.GetService<IEfTransactionCoordinator>()));
+        services.TryAddSingleton<TimeProvider>(TimeProvider.System);
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, OperationCleanupHostedService>());
         return services;
     }
 }
