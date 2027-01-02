@@ -1,0 +1,222 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: example-independence
+kind: attempt
+step: review
+attempt: 1
+sequence: 3
+startedAt: 2027-01-02T01:39:10.840Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 473eb301-0257-405a-801f-d24f7f9ac0a8
+hostData:
+  kind: agent-attempt
+  attemptId: e493327a-06eb-491c-831c-ea390b1791de
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 8616861a632cc8d5df16bf703d20c38e27034b374cc66bd96a0da2f1313fae3f
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 6a18ef90a62d80c16b8e78121ce62ddcda8a438eba35256ce0451514ed838b94
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2027-01-02T01:43:14.270Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 473eb301-0257-405a-801f-d24f7f9ac0a8
+requestDigest: 12c4e332f773725e8a38d66e60da29a84aab1671aa1eed128a378ee624189dea
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    ## Verdict
+    Changes requested: two blocking findings and six minor ones. The corrections are small.
+
+    The larger part is right and needs no rework. The model of `Refunds`, the split from `Accounts`, the folders of all modules, EventSourcing without Booking, the 404 for an unknown document, NEvo audit instead of the private one, IamConsole and the corrected guides meet the Task and both notes (c6f2d5eb, 4374b6d4).
+
+    ## Reviewed
+    The change of both commits of the step against 83414d00: all code of the three examples, their tests and architecture checks, the changed documents, and the `COPY` lines of both Dockerfiles.
+
+    ## Run by me, in scratch copies that are now removed
+    - Three faults put in together: technical types in `Domain/` of Concepts, `Sum` replaced by `Min` in `TotalsByCompanyAsync`, and a link to a Booking file through an MSBuild variable. None made a test of Concepts fail (101 passed).
+    - The status after `IssueInvoice`: still a draft. This was the one failure of that run, in a test I added.
+    - A permission type in `Domain/` of EventSourcing: all 29 tests pass.
+    - The rollback of a refund: the account entry is written in the second `DbContext` before the handler fails, and it is gone afterwards. So the guarantee holds with two contexts.
+    - `git diff --check`: clean.
+
+    ## Accepted from the implementer, not run again
+    Root build and all 3,589 tests, the AdminUi tests, the build of the IamConsole host, `docs check`, the link check, the compiled snippets of the guide, the EventSourcing walkthrough in both modes and the image builds.
+
+    ## Review questions
+    - Yes: 1 to 7, 9, 10, 12 and 14.
+    - 8: yes. The exceptions of `SaveChangesAsync` are turned into results by the pipeline, which the retry needs.
+    - 11: yes for refunds. `Wallet.Version` stays, with the reason given.
+    - 13: no for `TotalsByCompany`, see the findings. That most renamed tests were not seen to fail is accepted, because their behaviour did not change.
+    - 15: no for `IssueInvoice`, see the findings. `ChangeInvoiceAmount` without a rule is accepted: the README says that the invoices have only the rules the examples need.
+
+    ## Not covered
+    - The IamConsole walkthrough on a running host after the move of its permissions. Their ids and names are unchanged in the diff.
+    - The refund example on SQL Server; the Task does not ask for it.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: tests/NEvo.Examples.Concepts.Tests/ExampleArchitectureTests.cs:237 (IsTechnical) and tests/NEvo.EventSourcingExample.Tests/DocumentsArchitectureTests.cs:154
+        severity: blocking
+        text: |-
+          The check of D-18 rule 6 does not find the most likely violations. `IsTechnical` knows only namespaces of the packages
+          (`NEvo.Messaging`, `Microsoft.EntityFrameworkCore` and so on), not the technical folders of the modules themselves.
+          Probe in a scratch copy: a type in `Shop.Refunds.Domain` with `RefundsDbContext`, `AccountsDbContext`, `RefundBindings`
+          and `ApproveRefundHandler` as constructor parameters and properties. Every architecture test stays green. The same in
+          EventSourcing with a property of type `ApproveDocuments` in `Domain/`: all 29 tests pass.
+          In Booking the domain is a project of its own, so its reference check covers this. In Concepts and EventSourcing the
+          folders share one project, and this check is the only guard. The Task asks that `Domain/` takes nothing from messaging,
+          persistence or authorization, and the testing strategy now says the tests check it.
+          Expected: types in `*.Persistence`, `*.Authorization`, `*.UseCases` and `*.Integration` of any module count as forbidden
+          too, and so does everything of another module. In EventSourcing keep the exception for the command and
+          `ICurrentIdentity`, and read constructors there as well. Add a negative control with a module's own `DbContext` and one
+          with its own authorization type, each seen to fail before the correction.
+      - id: F2
+        change: raised
+        place: examples/Concepts/NEvo.Examples.Concepts/NestedExecution.cs:18
+        severity: blocking
+        text: |-
+          `IssueInvoiceHandler` announces something that did not happen. It calls `InvoiceService.CreateAsync`, which stores a
+          draft, and then publishes `InvoiceIssued`. Since this Task `Invoice` has `Issue()` and a real status, so the two
+          contradict each other. Probe: after a successful `IssueInvoice` the row has status 0 (Draft), so `RecordPayment` in the
+          same file would refuse that invoice with `invoice.not-issued`.
+          The Task asks for meaningful examples here, and this is the fault note c6f2d5eb names for refunds: an event made in the
+          handler without the change in the domain. No test notices it, because `IssueInvoice_DirectCallInsideTheHandler_...`
+          only counts rows.
+          Expected: the invoice is really issued through `Invoice.Issue()` in the same transaction before the event is published,
+          or the command and the event get names that say what they do (a draft was created). Either way a test holds the stored
+          status. If the event is still published by the handler instead of raised by an aggregate, say why in one sentence.
+      - id: F3
+        change: raised
+        place: examples/Concepts/NEvo.Examples.Concepts/NestedExecution.cs:47 (RecordPayment)
+        severity: minor
+        text: |-
+          The placeholder is now a working command, but it has no `[RequirePermission]` and loads with `db.Invoices.FindAsync`.
+          Any caller can mark an invoice of any company as paid, while every command in `Invoicing/UseCases` loads through the
+          permission. A reader who copies it gets a hole, and neither the file nor the README names the difference.
+          Expected: `[RequirePermission<UpdateInvoices>]` with `authorizer.For<UpdateInvoices>().Query(...)`, as in
+          `ChangeInvoiceAmount.cs`, and a test with an invoice of a foreign company; or a sentence in the file and in the README
+          limits that the example leaves authorization out on purpose.
+      - id: F4
+        change: raised
+        place: examples/Concepts/NEvo.Examples.Concepts/Configuration/UseCases/RotateApiKey.cs:12
+        severity: minor
+        text: |-
+          `RotateApiKey` has no `[RequirePermission]`, and the middleware lets a message without a requirement pass. The README
+          ("Configuration: audit", Limits) and the summary of `AddConfiguration` say that with `AddMessageAuthorization()` the
+          permissions of the module's messages are checked. A reader concludes that the rotation of an API key is protected too.
+          The missing permission is older than this Task; the sentences are new.
+          Expected: `[RequirePermission<ManageConfiguration>]` on the command, as on `ChangeSetting`, or both texts name the
+          exception.
+      - id: F5
+        change: raised
+        place: tests/NEvo.Examples.Concepts.Tests/ConsumerApiExampleTests.cs:127 (TotalsByCompany_InvoicesOfAForeignCompany_SumsGrantedCompaniesOnly)
+        severity: minor
+        text: |-
+          The name promises a sum, but only the company id is compared. With `g.Sum` replaced by `g.Min` in
+          `InvoiceStatistics.cs` the test still passes. The comment "a draft: excluded by the handler's own filter" was copied
+          from the paging test and is wrong here: `TotalsByCompanyAsync` has no filter on the status, so the draft is counted.
+          Expected: assert the total (30 with the present data) and correct or remove the comment.
+      - id: F6
+        change: raised
+        place: tests/NEvo.Examples.Concepts.Tests/ExampleArchitectureTests.cs:184 (TakenFromAnotherExample)
+        severity: minor
+        text: |-
+          Every `Include` or `Project` that contains `$(` is skipped without a word. Probe: a
+          `<Compile Include="$(MSBuildThisFileDirectory)../../BookingSystem/.../Period.cs" />` in the EventSourcing project is not
+          reported. No example uses such a path today, so nothing is hidden now.
+          Expected: resolve `$(MSBuildThisFileDirectory)` and `$(MSBuildProjectDirectory)`, and report any other variable in a
+          path as not checkable instead of passing it. Add one case to the theory with the negative controls.
+      - id: F7
+        change: raised
+        place: tests/NEvo.EventSourcingExample.Tests/NEvo.EventSourcingExample.Tests.csproj:21
+        severity: minor
+        text: |-
+          The tests of EventSourcing still compile `..\NEvo.Booking.Tests\UserJwts.cs` and import `NEvo.Booking.Tests`. The
+          example itself is free of Booking, but its tests cannot be built without the tests of Booking. The link is older than
+          this Task, and the new check reads only project files under `examples`.
+          Expected: a small token helper of its own, or the helper in a place that belongs to no example.
+      - id: F8
+        change: raised
+        place: examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api/Program.cs:27
+        severity: minor
+        text: |-
+          The comment says "The one check there is says that the process answers", but `AddHealthChecks()` registers no check at
+          all; the "self" check was in the Booking defaults. Both addresses answer 200 because nothing is checked.
+          Expected: say that no check is registered, so 200 only means that the process answers.
