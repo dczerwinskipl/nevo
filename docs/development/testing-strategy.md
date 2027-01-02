@@ -75,8 +75,10 @@ of the domain.
 
 The examples have architecture checks by types and project files: no example takes a file or a project of another one
 (`ExampleArchitectureTests` in `NEvo.Examples.Concepts.Tests`), handlers are registered, module signatures take no
-`IServiceProvider`, permissions, scopes and bindings stand in `Authorization/` and `Domain/` takes nothing technical. Each
-example is checked in its test project; the host of the IAM console in `NEvo.Iam.AdminUi.Tests`.
+`IServiceProvider`, permissions, scopes and bindings stand in `Authorization/` and `Domain/` takes nothing of messaging,
+persistence or authorization: of the example it knows only its own `Domain/`, and the aggregate of EventSourcing also the
+command and the identity of the caller. Each example is checked in its test project; the host of the IAM console in
+`NEvo.Iam.AdminUi.Tests`.
 
 ## Relational coverage and limits
 

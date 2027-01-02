@@ -9,10 +9,13 @@ using NEvo.Messaging.Cqrs.Queries;
 using NEvo.Messaging.Events;
 using NEvo.Messaging.Handling;
 using Shop.Accounts;
+using Shop.Accounts.Domain;
 using Shop.Configuration;
 using Shop.Invoicing;
 using Shop.Refunds;
+using Shop.Refunds.Authorization;
 using Shop.Refunds.Domain;
+using Shop.Refunds.Persistence;
 using Shop.Refunds.UseCases;
 using Shop.Wallets;
 using Xunit;
@@ -49,6 +52,9 @@ public sealed class ExampleArchitectureTests
     [Theory]
     [InlineData("ProjectReference", "../../BookingSystem/Defaults/Defaults.csproj")]
     [InlineData("Compile", "..\\..\\IamConsole\\Host\\Mail.cs")]
+    [InlineData("Compile", "$(MSBuildThisFileDirectory)../../BookingSystem/Domain/Period.cs")]
+    [InlineData("Compile", "$(MSBuildProjectDirectory)/../../BookingSystem/Domain/Period.cs")]
+    [InlineData("Compile", "$(BookingRoot)Period.cs")]
     public void TakenFromAnotherExample_APathIntoAnotherExample_IsFound(string item, string include)
     {
         // Arrange
@@ -145,7 +151,7 @@ public sealed class ExampleArchitectureTests
         var domain = ModuleTypes().Where(type => type.Namespace!.Split('.').Contains("Domain")).ToList();
 
         // Act
-        var offenders = domain.SelectMany(ForbiddenTypes);
+        var offenders = domain.SelectMany(type => ForbiddenTypes(type, OwnDomain(type)));
 
         // Assert
         domain.Should().Contain(typeof(RefundOrder));
@@ -156,10 +162,24 @@ public sealed class ExampleArchitectureTests
     public void ForbiddenTypes_ADomainTypeThatPublishes_IsFound()
     {
         // Act
-        var found = ForbiddenTypes(typeof(Publishing));
+        var found = ForbiddenTypes(typeof(Publishing), "Shop.Refunds.Domain");
 
         // Assert
         found.Should().Contain(typeof(IEventPublisher));
+    }
+
+    [Theory]
+    [InlineData(typeof(HoldingItsDbContext), typeof(RefundsDbContext))]
+    [InlineData(typeof(TakingItsBindings), typeof(RefundBindings))]
+    [InlineData(typeof(HoldingItsHandler), typeof(ApproveRefundHandler))]
+    [InlineData(typeof(HoldingATypeOfAnotherModule), typeof(AccountEntry))]
+    public void ForbiddenTypes_ADomainTypeUsingMoreThanItsOwnDomain_IsFound(Type type, Type used)
+    {
+        // Act
+        var found = ForbiddenTypes(type, "Shop.Refunds.Domain");
+
+        // Assert
+        found.Should().Contain(used);
     }
 
     private static string Examples()
@@ -181,12 +201,27 @@ public sealed class ExampleArchitectureTests
     {
         foreach (var include in project.Descendants().Select(e => e.Attribute("Include")?.Value ?? e.Attribute("Project")?.Value))
         {
-            if (include is null || !(include.Contains('/') || include.Contains('\\')) || include.Contains("$("))
+            if (include is null)
             {
                 continue;
             }
 
-            var target = Path.GetFullPath(include.Replace('\\', '/'), Path.GetDirectoryName(path)!);
+            var directory = Path.GetDirectoryName(path)!;
+            var file = include
+                .Replace("$(MSBuildThisFileDirectory)", directory + "/")
+                .Replace("$(MSBuildProjectDirectory)", directory);
+            if (file.Contains("$("))
+            {
+                yield return $"{Path.GetFileName(path)} takes {include}, which cannot be checked";
+                continue;
+            }
+
+            if (!(file.Contains('/') || file.Contains('\\')))
+            {
+                continue;
+            }
+
+            var target = Path.GetFullPath(file.Replace('\\', '/'), directory);
             var example = Example(examples, target);
             if (example != ".." && example != Example(examples, path))
             {
@@ -217,7 +252,10 @@ public sealed class ExampleArchitectureTests
                                                   && field.FieldType.GetGenericTypeDefinition() == typeof(ScopeDimension<>)))
         && type.Namespace?.EndsWith(".Authorization", StringComparison.Ordinal) != true;
 
-    private static IEnumerable<Type> ForbiddenTypes(Type type)
+    // "Shop.Wallets.Domain" of Shop.Wallets.Domain.Services.
+    private static string OwnDomain(Type type) => string.Join('.', type.Namespace!.Split('.').Take(3));
+
+    private static IEnumerable<Type> ForbiddenTypes(Type type, string ownDomain)
     {
         var used = type.GetConstructors(Declared).Cast<MethodBase>().Concat(type.GetMethods(Declared))
             .SelectMany(method => method.GetParameters().Select(parameter => parameter.ParameterType))
@@ -227,11 +265,18 @@ public sealed class ExampleArchitectureTests
             .Concat(type.GetInterfaces())
             .Append(type.BaseType ?? typeof(object));
 
-        return used.SelectMany(Unwrapped).Where(IsTechnical);
+        return used.SelectMany(Unwrapped).Where(usedType => IsTechnical(usedType) || IsBeyond(usedType, ownDomain));
     }
 
     private static IEnumerable<Type> Unwrapped(Type type) =>
         type.IsGenericType ? type.GetGenericArguments().SelectMany(Unwrapped).Append(type) : [type];
+
+    // Of the examples a domain knows its own Domain only: no Persistence, Authorization, UseCases or Integration of its module,
+    // and nothing of another module.
+    private static bool IsBeyond(Type used, string ownDomain) =>
+        (used.Namespace == "Shop" || used.Namespace?.StartsWith("Shop.", StringComparison.Ordinal) == true)
+        && used.Namespace != ownDomain
+        && !used.Namespace.StartsWith($"{ownDomain}.", StringComparison.Ordinal);
 
     // NEvo.Ddd is the building block of a domain; these are not.
     private static bool IsTechnical(Type type) =>
@@ -251,6 +296,26 @@ public sealed class ExampleArchitectureTests
     private sealed class MisplacedScope
     {
         public static readonly ScopeDimension<Guid> Dimension = new("test");
+    }
+
+    private sealed class HoldingItsDbContext
+    {
+        public RefundsDbContext? Db { get; set; }
+    }
+
+    private sealed class TakingItsBindings(RefundBindings bindings)
+    {
+        public override string ToString() => bindings.ToString()!;
+    }
+
+    private sealed class HoldingItsHandler
+    {
+        public ApproveRefundHandler? Handler { get; set; }
+    }
+
+    private sealed class HoldingATypeOfAnotherModule
+    {
+        public List<AccountEntry> Entries { get; } = [];
     }
 
     private sealed class Publishing(IEventPublisher events)

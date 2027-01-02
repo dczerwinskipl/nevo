@@ -6,6 +6,7 @@ using NEvo.Authorization;
 using NEvo.Ddd;
 using NEvo.Ddd.EventSourcing;
 using NEvo.EventSourcingExample.Documents.Api;
+using NEvo.EventSourcingExample.Documents.Api.Authorization;
 using NEvo.EventSourcingExample.Documents.Api.Domain;
 using NEvo.EventSourcingExample.Documents.Api.UseCases;
 using NEvo.Messaging.Cqrs.Queries;
@@ -114,6 +115,18 @@ public sealed class DocumentsArchitectureTests
         found.Should().NotBeEmpty();
     }
 
+    [Theory]
+    [InlineData(typeof(HoldingAPermission))]
+    [InlineData(typeof(TakingAPermissionInTheConstructor))]
+    public void ForbiddenTypes_ADomainTypeUsingItsOwnAuthorization_IsFound(Type type)
+    {
+        // Act
+        var found = ForbiddenTypes(type);
+
+        // Assert
+        found.Should().Contain(typeof(ApproveDocuments));
+    }
+
     private static IEnumerable<Type> QueryHandlers() => Module.GetTypes().Where(type =>
         !type.IsAbstract && type.GetInterfaces().Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IQueryHandler<,>)));
 
@@ -135,6 +148,8 @@ public sealed class DocumentsArchitectureTests
                 .Where(parameter => !IsAllowedAggregateParameter(type, parameter.ParameterType))
                 .Select(parameter => parameter.ParameterType)
                 .Append(method.ReturnType))
+            .Concat(type.GetConstructors(Declared).SelectMany(constructor => constructor.GetParameters())
+                .Select(parameter => parameter.ParameterType))
             .Concat(type.GetProperties(Declared).Select(property => property.PropertyType))
             .Concat(type.GetFields(Declared).Select(field => field.FieldType))
             .Concat(type.GetInterfaces())
@@ -150,11 +165,13 @@ public sealed class DocumentsArchitectureTests
     private static IEnumerable<Type> Unwrapped(Type type) =>
         type.IsGenericType ? type.GetGenericArguments().SelectMany(Unwrapped).Append(type) : [type];
 
-    // NEvo.Ddd and NEvo.Ddd.EventSourcing are the building blocks of a domain; these are not.
+    // NEvo.Ddd and NEvo.Ddd.EventSourcing are the building blocks of a domain; these are not. Of the example a domain knows
+    // its own Domain only.
     private static bool IsTechnical(Type type) =>
         new[] { "NEvo.Messaging", "NEvo.Authorization", "NEvo.EntityFramework", "NEvo.Audit", "Microsoft.EntityFrameworkCore" }
             .Any(prefix => type.Namespace?.StartsWith(prefix, StringComparison.Ordinal) == true)
-        || type.Namespace?.EndsWith(".UseCases", StringComparison.Ordinal) == true;
+        || (type.Namespace?.StartsWith("NEvo.EventSourcingExample", StringComparison.Ordinal) == true
+            && type.Namespace != typeof(Document).Namespace);
 
     private sealed class TakingTheProvider(IServiceProvider services)
     {
@@ -164,6 +181,16 @@ public sealed class DocumentsArchitectureTests
     private sealed class MisplacedPermission : IPermissionDefinition
     {
         public static PermissionDescriptor Descriptor { get; } = Permission.Define("test.misplaced", "Test");
+    }
+
+    private sealed class HoldingAPermission
+    {
+        public ApproveDocuments? Permission { get; set; }
+    }
+
+    private sealed class TakingAPermissionInTheConstructor(ApproveDocuments permission)
+    {
+        public override string ToString() => permission.ToString()!;
     }
 
     private sealed class HoldingAQuery

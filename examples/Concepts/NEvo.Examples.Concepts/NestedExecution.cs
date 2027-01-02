@@ -1,10 +1,13 @@
 using LanguageExt;
+using NEvo.Authorization;
+using NEvo.Core;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Cqrs.Commands;
 using NEvo.Messaging.Ddd;
 using NEvo.Messaging.Events;
 using NEvo.Messaging.Transactions;
 using NEvo.Transactions;
+using Shop.Invoicing.Authorization;
 using Shop.Invoicing.Persistence;
 using Shop.Invoicing.UseCases;
 using static LanguageExt.Prelude;
@@ -15,12 +18,16 @@ namespace Shop;
 public sealed record IssueInvoice(Guid CompanyId, string Number, decimal Amount) : Command;
 public sealed record InvoiceIssued(Guid InvoiceId) : Event;
 
-public sealed class IssueInvoiceHandler(InvoiceService invoices, IEventPublisher events) : ICommandHandler<IssueInvoice>
+public sealed class IssueInvoiceHandler(InvoiceService invoices, DraftIssuer issuer, IEventPublisher events)
+    : ICommandHandler<IssueInvoice>
 {
     // Direction 1: a direct call inside a handler joins the message transaction.
+    // The handler publishes the event itself, because Invoice raises no domain events and this file is about transactions;
+    // Refunds shows a domain event that becomes an integration event.
     public Task<Either<Exception, Unit>> HandleAsync(IssueInvoice command, IMessageContext context, CancellationToken ct) =>
         invoices.CreateAsync(command.CompanyId, command.Number, command.Amount, ct)
-            .BindAsync(id => events.PublishAsync(new InvoiceIssued(id), ct));
+            .BindAsync(id => issuer.IssueAsync(id, ct)
+                .BindAsync(_ => events.PublishAsync(new InvoiceIssued(id), ct)));
 }
 
 public sealed record InvoiceImportLine(Guid CompanyId, string Number, decimal Amount);
@@ -44,19 +51,16 @@ public sealed class InvoiceImport(ITransactionalExecutor transactions, ICommandD
         }, ct);
 }
 
+[RequirePermission<UpdateInvoices>]
 public sealed record RecordPayment(Guid InvoiceId, decimal Amount) : Command;
 
 [Transactional(TransactionPropagation.RequiresNew, Retry = TransactionRetryMode.Enabled)]   // explicit override, same policy model
-public sealed class RecordPaymentHandler(ShopDbContext db) : ICommandHandler<RecordPayment>
+public sealed class RecordPaymentHandler(IAuthorizer authorizer, ShopDbContext db) : ICommandHandler<RecordPayment>
 {
-    public async Task<Either<Exception, Unit>> HandleAsync(RecordPayment command, IMessageContext context, CancellationToken ct)
-    {
-        var invoice = await db.Invoices.FindAsync([command.InvoiceId], ct);
-        if (invoice is null)
-        {
-            return new InvoiceNotFoundException(command.InvoiceId);
-        }
-
-        return invoice.RecordPayment(command.Amount).MapLeft(RefusalExtensions.ToException);
-    }
+    public Task<Either<Exception, Unit>> HandleAsync(RecordPayment command, IMessageContext context, CancellationToken ct) =>
+        authorizer.For<UpdateInvoices>().Query(db.Invoices)
+            .Where(i => i.Id == command.InvoiceId)
+            .SingleOrNoneAsync(ct)
+            .RequireSome(() => new InvoiceNotFoundException(command.InvoiceId))
+            .BindAsync(invoice => invoice.RecordPayment(command.Amount).MapLeft(RefusalExtensions.ToException));
 }

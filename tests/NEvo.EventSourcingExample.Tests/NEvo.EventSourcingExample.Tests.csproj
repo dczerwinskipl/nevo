@@ -17,9 +17,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Tokens as dotnet user-jwts issues them, shared with NEvo.Booking.Tests. -->
-    <Compile Include="..\NEvo.Booking.Tests\UserJwts.cs" Link="UserJwts.cs" />
-    <Using Include="NEvo.Booking.Tests" />
     <Using Include="Xunit" />
   </ItemGroup>
 

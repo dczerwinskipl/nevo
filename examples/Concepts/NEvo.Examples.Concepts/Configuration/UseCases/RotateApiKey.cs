@@ -1,14 +1,17 @@
 using LanguageExt;
 using NEvo.Audit;
+using NEvo.Authorization;
 using NEvo.Core;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Cqrs.Commands;
+using Shop.Configuration.Authorization;
 using Shop.Configuration.Domain;
 using Shop.Configuration.Persistence;
 
 namespace Shop.Configuration.UseCases;
 
 // "Selected operations": an explicit operation name and a business event.
+[RequirePermission<ManageConfiguration>]
 public sealed record RotateApiKey(string Client) : Command;
 
 [Audited("configuration.rotate-api-key")]

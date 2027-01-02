@@ -24,7 +24,7 @@ builder.Services.AddDocumentsAuthorization(builder.Configuration, builder.Enviro
 
 var app = builder.Build();
 
-// The one check there is says that the process answers, so both addresses run it.
+// No health check is registered, so 200 from either address only means that the process answers.
 app.MapHealthChecks("/health");
 app.MapHealthChecks("/alive");
 
