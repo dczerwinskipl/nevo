@@ -14,7 +14,7 @@ public sealed class BookingUiTests
 
         var message = await client.GetStringAsync("/");
 
-        message.Should().Contain("npm ci").And.Contain("npm run build").And.Contain("examples/BookingSystem/web");
+        message.Should().Contain("npm ci").And.Contain("npm run build").And.Contain("examples/BookingSystem/NEvo.Booking.Ui");
         (await client.GetAsync("/health")).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 

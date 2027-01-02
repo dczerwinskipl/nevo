@@ -34,9 +34,8 @@ example.
 - The [addresses of an HTTP API](api-addresses.md): one prefix `/api/<module>` for each module.
 - For a module with rules of its own, [Domain-driven design](domain-driven-design.md).
 
-The front end of an application is called `NEvo.<System>.Ui`. **In the booking system its folder is still
-`examples/BookingSystem/web`**: read `web` wherever `NEvo.Booking.Ui` stands in a path below. The links go to the files
-where they are today.
+The front end of an application is called `NEvo.<System>.Ui`, as in
+[`examples/BookingSystem/NEvo.Booking.Ui`](../../examples/BookingSystem/NEvo.Booking.Ui).
 
 ## Screens
 
@@ -66,15 +65,12 @@ not a module of one.
 | Way | When | Example | Address |
 |---|---|---|---|
 | A. By the host of the modules | a monolith | `NEvo.Booking.Monolith` | 7210 |
-| B. By a web server in front of the services | several services | target `ui` of the `Dockerfile`, with Docker Compose | 7209 |
+| B. By a web server in front of the services | several services | target `ui` of the `Dockerfile`, with Docker Compose and with Aspire | 7209 |
 | C. From a package | screens that other applications take over | `NEvo.Iam.AdminUi` in `NEvo.IamConsole.Host` | 7443, `/admin` |
 | D. By the development server | while you write screens | `npm run dev` | 7209 |
 
 The built files are the same in A and B: only `/config.json` and what answers `/api` differ. In both the identity host
 has to know the address for `/callback` and `/signed-out`.
-
-Docker Compose and the development server are the ways to see the screens of the services. The Aspire setup of the
-booking system does not start them yet.
 
 ### A. By the host of the modules
 
@@ -119,7 +115,7 @@ internal static class BookingUi
         var page = Path.Combine(folder, "index.html");
         if (!File.Exists(page))
         {
-            const string message = "Build the Booking UI with npm ci and npm run build, then restart the monolith.";
+            const string message = "Build the Booking UI with npm ci and npm run build in examples/BookingSystem/NEvo.Booking.Ui, then restart the monolith.";
             app.Logger.LogWarning("{Message} Missing {Page}", message, page);
             app.UseWhen(context => IsUiRequest(context) && context.Request.Path == "/",
                 branch => branch.Run(context => Results.Text(message).ExecuteAsync(context)));
@@ -156,8 +152,8 @@ internal static class BookingUi
 Run it from the root of the repository:
 
 ```bash
-npm --prefix examples/BookingSystem/web ci            # NEvo.Booking.Ui
-npm --prefix examples/BookingSystem/web run build
+npm --prefix examples/BookingSystem/NEvo.Booking.Ui ci
+npm --prefix examples/BookingSystem/NEvo.Booking.Ui run build
 dotnet run --project examples/BookingSystem/NEvo.Booking.AppHost --launch-profile monolith     # http://localhost:7210
 ```
 
@@ -167,26 +163,32 @@ One address for the browser. The web server serves the files, makes `/config.jso
 The image is two stages of the [`Dockerfile`](../../examples/BookingSystem/Dockerfile):
 
 ```dockerfile
-FROM node:24-bookworm AS web
-WORKDIR /repo/examples/BookingSystem/web
+FROM node:24-bookworm AS ui-build
+WORKDIR /repo/examples/BookingSystem/NEvo.Booking.Ui
 COPY web/iam/vendor /repo/web/iam/vendor
-COPY examples/BookingSystem/web/package.json examples/BookingSystem/web/package-lock.json ./
+COPY examples/BookingSystem/NEvo.Booking.Ui/package.json examples/BookingSystem/NEvo.Booking.Ui/package-lock.json ./
 RUN npm ci --no-audit --no-fund
-COPY examples/BookingSystem/web ./
+COPY examples/BookingSystem/NEvo.Booking.Ui ./
 RUN npm run build
 
 FROM nginx:1.29-alpine AS ui
-COPY --from=web /repo/examples/BookingSystem/web/dist /usr/share/nginx/html
+COPY --from=ui-build /repo/examples/BookingSystem/NEvo.Booking.Ui/dist /usr/share/nginx/html
 ENV IDENTITY_URL="https://localhost:7204"
+ENV ROOM_MANAGEMENT_URL="http://network:7211"
+ENV AVAILABILITY_URL="http://network:7212"
+ENV RESERVATIONS_URL="http://network:7213"
 COPY examples/BookingSystem/docker/ui.conf /etc/nginx/templates/default.conf.template
 COPY examples/BookingSystem/docker/ui.inc /etc/nginx/booking.inc
 ```
 
-[`docker/ui.conf`](../../examples/BookingSystem/docker/ui.conf):
+[`docker/ui.conf`](../../examples/BookingSystem/docker/ui.conf) substitutes the environment variables at container start:
 
 ```nginx
-# The public address of the identity host. The image fills in IDENTITY_URL at every start.
+# The public address of the identity host and the three services. The image fills them in at every start.
 map $host $identity { default "${IDENTITY_URL}"; }
+map $host $room_management { default "${ROOM_MANAGEMENT_URL}"; }
+map $host $availability { default "${AVAILABILITY_URL}"; }
+map $host $reservations { default "${RESERVATIONS_URL}"; }
 
 server {
   listen 80;
@@ -194,15 +196,15 @@ server {
 }
 ```
 
-[`docker/ui.inc`](../../examples/BookingSystem/docker/ui.inc). The host name `network` is the container whose network the
-services of this Compose file share:
+[`docker/ui.inc`](../../examples/BookingSystem/docker/ui.inc) defaults to `http://network:7211`–`7213` for Docker Compose
+and takes the service addresses from the environment when started by Aspire:
 
 ```nginx
 root /usr/share/nginx/html;
 # Another site must not draw the booking UI in a frame and lead a click.
 add_header Content-Security-Policy "frame-ancestors 'self'";
 
-# Resolve the shared host network on each request so services can be stopped and started without restarting the UI.
+# Resolve upstream hosts on each request so services can be stopped and started without restarting the UI.
 resolver 127.0.0.11 valid=5s ipv6=off;
 
 proxy_http_version 1.1;
@@ -219,17 +221,17 @@ location = /config.json {
 }
 
 location ~ ^/api/room-management(/|$) {
-  set $upstream http://network:7211;
+  set $upstream $room_management;
   proxy_pass $upstream;
 }
 
 location ~ ^/api/availability(/|$) {
-  set $upstream http://network:7212;
+  set $upstream $availability;
   proxy_pass $upstream;
 }
 
 location ~ ^/api/reservations(/|$) {
-  set $upstream http://network:7213;
+  set $upstream $reservations;
   proxy_pass $upstream;
 }
 
@@ -255,7 +257,27 @@ location / {
 }
 ```
 
-The service in [`compose.yaml`](../../examples/BookingSystem/compose.yaml):
+In [`NEvo.Booking.AppHost/Program.cs`](../../examples/BookingSystem/NEvo.Booking.AppHost/Program.cs), the `microservices`
+profile builds and starts the same image as `Ui`:
+
+```csharp
+builder.AddDockerfile("Ui", "../../..", "examples/BookingSystem/Dockerfile", "ui")
+    .WithHttpEndpoint(port: 7209, targetPort: 80)
+    .WithEnvironment("IDENTITY_URL", "https://localhost:7204")
+    .WithEnvironment("ROOM_MANAGEMENT_URL", roomManagement.GetEndpoint("http"))
+    .WithEnvironment("AVAILABILITY_URL", availability.GetEndpoint("http"))
+    .WithEnvironment("RESERVATIONS_URL", reservations.GetEndpoint("http"))
+    .WithHttpHealthCheck("/config.json")
+    .WaitFor(identity);
+```
+
+Run it with Aspire from the root of the repository:
+
+```bash
+dotnet run --project examples/BookingSystem/NEvo.Booking.AppHost --launch-profile microservices  # http://localhost:7209
+```
+
+Or with Docker Compose, using the service in [`compose.yaml`](../../examples/BookingSystem/compose.yaml):
 
 ```yaml
   ui:
@@ -322,9 +344,9 @@ The client it signs in with needs the redirect URI `{panel}/callback`. Running i
 
 ### D. By the development server
 
-Changes are seen at once. It takes the place of B at the same address, so stop the `ui` service first. It talks to the
-services, not to the monolith. From [`vite.config.ts`](../../examples/BookingSystem/web/vite.config.ts) (the theme plugins
-are left out):
+Changes are seen at once. It takes the place of B at the same address, so stop the `Ui` resource in the Aspire dashboard
+(or run `docker compose stop ui`) first. It talks to the services, not to the monolith. From
+[`vite.config.ts`](../../examples/BookingSystem/NEvo.Booking.Ui/vite.config.ts) (the theme plugins are left out):
 
 ```ts
 import react from '@vitejs/plugin-react';
@@ -362,10 +384,9 @@ export default defineConfig(({ mode }) => {
 ```
 
 ```bash
-# in examples/BookingSystem, with the services of Docker Compose running
-docker compose stop ui
-npm --prefix web ci          # NEvo.Booking.Ui
-npm --prefix web run dev     # http://localhost:7209
+# in examples/BookingSystem, after stopping the Ui resource in Aspire (or: docker compose stop ui)
+npm --prefix NEvo.Booking.Ui ci
+npm --prefix NEvo.Booking.Ui run dev     # http://localhost:7209
 ```
 
 ## Connection
@@ -839,7 +860,7 @@ export function useRenameHotel(hotel: Hotel) {
 ```
 
 The form, in `features/hotels/name/RenameHotelForm.tsx`, with the texts of
-[`features/hotels/messages.ts`](../../examples/BookingSystem/web/features/hotels/messages.ts). In a panel of this
+[`features/hotels/messages.ts`](../../examples/BookingSystem/NEvo.Booking.Ui/features/hotels/messages.ts). In a panel of this
 application the button stands in its [bar of actions](../development/booking-frontend.md#the-bar-of-actions).
 
 ```tsx
@@ -890,7 +911,7 @@ export function RenameHotelForm({ hotel }: { hotel: Hotel }) {
 The draft belongs to one hotel: mount the form with `key={hotel.hotelId}`, as in
 `<RenameHotelForm hotel={hotel} key={hotel.hotelId} />`, so that a name typed for one hotel is never saved for another.
 
-The rest of the screen of hotels is today in [`features/hotels`](../../examples/BookingSystem/web/features/hotels). In the
+The rest of the screen of hotels is today in [`features/hotels`](../../examples/BookingSystem/NEvo.Booking.Ui/features/hotels). In the
 front end the five operations are `list/` with the rows, `details/` as the panel, `add/`, `change/` or `name/`, and
 `delete/` or `take-out-of-use/`. A draft has only what was typed, and the version the user has seen. After a conflict it
 stays, next to the present values.
@@ -942,7 +963,7 @@ and addresses stay.
 
 ## Verification
 
-For the booking system: `dotnet test tests/NEvo.Booking.Tests`, and in `examples/BookingSystem/web`
+For the booking system: `dotnet test tests/NEvo.Booking.Tests`, and in `examples/BookingSystem/NEvo.Booking.Ui`
 `npm run typecheck`, `npm test` and `npm run build`. Then run one of the ways of [Hosting](#hosting) and do the operation
 on the screen.
 

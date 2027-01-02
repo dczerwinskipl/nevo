@@ -7,11 +7,11 @@ scope: web
 area: web
 read_when:
   - changing the screens of the booking system example
-  - adding a feature, a screen or an operation to examples/BookingSystem/web
+  - adding a feature, a screen or an operation to examples/BookingSystem/NEvo.Booking.Ui
   - adding a panel, a step of a panel or an action at its bottom
   - running the booking UI
 summary: >
-  Conventions of the front end in examples/BookingSystem/web: commands, features, allowed directions between them,
+  Conventions of the front end in examples/BookingSystem/NEvo.Booking.Ui: commands, features, allowed directions between them,
   the list with a panel and its addresses, and the bar of actions.
 related:
   - development.react-code
@@ -22,7 +22,7 @@ related:
 
 # Booking example front end
 
-`examples/BookingSystem/web` has the screens of the booking system for reception and hotel managers. It is a project of its
+`examples/BookingSystem/NEvo.Booking.Ui` has the screens of the booking system for reception and hotel managers. It is a project of its
 own: it takes the packed Nevo UI and HTTP client from `web/iam/vendor` and copies the small parts it shares with the console
 (sign-in, configuration, languages, theme, page frame). [React code](react-code.md) has the rules for every front end; this
 document has what they mean here. [Application modules](../usage/application-modules.md) says what of a module of the
@@ -30,7 +30,7 @@ backend belongs where in this front end, and how its screens are hosted.
 
 ## Commands
 
-Run in `examples/BookingSystem/web`, with Node 24:
+Run in `examples/BookingSystem/NEvo.Booking.Ui`, with Node 24:
 
 ```bash
 npm ci
@@ -42,7 +42,9 @@ npm run build          # into dist
 ```
 
 `npm run dev` needs the booking system: start it with the `microservices` setup of
-[Aspire](local-setup.md#example-applications) and create the users with its demo script. The development server passes
+[Aspire](local-setup.md#example-applications) (and stop the `Ui` resource in the Aspire dashboard first, because both use
+port `7209`) or with [Docker Compose](local-setup.md#docker-compose) (after `docker compose stop ui`), and create the users
+with the demo script. The development server passes
 `/api/…` on by module prefix to RoomManagement (7211: `room-management`), Availability (7212: `availability`) and
 Reservations (7213: `reservations`), so the browser asks one address ([addresses](../usage/api-addresses.md)). The identity host is `https://localhost:7204`, or `IDENTITY_URL` in
 `.env.local`. Sign in as `maria`, `ewa`, `rafal`, `anna` or `piotr`; `anna` has several hotels.
@@ -75,7 +77,7 @@ files directly in a feature import none. Some names belong to one place:
 | `shared/step`, and the sign-in in `shared/session.ts` | `sessionStorage` |
 | `shared/api/answer.ts` | the status and the `nevoCode` of an answer |
 
-[`architecture/rules.ts`](../../examples/BookingSystem/web/architecture/rules.ts) has all of this, and `npm test` checks
+[`architecture/rules.ts`](../../examples/BookingSystem/NEvo.Booking.Ui/architecture/rules.ts) has all of this, and `npm test` checks
 it. `npm run lint` refuses an assertion `as never` or through `unknown`.
 
 A short message after a done action is `useNotify()` of `shared/notify.tsx`; never for a failure.

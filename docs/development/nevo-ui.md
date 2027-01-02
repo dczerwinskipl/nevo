@@ -6,7 +6,7 @@ status: current
 scope: web
 area: web
 read_when:
-  - choosing a component for a screen in web/iam or examples/BookingSystem/web
+  - choosing a component for a screen in web/iam or examples/BookingSystem/NEvo.Booking.Ui
   - styling something with Tailwind or a token of Nevo UI
   - a component of Nevo UI does not do what a screen needs
   - updating the tarball of @nevo/ui
@@ -128,7 +128,7 @@ The tarballs are in `web/iam/vendor`, so a build needs neither nevo-specflow nor
 packed from. Never point `package.json` to a folder or a link: that works on one computer only.
 
 1. In a clean checkout of nevo-specflow at the commit you want, run `pnpm ui:pack --to <path>/web/iam/vendor`.
-2. Update the `file:` dependencies in both `web/iam` and `examples/BookingSystem/web`. Run `npm install` in each
+2. Update the `file:` dependencies in both `web/iam` and `examples/BookingSystem/NEvo.Booking.Ui`. Run `npm install` in each
    to update both lockfiles before removing unused tarballs.
 3. Run `npm run typecheck`, `npm test` and `npm run build` in each project. In `web/iam` also run
    `npm run build:login` and commit the compiled login pages.

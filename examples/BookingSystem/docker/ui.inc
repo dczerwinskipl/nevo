@@ -2,7 +2,7 @@ root /usr/share/nginx/html;
 # Another site must not draw the booking UI in a frame and lead a click.
 add_header Content-Security-Policy "frame-ancestors 'self'";
 
-# Resolve the shared host network on each request so services can be stopped and started without restarting the UI.
+# Resolve upstream hosts on each request so services can be stopped and started without restarting the UI.
 resolver 127.0.0.11 valid=5s ipv6=off;
 
 proxy_http_version 1.1;
@@ -19,17 +19,17 @@ location = /config.json {
 }
 
 location ~ ^/api/room-management(/|$) {
-  set $upstream http://network:7211;
+  set $upstream $room_management;
   proxy_pass $upstream;
 }
 
 location ~ ^/api/availability(/|$) {
-  set $upstream http://network:7212;
+  set $upstream $availability;
   proxy_pass $upstream;
 }
 
 location ~ ^/api/reservations(/|$) {
-  set $upstream http://network:7213;
+  set $upstream $reservations;
   proxy_pass $upstream;
 }
 

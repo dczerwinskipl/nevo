@@ -265,11 +265,11 @@
       "file": "docs/development/booking-frontend.md",
       "read_when": [
         "changing the screens of the booking system example",
-        "adding a feature, a screen or an operation to examples/BookingSystem/web",
+        "adding a feature, a screen or an operation to examples/BookingSystem/NEvo.Booking.Ui",
         "adding a panel, a step of a panel or an action at its bottom",
         "running the booking UI"
       ],
-      "summary": "Conventions of the front end in examples/BookingSystem/web: commands, features, allowed directions between them, the list with a panel and its addresses, and the bar of actions.",
+      "summary": "Conventions of the front end in examples/BookingSystem/NEvo.Booking.Ui: commands, features, allowed directions between them, the list with a panel and its addresses, and the bar of actions.",
       "related": [
         "development.react-code",
         "development.ui-design",
@@ -391,7 +391,7 @@
       "status": "current",
       "file": "docs/development/nevo-ui.md",
       "read_when": [
-        "choosing a component for a screen in web/iam or examples/BookingSystem/web",
+        "choosing a component for a screen in web/iam or examples/BookingSystem/NEvo.Booking.Ui",
         "styling something with Tailwind or a token of Nevo UI",
         "a component of Nevo UI does not do what a screen needs",
         "updating the tarball of @nevo/ui"

@@ -17,7 +17,7 @@ internal static class BookingUi
         var page = Path.Combine(folder, "index.html");
         if (!File.Exists(page))
         {
-            const string message = "Build the Booking UI with npm ci and npm run build in examples/BookingSystem/web, then restart the monolith.";
+            const string message = "Build the Booking UI with npm ci and npm run build in examples/BookingSystem/NEvo.Booking.Ui, then restart the monolith.";
             app.Logger.LogWarning("{Message} Missing {Page}", message, page);
             app.UseWhen(context => IsUiRequest(context) && context.Request.Path == "/",
                 branch => branch.Run(context => Results.Text(message).ExecuteAsync(context)));

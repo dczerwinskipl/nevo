@@ -46,8 +46,8 @@ Keep the generated `.env` with its SQL volume. If you need fresh passwords and c
 
 ### .NET Aspire (monolith or microservices)
 
-For the monolith UI, run `npm ci` and `npm run build` in `examples/BookingSystem/web` before starting Aspire.
-Development reads `../web/dist` relative to the monolith project. Publishing the monolith copies that build into
+For the monolith UI, run `npm ci` and `npm run build` in `examples/BookingSystem/NEvo.Booking.Ui` before starting Aspire.
+Development reads `../NEvo.Booking.Ui/dist` relative to the monolith project. Publishing the monolith copies that build into
 `ui` beside the host when present. Override `Ui:Path` to serve another folder relative to the content root or an
 absolute path. Without a build the API still runs and the root shows build instructions.
 
@@ -58,14 +58,17 @@ dotnet run --project examples/BookingSystem/NEvo.Booking.AppHost --launch-profil
 dotnet run --project examples/BookingSystem/NEvo.Booking.AppHost --launch-profile microservices
 ```
 
-Run one setup at a time. In another terminal, seed the matching setup (Node 24):
+Run one setup at a time. The `microservices` profile also builds and starts the `Ui` container at <http://localhost:7209>;
+the `monolith` profile serves the built UI from the monolith at <http://localhost:7210>. In another terminal, seed the
+matching setup (Node 24):
 
 ```bash
 node examples/BookingSystem/demo/demo-data.mjs monolith       # or: microservices
 ```
 
-For UI development use the microservices profile and [start Vite](../../docs/development/booking-frontend.md#commands).
-Open <http://localhost:7210> for the monolith or <http://localhost:7209> for Vite and follow
+For UI development with `npm run dev` (also on port `7209`), use the `microservices` profile, stop the `Ui` resource in the
+Aspire dashboard first, and [start Vite](../../docs/development/booking-frontend.md#commands).
+Open <http://localhost:7210> for the monolith or <http://localhost:7209> for microservices and follow
 [the same reservation steps](#confirm-your-first-reservation) at that address.
 
 ## Projects
@@ -84,6 +87,7 @@ Open <http://localhost:7210> for the monolith or <http://localhost:7209> for Vit
 | `NEvo.Booking.ServiceHosting` | What only a split needs: inbox, outbox, `/internal/messages/dispatch`, calls with client credentials |
 | `NEvo.Booking.Identity.Api` | Accounts, login pages and tokens |
 | `NEvo.Booking.AppHost`, `NEvo.Booking.ServiceDefaults` | .NET Aspire host of both setups; telemetry, health and resilience |
+| `NEvo.Booking.Ui` | React front end (served by `NEvo.Booking.Monolith` or by the `ui` Nginx image) |
 | `demo` | The demo data script; `demo-data.mjs token <user>` prints an access token |
 
 ## How the modules differ
