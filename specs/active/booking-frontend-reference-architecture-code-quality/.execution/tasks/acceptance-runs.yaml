@@ -1,0 +1,12 @@
+version: 5
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: acceptance-runs
+run:
+  workflow:
+    id: task-ui
+    version: 1
+    revision: f64b2805cca7a18e2d180adc44878eaf650b7f2d5a4999fa04d685624329e516
+  position:
+    state: ready
+    step: implement
+  lastEntry: 1
