@@ -53,8 +53,7 @@ function useAddRoomRecovery(draft?: RoomDraft, stepState?: RoomStep) {
 }
 
 export function NewRoomPanel() {
-  const { t } = useTranslation();
-  const { may, retryRights } = useHotel();
+  const { may } = useHotel();
   const step = useStep();
   const store = useStepStore();
   const kept = keptRoomOf(store.draft(step));
@@ -63,7 +62,7 @@ export function NewRoomPanel() {
   const ofHotel = kept?.hotelId ?? (typeof sentFor === 'string' ? sentFor : undefined);
   const hotel = useContentHotel(ofHotel);
   const changing = ofHotel !== undefined && hotel === 'unknown';
-  // An unknown right is neither given nor missing (N8, Note 27322c68): never treat it as lost or forget the operation.
+  // An unknown right is neither given nor missing (N8): wait for rights before sending or forgetting anything.
   const rightsUnknown = may('rooms.read') === undefined || may('rooms.manage') === undefined;
   const lost =
     !changing && !rightsUnknown && (hotel === 'not-here' || may('rooms.read') === false || may('rooms.manage') === false);
@@ -80,24 +79,8 @@ export function NewRoomPanel() {
       </PanelBody>
     );
   }
-  if (rightsUnknown && ofHotel !== undefined && hotel === 'not-here') {
-    return (
-      <PanelBody>
-        <Alert
-          actions={retryRights ? <RetryButton onRetry={retryRights} /> : undefined}
-          role="alert"
-          title={t('rooms.failed')}
-          tone="danger"
-        />
-      </PanelBody>
-    );
-  }
 
-  return kept && lost ? (
-    <UnsavableNewRoom typed={kept} />
-  ) : (
-    <NewRoomForm rightsUnknown={rightsUnknown} />
-  );
+  return kept && lost ? <UnsavableNewRoom typed={kept} /> : <NewRoomForm rightsUnknown={rightsUnknown} />;
 }
 
 function UnsavableNewRoom({ typed }: { typed: KeptRoom }) {
@@ -109,7 +92,7 @@ function UnsavableNewRoom({ typed }: { typed: KeptRoom }) {
 
 function NewRoomForm({ rightsUnknown }: { rightsUnknown: boolean }) {
   const { t } = useTranslation();
-  const { hotelId } = useHotel();
+  const { hotelId, retryRights } = useHotel();
   const draft = useRoomDraft();
   const stepState = useRoomStep();
   const recovery = useAddRoomRecovery(draft, stepState);
@@ -142,8 +125,22 @@ function NewRoomForm({ rightsUnknown }: { rightsUnknown: boolean }) {
       }
     >
       <div className="grid min-w-0 gap-5">
-        <RecoveryNotice of={recovery} />
-        <RoomFields busy={stepState.busy !== undefined || recovery.running} draft={draft} onSubmit={add} />
+        {rightsUnknown ? (
+          <Alert
+            actions={retryRights ? <RetryButton onRetry={retryRights} /> : undefined}
+            role="alert"
+            title={t('rooms.failed')}
+            tone="danger"
+          />
+        ) : (
+          <RecoveryNotice of={recovery} />
+        )}
+        <RoomFields
+          busy={stepState.busy !== undefined || recovery.running}
+          draft={draft}
+          locked={rightsUnknown}
+          onSubmit={add}
+        />
       </div>
     </PanelBody>
   );

@@ -135,6 +135,37 @@ describe('taking a room out of use', () => {
     expect(r.shows('Room taken out of use: A 1000')).toBe(true);
   });
 
+  it('waits when room rights are unknown during an unfinished deactivation, sending nothing until rights are known (N8)', async () => {
+    r.state.answers = [{ status: 0, body: '' }];
+    await r.application(`/rooms/${R2}`);
+    await r.press('Take out of use');
+    await r.press('Take room out of use');
+    expect(r.state.writes).toHaveLength(1);
+
+    r.state.roomRightsFail = true;
+    await r.reload();
+    expect(r.shows('We do not know whether “Take out of use” was done')).toBe(false);
+    expect(within(r.panel()).getByRole<HTMLButtonElement>('button', { name: 'Take out of use' }).disabled).toBe(true);
+    expect(Object.values({ ...sessionStorage }).join('')).toContain('room.take');
+
+    // Pressing Try again only retries reading rights (0 new writes).
+    await r.press('Try again');
+    expect(r.state.writes).toHaveLength(1);
+
+    // Once rights succeed on retry, Try again of the unfinished operation appears and sends the replay.
+    r.state.roomRightsFail = false;
+    await r.press('Try again');
+    expect(r.shows('We do not know whether “Take out of use” was done')).toBe(true);
+
+    r.state.answers = [{ body: { version: 'v-r2-2' } }];
+    r.state.roomsList = r.state.roomsList.map((room) =>
+      room.roomId === R2 ? { ...room, status: 'Inactive', version: 'v-r2-2' } : room,
+    );
+    await r.press('Try again');
+    expect(r.state.writes).toHaveLength(2);
+    expect(r.operationIds()[1]).toBe(r.operationIds()[0]);
+  });
+
   it('does not move the user who went elsewhere on late done (K4)', async () => {
     const { router } = await r.application(`/rooms/${R2}`);
     const answer = r.later();

@@ -220,6 +220,40 @@ describe('adding a hotel', () => {
     expect(Object.values({ ...sessionStorage }).join('')).not.toContain('Draft Hotel');
   });
 
+  it('waits when hotel rights are unknown, keeping the typed name readable and sending nothing until rights are known (N8)', async () => {
+    h.state.answers.push({ status: 0, body: '' });
+    await h.application('/hotels/new');
+    h.type('Draft Hotel');
+    await h.press('Add hotel');
+    expect(h.state.writes).toHaveLength(1);
+
+    // Reload when room-management/my-rights fails (500) while other modules name a hotel so the shell stays open.
+    h.state.rightsFails = true;
+    h.state.forAll = false;
+    await h.reload();
+
+    expect(h.shows('You no longer have access to this')).toBe(false);
+    expect(h.shows('We do not know whether “Add hotel” was done')).toBe(false);
+    expect(h.field().value).toBe('Draft Hotel');
+    expect(h.disabled('Add hotel')).toBe(true);
+    expect(Object.values({ ...sessionStorage }).join('')).toContain('hotel.add');
+
+    // Pressing Try again only retries reading rights (0 new writes).
+    await h.press('Try again');
+    expect(h.state.writes).toHaveLength(1);
+
+    // Once rights succeed on retry, Try again of the unfinished operation appears and replays.
+    h.state.rightsFails = false;
+    h.state.forAll = true;
+    await h.press('Try again');
+    expect(h.shows('We do not know whether “Add hotel” was done')).toBe(true);
+    expect(h.field().value).toBe('Draft Hotel');
+
+    await h.press('Try again');
+    expect(h.state.writes).toHaveLength(2);
+    expect(h.operationIds()[1]).toBe(h.operationIds()[0]);
+  });
+
   it('keeps the draft readable when the right to add hotels is lost (N8)', async () => {
     await h.application('/hotels/new');
     h.type('Lost Right Hotel');

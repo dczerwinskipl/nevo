@@ -47,7 +47,7 @@ export function AppLayout() {
       : undefined;
   const open = state.kind === 'open' ? state : keptOnly;
   const shown = useShownHotel(pathname, open?.hotel?.hotelId, choose);
-  // A step with entries or an unfinished operation stays when the right is lost or unknown, so nothing is lost (N8, F3).
+  // A step with entries or an unfinished operation stays when the right is lost or unknown, so nothing is lost (N8).
   const redirect =
     open && draft === undefined && unfinished === undefined
       ? redirectFor(matched, {

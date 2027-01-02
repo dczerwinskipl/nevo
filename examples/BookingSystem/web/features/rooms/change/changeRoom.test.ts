@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** Changing a room: full-application tests covering versioned change, conflict, replay/N4, N8, N9, F1, F2, Note 27322c68, leave, resize, reload. */
+/** Changing a room: full-application tests covering versioned change, conflict, replay/N4, N8, N9, leave, resize, reload. */
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, vi } from 'vitest';
 
@@ -151,7 +151,7 @@ describe('changing a room', () => {
     expect(within(r.panel()).queryByRole('button', { name: 'Take out of use' })).toBeNull();
   });
 
-  it('replays after reload with same operationId and old version, clearing the draft when only untouched capacity changed since (N4, F2)', async () => {
+  it('replays after reload with same operationId and old version, clearing the draft when only untouched capacity changed since (N4)', async () => {
     r.state.answers = [{ status: 0, body: '' }];
     await r.application(`/rooms/${R1}`);
     // User touches ONLY name (leaves capacity untouched at 2).
@@ -180,7 +180,7 @@ describe('changing a room', () => {
     expect(r.shows('Somebody changed this room')).toBe(false);
   });
 
-  it('replays done without intervening change as usual notification, and keeps a newer typed name without claiming a conflict (F1)', async () => {
+  it('replays done without intervening change as usual notification, and keeps a newer typed name without claiming a conflict', async () => {
     r.state.answers = [{ status: 0, body: '' }];
     await r.application(`/rooms/${R1}`);
     fireEvent.change(within(r.panel()).getByLabelText('Room name'), { target: { value: 'Oak' } });
@@ -201,7 +201,7 @@ describe('changing a room', () => {
     expect(r.shows('Present value: Oak')).toBe(false);
   });
 
-  it('settles the draft cleanly without claiming a conflict when the layout resizes during a done save (F1)', async () => {
+  it('settles the draft cleanly without claiming a conflict when the layout resizes during a done save', async () => {
     const layout = resizableWindow();
     const answer = r.later();
     await r.application(`/rooms/${R1}`);
@@ -220,24 +220,41 @@ describe('changing a room', () => {
     expect(r.shows('Somebody changed this room')).toBe(false);
   });
 
-  it('does not treat unknown room rights as a lost right when other modules name another hotel (Note 27322c68)', async () => {
+  it('waits when room rights are unknown (same or other hotel), sending nothing until rights are known (N8)', async () => {
     r.state.answers = [{ status: 0, body: '' }];
     await r.application(`/rooms/${R1}`);
     fireEvent.change(within(r.panel()).getByLabelText('Room name'), { target: { value: 'Oak Draft' } });
     await r.press('Save changes');
+    expect(r.state.writes).toHaveLength(1);
 
+    // Same hotel, room-management/my-rights fails: Save and Try again of the unfinished operation cannot send.
     r.state.roomRightsFail = true;
+    await r.reload();
+    expect(r.shows('You no longer have access to this')).toBe(false);
+    expect(r.shows('We do not know whether “Save changes” was done')).toBe(false);
+    expect(within(r.panel()).getByRole<HTMLButtonElement>('button', { name: 'Save changes' }).disabled).toBe(true);
+    expect(Object.values({ ...sessionStorage }).join('')).toContain('room.save');
+
+    // Pressing Try again only retries reading rights (0 new writes).
+    await r.press('Try again');
+    expect(r.state.writes).toHaveLength(1);
+
+    // Other modules naming another hotel: still not treated as lost, operation not forgotten.
     r.state.otherHotels = [B];
     await r.reload();
-
     expect(r.shows('You no longer have access to this')).toBe(false);
     expect(Object.values({ ...sessionStorage }).join('')).toContain('room.save');
 
+    // Once rights succeed on retry, Try again of the unfinished operation appears and sends the replay.
     r.state.roomRightsFail = false;
     r.state.otherHotels = [A];
-    await r.reload();
+    await r.press('Try again');
     expect(r.shows('We do not know whether “Save changes” was done')).toBe(true);
     expect(within(r.panel()).getByLabelText<HTMLInputElement>('Room name').value).toBe('Oak Draft');
+
+    await r.press('Try again');
+    expect(r.state.writes).toHaveLength(2);
+    expect(r.operationIds()[1]).toBe(r.operationIds()[0]);
   });
 
   it('handles expired sign-in, restores draft over reload with conflict comparison, keeps on lost rights, and erases on leave (N8, N9)', async () => {

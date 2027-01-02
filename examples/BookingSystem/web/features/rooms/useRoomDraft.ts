@@ -36,7 +36,7 @@ export function keptRoomOf(kept: unknown): KeptRoom | undefined {
 
 /**
  * What is typed into the room form. Owned by the step store so a done operation settles the draft even after a layout
- * rebuild (F1). `clear` goes back to the present values.
+ * rebuild. `clear` goes back to the present values.
  */
 export function useRoomDraft(room?: Room) {
   const { hotelId } = useHotel();
@@ -122,9 +122,9 @@ export function useRoomDraft(room?: Room) {
       setError(undefined);
     },
     /**
-     * A save of these values is done: compare only fields the user touched (F2). What still equals what was sent goes;
+     * A save of these values is done: compare only fields the user touched (N4). What still equals what was sent goes;
      * anything else stays (with a new id for a new room, or updated to the version this save produced when nobody else
-     * changed it, F1).
+     * changed it).
      */
     clearSent(sent: { name: string; capacity: number }, outcome?: 'done' | 'changed', answer?: Answer) {
       const nameMatches = nameDraft === undefined || nameDraft.trim() === sent.name;

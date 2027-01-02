@@ -1,8 +1,10 @@
+import { Alert } from '@nevo/ui';
 import { useTranslation } from 'react-i18next';
 
 import { useHotel } from '../../../shared/hotel';
 import { ActionBar, type BarAction } from '../../../shared/panel/ActionBar';
 import { PanelBody } from '../../../shared/panel/PanelBody';
+import { RetryButton } from '../../../shared/panel/RetryButton';
 import { RecoveryNotice } from '../../../shared/step/RecoveryNotice';
 import { useRoomReservationsState } from '../../reservations/read-model';
 import { roomEditOf } from '../change/roomEditOf';
@@ -37,9 +39,9 @@ export function RoomEditForm({
   onDeactivated: () => void;
 }) {
   const { t } = useTranslation();
-  const { may } = useHotel();
+  const { may, retryRights } = useHotel();
   const { readAgain } = useAfterRoomChange();
-  const rightsUnknown = may('rooms.manage') === undefined;
+  const rightsUnknown = may('rooms.read') === undefined || may('rooms.manage') === undefined;
   const edit = roomEditOf(
     draft.typed ? { ...draft.touched, version: draft.seen } : undefined,
     room,
@@ -160,11 +162,20 @@ export function RoomEditForm({
       }
     >
       <div className="grid min-w-0 gap-5">
-        <RecoveryNotice of={recovery} />
+        {rightsUnknown ? (
+          <Alert
+            actions={retryRights ? <RetryButton onRetry={retryRights} /> : undefined}
+            role="alert"
+            title={t('rooms.failed')}
+            tone="danger"
+          />
+        ) : (
+          <RecoveryNotice of={recovery} />
+        )}
         <RoomFields
           busy={busy || recovery.running}
           draft={draft}
-          locked={gone}
+          locked={gone || rightsUnknown}
           onSubmit={() => void (!locked && save())}
           present={differences}
         />

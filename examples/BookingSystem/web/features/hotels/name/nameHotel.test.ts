@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** Naming and renaming a hotel: full-application tests covering versioned writes, conflict, replay, N4, N8, N9, F1, F3, leave, resize, reload. */
+/** Naming and renaming a hotel: full-application tests covering versioned writes, conflict, replay, N4, N8, N9, leave, resize, reload. */
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, vi } from 'vitest';
 
@@ -199,7 +199,7 @@ describe('naming and renaming a hotel', () => {
     expect(h.shows('Name saved: Baltic')).toBe(false);
   });
 
-  it('replays done without intervening change as usual notification, and keeps a newer typed name without claiming a conflict (F1)', async () => {
+  it('replays done without intervening change as usual notification, and keeps a newer typed name without claiming a conflict', async () => {
     h.state.answers.push({ status: 0, body: '' });
     await h.application(`/hotels/${A}`);
     h.type('Baltic');
@@ -219,7 +219,7 @@ describe('naming and renaming a hotel', () => {
     expect(h.shows('Present value: Baltic')).toBe(false);
   });
 
-  it('settles the draft cleanly without claiming a conflict when the layout resizes during a done save (F1)', async () => {
+  it('settles the draft cleanly without claiming a conflict when the layout resizes during a done save', async () => {
     const layout = resizableWindow();
     const answer = h.later();
     await h.application(`/hotels/${A}`);
@@ -257,7 +257,7 @@ describe('naming and renaming a hotel', () => {
     expect(Object.values({ ...sessionStorage }).join('')).not.toContain('Baltic');
   });
 
-  it('waits when hotel rights are unknown instead of claiming gone or offering Try again (F3)', async () => {
+  it('waits when hotel rights are unknown instead of claiming gone or offering Try again (N8)', async () => {
     h.state.answers.push({ status: 0, body: '' });
     await h.application(`/hotels/${A}`);
     h.type('Baltic');

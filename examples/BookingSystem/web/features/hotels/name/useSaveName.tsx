@@ -87,7 +87,7 @@ export function useSaveName(hotel: ManagedHotel, draft: NameDraft, stepState: Ho
       hotels ? [...hotels.filter((one) => one.hotelId !== hotelId), { hotelId, name, version: nextVersion }] : hotels,
     );
     if (!pressed.left()) {
-      // Clear directly in the step store so a rebuilt form after resize sees it immediately (F1).
+      // Clear directly in the step store so a rebuilt form after resize sees it immediately.
       store.setDraft(step, undefined);
       onSaved();
       stepState.finish();

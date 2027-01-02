@@ -95,7 +95,7 @@ function HotelOfAddress({ hotelId }: { hotelId: string }) {
     }
   }, [lost, store, step]);
 
-  // Unknown right is neither given nor missing (N8, F3): wait for rights before claiming gone or offering Try again.
+  // Unknown right is neither given nor missing (N8): wait for rights before claiming gone or offering Try again.
   if (rightsUnknown) {
     return (
       <PanelBody>

@@ -84,7 +84,7 @@ export function useSaveRoom(room: Room, edit: RoomEdit, draft: RoomDraft, stepSt
       rooms?.map((one) => (one.roomId === roomId ? { ...one, name: toSend.name, capacity: toSend.capacity, version: nextVersion } : one)),
     );
     if (!pressed.left()) {
-      // Clear directly in the step store so a rebuilt form after resize sees it immediately (F1).
+      // Clear directly in the step store so a rebuilt form after resize sees it immediately.
       store.setDraft(step, undefined);
       onSaved();
       stepState.finish();

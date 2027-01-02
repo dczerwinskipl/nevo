@@ -35,15 +35,33 @@ export function useRoomTitle(params: PanelParams) {
   return useRoom(params).room?.name ?? t('rooms.one');
 }
 
-function RoomOutOfUse({ replacesForm, name }: { replacesForm: boolean; name: string }) {
+function RoomOutOfUse({
+  replacesForm,
+  name,
+  rightsUnknown,
+}: {
+  replacesForm: boolean;
+  name: string;
+  rightsUnknown: boolean;
+}) {
   const { t } = useTranslation();
+  const { retryRights } = useHotel();
   const ref = useFocusWhenReplaced(replacesForm);
   const recovery = useRoomRecovery({ name });
 
   return (
     <PanelBody>
       <div className="grid gap-4" ref={ref}>
-        <RecoveryNotice of={recovery} />
+        {rightsUnknown ? (
+          <Alert
+            actions={retryRights ? <RetryButton onRetry={retryRights} /> : undefined}
+            role="alert"
+            title={t('rooms.failed')}
+            tone="danger"
+          />
+        ) : (
+          <RecoveryNotice of={recovery} />
+        )}
         <Alert title={t('rooms.gone')} tone="attention" />
       </div>
     </PanelBody>
@@ -54,7 +72,7 @@ function RoomOutOfUse({ replacesForm, name }: { replacesForm: boolean; name: str
  * A room of the panel with what is typed for it. The form stays for a room that is out of use when something was typed,
  * so that it can still be read, or when the room was taken out of use from here and the panel is about to close.
  */
-function OpenRoom({ room }: { room: Room }) {
+function OpenRoom({ room, rightsUnknown }: { room: Room; rightsUnknown: boolean }) {
   const step = useStep();
   const store = useStepStore();
   const added = store.note(step) === 'added';
@@ -79,7 +97,7 @@ function OpenRoom({ room }: { room: Room }) {
       takenHere={takenHere}
     />
   ) : (
-    <RoomOutOfUse name={room.name} replacesForm={openedWithForm} />
+    <RoomOutOfUse name={room.name} replacesForm={openedWithForm} rightsUnknown={rightsUnknown} />
   );
 }
 
@@ -104,8 +122,8 @@ export function RoomPanel({ params }: { params: PanelParams }) {
   const ofHotel = kept?.hotelId ?? (typeof sentFor === 'string' ? sentFor : undefined);
   const hotel = useContentHotel(ofHotel);
   const changing = ofHotel !== undefined && hotel === 'unknown';
-  // An unknown right is neither given nor missing (N8, Note 27322c68): never treat it as lost or forget the operation.
-  const rightsUnknown = may('rooms.read') === undefined;
+  // An unknown right is neither given nor missing (N8): wait for rights before sending or forgetting anything.
+  const rightsUnknown = may('rooms.read') === undefined || may('rooms.manage') === undefined;
   const lost =
     !changing && !rightsUnknown && (hotel === 'not-here' || may('rooms.read') === false || isForbidden(rooms.error));
   // What was sent may hold a value the user did not type: it goes with the right.
@@ -141,7 +159,7 @@ export function RoomPanel({ params }: { params: PanelParams }) {
     return <UnsavableRoomOfAddress title={t('rooms.notHere')} typed={kept} />;
   }
   if (room) {
-    return <OpenRoom key={room.roomId} room={room} />;
+    return <OpenRoom key={room.roomId} rightsUnknown={rightsUnknown} room={room} />;
   }
 
   return (

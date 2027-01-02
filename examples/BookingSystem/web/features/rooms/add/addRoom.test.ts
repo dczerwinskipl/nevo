@@ -212,27 +212,43 @@ describe('adding a room', () => {
     expect(r.operationIds()[2]).not.toBe(r.operationIds()[0]);
   });
 
-  it('does not treat unknown room rights as a lost right when other modules name another hotel (Note 27322c68)', async () => {
+  it('waits when room rights are unknown (same or other hotel), keeping draft readable and sending nothing until rights are known (N8)', async () => {
     r.state.answers = [{ status: 0, body: '' }];
     await r.application('/rooms/new');
     fireEvent.change(within(r.panel()).getByLabelText('Room name'), { target: { value: 'Draft Oak' } });
     await r.press('Add room');
+    expect(r.state.writes).toHaveLength(1);
 
-    // Reload when room-management/my-rights fails (500) and other modules only name hotel B.
+    // Reload when room-management/my-rights fails (500) with the same hotel: cannot send Add or Try again of the operation.
     r.state.roomRightsFail = true;
-    r.state.otherHotels = [B];
     await r.reload();
 
     expect(r.shows('You no longer have access to this')).toBe(false);
-    // The unfinished operation was NOT forgotten.
+    expect(r.shows('We do not know whether “Add room” was done')).toBe(false);
+    expect(within(r.panel()).getByLabelText<HTMLInputElement>('Room name').value).toBe('Draft Oak');
+    expect(within(r.panel()).getByRole<HTMLButtonElement>('button', { name: 'Add room' }).disabled).toBe(true);
     expect(Object.values({ ...sessionStorage }).join('')).toContain('room.add');
 
-    // Once rights can be read again, the draft and unfinished operation are still there.
+    // Pressing Try again only retries reading rights (still 500 -> 0 new writes).
+    await r.press('Try again');
+    expect(r.state.writes).toHaveLength(1);
+
+    // Also when other modules name another hotel: still not treated as lost, operation not forgotten.
+    r.state.otherHotels = [B];
+    await r.reload();
+    expect(r.shows('You no longer have access to this')).toBe(false);
+    expect(Object.values({ ...sessionStorage }).join('')).toContain('room.add');
+
+    // Once rights succeed on retry, Try again of the unfinished operation appears and sends the replay.
     r.state.roomRightsFail = false;
     r.state.otherHotels = [A];
-    await r.reload();
+    await r.press('Try again');
     expect(r.shows('We do not know whether “Add room” was done')).toBe(true);
     expect(within(r.panel()).getByLabelText<HTMLInputElement>('Room name').value).toBe('Draft Oak');
+
+    await r.press('Try again');
+    expect(r.state.writes).toHaveLength(2);
+    expect(r.operationIds()[1]).toBe(r.operationIds()[0]);
   });
 
   it('restores draft over reload and expired sign-in, never writes automatically, erases on leave, and keeps readable on lost rights (N8, N9)', async () => {

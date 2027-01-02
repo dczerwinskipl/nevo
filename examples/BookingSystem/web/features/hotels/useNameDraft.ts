@@ -24,7 +24,7 @@ export function keptNameOf(kept: unknown): KeptName | undefined {
 
 /**
  * What is typed into the field of a name. Owned by the step store so a done operation settles the draft even after a
- * layout rebuild (F1). `of`: the hotel of the panel and its version; without it a new hotel.
+ * layout rebuild. `of`: the hotel of the panel and its version; without it a new hotel.
  */
 export function useNameDraft(present: string, of?: { hotelId: string; version?: string }) {
   const [kept, keep] = useStepDraft(keptNameOf);

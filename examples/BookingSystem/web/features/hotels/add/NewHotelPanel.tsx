@@ -48,13 +48,12 @@ function useAddHotelRecovery(draft?: NameDraft, stepState?: HotelStep) {
 }
 
 export function NewHotelPanel() {
-  const { t } = useTranslation();
-  const { managesAll, may, retryRights } = useHotel();
+  const { managesAll, may } = useHotel();
   const step = useStep();
   const store = useStepStore();
   const kept = keptNameOf(store.draft(step));
+  // An unknown right is neither given nor missing (N8): wait for rights before sending or forgetting anything.
   const rightsUnknown = may('hotels.manage') === undefined;
-  // Adding needs the right for all hotels; an unknown right is neither given nor missing (N8).
   const lost = !rightsUnknown && !managesAll;
   useEffect(() => {
     if (lost) {
@@ -62,20 +61,7 @@ export function NewHotelPanel() {
     }
   }, [lost, store, step]);
 
-  if (rightsUnknown) {
-    return (
-      <PanelBody>
-        <Alert
-          actions={retryRights ? <RetryButton onRetry={retryRights} /> : undefined}
-          role="alert"
-          title={t('hotelsUnreadable')}
-          tone="danger"
-        />
-      </PanelBody>
-    );
-  }
-
-  return kept && lost ? <UnsavableNewHotel typed={kept.name} /> : <NewHotelForm />;
+  return kept && lost ? <UnsavableNewHotel typed={kept.name} /> : <NewHotelForm rightsUnknown={rightsUnknown} />;
 }
 
 function UnsavableNewHotel({ typed }: { typed: string }) {
@@ -85,9 +71,9 @@ function UnsavableNewHotel({ typed }: { typed: string }) {
   return <UnsavableHotel recovery={recovery} title={t('noLongerAllowed.title')} typed={typed} />;
 }
 
-function NewHotelForm() {
+function NewHotelForm({ rightsUnknown }: { rightsUnknown: boolean }) {
   const { t } = useTranslation();
-  const { managed } = useHotel();
+  const { managed, retryRights } = useHotel();
   const draft = useNameDraft('');
   const stepState = useHotelStep();
   const recovery = useAddHotelRecovery(draft, stepState);
@@ -102,7 +88,8 @@ function NewHotelForm() {
               id: 'add',
               label: t('hotels.add'),
               busyLabel: t('hotels.saving'),
-              onPress: () => void add(),
+              disabled: rightsUnknown,
+              onPress: () => void (!rightsUnknown && add()),
             },
           ]}
           busy={stepState.busy ?? (recovery.running ? 'recovery' : undefined)}
@@ -116,12 +103,21 @@ function NewHotelForm() {
       }
     >
       <div className="grid min-w-0 gap-5">
-        <RecoveryNotice of={recovery} />
+        {rightsUnknown ? (
+          <Alert
+            actions={retryRights ? <RetryButton onRetry={retryRights} /> : undefined}
+            role="alert"
+            title={t('hotelsUnreadable')}
+            tone="danger"
+          />
+        ) : (
+          <RecoveryNotice of={recovery} />
+        )}
         <NameField
-          busy={stepState.busy !== undefined || recovery.running}
+          busy={stepState.busy !== undefined || recovery.running || rightsUnknown}
           draft={draft}
           note={t('hotels.givesNoRights')}
-          onSubmit={() => void (!recovery.running && add())}
+          onSubmit={() => void (!recovery.running && !rightsUnknown && add())}
           taken={isTaken(draft.name, managed, hotelId)}
         />
       </div>

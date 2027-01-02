@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** Deleting a hotel: full-application tests covering versioned delete, conflict/renewed confirmation, replay, F3, leave, resize, reload. */
+/** Deleting a hotel: full-application tests covering versioned delete, conflict/renewed confirmation, replay, N8, leave, resize, reload. */
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, vi } from 'vitest';
 
@@ -164,7 +164,7 @@ describe('deleting a hotel', () => {
     expect(h.shows('Name of the hotel removed: Hotel B')).toBe(true);
   });
 
-  it('waits when hotel rights are unknown during an unfinished deletion instead of claiming gone or forgetting it (F3)', async () => {
+  it('waits when hotel rights are unknown during an unfinished deletion instead of claiming gone or forgetting it (N8)', async () => {
     h.state.answers.push({ status: 0, body: '' });
     await h.application(`/hotels/${B}`);
     await remove();
