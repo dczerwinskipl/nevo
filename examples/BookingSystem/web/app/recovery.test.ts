@@ -4,7 +4,7 @@
  * gives them. Opening the application again in one test is a reload: the tab keeps what it holds.
  */
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, vi } from 'vitest';
 
 import { KEPT_FOR } from '../shared/step/steps';
 import {
@@ -17,6 +17,7 @@ import {
   ROOM_1,
   ROOM_2,
   settle,
+  toldFailures,
   wideWindow,
   type Reply,
 } from '../test-support/application';
@@ -690,3 +691,235 @@ it.each(['Try again', 'Delete hotel'])(
     expect(screen.queryByText('Name of the hotel removed: Hotel A')).toBeNull();
   },
 );
+
+const summaryAddress = () => `/reservations/new/summary?arrival=${day(5)}&departure=${day(8)}&people=2&stayRoom=${ROOM_1}`;
+const nothing = () => {};
+
+/** Every operation that "Try again" can repeat, by the button that starts it. */
+const OPERATIONS = [
+  { button: 'Confirm reservation', before: () => (reservation = { ...reservation!, ...pending() }) },
+  { button: 'Confirm new dates', before: () => (reservation = { ...reservation!, proposal: proposal() }) },
+  { button: 'Keep present dates', before: () => (reservation = { ...reservation!, proposal: proposal() }) },
+  {
+    button: 'Cancel reservation',
+    start: async () => {
+      await press('Cancel reservation');
+      await press('Cancel reservation');
+    },
+  },
+  {
+    button: 'Reserve again',
+    before: () =>
+      (reservation = { ...reservation!, status: 'Pending', confirmBy: new Date(Date.now() - 60_000).toISOString() }),
+  },
+  {
+    button: 'Hold new dates',
+    address: () => `/reservations/${HELD}/dates`,
+    start: async () => {
+      await chooseDays();
+      await press('Hold new dates');
+    },
+  },
+  { button: 'Reserve room', address: summaryAddress },
+  {
+    button: 'Save changes',
+    address: () => `/rooms/${ROOM_1}`,
+    start: async () => {
+      type('Room name', 'Oak');
+      await press('Save changes');
+    },
+  },
+  {
+    button: 'Take out of use',
+    address: () => `/rooms/${ROOM_1}`,
+    start: async () => {
+      await press('Take out of use');
+      await press('Take room out of use');
+    },
+  },
+  {
+    button: 'Add room',
+    address: () => '/rooms/new',
+    start: async () => {
+      type('Room name', 'Oak');
+      await press('Add room');
+    },
+  },
+  {
+    button: 'Save name',
+    address: () => `/hotels/${A}`,
+    start: async () => {
+      type('Name of the hotel', 'Oak');
+      await press('Save name');
+    },
+  },
+  {
+    button: 'Save name',
+    address: () => `/hotels/${A}`,
+    before: () => (hotels = [{ ...hotels[0]!, name: null }, hotels[1]!]),
+    start: async () => {
+      type('Name of the hotel', 'Oak');
+      await press('Save name');
+    },
+  },
+  {
+    button: 'Add hotel',
+    address: () => '/hotels/new',
+    start: async () => {
+      type('Name of the hotel', 'Oak');
+      await press('Add hotel');
+    },
+  },
+  {
+    button: 'Delete hotel',
+    address: () => `/hotels/${A}`,
+    before: () => (noRooms = true),
+    start: async () => {
+      await press('Delete hotel');
+      await press('Delete hotel');
+    },
+  },
+].map((one) => ({
+  button: one.button,
+  address: one.address ?? (() => `/reservations/${HELD}`),
+  start: one.start ?? (() => press(one.button)),
+  before: one.before ?? nothing,
+}));
+
+/** An answer that comes when the test says so. */
+const held = () => {
+  let answer!: (reply: { status: number; body: unknown }) => void;
+  next = new Promise((resolve) => (answer = resolve));
+
+  return async (status: number, body: unknown = {}) => {
+    await act(async () => answer({ status, body }));
+    await settle();
+  };
+};
+const leaveThePanel = async () => {
+  await press('Close', document.body);
+  await settle();
+};
+const visit = async (operation: (typeof OPERATIONS)[number]) => {
+  operation.before();
+  await application(operation.address());
+  await settle();
+};
+/** The failure above the list after the button itself, when its panel was left before the answer. */
+const failureOfTheButton = async (operation: (typeof OPERATIONS)[number], status: number, body?: unknown) => {
+  await visit(operation);
+  const answer = held();
+  await operation.start();
+  await leaveThePanel();
+  await answer(status, body);
+  await vi.waitFor(() => expect(toldFailures()).toHaveLength(1));
+  const told = toldFailures();
+  cleanup();
+  sessionStorage.clear();
+
+  return told;
+};
+/** Leaves an operation without an answer, reloads, presses "Try again" and leaves the panel before its answer. */
+const triedAgainAndLeft = async (operation: (typeof OPERATIONS)[number], status: number, body?: unknown) => {
+  await visit(operation);
+  next = lost;
+  await operation.start();
+  await reload();
+  await settle();
+  const answer = held();
+  await press('Try again');
+  await leaveThePanel();
+  await answer(status, body);
+};
+
+it.each(OPERATIONS)(
+  '$button: "Try again" with no answer after the panel was left says what the button says (K4)',
+  async (operation) => {
+    const told = await failureOfTheButton(operation, 0);
+
+    await triedAgainAndLeft(operation, 0);
+
+    await vi.waitFor(() => expect(toldFailures()).toEqual(told));
+  },
+);
+
+it.each(
+  ['Confirm reservation', 'Save changes', 'Save name'].flatMap((button) =>
+    (
+      [
+        ['a conflict', 409, { nevoCode: 'operation.conflict' }],
+        ['a lost right', 403, {}],
+        ['too old', 409, { nevoCode: 'operation.expired' }],
+      ] as const
+    ).map(([name, status, body]) => ({ button, name, status, body })),
+  ),
+)('$button: says the failure of "Try again" above the list also for $name', async ({ button, status, body }) => {
+  const operation = OPERATIONS.find((one) => one.button === button)!;
+  const told = await failureOfTheButton(operation, status, body);
+  reservation = { ...reservation!, status: 'Confirmed', confirmBy: null };
+
+  await triedAgainAndLeft(operation, status, body);
+
+  await vi.waitFor(() => expect(toldFailures()).toEqual(told));
+});
+
+it('says above the list that a room out of use was not taken, where its panel has nothing to say it with', async () => {
+  await application(`/rooms/${ROOM_1}`);
+  await settle();
+  await press('Take out of use');
+  await press('Take room out of use');
+  replyWith((url, { method }) => {
+    if (method !== 'GET') {
+      return { status: 409, body: { nevoCode: 'room.inactive' } };
+    }
+    return url.pathname.endsWith('/rooms')
+      ? {
+          body: {
+            items: [{ roomId: ROOM_1, hotelId: A, name: 'A 101', capacity: 2, status: 'Inactive', version: OTHER }],
+            total: 1,
+          },
+        }
+      : undefined;
+  });
+  await reload();
+  await settle();
+
+  await press('Try again');
+
+  await vi.waitFor(() => expect(toldFailures()).toEqual([expect.stringContaining('Could not take the room out of use')]));
+});
+
+it('says above the list that the name of a hotel that is gone was not saved', async () => {
+  await application(`/hotels/${A}`);
+  type('Name of the hotel', 'Oak');
+  await press('Save name');
+  hotels = [hotels[1]!];
+  await reload();
+  await settle();
+  next = { status: 404, body: {} };
+
+  await press('Try again');
+
+  await vi.waitFor(() => expect(toldFailures()).toEqual([expect.stringContaining('Could not save the name')]));
+});
+
+describe('a draft for a hotel that another tab has left (N3, N9)', () => {
+  it.each([
+    ['Add room', '/rooms/new'],
+    ['Save changes', `/rooms/${ROOM_1}`],
+  ])('changes to its hotel and keeps what "%s" sent', async (button, address) => {
+    await application(address);
+    await settle();
+    type('Room name', 'Oak');
+    await press(button);
+    localStorage.setItem('nevo-booking.hotel', B);
+
+    await reload();
+    await settle();
+
+    expect(screen.getByText(unknown(button))).toBeTruthy();
+    expect(field('Room name').value).toBe('Oak');
+    expect(localStorage.getItem('nevo-booking.hotel')).toBe(A);
+    expect(screen.queryByText('You no longer have access to this')).toBeNull();
+  });
+});

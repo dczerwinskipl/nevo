@@ -4,8 +4,9 @@ import { useNavigate } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useHotel } from '../../../shared/hotel';
+import { useFailureHotel, useHotel } from '../../../shared/hotel';
 import { localeOf } from '../../../shared/i18n';
+import { Translated } from '../../../shared/panel/failures';
 import { ActionBar } from '../../../shared/panel/ActionBar';
 import { PanelBody } from '../../../shared/panel/PanelBody';
 import { RetryButton } from '../../../shared/panel/RetryButton';
@@ -18,6 +19,7 @@ import type { StayDays } from '../calendar/choiceOf';
 import { StayCalendar } from '../calendar/StayCalendar';
 import { useDayText } from '../dayText';
 import { confirmByOf, useClock, type Reservation } from '../read-model';
+import { StaySubject } from '../StaySubject';
 import { ClosedDates } from './ClosedDates';
 import { DatesHeading } from './DatesHeading';
 import { datesStepOf } from './datesStepOf';
@@ -32,6 +34,7 @@ import { useRoomFreeInDays } from './useRoomFreeInDays';
 export function ChangeDates({ reservation: row }: { reservation: Reservation }) {
   const { t, i18n } = useTranslation();
   const { may } = useHotel();
+  const failureHotel = useFailureHotel();
   const navigate = useNavigate();
   const local = today(getLocalTimeZone());
   const first = firstArrival(local, today('UTC'));
@@ -108,6 +111,11 @@ export function ChangeDates({ reservation: row }: { reservation: Reservation }) 
         }
       },
       failed: (answer, sent: { start: string; end: string }) => held.report(answer, sent),
+      lost: () => ({
+        title: <Translated id="dates.failed" />,
+        subject: <StaySubject end={present.end} room={present.roomName} start={present.start} />,
+        hotel: failureHotel(present.hotelId),
+      }),
     },
   ]);
 

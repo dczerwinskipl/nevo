@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useHotel } from '../../../shared/hotel';
+import { Translated } from '../../../shared/panel/failures';
 import { ActionBar } from '../../../shared/panel/ActionBar';
 import { PanelBody } from '../../../shared/panel/PanelBody';
 import { RecoveryNotice } from '../../../shared/step/RecoveryNotice';
@@ -55,6 +56,7 @@ function NewHotelForm() {
       },
       settled: (sent: { name: string }) => draft.clearSent(sent.name),
       failed: (answer) => change.report('add', answer),
+      lost: (sent: { name: string }) => ({ title: <Translated id="hotels.saveFailed" />, subject: sent.name }),
     },
   ]);
   const { hotelId, add, readOnly } = useAddHotel(draft, change);

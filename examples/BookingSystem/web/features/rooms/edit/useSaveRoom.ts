@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import { useNotify } from '../../../shared/notify';
-import { sayChangedSince } from '../../../shared/step/operation';
+import { tellDone } from '../../../shared/step/operation';
 import { useOperation } from '../../../shared/step/useOperation';
 import { useStep } from '../../../shared/step/useStep';
 import type { Room } from '../read-model';
@@ -47,16 +47,13 @@ export function useSaveRoom(room: Room, draft: RoomDraft, change: RoomChange) {
     );
     draft.clear();
     change.answered();
-    // A repetition is told only once the room was read: it may have been changed since (N4).
-    const since = change.repeatedAs();
-    const saved = t('rooms.saved', { room: values.name });
-    if (since === undefined) {
-      notify(saved);
-    }
-    const read = await change.read(hotelId, 'save');
-    const present = read && !change.left() ? change.version(hotelId, roomId) : undefined;
-    if (since !== undefined && !sayChangedSince(step, t('rooms.save'), since, present)) {
-      notify(saved);
-    }
+    await tellDone({
+      since: change.repeatedAs(),
+      step,
+      action: t('rooms.save'),
+      message: () => notify(t('rooms.saved', { room: values.name })),
+      read: () => change.read(hotelId, 'save'),
+      present: (read) => (read && !change.left() ? change.version(hotelId, roomId) : undefined),
+    });
   };
 }

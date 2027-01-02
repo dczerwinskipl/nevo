@@ -1,6 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
+import { useFailureHotel } from '../../../shared/hotel';
+import { Translated } from '../../../shared/panel/failures';
+
 import { useRecovery, type Recoverable } from '../../../shared/step/useRecovery';
 import { roomsKey, type Room } from '../read-model';
 import { addRoomOperation, saveRoomOperation, takeRoomOperation } from './operations';
@@ -18,6 +21,17 @@ function useReadRoom() {
   };
 }
 
+/** What the list says about an action on a room that did not happen, as after a press of its button. */
+function useLostRoom() {
+  const failureHotel = useFailureHotel();
+
+  return (title: 'rooms.failedSave' | 'rooms.takeFailed', room: string, hotelId: string) => ({
+    title: <Translated id={title} />,
+    subject: room,
+    hotel: failureHotel(hotelId),
+  });
+}
+
 /**
  * The unfinished "Save changes" or "Take out of use" of a room. `draft` and `change` are missing where nothing can be
  * done with the room.
@@ -25,6 +39,7 @@ function useReadRoom() {
 export function useRoomRecovery({ name, draft, change }: { name: string; draft?: RoomDraft; change?: RoomChange }) {
   const { t } = useTranslation();
   const read = useReadRoom();
+  const lost = useLostRoom();
   const told = (action: 'save' | 'take') => change?.busy !== undefined || change?.failure?.action === action;
   const operations: Recoverable[] = [
     {
@@ -34,7 +49,8 @@ export function useRoomRecovery({ name, draft, change }: { name: string; draft?:
       done: (sent: { name: string }) => t('rooms.saved', { room: sent.name }),
       read,
       settled: (sent: { name: string; capacity: number }) => draft?.clearSent(sent),
-      failed: (answer, sent: { hotelId: string }) => change?.report('save', sent.hotelId, answer),
+      failed: change && ((answer, sent: { hotelId: string }) => change.report('save', sent.hotelId, answer)),
+      lost: (sent: { hotelId: string }) => lost('rooms.failedSave', name, sent.hotelId),
     },
     {
       operation: takeRoomOperation,
@@ -42,7 +58,8 @@ export function useRoomRecovery({ name, draft, change }: { name: string; draft?:
       told: told('take'),
       done: () => t('rooms.taken', { room: name }),
       read,
-      failed: (answer, sent: { hotelId: string }) => change?.report('take', sent.hotelId, answer),
+      failed: change && ((answer, sent: { hotelId: string }) => change.report('take', sent.hotelId, answer)),
+      lost: (sent: { hotelId: string }) => lost('rooms.takeFailed', name, sent.hotelId),
     },
   ];
 
@@ -53,6 +70,7 @@ export function useRoomRecovery({ name, draft, change }: { name: string; draft?:
 export function useAddRoomRecovery(draft: RoomDraft, change: RoomChange) {
   const { t } = useTranslation();
   const read = useReadRoom();
+  const lost = useLostRoom();
 
   return useRecovery([
     {
@@ -63,6 +81,7 @@ export function useAddRoomRecovery(draft: RoomDraft, change: RoomChange) {
       read,
       settled: (sent: { name: string; capacity: number }) => draft.clearSent(sent),
       failed: (answer, sent: { hotelId: string }) => change.report('save', sent.hotelId, answer),
+      lost: (sent: { hotelId: string; name: string }) => lost('rooms.failedSave', sent.name, sent.hotelId),
     },
   ]);
 }

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { doneAnswer, failureAnswer, isSignedOutError } from '../../../shared/api/answer';
 import { operationId } from '../../../shared/api/operation';
 import { useNotify } from '../../../shared/notify';
-import { sayChangedSince } from '../../../shared/step/operation';
+import { tellDone } from '../../../shared/step/operation';
 import { useOperation } from '../../../shared/step/useOperation';
 import { changeRoom } from '../api';
 import { roomsKey, type Room } from '../read-model';
@@ -87,19 +87,16 @@ export function useAddRoom(hotelId: string | undefined, draft: RoomDraft, change
       }
       return;
     }
-    // A repetition is told only once the room was read: it may have been changed since (N4).
-    const since = change.repeatedAs();
-    const added = t('rooms.added', { room: values.name });
-    if (since === undefined) {
-      notify(added);
-    }
-    const read = alreadyRead ? true : await change.readAgain(targetHotelId);
+    const { read } = await tellDone({
+      since: change.repeatedAs(),
+      // Said in the panel of the new room, which opens now.
+      step: `room:${roomId}/room`,
+      action: t('rooms.add'),
+      message: () => notify(t('rooms.added', { room: values.name })),
+      read: async () => alreadyRead || (await change.readAgain(targetHotelId)),
+      present: (read) => (read && !change.left() ? change.version(targetHotelId, roomId) : undefined),
+    });
     const left = change.left();
-    const present = read && !left ? change.version(targetHotelId, roomId) : undefined;
-    // Said in the panel of the new room, which opens now.
-    if (since !== undefined && !sayChangedSince(`room:${roomId}/room`, t('rooms.add'), since, present)) {
-      notify(added);
-    }
     change.answered(read ? undefined : { action: 'save', kind: 'unread' });
     if (read && !left) {
       openAfterAdd(targetHotelId);

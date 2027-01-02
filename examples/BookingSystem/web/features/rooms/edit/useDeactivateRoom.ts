@@ -2,7 +2,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
 import { useNotify } from '../../../shared/notify';
-import { sayChangedSince } from '../../../shared/step/operation';
+import { tellDone } from '../../../shared/step/operation';
 import { useOperation } from '../../../shared/step/useOperation';
 import { useStep } from '../../../shared/step/useStep';
 import type { Room } from '../read-model';
@@ -39,19 +39,15 @@ export function useDeactivateRoom(room: Room, change: RoomChange, onDeactivated?
     }
     onDeactivated?.();
     change.show(hotelId, (rooms) => rooms.map((one) => (one.roomId === roomId ? { ...one, status: 'Inactive' } : one)));
-    // A repetition is told only once the room was read: it may have been changed since (N4).
-    const since = change.repeatedAs();
-    const taken = t('rooms.taken', { room: name });
-    if (since === undefined) {
-      notify(taken);
-    }
-    const read = await change.readAgain(hotelId);
+    const { read, changed } = await tellDone({
+      since: change.repeatedAs(),
+      step,
+      action: t('rooms.take'),
+      message: () => notify(t('rooms.taken', { room: name })),
+      read: () => change.readAgain(hotelId),
+      present: (read) => (read && !change.left() ? change.version(hotelId, roomId) : undefined),
+    });
     const left = change.left();
-    const present = read && !left ? change.version(hotelId, roomId) : undefined;
-    const changed = since !== undefined && sayChangedSince(step, t('rooms.take'), since, present);
-    if (since !== undefined && !changed) {
-      notify(taken);
-    }
     change.answered(read ? undefined : { action: 'take', kind: 'unread' });
     // The panel stays where it says that the room was changed since.
     if (read && !left && !changed) {

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useHotel, useHotelLabel, type ManagedHotel } from '../../../shared/hotel';
 import { useNotify } from '../../../shared/notify';
-import { sayChangedSince } from '../../../shared/step/operation';
+import { tellDone } from '../../../shared/step/operation';
 import { useOperation } from '../../../shared/step/useOperation';
 import { useStep } from '../../../shared/step/useStep';
 import { deleteHotelOperation } from './operations';
@@ -62,17 +62,15 @@ export function useDeleteHotel(hotel: ManagedHotel, change: HotelChange, onDelet
     change.show((hotels) => hotels.filter((one) => one.hotelId !== hotelId));
     onDeleted();
     change.answered();
-    // A repetition is told only once the list was read: a hotel that stays may have been named since (N4).
-    const since = change.repeatedAs();
-    const deleted = t(managesAll ? 'hotels.deleted' : 'hotels.nameRemoved', { name: former });
-    if (since === undefined) {
-      notify(deleted);
-    }
-    const read = await change.read('delete');
-    const present = read && !change.left() ? change.hotelVersion(hotelId) : undefined;
-    if (since !== undefined && !sayChangedSince(step, t('hotels.delete'), since, present)) {
-      notify(deleted);
-    }
+    // A hotel that stays may have been named since a repeated deletion.
+    await tellDone({
+      since: change.repeatedAs(),
+      step,
+      action: t('hotels.delete'),
+      message: () => notify(t(managesAll ? 'hotels.deleted' : 'hotels.nameRemoved', { name: former })),
+      read: () => change.read('delete'),
+      present: (read) => (read && !change.left() ? change.hotelVersion(hotelId) : undefined),
+    });
   }
 
   return { remove, refusedForRooms };

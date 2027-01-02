@@ -35,10 +35,16 @@ export interface RecoverableOperation<Contents extends object> {
   read?: (sent: Contents) => Promise<string | undefined>;
   /** "Try again" found it done, or done and changed since, and the step is still open. */
   settled?: (sent: Contents, outcome: 'done' | 'changed', answer: Answer) => void;
-  /** "Try again" was answered with a refusal, which the step says as after any press. */
+  /**
+   * "Try again" was answered with a refusal, which the step says as after any press. Missing in a panel that has nowhere
+   * to say it: then it stands above the list.
+   */
   failed?: (answer: Answer, sent: Contents) => void;
-  /** What stands above the list when such an answer comes after the step was left. */
-  lost?: (sent: Contents) => LeftFailure;
+  /**
+   * What stands above the list when it was not done and the step cannot say it, above all because it was left: the same
+   * as after a press of the button. It is made at the press, with the names there are then.
+   */
+  lost: (sent: Contents) => LeftFailure;
 }
 
 /** What the message about an unfinished operation needs. */
@@ -111,6 +117,7 @@ export function useRecovery(operations: readonly Recoverable[], step?: string): 
       }
       const visit = store.visit(own);
       const left = () => store.visit(own) !== visit;
+      const failure = of.lost(shown.contents);
       const answered = runOperation(own, operation, shown.contents, shown);
       // The label is kept, because the entry goes with the answer.
       store.say(own, { action, kind: 'running' });
@@ -126,19 +133,18 @@ export function useRecovery(operations: readonly Recoverable[], step?: string): 
             store.say(own, kind && { action, kind });
           }
         };
-        if (answer.kind === 'unknown') {
-          say('again');
-        } else if (answer.kind === 'too-old') {
-          say('expired');
+        if (answer.kind === 'unknown' || answer.kind === 'too-old') {
+          say(answer.kind === 'unknown' ? 'again' : 'expired');
+          if (left()) {
+            tell(failure);
+          }
         } else if (answer.kind !== 'done' && answer.kind !== of.doneWhen) {
           say(undefined);
-          if (left()) {
-            const failure = now().lost?.(contents);
-            if (failure) {
-              tell(failure);
-            }
+          const { failed } = now();
+          if (failed && !left()) {
+            failed(answer, contents);
           } else {
-            now().failed?.(answer, contents);
+            tell(failure);
           }
         } else {
           // What is said of it is made before the application takes it over, which changes what the names are.

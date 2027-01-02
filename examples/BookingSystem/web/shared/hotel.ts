@@ -55,3 +55,11 @@ export function useHotelLabel() {
 
   return (hotelId: string, name: string | undefined) => name ?? t('hotel.unnamed', { end: hotelId.slice(-6) });
 }
+
+/** The hotel as a failure above the list names it, by what it is called now. */
+export function useFailureHotel() {
+  const { hotels } = useHotel();
+  const label = useHotelLabel();
+
+  return (id: string) => ({ id, name: label(id, hotels.find((one) => one.hotelId === id)?.name) });
+}

@@ -9,6 +9,7 @@ import { useHotel } from '../../../shared/hotel';
 import { madeUpTypedFor } from '../../../shared/made-up';
 import type { PanelParams } from '../../../shared/panel/panel';
 import { PanelBody } from '../../../shared/panel/PanelBody';
+import { useContentHotel } from '../../../shared/panel/useContentHotel';
 import { RetryButton } from '../../../shared/panel/RetryButton';
 import { useFocusWhenReplaced } from '../../../shared/panel/useFocusWhenReplaced';
 import { RecoveryNotice } from '../../../shared/step/RecoveryNotice';
@@ -80,13 +81,18 @@ export function RoomPanel({ params }: { params: PanelParams }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { rooms, data, room } = useRoom(params);
-  const { hotelId, may } = useHotel();
+  const { may } = useHotel();
   const step = useStep();
   const store = useStepStore();
   const kept = keptRoomOf(store.draft(step));
-  // The right to read was lost in the hotel of the draft: also when another hotel is chosen since.
+  // What was typed or sent names its hotel, which the application changes to, also when another one was chosen since.
+  const sentFor = store.unfinished(step)?.contents.hotelId;
+  const ofHotel = kept?.hotelId ?? (typeof sentFor === 'string' ? sentFor : undefined);
+  const hotel = useContentHotel(ofHotel);
+  const changing = ofHotel !== undefined && hotel === 'unknown';
+  // The right to read was lost in that hotel.
   const lost =
-    may('rooms.read') === false || isForbidden(rooms.error) || (kept?.hotelId !== undefined && kept.hotelId !== hotelId);
+    !changing && (hotel === 'not-here' || may('rooms.read') === false || isForbidden(rooms.error));
   // What was sent may hold a value the user did not type: it goes with the right.
   useEffect(() => {
     if (lost) {
@@ -94,6 +100,13 @@ export function RoomPanel({ params }: { params: PanelParams }) {
     }
   }, [lost, store, step]);
 
+  if (changing) {
+    return (
+      <PanelBody>
+        <Skeleton className="h-24" />
+      </PanelBody>
+    );
+  }
   if (kept && lost) {
     return <UnsavableRoom title={t('noLongerAllowed.title')} typed={kept} />;
   }

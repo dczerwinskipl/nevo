@@ -2,7 +2,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
 import { useNotify } from '../../../shared/notify';
-import { sayChangedSince } from '../../../shared/step/operation';
+import { tellDone } from '../../../shared/step/operation';
 import { useOperation } from '../../../shared/step/useOperation';
 import { addHotelOperation } from './operations';
 import type { HotelChange } from './useHotelChange';
@@ -59,19 +59,16 @@ export function useAddHotel(draft: NameDraft, change: HotelChange) {
       change.answered({ action: 'add', kind: answer });
       return;
     }
-    // A repetition is told only once the name was read: it may have been changed since (N4).
-    const since = change.repeatedAs();
-    const added = t('hotels.added', { name });
-    if (since === undefined) {
-      notify(added);
-    }
-    // The panel of the new hotel is there only once the list has it.
-    const read = await change.readAgain();
+    const { read } = await tellDone({
+      since: change.repeatedAs(),
+      step: `hotel:${hotelId}/hotel`,
+      action: t('hotels.add'),
+      message: () => notify(t('hotels.added', { name })),
+      // The panel of the new hotel is there only once the list has it.
+      read: change.readAgain,
+      present: (read) => (read && !change.left() ? change.hotelVersion(hotelId) : undefined),
+    });
     const left = change.left();
-    const present = read && !left ? change.hotelVersion(hotelId) : undefined;
-    if (since !== undefined && !sayChangedSince(`hotel:${hotelId}/hotel`, t('hotels.add'), since, present)) {
-      notify(added);
-    }
     change.answered(read ? undefined : { action: 'add', kind: 'unread' });
     if (read && !left) {
       openNew();

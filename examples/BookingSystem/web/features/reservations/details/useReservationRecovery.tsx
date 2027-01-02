@@ -2,15 +2,20 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
+import { useFailureHotel } from '../../../shared/hotel';
+import { Translated, type LeftFailure } from '../../../shared/panel/failures';
+
 import { freeRoomsKey } from '../../rooms/read-model';
 import { useRecovery, type Recoverable } from '../../../shared/step/useRecovery';
 import { stepStore } from '../../../shared/step/steps';
 import { getReservation, readListsAgain, readOne, reservationKey, type Reservation } from '../read-model';
+import { StaySubject } from '../StaySubject';
 import { outcomeOf, type ActionOutcome } from '../writeOutcome';
 import type { Change, ReserveAgain } from '../api';
 import { holdDatesOperation } from '../change-dates/operations';
 import { cancelOperation, confirmNewOperation, confirmOperation, withdrawOperation } from './operations';
 import type { PanelAction } from './panelState';
+import { FAILED_TITLES } from './actionFailure';
 import type { ReservationAction } from './performAction';
 import { reserveAgainOperation } from './reserveAgain';
 
@@ -66,10 +71,23 @@ export function useReservationRecovery({
     return found ? queries.getQueryData<Reservation>(reservationKey(reservationId))?.version : undefined;
   };
 
-  const one = (action: ReservationAction, button: PanelAction, rest: Recoverable): Recoverable => ({
+  const failureHotel = useFailureHotel();
+  /** Where the reservation cannot be read, only that it is a reservation is known of it. */
+  const lostOf = (title: string, hotelId: string): LeftFailure => ({
+    title: <Translated id={title} values={{ room: reservation?.roomName ?? '' }} />,
+    subject: reservation ? (
+      <StaySubject end={reservation.end} room={reservation.roomName} start={reservation.start} />
+    ) : (
+      t('reservations.one')
+    ),
+    hotel: failureHotel(hotelId),
+  });
+
+  const one = (action: ReservationAction, button: PanelAction, rest: Omit<Recoverable, 'lost'>): Recoverable => ({
     ...rest,
+    lost: ({ hotelId }: { hotelId: string }) => lostOf(FAILED_TITLES[button]!, hotelId),
     told: pressing || offered.some((each) => each === failed && sends(each, proposed) === action),
-    failed: (answer) => report?.(button, action, outcomeOf(answer)),
+    failed: report && ((answer) => report(button, action, outcomeOf(answer))),
   });
 
   return useRecovery([
@@ -85,7 +103,16 @@ export function useReservationRecovery({
       done: () => t('dates.confirmed'),
       read,
     }),
-    ...(dates ? [{ operation: holdDatesOperation, action: t('dates.hold'), read }] : []),
+    ...(dates
+      ? [
+          {
+            operation: holdDatesOperation,
+            action: t('dates.hold'),
+            read,
+            lost: ({ hotelId }: { hotelId: string }) => lostOf('dates.failed', hotelId),
+          },
+        ]
+      : []),
     one('cancel', 'cancel', {
       operation: cancelOperation,
       action: t('reservation.cancel'),

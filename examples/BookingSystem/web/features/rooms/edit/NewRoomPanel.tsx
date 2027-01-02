@@ -1,9 +1,11 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Skeleton } from '@nevo/ui';
 
 import { useHotel } from '../../../shared/hotel';
 import { ActionBar } from '../../../shared/panel/ActionBar';
 import { PanelBody } from '../../../shared/panel/PanelBody';
+import { useContentHotel } from '../../../shared/panel/useContentHotel';
 import { RecoveryNotice } from '../../../shared/step/RecoveryNotice';
 import { useStep, useStepStore } from '../../../shared/step/useStep';
 import { useMadeUpAdded } from '../add/useMadeUpAdded';
@@ -17,20 +19,29 @@ import { useAddRoomRecovery } from './useRoomRecovery';
 
 export function NewRoomPanel() {
   const { t } = useTranslation();
-  const { hotelId, may } = useHotel();
+  const { may } = useHotel();
   const step = useStep();
   const store = useStepStore();
   const kept = keptRoomOf(store.draft(step));
-  // Adding needs both rights of Rooms, in the hotel the room was typed for.
+  // The room was typed for a hotel, which the application changes to, also when another one was chosen since.
+  const hotel = useContentHotel(kept?.hotelId);
+  const changing = kept?.hotelId !== undefined && hotel === 'unknown';
+  // Adding needs both rights of Rooms in it.
   const lost =
-    may('rooms.read') === false ||
-    may('rooms.manage') === false ||
-    (kept?.hotelId !== undefined && kept.hotelId !== hotelId);
+    !changing && (hotel === 'not-here' || may('rooms.read') === false || may('rooms.manage') === false);
   useEffect(() => {
     if (lost) {
       store.forget(step);
     }
   }, [lost, store, step]);
+
+  if (changing) {
+    return (
+      <PanelBody>
+        <Skeleton className="h-24" />
+      </PanelBody>
+    );
+  }
 
   return kept && lost ? <UnsavableRoom title={t('noLongerAllowed.title')} typed={kept} /> : <NewRoomForm />;
 }

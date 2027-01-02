@@ -50,11 +50,11 @@ export function AppLayout() {
   const redirect =
     open && draft === undefined
       ? redirectFor(matched, {
-      places: open.places,
-      rights,
-      hotelId: open.hotel?.hotelId,
-      shownReservation: shown.reservation,
-      search,
+          places: open.places,
+          rights,
+          hotelId: open.hotel?.hotelId,
+          shownReservation: shown.reservation,
+          search,
         })
       : undefined;
 

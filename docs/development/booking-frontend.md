@@ -122,7 +122,13 @@ user signs out.
   older than 24 hours is not sent, and the step says that it can no longer be found out. A screen has one `Operation`
   for each button, also when two of them post to the same address.
 - Done is told as after a press. When an operation was repeated, by "Try again" or by its own button, and the version
-  that is then read is another one, the step says that it was changed since (`sayChangedSince`).
+  that is then read is another one, the step says that it was changed since. A hook of an action tells both with
+  `tellDone`.
+- What "Try again" did not do is told as after a press too. Every `RecoverableOperation` has `lost`, the failure of its
+  button, made at the press: it stands above the list when the step was left, also for no answer and for too old, and
+  when the panel has nowhere to say a refusal (no `failed`).
+- A draft or an operation of a room names its hotel. When another one is chosen by then, the panel changes to it
+  (`useContentHotel`); only a hotel that cannot be chosen is a lost right.
 - A step that is left no longer counts as sending, so the same step opened again can send other contents. A late answer
   of the former one writes no draft.
 - A draft whose entity the user may no longer read or change, or that is not there, shows only what was typed

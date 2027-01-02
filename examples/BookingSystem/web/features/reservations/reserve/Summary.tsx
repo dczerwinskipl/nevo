@@ -3,7 +3,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Navigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
-import { useHotel } from '../../../shared/hotel';
+import { useFailureHotel, useHotel } from '../../../shared/hotel';
+import { Translated } from '../../../shared/panel/failures';
 import { ActionBar } from '../../../shared/panel/ActionBar';
 import { PanelBody } from '../../../shared/panel/PanelBody';
 import { isForbidden } from '../../../shared/api/answer';
@@ -13,6 +14,7 @@ import { stepStore } from '../../../shared/step/steps';
 import { roomsInUse, useRooms } from '../../rooms/read-model';
 import { useDayText } from '../dayText';
 import { getReservation, readListsAgain } from '../read-model';
+import { StaySubject } from '../StaySubject';
 import { reserveOperation } from './operations';
 import { RoomsUnreadable } from './RoomsUnreadable';
 import { nightsOf } from './stayDays';
@@ -22,6 +24,7 @@ import { CHOOSE, useStay } from './useStay';
 export function Summary() {
   const { t } = useTranslation();
   const { hotelId } = useHotel();
+  const failureHotel = useFailureHotel();
   const { stay, today, roomId, onSummary, chooseAnother } = useStay();
   const dayText = useDayText(today);
   const rooms = useRooms(hotelId);
@@ -57,7 +60,12 @@ export function Summary() {
           }
           request?.open(reservationId, room?.name ?? '');
         },
-        failed: (answer) => answer.kind !== 'done' && request?.report(answer, room?.name ?? ''),
+        failed: request && ((answer) => answer.kind !== 'done' && request.report(answer, room?.name ?? '')),
+        lost: ({ hotelId: of, start, end }: { hotelId: string; start: string; end: string }) => ({
+          title: <Translated id="reservation.reserveFailed" values={{ room: room?.name ?? '' }} />,
+          subject: <StaySubject end={end} room={room?.name ?? null} start={start} />,
+          hotel: failureHotel(of),
+        }),
       },
     ],
     'new-reservation/summary',

@@ -2,7 +2,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
-import { useHotel } from '../../../shared/hotel';
+import { useHotel, useHotelLabel } from '../../../shared/hotel';
+import { Translated } from '../../../shared/panel/failures';
 import { useRecovery } from '../../../shared/step/useRecovery';
 import { HOTELS_KEY, type Hotel } from '../read-model';
 import { addHotelOperation, deleteHotelOperation, renameHotelOperation } from './operations';
@@ -16,6 +17,12 @@ import type { NameDraft } from './useNameDraft';
 export function useHotelRecovery({ name, draft, change }: { name: string; draft?: NameDraft; change?: HotelChange }) {
   const { t } = useTranslation();
   const { managesAll } = useHotel();
+  const label = useHotelLabel();
+  const lost = (title: 'hotels.saveFailed' | 'hotels.deleteFailed', { hotelId }: { hotelId: string }) => ({
+    title: <Translated id={title} />,
+    // A hotel without a name is called as everywhere else.
+    subject: label(hotelId, name || undefined),
+  });
   const navigate = useNavigate();
   const queries = useQueryClient();
   const read = async ({ hotelId }: { hotelId: string }) => {
@@ -30,7 +37,8 @@ export function useHotelRecovery({ name, draft, change }: { name: string; draft?
     done: (sent: { name: string }) => t('hotels.saved', { name: sent.name }),
     read,
     settled: (sent: { name: string }) => draft?.clearSent(sent.name),
-    failed: (answer: Parameters<HotelChange['report']>[1]) => change?.report('save', answer),
+    failed: change && ((answer: Parameters<HotelChange['report']>[1]) => change.report('save', answer)),
+    lost: (sent: { hotelId: string }) => lost('hotels.saveFailed', sent),
   });
 
   return useRecovery([
@@ -53,7 +61,8 @@ export function useHotelRecovery({ name, draft, change }: { name: string; draft?
         await queries.invalidateQueries({ queryKey: HOTELS_KEY });
       },
       settled: () => draft?.clear(),
-      failed: (answer) => change?.report('delete', answer),
+      failed: change && ((answer) => change.report('delete', answer)),
+      lost: (sent: { hotelId: string }) => lost('hotels.deleteFailed', sent),
     },
   ]);
 }

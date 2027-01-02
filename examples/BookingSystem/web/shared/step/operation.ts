@@ -47,6 +47,38 @@ export function sayChangedSince(
   return changed;
 }
 
+/**
+ * Tells that an action is done with `message`, and reads the present state with `read`. A repetition of an unfinished
+ * operation (`since`: the version it was answered with) is told only after the reading, as done or, at `step`, as
+ * changed since (N4). `present`: the version in what was read, when the step can still say something about it.
+ */
+export async function tellDone<Read>({
+  since,
+  step,
+  action,
+  message,
+  read,
+  present,
+}: {
+  since: string | null | undefined;
+  step: string;
+  action: string;
+  message: () => void;
+  read: () => Promise<Read>;
+  present: (read: Read) => string | undefined;
+}) {
+  if (since === undefined) {
+    message();
+  }
+  const result = await read();
+  const changed = since !== undefined && sayChangedSince(step, action, since, present(result));
+  if (since !== undefined && !changed) {
+    message();
+  }
+
+  return { read: result, changed };
+}
+
 const same = (one: object, other: object, made: readonly string[]) => {
   const text = (value: object) =>
     JSON.stringify(
