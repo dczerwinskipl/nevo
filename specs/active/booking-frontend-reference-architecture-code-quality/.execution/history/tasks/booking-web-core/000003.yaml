@@ -1,0 +1,215 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: booking-web-core
+kind: attempt
+step: review
+attempt: 1
+sequence: 3
+startedAt: 2027-01-01T23:00:00.684Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: ae7a4ac9-b73e-48bf-83d0-a424c097fad3
+hostData:
+  kind: agent-attempt
+  attemptId: a48a489d-3255-40eb-80e0-f3198cf6f4b2
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 69363be96e705993112ecfbecde691ff58d551ab68e7417a90e5f7769262b825
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 6a18ef90a62d80c16b8e78121ce62ddcda8a438eba35256ce0451514ed838b94
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2027-01-02T00:33:47.537Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: ae7a4ac9-b73e-48bf-83d0-a424c097fad3
+requestDigest: 033621e6697b2557b053a7b762167f14899d5ec1bad7120d1075e5f1e7ce3b47
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    ## Verdict
+    Changes requested: six blocking findings and four minor ones. The structure is good: one reader of answers, one owner of the panel, typed addresses, a small store. The defects are in what the user is told after a lost answer, and in when an operation may be sent.
+
+    ## What I reviewed
+    The whole diff of 83414d00 (attempt 1 left no code), against task.md, N2 to N4, N8, N9, the architecture and the accepted ux.md. `examples/BookingSystem/web` has not changed since that commit.
+
+    ## Run by me
+    - 15 throwaway tests of the whole application (removed again) for suspected defects. They reproduced all blocking findings.
+    - The running application in headless Edge with the made-up identity host and API: recovery of a reservation, room and hotel, a lost right, a change of the width, and room-to-stay. At 1440, 1024, 375 and 320 px, English and Polish; dark only at 375 px in Polish. Nothing was wider than the window and there was no script error.
+    - Room-to-stay keeps the document on desktop and on the emulated phone, also going back.
+    - The look and wording of the recovery states match the accepted ones, apart from the findings.
+    - I knew the code and the reasons before I saw the screens, so there was no unprejudiced first look.
+
+    ## Accepted from the implementer, not repeated
+    Typecheck, lint, build, the full test run (710 passed, 1 expected fail), `docs check`, and the comparison of the existing screens before and after, of which I looked at the wide sheet.
+
+    ## In order
+    - E1 and E4; 403 clears the cache without a loop of readings. Both resolved notes are handled.
+    - The replaced tests and changed expectations are listed with their reasons (AC15).
+    - Left for `room-hotel-ui` and `stay-ui` as planned: E2, a new id for a kept "Add" draft (note 10ba6ad5), reading before sending, and the comparison of contents. The remaining made-up state `?madeUp=added` belongs to `room-hotel-ui`.
+
+    ## Evidence that is missing, not blocking
+    task.md asks for an inventory of hooks, components and tests before the refactoring. None is reported.
+
+    ## Not checked by anybody
+    A real backend, a screen reader, a physical phone, and a pass with the Tab key through the recovery states.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/details/useReservationRecovery.ts:78
+        severity: blocking
+        text: |-
+          The message names a button the user did not press. This is scenario S3: "Confirm reservation" loses its answer, a colleague proposes new dates, the page is reloaded.
+          The panel then says "We do not know whether “Confirm new dates” was done", because the label comes from the present proposal and not from what was sent. "Try again" then says "This was done. It has been changed since.",
+          so reception believes that the new dates are confirmed. They are not, and their hold runs out. The opposite case (a lost "Confirm new dates" that was done) is named "Confirm reservation". Seen in the browser and in a test.
+          The design is right (N3, AC30, ux.md: "It names the button that started the operation"); the implementation is wrong.
+          Expected: the label follows what was sent, for example two operation names for confirming a reservation and confirming new dates. The notification after "Try again" follows it too. Add a test with a misleading present state, in both directions.
+      - id: F2
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/details/useReservationActions.ts:180
+        severity: blocking
+        text: |-
+          A success is reported that did not happen. Without a reload: "Confirm reservation" loses its answer, a colleague proposes new dates, the window reads again. The message about the lost answer disappears, and no other one comes
+          (`offered` counts "Confirm new dates" as the same action). The user presses "Confirm new dates": the old confirmation is sent again with its old version, it is answered as done, and the notification says "New dates confirmed"
+          while the panel still says "New dates unconfirmed". The same with "Keep present dates" when a colleague has made another proposal: "The present dates stay", and the proposal is still there. Both reproduced, the first one also in the browser.
+          The choice of this text is older than this Task, but N4 and task.md ("changed-since messaging from returned version and fresh state, never from a guessed result") belong to it.
+          Expected: "Confirm new dates" never repeats the confirmation of the reservation. A repeated operation that is answered as done compares the version of the answer with the one that is read, also when its own button was pressed,
+          and says "This was done. It has been changed since." instead of the usual notification. The unfinished operation stays visible when its button is gone. `outcomeOf` drops the version today. Add tests for both cases.
+      - id: F3
+        change: raised
+        place: examples/BookingSystem/web/shared/step/useRecovery.ts:78
+        severity: blocking
+        text: |-
+          The message about an unfinished operation disappears although nobody closed it and the operation is still in the store. Steps: lost answer, reload, "Try again", no answer again. Then the window becomes narrow, or the user opens "Change dates" and goes back.
+          The message is gone until the next reload. Seen in the browser (1440 to 375 px) and in tests, also for a first lost answer in the same visit: the message above the button goes with the layout and nothing takes its place.
+          Cause: what was said is in `useState` of the hook, and `keep()` in steps.ts removes the mark `restored`.
+          The architecture puts the running request and its answer into the step store for this reason ("A panel that is built again, because the window became narrow, therefore finds its draft, its running request and its answer").
+          Expected: what the message needs is in the store, in memory, so that it survives a new layout and a second step of the same panel, until it is done, closed or left. Test both, and a change of the layout while "Try again" runs.
+      - id: F4
+        change: raised
+        place: examples/BookingSystem/web/shared/step/operation.ts:49
+        severity: blocking
+        text: |-
+          "Try again" can send a new operation after 24 hours. `useRecovery` compares the age with the moment the panel was built, `runOperation` with the present time. In a tab that stays open, the message still says "Try again. It is not done twice.",
+          and the press sends the old contents with a new identity (reproduced with the clock 25 hours later: the two identities differ).
+          N2: after 24 hours "Try again" is not offered, and an operation that is too old is not carried out.
+          Expected: "Try again" never makes an identity. When the operation is too old at the press, nothing is sent and the message becomes "It can no longer be found out …". A press of the form's own button may still start a new operation. Test it with the clock.
+      - id: F5
+        change: raised
+        place: examples/BookingSystem/web/features/hotels/edit/useHotelRecovery.ts:54
+        severity: blocking
+        text: |-
+          After "Try again" has deleted a hotel, nothing is read again. The notification says "Hotel deleted: Hotel Tatry", while the hotel stays in the list and its panel stays open with its name and a usable "Delete hotel".
+          Reproduced in a test in which the server no longer returns the hotel, and seen in the browser. The entry has neither `read` nor `settled`. B4: done shows the result and reads what depends on it again.
+          Expected: the same end as after a press of "Delete hotel": the hotel leaves the list and the panel closes, or, for a user who does not manage all hotels, the name goes. Also for the hotel that is gone already. Add a test.
+      - id: F6
+        change: raised
+        place: examples/BookingSystem/web/shared/step/operation.ts:45
+        severity: blocking
+        text: |-
+          A press can do nothing and say nothing. While the first request has no answer yet, the user leaves the panel and opens the same step again for something else. Pressing "Add room" there, or "Reserve room" for another room, sends nothing:
+          `store.running(step)` still belongs to the step that was left, `runOperation` returns `undefined`, and the button goes back to normal. Reproduced for both; only one request was sent. Before this Task the second one was sent, because each panel or attempt had its own guard.
+          Expected: what runs for a step that was left does not block the step that is opened anew, and the late answer of the first one still goes to the list (K4). A double click stays one operation (K3). Add a test for a second room in "Reserve" and for a second "Add room".
+      - id: F7
+        change: raised
+        place: examples/BookingSystem/web/features/rooms/edit/NewRoomPanel.tsx:17
+        severity: minor
+        text: |-
+          "Add room" with something typed stays open after the right to rooms is lost, because `draftStepOf` also matches `/rooms/new`. It shows the normal form with a usable "Add room", without a reason, beside a list that says there is no access.
+          Expected (N8): only what was typed, with the reason, as in the panel of a room.
+      - id: F8
+        change: raised
+        place: examples/BookingSystem/web/features/hotels/edit/HotelPanel.tsx:101
+        severity: minor
+        text: |-
+          A restored draft whose entity is gone hides an unfinished operation: after a lost "Save name", a reload and a deletion by somebody else, only the typed name is shown, and nothing says that the result is not known (N3). `UnsavableRoom` is the same.
+          `/reservations/{id}/dates` of a reservation that is not there (accepted screen 23) knows only the operations of the reservation panel, so a lost "Hold new dates" is not named there.
+          Expected: `RecoveryNotice` above these entries when the operation may still be repeated, not after the right was lost.
+      - id: F9
+        change: raised
+        place: examples/BookingSystem/web/app/AppLayout.tsx:54
+        severity: minor
+        text: |-
+          A user who loses their last right sees the full page "You have no access to reservations", and what they typed is not shown, although it is still in the tab. N8 keeps it readable until the user leaves.
+          Expected: the same as with a right that is left, or a reason why this case is an exception.
+      - id: F10
+        change: raised
+        place: examples/BookingSystem/web/shared/step/operation.ts:52
+        severity: minor
+        text: |-
+          New assertions have no comment with a reason, which AC8 asks for every assertion other than the two forbidden ones: here and in line 53, `useOperation.ts:14`, `steps.ts:60` and 194, `answer.ts:20` and 37, `stayDays.ts:51`.
+          Expected: a short reason, or a type guard where one exists.
