@@ -31,9 +31,9 @@ import { useBlockedNights } from './useBlockedNights';
 import { useHoldNewDates } from './useHoldNewDates';
 import { useRoomFreeInDays } from './useRoomFreeInDays';
 
-export function ChangeDates({ reservation: present }: { reservation: Reservation }) {
+export function ChangeDates({ reservation: row }: { reservation: Reservation }) {
   const { t, i18n } = useTranslation();
-  const { may, retryRights } = useHotel();
+  const { may, readRightsAgain } = useHotel();
   const failureHotel = useFailureHotel();
   const navigate = useNavigate();
   const local = today(getLocalTimeZone());
@@ -48,7 +48,8 @@ export function ChangeDates({ reservation: present }: { reservation: Reservation
   const period = days ? { start: days.arrival.toString(), end: days.departure.toString() } : undefined;
   const rightsUnknown = may('reservations.read') === undefined || may('reservations.manage') === undefined;
   // Days chosen on a version that is no longer the present one are checked and confirmed anew (N6, N9).
-  const held = useHoldNewDates(present, kept !== undefined && kept.version !== present.version);
+  const held = useHoldNewDates(row, kept !== undefined && kept.version !== row.version);
+  const { shown: present, changed, busy, expired, endingFor, isUnanswered, clear, hold: submit } = held;
   const choose = (value: StayDays | null) => {
     keep(
       value
@@ -61,7 +62,6 @@ export function ChangeDates({ reservation: present }: { reservation: Reservation
         : undefined,
     );
   };
-  const { changed, busy, expired, endingFor, isUnanswered, clear, hold: submit } = held;
   const clock = useClock(confirmByOf(present));
   const now = expired ? Math.max(clock, confirmByOf(present) ?? 0) : clock;
   const step = datesStepOf(present, now, today('UTC').toString());
@@ -161,7 +161,7 @@ export function ChangeDates({ reservation: present }: { reservation: Reservation
         <RightsOrRecovery
           failedTitle={t('reservations.failed')}
           recovery={recovery}
-          retryRights={retryRights}
+          retryRights={readRightsAgain}
           rightsUnknown={rightsUnknown}
         />
         <DatesHeading

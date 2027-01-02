@@ -219,7 +219,7 @@ export function useSettleReservationAction(reservation: Reservation, stepState: 
     });
   }
 
-  return { settle, reportFailure, readAround, leftFailure, readOne, readAll };
+  return { settle, reportFailure, readAround, readOne, readAll };
 }
 
 /** Clear the persisted "held" note once the reservation has been read. */

@@ -77,8 +77,8 @@ export function useRecovery(operations: readonly Recoverable[], step?: string): 
   const of = unfinished && operations.find((one) => one.operation.name === unfinished.operation);
   const [openedAt] = useState(() => Date.now());
   const asked = said?.kind === 'running' || said?.kind === 'again';
+  const running = said?.kind === 'running';
   const shown = unfinished && of && (asked || (!store.running(own) && !of.told)) ? unfinished : undefined;
-  const running = store.running(own) && said?.kind === 'running';
 
   // The answer comes later: it meets the panel of the step as it is then.
   const latest = useRef(operations);
@@ -92,9 +92,11 @@ export function useRecovery(operations: readonly Recoverable[], step?: string): 
       ? { kind: 'changed' }
       : said?.kind === 'expired' || (shown && openedAt - shown.at >= KEPT_FOR)
         ? { kind: 'expired' }
-        : shown
-          ? { kind: 'unknown', running, again: said?.kind === 'again' }
-          : undefined;
+        : running
+          ? { kind: 'unknown', running: true, again: false }
+          : shown
+            ? { kind: 'unknown', running: false, again: said?.kind === 'again' }
+            : undefined;
 
   return {
     recovery,
@@ -105,7 +107,7 @@ export function useRecovery(operations: readonly Recoverable[], step?: string): 
       store.say(own, undefined);
     },
     tryAgain: () => {
-      if (!shown || !of || store.running(own)) {
+      if (!shown || !of || store.running(own) || said?.kind === 'running') {
         return;
       }
       const { action, operation } = of;
@@ -149,9 +151,9 @@ export function useRecovery(operations: readonly Recoverable[], step?: string): 
         } else {
           // What is said of it is made before the application takes it over, which changes what the names are.
           const message = of.done?.(contents);
-          say(undefined);
           await of.applied?.(contents, left());
           const present = await now().read?.(contents);
+          say(undefined);
           const changed =
             answer.kind === 'done' &&
             !left() &&

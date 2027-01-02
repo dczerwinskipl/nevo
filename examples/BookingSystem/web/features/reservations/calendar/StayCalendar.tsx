@@ -1,6 +1,6 @@
 import { startOfWeek, type CalendarDate } from '@internationalized/date';
 import { cn, Typography } from '@nevo/ui';
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import {
   CalendarCell,
   CalendarGrid,
@@ -50,19 +50,12 @@ function useOpenedAt(arrival: CalendarDate, today: CalendarDate, locale: string)
 
     return arrival.compare(last) <= 0 ? today : arrival;
   });
-  const initial = useRef(arrival);
-  // The weeks are fixed by the first focused day; then the focus is on the arrival.
-  useEffect(() => {
-    let active = true;
-    queueMicrotask(() => {
-      if (active) {
-        setFocused(initial.current);
-      }
-    });
-
-    return () => {
-      active = false;
-    };
+  // React Aria's RangeCalendar fixes its visible 5-week window from the initial `focusedValue`; moving focus to
+  // `arrival` right after mount keeps the window starting at today's week while focusing the chosen arrival.
+  useLayoutEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional post-mount focus shift after RangeCalendar fixes its visible window
+    setFocused(arrival);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount so later re-renders do not reset user keyboard focus
   }, []);
 
   return [focused, setFocused] as const;

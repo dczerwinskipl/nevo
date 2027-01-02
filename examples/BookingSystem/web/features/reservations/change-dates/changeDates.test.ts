@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 /** Change dates operation (N6, N8, N9, K8, E6): retained days over reload/resize/sign-in/lost rights, replay, no inferred success. */
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { focusManager } from '@tanstack/react-query';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, vi } from 'vitest';
 
 import { signIn } from '../../../shared/session';
-import { it, resizableWindow, settle, toldFailures } from '../../../test-support/application';
-import { createReservationServer, makeRow, refusal, STAY_1 } from '../../../test-support/reservations';
+import { B, it, resizableWindow, settle, toldFailures } from '../../../test-support/application';
+import { createReservationServer, makeRow, refusal, STAY_1, STAY_2 } from '../../../test-support/reservations';
 
 vi.mock('../../../shared/session', () => ({
   currentToken: () => 'token',
@@ -28,15 +29,20 @@ afterEach(() => {
 const sees = (check: () => void) => vi.waitFor(check, { timeout: 3000 });
 const confirmed = () => makeRow({ status: 'Confirmed', confirmBy: null });
 
+const OPEN_PANEL = '[data-workspace-surface="secondary"]:not([inert])';
 const cell = (label: string) =>
-  [...document.querySelectorAll<HTMLElement>('[data-panel] [role=gridcell] [role=button]')].find((one) =>
+  [...document.querySelectorAll<HTMLElement>(`${OPEN_PANEL} [role=gridcell] [role=button]`)].find((one) =>
     new RegExp(`(^|, )\\w+day, ${label} 2099($| selected|,)`).test(one.getAttribute('aria-label')!),
   )!;
 
 const pickDays = async (arrival: string, departure: string) => {
-  fireEvent.click(cell(arrival));
-  await settle();
-  fireEvent.click(cell(departure));
+  await sees(() => expect(cell(arrival)).toBeTruthy());
+  // Nevo UI moves focus to the opened step in an animation frame; wait for it so the calendar does not reset the arrival.
+  await act(async () => {});
+  await act(() => new Promise((done) => requestAnimationFrame(done)));
+  await act(async () => void fireEvent.click(cell(arrival)));
+  await sees(() => expect(document.querySelector(OPEN_PANEL)?.textContent).toContain('Now choose the day of departure.'));
+  await act(async () => void fireEvent.click(cell(departure)));
   await settle();
 };
 
@@ -82,13 +88,105 @@ it('proves E6 / K8 across reload and changed choices: never reports other days a
   await srv.press('Hold new dates');
   await sees(() => expect(srv.panel().textContent).toContain('Could not hold the new dates'));
 
-  // Reload: reservation now has the 13-16 proposal on the server! Step stays open and does NOT infer success (N3).
+  // User chooses OTHER days (17–19 Jan) after the lost answer, then reloads.
+  await pickDays('17 January', '19 January');
   await srv.reload();
   expect(srv.at()).toBe(`/reservations/${STAY_1}/dates`);
   expect(srv.panel().textContent).toContain('New dates cannot be sent now');
   expect(srv.panel().textContent).toContain('13\u2009–\u200916 Jan 2099');
+  expect(srv.panel().textContent).toContain('Chosen days17\u2009–\u200919 Jan 2099, 2 nights');
   expect(screen.getByText('We do not know whether “Hold new dates” was done')).toBeTruthy();
   expect(srv.state.writes).toHaveLength(1);
+
+  // Pressing Try again replays the original 13–16 Jan hold; step stays open keeping 17–19 Jan, never reporting them held.
+  await srv.press('Try again');
+  expect(srv.state.writes).toHaveLength(2);
+  expect(srv.state.writes[1]!.body).toEqual(srv.state.writes[0]!.body);
+  expect(srv.at()).toBe(`/reservations/${STAY_1}/dates`);
+  expect(srv.panel().textContent).toContain('13\u2009–\u200916 Jan 2099');
+  expect(srv.panel().textContent).toContain('Chosen days17\u2009–\u200919 Jan 2099, 2 nights');
+});
+
+it('stays busy during a slow post-hold read, blocks a second write, and never announces own proposal (F1)', async () => {
+  const srv = createReservationServer(confirmed());
+  await srv.application(`/reservations/${STAY_1}/dates`);
+  await pickDays('13 January', '16 January');
+  await sees(() => expect(within(srv.panel()).getByRole('button', { name: 'Hold new dates' })).toHaveProperty('disabled', false));
+
+  const release = srv.holdRead();
+  await srv.press('Hold new dates');
+
+  // Still busy while GET /reservations/{id} is in flight; pressing again sends nothing and own proposal is not announced.
+  expect(within(srv.panel()).getByRole('button', { name: 'Hold new dates' }).getAttribute('aria-disabled')).toBe('true');
+  await srv.press('Hold new dates');
+  expect(srv.state.writes).toHaveLength(1);
+  expect(srv.panel().textContent).not.toContain('New dates cannot be sent now');
+
+  await release();
+  await sees(() => expect(srv.at()).toBe(`/reservations/${STAY_1}`));
+  expect(srv.state.writes).toHaveLength(1);
+});
+
+it('stays busy during a slow read after Try again in Change dates and never announces own proposal (F1)', async () => {
+  const srv = createReservationServer(confirmed());
+  await srv.application(`/reservations/${STAY_1}/dates`);
+  await pickDays('13 January', '16 January');
+  srv.state.answers.push({ status: 0, body: {} });
+  await srv.press('Hold new dates');
+
+  await srv.reload();
+  const release = srv.holdRead();
+  await srv.press('Try again');
+
+  // While post-Try-again GET is in flight, Try again stays in "Trying again" state and own proposal is not announced.
+  await sees(() => expect(srv.panel().textContent).toContain('Trying again'));
+  expect(srv.panel().textContent).not.toContain('New dates cannot be sent now');
+  expect(srv.state.writes).toHaveLength(2);
+
+  await release();
+  await sees(() => expect(srv.at()).toBe(`/reservations/${STAY_1}`));
+});
+
+it('shows the rights-retry alert once with kept days for an unchoosable hotel while rights are unknown (F3)', async () => {
+  const srv = createReservationServer(confirmed());
+  await srv.application(`/reservations/${STAY_1}/dates`);
+  await pickDays('13 January', '16 January');
+
+  // Reload with reservation in hotel B (unchoosable) and reservations rights failing.
+  srv.state.hotels = [B];
+  srv.state.reservationRightsFail = true;
+  await srv.reload();
+
+  expect(screen.getAllByText('Could not load the reservations')).toHaveLength(1);
+  expect(within(srv.panel()).getByRole('button', { name: 'Try again' })).toBeTruthy();
+  expect(srv.panel().textContent).toContain('13\u2009–\u200916 Jan 2099');
+});
+
+it('unblocks nights of another reservation whose hold expired 20 minutes after opening (F4)', async () => {
+  const t0 = Date.now();
+  const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(t0);
+  const other = makeRow({
+    reservationId: STAY_2,
+    start: '2099-01-13',
+    end: '2099-01-16',
+    status: 'Pending',
+    confirmBy: new Date(t0 + 10 * 60_000).toISOString(),
+  });
+  const srv = createReservationServer(confirmed(), other);
+  await srv.application(`/reservations/${STAY_1}/dates`);
+
+  // Initially 13 January is blocked by `other`'s active hold.
+  expect(cell('13 January').getAttribute('aria-disabled')).toBe('true');
+
+  // 20 minutes later, `other`'s hold has expired and lists are refetched.
+  nowSpy.mockReturnValue(t0 + 20 * 60_000);
+  act(() => focusManager.setFocused(undefined));
+  act(() => focusManager.setFocused(true));
+  await settle();
+
+  await sees(() => expect(cell('13 January').getAttribute('aria-disabled')).toBeNull());
+  await pickDays('13 January', '16 January');
+  await sees(() => expect(within(srv.panel()).getByRole('button', { name: 'Hold new dates' })).toHaveProperty('disabled', false));
 });
 
 it('keeps chosen days readable when rights are lost (N8) and waits when rights are unknown (Note 2)', async () => {

@@ -69,7 +69,7 @@ it('replays same operationId and newReservationId after lost answer + reload eve
   expect(screen.getByText('This was done. It has been changed since.')).toBeTruthy();
 });
 
-it('keeps former reservation on room.not-available and uses a new identity on next press', async () => {
+it('keeps former reservation on room.not-available and uses a new identity on next press (F6)', async () => {
   const srv = createReservationServer(expired());
   await srv.application(`/reservations/${STAY_1}`);
   srv.state.answers.push(refusal(409, 'room.not-available'));
@@ -79,9 +79,30 @@ it('keeps former reservation on room.not-available and uses a new identity on ne
   await sees(() => expect(srv.panel().textContent).toContain('The room could not be reserved again'));
   expect(srv.at()).toBe(`/reservations/${STAY_1}`);
   expect(srv.state.writes).toHaveLength(1);
+
+  // After a definitive refusal, reloading and pressing again uses a new operationId and newReservationId (N2).
+  await srv.reload();
+  srv.state.answers.push(refusal(409, 'room.not-available'));
+  await srv.press('Reserve again');
+  expect(srv.state.writes).toHaveLength(2);
+  expect(srv.operationIds()[1]).not.toBe(srv.operationIds()[0]);
+  expect(srv.state.writes[1]!.body.newReservationId).not.toBe(srv.state.writes[0]!.body.newReservationId);
 });
 
-it('handles concurrency-conflict and reports failure above list when left while running', async () => {
+it('handles concurrency-conflict without creating a new reservation (F6)', async () => {
+  const srv = createReservationServer(expired());
+  await srv.application(`/reservations/${STAY_1}`);
+  srv.colleagueChange(STAY_1, { status: 'Cancelled', confirmBy: null });
+
+  await srv.press('Reserve again');
+
+  await sees(() => expect(srv.panel().textContent).toContain('Somebody has just changed this reservation'));
+  expect(srv.panel().textContent).toContain('Cancelled');
+  expect(srv.at()).toBe(`/reservations/${STAY_1}`);
+  expect(srv.state.writes).toHaveLength(1);
+});
+
+it('reports failure above list when left while running', async () => {
   const srv = createReservationServer(expired());
   const { router } = await srv.application(`/reservations/${STAY_1}`);
   const finish = srv.later();
@@ -94,4 +115,28 @@ it('handles concurrency-conflict and reports failure above list when left while 
 
   await sees(() => expect(toldFailures()).toEqual(['Could not reserve room A 101A 101, 10 – 13 Jan 2099']));
   expect(srv.at()).toBe('/reservations');
+});
+
+it('writes no persisted note or changed-since banner when Reserve again finishes after leaving (F5)', async () => {
+  const srv = createReservationServer(expired());
+  const { router } = await srv.application(`/reservations/${STAY_1}`);
+  srv.state.answers.push((path, body) => srv.applyLost(path, body));
+  await srv.press('Reserve again');
+  await sees(() => expect(srv.panel().textContent).toContain('Could not reserve room A 101'));
+  const madeId = srv.state.writes[0]!.body.newReservationId as string;
+  srv.colleagueChange(madeId, { status: 'Cancelled', confirmBy: null });
+
+  const doneLater = srv.later();
+  await new Promise((r) => setTimeout(r, 800));
+  await srv.press('Reserve again');
+  await router.navigate({ to: '/reservations' });
+  await settle();
+  await doneLater({ body: { version: 'v-old' } });
+
+  // Tab storage holds no 'held' note, and opening the new reservation later shows no 'changed since' banner.
+  expect(Object.values({ ...sessionStorage }).join('')).not.toContain('held');
+  await router.navigate({ to: '/reservations/$reservationId', params: { reservationId: madeId } });
+  await settle();
+  await sees(() => expect(srv.panel().textContent).toContain('Cancelled'));
+  expect(screen.queryByText('This was done. It has been changed since.')).toBeNull();
 });

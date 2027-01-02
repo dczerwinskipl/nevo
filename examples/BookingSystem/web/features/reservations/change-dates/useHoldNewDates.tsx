@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { Answer } from '../../../shared/api/answer';
@@ -34,13 +34,14 @@ interface HoldEnding {
 }
 
 interface DatesStepOutcome {
+  busy: boolean;
   seenVersion?: string;
   changed: boolean;
   ending?: HoldEnding;
   expired: boolean;
 }
 
-const EMPTY: DatesStepOutcome = { changed: false, expired: false };
+const EMPTY: DatesStepOutcome = { busy: false, changed: false, expired: false };
 
 const samePeriod = (a: ProposedPeriod | undefined, b: ProposedPeriod | undefined) =>
   a !== undefined && b !== undefined && a.start === b.start && a.end === b.end;
@@ -48,6 +49,8 @@ const samePeriod = (a: ProposedPeriod | undefined, b: ProposedPeriod | undefined
 /**
  * Holds the chosen days as new dates of the reservation the user sees, using the step store for running state,
  * unfinished operation replay, and version-based change detection (N6, K8, AC7). Never reads before sending.
+ * Keeps `busy` and freezes `shown` until the post-write read finishes or the step is left so the user's own proposal
+ * is never announced as a colleague's change and a second press cannot send another write.
  */
 export function useHoldNewDates(row: Reservation, changedBefore: boolean) {
   const queries = useQueryClient();
@@ -61,9 +64,19 @@ export function useHoldNewDates(row: Reservation, changedBefore: boolean) {
   const { readOne, readLists, readAll, version, updatedAt } = useAfterReservationChange();
   const { leave, isLeaving } = useReturnToReservation(row.reservationId);
 
-  const busy = outcome.busy === 'hold';
-  const versionChanged = outcome.state.seenVersion !== undefined && outcome.state.seenVersion !== row.version;
-  const changed = outcome.state.changed || changedBefore || (!busy && versionChanged);
+  const busy = outcome.state.busy || outcome.busy === 'hold';
+  const recovering = store.said(step)?.kind === 'running';
+  const holding = busy || recovering;
+
+  // Freeze the displayed reservation while a hold or recovery read is in flight so the user's own proposal
+  // is not briefly announced as "New dates cannot be sent now" before navigating back.
+  const [shown, setShown] = useState(row);
+  if (!holding && shown !== row) {
+    setShown(row);
+  }
+
+  const versionChanged = outcome.state.seenVersion !== undefined && outcome.state.seenVersion !== shown.version;
+  const changed = outcome.state.changed || changedBefore || (!holding && versionChanged);
 
   const checkAgain = useCallback(() => {
     void queries.invalidateQueries({ queryKey: freeRoomsKey(row.hotelId) });
@@ -77,7 +90,7 @@ export function useHoldNewDates(row: Reservation, changedBefore: boolean) {
   const seenVersion = outcome.state.seenVersion;
   // Track the reservation version in the step store; when somebody else changes it, follow and refresh free rooms.
   useEffect(() => {
-    if (busy || store.isLeft(step) || row.version === undefined) {
+    if (holding || store.isLeft(step) || row.version === undefined) {
       return;
     }
     const current = (store.outcome(step) as DatesStepOutcome | undefined) ?? EMPTY;
@@ -89,36 +102,37 @@ export function useHoldNewDates(row: Reservation, changedBefore: boolean) {
       return;
     }
     if (current.seenVersion !== row.version) {
-      store.setOutcome(step, { seenVersion: row.version, changed: true, ending: undefined, expired: false });
+      store.setOutcome(step, { busy: false, seenVersion: row.version, changed: true, ending: undefined, expired: false });
       readAround();
     }
-  }, [busy, changedBefore, readAround, row.version, seenVersion, step, store]);
+  }, [holding, changedBefore, readAround, row.version, seenVersion, step, store]);
 
-  useReadAgainWhenTimeRunsOut(row.hotelId, [confirmByOf(row)], checkAgain);
+  useReadAgainWhenTimeRunsOut(row.hotelId, [confirmByOf(shown)], checkAgain);
 
   const hold = async (sent: ProposedPeriod) => {
-    if (operation.running || isLeaving()) {
+    if (operation.running || holding || isLeaving()) {
       return;
     }
     const pressed = outcome.press();
-    outcome.update((prev) => ({ ...prev, ending: undefined }));
+    outcome.update((prev) => ({ ...prev, busy: true, ending: undefined }));
     const failure: LeftFailure = {
       title: <Translated id="dates.failed" />,
-      subject: <StaySubject end={row.end} room={row.roomName} start={row.start} />,
-      hotel: failureHotel(row.hotelId),
+      subject: <StaySubject end={shown.end} room={shown.roomName} start={shown.start} />,
+      hotel: failureHotel(shown.hotelId),
     };
     const settled = await operation.run(
-      { hotelId: row.hotelId, reservationId: row.reservationId, version: row.version, ...sent },
+      { hotelId: shown.hotelId, reservationId: shown.reservationId, version: shown.version, ...sent },
       'hold',
     );
     if (!settled) {
+      outcome.update((prev) => ({ ...prev, busy: false }));
       return;
     }
     const kind = refusalOf(settled.answer);
     const repeatedVersion = settled.repeated && settled.answer.kind === 'done' ? settled.answer.version : undefined;
 
     if (pressed.left()) {
-      void readAll(row.hotelId);
+      void readAll(shown.hotelId);
       if (kind !== 'done') {
         tell(failure);
       }
@@ -127,14 +141,14 @@ export function useHoldNewDates(row: Reservation, changedBefore: boolean) {
 
     if (kind === 'failed') {
       // Refresh the lists so a hold whose answer was lost appears in "Waiting", without invalidating free rooms.
-      void readLists(row.hotelId);
-      outcome.update((prev) => ({ ...prev, ending: { kind: 'failed', period: sent } }));
+      void readLists(shown.hotelId);
+      outcome.update((prev) => ({ ...prev, busy: false, ending: { kind: 'failed', period: sent } }));
       return;
     }
 
     if (kind === 'forbidden') {
       store.forget(step);
-      outcome.update((prev) => ({ ...prev, ending: { kind: 'forbidden', period: sent } }));
+      outcome.update((prev) => ({ ...prev, busy: false, ending: { kind: 'forbidden', period: sent } }));
       return;
     }
 
@@ -144,14 +158,15 @@ export function useHoldNewDates(row: Reservation, changedBefore: boolean) {
       }
       outcome.update((prev) => ({
         ...prev,
+        busy: false,
         expired: kind === 'expired' ? true : prev.expired,
         ending: { kind, period: sent },
       }));
       return;
     }
 
-    // Done or changed (conflict / gone / cancelled / not-waiting): read the present state.
-    const read = await readOne(row.reservationId);
+    // Done or changed (conflict / gone / cancelled / not-waiting): read the present state while staying busy.
+    const read = await readOne(shown.reservationId);
     readAround();
     if (pressed.left()) {
       if (kind !== 'done') {
@@ -162,20 +177,20 @@ export function useHoldNewDates(row: Reservation, changedBefore: boolean) {
 
     if (kind === 'changed') {
       if (!read) {
-        outcome.update((prev) => ({ ...prev, ending: { kind: 'failed', period: sent } }));
+        outcome.update((prev) => ({ ...prev, busy: false, ending: { kind: 'failed', period: sent } }));
         return;
       }
       // The step stays open with the chosen days and waits for a new confirmation (N6, K8).
-      const presentVersion = version(row.reservationId) ?? row.version;
-      outcome.update(() => ({ seenVersion: presentVersion, changed: true, ending: undefined, expired: false }));
+      const presentVersion = version(shown.reservationId) ?? shown.version;
+      outcome.update(() => ({ busy: false, seenVersion: presentVersion, changed: true, ending: undefined, expired: false }));
       return;
     }
 
-    // Done: clear the kept days and go back to the reservation.
+    // Done: clear the kept days and go back to the reservation (leaving clears `outcome`, keeping `busy` until then).
     store.setDraft(step, undefined);
-    const unreadSince = read ? undefined : updatedAt(row.reservationId);
+    const unreadSince = read ? undefined : updatedAt(shown.reservationId);
     if (read) {
-      sayChangedSince(`reservation:${row.reservationId}/details`, t('dates.hold'), repeatedVersion, version(row.reservationId));
+      sayChangedSince(`reservation:${shown.reservationId}/details`, t('dates.hold'), repeatedVersion, version(shown.reservationId));
     }
     leave({ unreadSince });
   };
@@ -198,11 +213,12 @@ export function useHoldNewDates(row: Reservation, changedBefore: boolean) {
       store.forget(step);
     }
     if (kind === 'changed') {
-      outcome.update((prev) => ({ ...prev, changed: true, ending: undefined }));
+      outcome.update((prev) => ({ ...prev, busy: false, changed: true, ending: undefined }));
       void readOne(row.reservationId);
     } else {
       outcome.update((prev) => ({
         ...prev,
+        busy: false,
         expired: kind === 'expired' ? true : prev.expired,
         ending: { kind, period },
       }));
@@ -213,6 +229,7 @@ export function useHoldNewDates(row: Reservation, changedBefore: boolean) {
   const unanswered = operation.unfinished;
 
   return {
+    shown,
     read,
     report,
     /** A hold is done: back to the reservation. */

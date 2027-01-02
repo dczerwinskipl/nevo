@@ -357,7 +357,7 @@ describe('reserving from the summary', () => {
 });
 
 describe('confirming', () => {
-  it('reads first, sends, shows the new state with the focus on it, and counts anew', async () => {
+  it('sends with version, shows the new state with the focus on it, and counts anew', async () => {
     await application();
     await seesState('Unconfirmed');
     expect(panel()).toContain('A 101');
@@ -684,7 +684,7 @@ describe('confirming', () => {
 });
 
 describe('cancelling', () => {
-  it('asks, reads, sends, and puts the focus on the new state', async () => {
+  it('asks, sends with version, and puts the focus on the new state', async () => {
     await application();
     await seesState('Unconfirmed');
 

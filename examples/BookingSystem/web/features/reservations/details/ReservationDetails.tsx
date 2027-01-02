@@ -23,7 +23,7 @@ import { useReservationRecovery } from './useReservationRecovery';
 /** An unfinished operation of a step whose reservation is not there, or may not be shown as it was. */
 function GoneRecovery({ dates }: { dates?: boolean }) {
   const { t } = useTranslation();
-  const { may, retryRights } = useHotel();
+  const { may, readRightsAgain } = useHotel();
   const rightsUnknown = may('reservations.read') === undefined || may('reservations.manage') === undefined;
   const recovery = useReservationRecovery({ dates });
 
@@ -31,7 +31,7 @@ function GoneRecovery({ dates }: { dates?: boolean }) {
     <RightsOrRecovery
       failedTitle={t('reservations.failed')}
       recovery={recovery}
-      retryRights={retryRights}
+      retryRights={readRightsAgain}
       rightsUnknown={rightsUnknown}
     />
   );
@@ -41,7 +41,7 @@ function GoneRecovery({ dates }: { dates?: boolean }) {
 export function ReservationDetails({ params, dates }: { params: PanelParams; dates?: boolean }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { hotelId, may, retryRights } = useHotel();
+  const { hotelId, may, readRightsAgain } = useHotel();
   const step = useStep();
   const store = useStepStore();
   const { reservation, error, readAt, retry } = useReservation(params.id!, hotelId);
@@ -87,17 +87,22 @@ export function ReservationDetails({ params, dates }: { params: PanelParams; dat
   if (days && rightsUnknown && (error || hotel === 'not-here')) {
     return (
       <UnsavableDates
+        actions={readRightsAgain ? <RetryButton onRetry={readRightsAgain} /> : undefined}
         days={days}
-        notice={
-          <Alert
-            actions={retryRights ? <RetryButton onRetry={retryRights} /> : undefined}
-            role="alert"
-            title={t('reservations.failed')}
-            tone="danger"
-          />
-        }
         title={t('reservations.failed')}
       />
+    );
+  }
+  if (rightsUnknown && hotel === 'not-here') {
+    return (
+      <PanelBody>
+        <Alert
+          actions={readRightsAgain ? <RetryButton onRetry={readRightsAgain} /> : undefined}
+          role="alert"
+          title={t('reservations.failed')}
+          tone="danger"
+        />
+      </PanelBody>
     );
   }
   if (isNotFound(error) || (!rightsUnknown && hotel === 'not-here')) {

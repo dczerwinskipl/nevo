@@ -41,23 +41,32 @@ it('cancels in one request with hotelId and version after confirmation question'
   expect(document.activeElement?.hasAttribute('data-panel-state')).toBe(true);
 });
 
-it('handles conflict, definitive refusal, and replays with equal identity after reload', async () => {
+it('handles definitive refusal (reservation.cancelled) and replays with equal identity after reload (F6)', async () => {
   const srv = createReservationServer(makeRow({ status: 'Confirmed', confirmBy: null }));
   await srv.application(`/reservations/${STAY_1}`);
 
-  // Lost answer where cancel succeeded on server.
+  // Definitive refusal: reservation.cancelled shows present state and forgets the operation.
+  srv.state.answers.push(refusal(409, 'reservation.cancelled'));
+  await srv.press('Cancel reservation');
+  await srv.press('Cancel reservation');
+  await sees(() => expect(srv.panel().textContent).toContain('Somebody has just changed this reservation'));
+  const firstOp = srv.operationIds()[0];
+
+  // Next cancel attempt after definitive refusal gets a new identity; lose its answer and replay after reload.
   srv.state.answers.push((path, body) => srv.applyLost(path, body));
+  await new Promise((r) => setTimeout(r, 800));
   await srv.press('Cancel reservation');
   await srv.press('Cancel reservation');
   await sees(() => expect(srv.panel().textContent).toContain('Could not cancel the reservation'));
+  expect(srv.operationIds()[1]).not.toBe(firstOp);
 
   await srv.reload();
-  expect(srv.state.writes).toHaveLength(1);
+  expect(srv.state.writes).toHaveLength(2);
   expect(screen.getByText('We do not know whether “Cancel reservation” was done')).toBeTruthy();
 
   await srv.press('Try again');
 
-  expect(srv.operationIds()).toEqual([srv.operationIds()[0], srv.operationIds()[0]]);
+  expect(srv.operationIds()[2]).toBe(srv.operationIds()[1]);
   await sees(() => expect(document.body.textContent).toContain('Reservation cancelled'));
   expect(screen.queryByText('We do not know whether “Cancel reservation” was done')).toBeNull();
 });

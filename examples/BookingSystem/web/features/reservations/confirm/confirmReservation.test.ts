@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 /** Confirm reservation operation: done, conflict, refusals, unknown, replay, changed-since, leave, resize, reload, rights. */
-import { cleanup, screen } from '@testing-library/react';
+import { focusManager } from '@tanstack/react-query';
+import { act, cleanup, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, vi } from 'vitest';
 
 import { signIn } from '../../../shared/session';
-import { it, resizableWindow, settle, toldFailures } from '../../../test-support/application';
+import { B, it, resizableWindow, settle, toldFailures } from '../../../test-support/application';
 import { createReservationServer, makeRow, refusal, STAY_1 } from '../../../test-support/reservations';
 
 vi.mock('../../../shared/session', () => ({
@@ -113,7 +114,7 @@ it('reports failure above the list when left while running, and survives resize'
   await sees(() => expect(toldFailures()).toEqual(['Could not confirm the reservationA 101, 10 – 13 Jan 2099']));
 });
 
-it('triggers sign-in on 401 and keeps unfinished operation, and waits when rights are unknown (N8)', async () => {
+it('triggers sign-in on 401 and keeps unfinished operation, waits with Try again when rights are unknown (F2 / N8), and restores on retry', async () => {
   const srv = createReservationServer(makeRow());
   await srv.application(`/reservations/${STAY_1}`);
   srv.state.answers.push({ status: 401, body: {} });
@@ -121,14 +122,57 @@ it('triggers sign-in on 401 and keeps unfinished operation, and waits when right
   await srv.press('Confirm reservation');
   expect(signIn).toHaveBeenCalled();
 
-  // Reload while reservations/my-rights fails (rights unknown): Try again is hidden, actions are hidden.
+  // Reload while only reservations/my-rights fails: Try again button is shown, actions and recovery are hidden.
   srv.state.reservationRightsFail = true;
   await srv.reload();
 
   expect(screen.queryByText('We do not know whether “Confirm reservation” was done')).toBeNull();
   expect(screen.queryByRole('button', { name: 'Confirm reservation' })).toBeNull();
   expect(srv.panel().textContent).toContain('Could not load the reservations');
+  expect(within(srv.panel()).getByRole('button', { name: 'Try again' })).toBeTruthy();
   expect(srv.state.writes).toHaveLength(1);
+
+  // Retry reading rights: actions and unfinished operation notice reappear, and nothing was sent.
+  srv.state.reservationRightsFail = false;
+  await srv.press('Try again');
+
+  await sees(() => expect(screen.getByText('We do not know whether “Confirm reservation” was done')).toBeTruthy());
+  expect(within(srv.panel()).getByRole('button', { name: 'Confirm reservation' })).toBeTruthy();
+  expect(srv.state.writes).toHaveLength(1);
+});
+
+it('shows the rights-retry alert for a reservation of an unchoosable hotel while rights are unknown (F3)', async () => {
+  const srv = createReservationServer(makeRow({ hotelId: B }));
+  srv.state.hotels = [B];
+  srv.state.reservationRightsFail = true;
+  // User only has room rights for hotel A so hotel B cannot be chosen while reservations rights fail.
+  srv.state.hotels = ['00000000-0000-0000-0000-00000000000a'];
+  await srv.application(`/reservations/${STAY_1}`);
+
+  await sees(() => expect(srv.panel().textContent).toContain('Could not load the reservations'));
+  expect(within(srv.panel()).getByRole('button', { name: 'Try again' })).toBeTruthy();
+});
+
+it('shows accurate remaining time when a colleague proposes new dates 20 minutes after opening (F4)', async () => {
+  const t0 = Date.now();
+  const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(t0);
+  const srv = createReservationServer(makeRow({ status: 'Confirmed', confirmBy: null }));
+  await srv.application(`/reservations/${STAY_1}`);
+
+  // 20 minutes later, a colleague proposes new dates with 10 minutes left.
+  const t20 = t0 + 20 * 60_000;
+  nowSpy.mockReturnValue(t20);
+  srv.colleagueChange(STAY_1, {
+    proposal: { start: '2099-01-13', end: '2099-01-16', confirmBy: new Date(t20 + 10 * 60_000).toISOString() },
+  });
+  act(() => focusManager.setFocused(undefined));
+  act(() => focusManager.setFocused(true));
+  await settle();
+
+  await sees(() => expect(srv.panel().textContent).toContain('New dates unconfirmed'));
+  // Must show ~10 minutes (10:00 or 9:59), never 30:00 / 30:01 from the stale mount clock.
+  expect(srv.panel().textContent).not.toMatch(/30:0[01]|29:5/);
+  expect(srv.panel().textContent).toMatch(/10:00|9:59/);
 });
 
 it('forgets unfinished operation when read right is lost (N8)', async () => {

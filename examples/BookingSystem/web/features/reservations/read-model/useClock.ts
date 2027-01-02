@@ -1,18 +1,41 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
+
+let cachedNow: number | undefined;
+
+/**
+ * Current timestamp cached for the duration of one synchronous render pass so `useSyncExternalStore`
+ * never observes a tearing change between its two snapshot reads, while always reflecting the present moment.
+ */
+function readNow(): number {
+  if (cachedNow === undefined) {
+    cachedNow = Date.now();
+    queueMicrotask(() => {
+      cachedNow = undefined;
+    });
+  }
+
+  return cachedNow;
+}
 
 /** The present moment, told anew every second until `until` has passed. */
 export function useClock(until: number | undefined) {
-  const [now, setNow] = useState(() => Date.now());
-  const running = until !== undefined && until > now;
+  const subscribe = useCallback(
+    (onStoreChange: () => void) => {
+      if (until === undefined || until <= Date.now()) {
+        return () => {};
+      }
+      const timer = setInterval(() => {
+        cachedNow = undefined;
+        onStoreChange();
+        if (until <= Date.now()) {
+          clearInterval(timer);
+        }
+      }, 1000);
 
-  useEffect(() => {
-    if (!running) {
-      return;
-    }
-    const timer = setInterval(() => setNow(Date.now()), 1000);
+      return () => clearInterval(timer);
+    },
+    [until],
+  );
 
-    return () => clearInterval(timer);
-  }, [running, until]);
-
-  return now;
+  return useSyncExternalStore(subscribe, readNow);
 }

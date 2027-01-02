@@ -22,7 +22,7 @@ import { CHOOSE, useStay } from './useStay';
 
 export function Summary() {
   const { t } = useTranslation();
-  const { hotelId, may, retryRights } = useHotel();
+  const { hotelId, may, readRightsAgain } = useHotel();
   const failureHotel = useFailureHotel();
   const { stay, today, roomId, onSummary, chooseAnother } = useStay();
   const dayText = useDayText(today);
@@ -134,7 +134,7 @@ export function Summary() {
           <RightsOrRecovery
             failedTitle={t('reservations.failed')}
             recovery={recovery}
-            retryRights={retryRights}
+            retryRights={readRightsAgain}
             rightsUnknown={rightsUnknown}
           />
           <Typography as="h3" className="m-0 break-words text-content-primary" variant="title-lg">

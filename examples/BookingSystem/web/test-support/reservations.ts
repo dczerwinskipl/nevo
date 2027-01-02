@@ -54,6 +54,7 @@ export function createReservationServer(...initial: Reservation[]) {
     roomRightsFail: false,
     availabilityRightsFail: false,
     readFails: false as number | false,
+    readGate: undefined as Promise<void> | undefined,
     hotels: [A, B] as string[],
   };
 
@@ -177,9 +178,12 @@ export function createReservationServer(...initial: Reservation[]) {
 
       const one = /^\/reservations\/([0-9a-f-]{36})$/.exec(path)?.[1];
       if (one) {
-        if (state.readFails) return refusal(state.readFails);
-        const found = state.rows.get(one);
-        return found ? { body: { ...found } } : refusal(404, 'not-found');
+        const respond = () => {
+          if (state.readFails) return refusal(state.readFails);
+          const found = state.rows.get(one);
+          return found ? { body: { ...found } } : refusal(404, 'not-found');
+        };
+        return state.readGate ? state.readGate.then(respond) : respond();
       }
 
       if (path === '/reservations/find') {
@@ -211,7 +215,7 @@ export function createReservationServer(...initial: Reservation[]) {
   const panel = () => document.querySelector<HTMLElement>('[data-panel]')!;
   const press = async (name: string | RegExp, within_?: HTMLElement) => {
     const scope = within(within_ ?? panel());
-    const button = scope.getByRole('button', { name });
+    const button = await scope.findByRole('button', { name }, { timeout: 3000 });
     // As a browser does it: the pressed button has the focus.
     act(() => button.focus());
     fireEvent.click(button, { detail: 1, clientY: (clickY += 100) });
@@ -237,6 +241,15 @@ export function createReservationServer(...initial: Reservation[]) {
     state.rows.set(id, { ...current, ...changes, version });
     return version;
   };
+  const holdRead = () => {
+    let release!: () => void;
+    state.readGate = new Promise((done) => (release = done));
+    return async () => {
+      state.readGate = undefined;
+      await act(async () => release());
+      await settle();
+    };
+  };
   const applyLost = (path: string, body: Record<string, unknown>) => {
     applyMutation(path, body);
     return { status: 0, body: {} };
@@ -249,6 +262,7 @@ export function createReservationServer(...initial: Reservation[]) {
     application,
     reload,
     later,
+    holdRead,
     colleagueChange,
     applyLost,
     shows: (text: string) => screen.queryAllByText(text).length > 0,

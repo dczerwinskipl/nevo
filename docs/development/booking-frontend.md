@@ -195,8 +195,7 @@ siblings) and gives it to `ListWithPanel`. To open, change or close a panel, nav
 - That a step appears or goes is no sign for anything: on a phone the former step stays for the time of the
   transition. Send and cancel nothing because of it.
 - After a jump to another place, a phone draws the panel that was left once more, in the page of that place. The content
-  of a panel must not need what only its own page provides: without it, it draws nothing and offers no action
-  (`useReserveRoom`).
+  of a panel must not depend on page-only React context; step state lives in `shared/step` above the pages.
 - The content of a panel is a `PanelBody`, with its `ActionBar` as `bar`.
 
 **A panel of another hotel.** The hotel is not in the address. A panel that learns the hotel of its content asks

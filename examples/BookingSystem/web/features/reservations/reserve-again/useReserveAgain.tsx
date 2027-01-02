@@ -17,7 +17,7 @@ export function useReserveAgain(reservation: Reservation, stepState: Reservation
   const navigate = useNavigate();
   const store = useStepStore();
   const operation = useOperation(reserveAgainOperation);
-  const { settle, readAround } = useSettleReservationAction(reservation, stepState);
+  const { settle, readAround, readAll } = useSettleReservationAction(reservation, stepState);
 
   return async () => {
     if (operation.running) {
@@ -45,17 +45,23 @@ export function useReserveAgain(reservation: Reservation, stepState: Reservation
       return;
     }
 
+    if (pressed.left()) {
+      void readAll(hotelId);
+      return;
+    }
+
     readAround();
     const { newReservationId } = settled.contents;
     const newStep = `reservation:${newReservationId}/details`;
-    store.setNote(newStep, 'held');
     if (settled.repeated) {
       const made = await getReservation(newReservationId).catch(() => undefined);
+      if (pressed.left()) {
+        void readAll(hotelId);
+        return;
+      }
       sayChangedSince(newStep, t('reservation.reserveAgain'), settled.answer.version, made?.version);
     }
-    if (pressed.left()) {
-      return;
-    }
+    store.setNote(newStep, 'held');
     stepState.clearEnding();
     noteArrival(store, newReservationId, {});
     void navigate({

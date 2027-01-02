@@ -101,17 +101,47 @@ it('survives resize wide to phone without page context, and reports failure abov
   await sees(() => expect(toldFailures()).toEqual(['Could not reserve room A 101A 101, 10 – 13 Jan 2099']));
 });
 
-it('waits when rights are unknown (Note 2 / N8) and does not offer Try again or Reserve room', async () => {
+it('waits with Try again when rights are unknown (F2 / N8), and restores actions on retry without writing', async () => {
   const srv = createReservationServer();
   await srv.application(SUMMARY);
   srv.state.answers.push({ status: 0, body: {} });
   await srv.press('Reserve room');
 
-  srv.state.reservationRightsFail = true;
+  // Availability rights fail alone: panel shows retry button and disables Reserve room.
+  srv.state.availabilityRightsFail = true;
   await srv.reload();
 
   expect(screen.queryByText('We do not know whether “Reserve room” was done')).toBeNull();
   expect(srv.panel().textContent).toContain('Could not load the reservations');
   expect(screen.getByRole('button', { name: 'Reserve room' })).toHaveProperty('disabled', true);
   expect(srv.state.writes).toHaveLength(1);
+
+  srv.state.availabilityRightsFail = false;
+  await srv.press('Try again');
+
+  await sees(() => expect(screen.getByText('We do not know whether “Reserve room” was done')).toBeTruthy());
+  expect(screen.getByRole('button', { name: 'Reserve room' })).toHaveProperty('disabled', false);
+  expect(srv.state.writes).toHaveLength(1);
+});
+
+it('stays busy during a slow post-replay read and blocks a second write (F1)', async () => {
+  const srv = createReservationServer();
+  await srv.application(SUMMARY);
+  srv.state.answers.push((path, body) => srv.applyLost(path, body));
+  await srv.press('Reserve room');
+  await sees(() => expect(srv.panel().textContent).toContain('Could not reserve room A 101'));
+  const madeId = srv.state.writes[0]!.body.reservationId as string;
+
+  const release = srv.holdRead();
+  await new Promise((r) => setTimeout(r, 800));
+  await srv.press('Reserve room');
+
+  // Still busy while GET /reservations/{id} is in flight; pressing again does not send a third POST.
+  expect(screen.getByRole('button', { name: 'Reserving' }).getAttribute('aria-disabled')).toBe('true');
+  await srv.press('Reserving');
+  expect(srv.state.writes).toHaveLength(2);
+
+  await release();
+  await sees(() => expect(srv.at()).toBe(`/reservations/${madeId}`));
+  expect(srv.state.writes).toHaveLength(2);
 });

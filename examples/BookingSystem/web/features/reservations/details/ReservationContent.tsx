@@ -44,7 +44,7 @@ export function ReservationContent({
 }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const { hotelId, may, retryRights } = useHotel();
+  const { hotelId, may, readRightsAgain } = useHotel();
   const stateBlock = useRef<HTMLDivElement>(null);
   const stepState = useReservationStep();
   const { reportFailure, readAround, readOne } = useSettleReservationAction(reservation, stepState);
@@ -189,7 +189,7 @@ export function ReservationContent({
         <RightsOrRecovery
           failedTitle={t('reservations.failed')}
           recovery={recovery}
-          retryRights={retryRights}
+          retryRights={readRightsAgain}
           rightsUnknown={rightsUnknown}
         />
         {notice === 'changed' ? (

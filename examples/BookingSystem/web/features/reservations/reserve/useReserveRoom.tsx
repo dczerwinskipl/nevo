@@ -30,6 +30,7 @@ export interface ChooseRefusal {
 
 interface ReserveOutcome {
   choice?: string;
+  busy?: boolean;
   status?: 'failed' | 'forbidden';
 }
 
@@ -37,7 +38,8 @@ const EMPTY: ReserveOutcome = {};
 
 /**
  * Reserves a room from the summary step, owned by the step store so layout switches keep the running request and
- * answer without a page-level React context.
+ * answer without a page-level React context. Keeps `busy` across the post-replay read so a second press cannot send
+ * another reservation.
  */
 export function useReserveRoom() {
   const { hotelId, may } = useHotel();
@@ -55,8 +57,9 @@ export function useReserveRoom() {
   const onSummary = useRouterState({ select: ({ location }) => withoutSlash(location.pathname) === SUMMARY });
   const { stayRoom, arrival, departure } = useSearch({ strict: false });
   const choice = onSummary ? JSON.stringify([hotelId, stayRoom, arrival, departure]) : undefined;
-  const busy = outcome.busy === 'reserve';
-  const status = busy ? 'busy' : outcome.state.choice === choice ? outcome.state.status : undefined;
+  const sameChoice = outcome.state.choice === choice;
+  const busy = outcome.busy === 'reserve' || (sameChoice && outcome.state.busy === true);
+  const status = busy ? 'busy' : sameChoice ? outcome.state.status : undefined;
 
   /** The room was refused: to the first step, which says why via the step store. */
   const backToRooms = (refusal: 'taken' | 'arrival', room: string) => {
@@ -83,13 +86,13 @@ export function useReserveRoom() {
   };
 
   async function reserve(room: { roomId: string; name: string }, stay: Stay) {
-    if (!hotelId || !choice || operation.running) {
+    if (!hotelId || !choice || operation.running || busy) {
       return;
     }
     const targetHotelId = hotelId;
     const pressedChoice = choice;
     const pressed = outcome.press();
-    outcome.update(() => ({ choice: pressedChoice, status: undefined }));
+    outcome.update(() => ({ choice: pressedChoice, busy: true, status: undefined }));
     const hotel = failureHotel(targetHotelId);
     const settled = await operation.run(
       {
@@ -102,6 +105,7 @@ export function useReserveRoom() {
       'reserve',
     );
     if (!settled) {
+      outcome.update(() => ({ choice: pressedChoice, busy: false, status: undefined }));
       return;
     }
     const { answer, contents } = settled;
@@ -137,10 +141,11 @@ export function useReserveRoom() {
       if (result === 'forbidden') {
         store.forget(STEP);
       }
-      outcome.update(() => ({ choice: pressedChoice, status: result }));
+      outcome.update(() => ({ choice: pressedChoice, busy: false, status: result }));
       return;
     }
     if (result !== 'held') {
+      outcome.update(() => ({ choice: pressedChoice, busy: false, status: undefined }));
       backToRooms(result, room.name);
       return;
     }

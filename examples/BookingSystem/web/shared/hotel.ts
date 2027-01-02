@@ -36,6 +36,8 @@ export interface CurrentHotel {
   may: (permission: Permission) => boolean | undefined;
   /** Set when a part of the rights is unknown and the user may be missing places; reads them again. */
   retryRights?: () => void;
+  /** Reads any unknown module rights again (reservations, rooms, availability) without driving the list banner. */
+  readRightsAgain?: () => void;
 }
 
 export const HotelContext = createContext<CurrentHotel | undefined>(undefined);

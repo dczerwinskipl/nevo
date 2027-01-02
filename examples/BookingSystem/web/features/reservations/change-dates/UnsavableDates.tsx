@@ -12,11 +12,13 @@ export function UnsavableDates({
   title,
   days,
   notice,
+  actions,
 }: {
   title: string;
   days: StayDays;
   /** The message about an unfinished operation, above the rest. */
   notice?: ReactNode;
+  actions?: ReactNode;
 }) {
   const { t } = useTranslation();
   const day = useDayText(today(getLocalTimeZone()));
@@ -27,6 +29,7 @@ export function UnsavableDates({
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
         {notice}
         <KeptEntries
+          actions={actions}
           entries={[[t('dates.chosen'), day.range(days.arrival, days.departure) + ', ' + nights]]}
           hint={t('dates.stillHere')}
           title={title}

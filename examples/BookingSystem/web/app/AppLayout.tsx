@@ -112,6 +112,7 @@ export function AppLayout() {
                   showHotel: shown.showHotel,
                   may: mayIn(rights, open.hotel),
                   retryRights: rights.rooms ? undefined : retry,
+                  readRightsAgain: retry,
                 }}
               >
                 <Outlet />
