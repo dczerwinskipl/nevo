@@ -1,0 +1,188 @@
+version: 4
+specId: b248f612-9332-4cdd-bd2e-b7e064ee80db
+taskId: booking-web-core
+kind: attempt
+step: review
+attempt: 2
+sequence: 5
+startedAt: 2027-01-02T01:09:18.929Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: ae7a4ac9-b73e-48bf-83d0-a424c097fad3
+hostData:
+  kind: agent-attempt
+  attemptId: d8be8024-edc6-4c77-bdb5-d641247fb57a
+  workspaceId: d44a2162-3d72-4737-bad2-2730d15fc9c8
+  contextDigest: 1d4c8a4f2ac9d4d39ce274abff081133965b533a26d03bd2fa5fca624793b3eb
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 6a18ef90a62d80c16b8e78121ce62ddcda8a438eba35256ce0451514ed838b94
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2027-01-02T01:21:39.816Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: ae7a4ac9-b73e-48bf-83d0-a424c097fad3
+requestDigest: 36d596e36950157a32f0a3f7e1b0842e6cec3a36f6a8a8ecb6aa0fb1df928a00
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    ## Verdict
+    Changes requested. All ten earlier findings are verified. There is one new blocking finding and two minor ones; the blocking one was there in the last attempt already, and I should have found it then.
+
+    ## What I reviewed
+    The whole diff of 89d39cb8 against the ten findings, N2 to N4, N8, N9 and the architecture, and what the corrections could have broken.
+
+    ## Run by me
+    - The full test run: 733 passed, 1 expected fail. Typecheck and lint pass.
+    - `app/reservationPanel` and `app/accessLost`, which the implementer saw fail now and then: passed in the full run and in two more runs together. This does not show why they failed before.
+    - Throwaway tests of the whole application (removed again): the same visit without a reload, a double click, late answers of a step that was left and opened again, lost rights, a second tab with another hotel, and 18 cases of an answer after leaving, half of them with the button itself for comparison.
+    - The running application in headless Edge with a made-up identity host and API, at 1440, 1024, 375 and 320 px, English and Polish, dark only at 375 px in Polish. Nothing was wider than the window and there was no script error. Room-to-stay still keeps the document, also going back.
+
+    ## Accepted from the implementer, not repeated
+    The build, `docs check`, and the three full runs in a row.
+
+    ## In order
+    - The store is still small, and what belongs only to the page as it is now is in memory and not in the tab.
+    - A "changed since" after "Add room" appears in the panel of the new room.
+    - The inventory that task.md asks for is there now.
+    - Left for `room-hotel-ui` and `stay-ui` as planned: E2, a new id for a kept "Add" draft, `?madeUp=added`, reading before sending, and the comparison of contents.
+
+    ## Small, no finding
+    The arguments of `redirectFor` in `AppLayout.tsx` lost their indentation.
+
+    ## Not checked by anybody
+    A real backend, a screen reader, a physical phone, and a pass with the Tab key through the recovery states.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: verified
+        text: Confirming a reservation and confirming new dates are two operations. In the browser and in tests the message says "Confirm reservation" after a colleague proposed new dates and the page was reloaded; the opposite direction is tested too.
+      - id: F2
+        change: verified
+        text: 'Probed without a reload: the message about "Confirm reservation" stays visible, and "Confirm new dates" sends a new identity with the present version. "Keep present dates" repeated after another proposal says "This was done. It has been changed since." and no longer that the present dates stay.'
+      - id: F3
+        change: verified
+        text: What was said is in the store. In the browser the message stays from 1440 to 375 px; the tests also cover "Change dates" and back, and a change of the layout while "Try again" runs. In my probes it never stood together with the message above the button.
+      - id: F4
+        change: verified
+        text: '"Try again" passes the kept operation itself and never makes an identity. At the press after 24 hours nothing is sent and the message changes. Read in the code; its test passes.'
+      - id: F5
+        change: verified
+        text: The panel closes, the hotel leaves the list, and for a manager only the name goes; also when the hotel is gone already. Tests pass, and my probe with the panel left meanwhile ends right. In the browser I saw the panel close; the made-up API there still returns the hotel.
+      - id: F6
+        change: verified
+        text: 'A step that was left no longer counts as sending. Probed: the second "Add room" is sent, the late answer of the first one is told (done as a notification, refused above the list), and the new draft and its operation stay untouched. A double click still sends one operation.'
+      - id: F7
+        change: verified
+        text: After the right is lost only what was typed is shown, with the reason; also during the visit and on a narrow screen. The condition is too wide in one case, which is a finding of its own.
+      - id: F8
+        change: verified
+        text: The message stands above the entries of a hotel, a room and a reservation that are not there. Seen in a probe for the hotel, and tested for the other two.
+      - id: F9
+        change: verified
+        text: What was typed stays in view without any right and without data that was read. After closing the panel the page "You have no access to reservations" is back.
+      - id: F10
+        change: verified
+        text: Every place named has a reason now, and so have the new assertions.
+      - id: F11
+        change: raised
+        place: examples/BookingSystem/web/shared/step/useRecovery.ts:136
+        severity: blocking
+        text: |-
+          A "Try again" that fails after the panel was left says nothing. `lost` is the only way to the list, and no operation gives one: the field is declared in line 41, read here, and set nowhere. For no answer and for "too old", `say` does nothing once the step was left.
+          Reproduced: lost answer, reload, "Try again", close the panel, then the answer comes. With a conflict, a 403 and no answer, each for "Save changes", "Confirm reservation" and "Save name": nine times nothing above the list.
+          The same nine cases with the button itself give "Could not confirm the reservation. A 101, 7 – 10 Jan" and the like. Reception can believe that the reservation is confirmed, and its time runs out.
+          This is not new in this attempt; the first review missed it. The architecture promises "Failure after leaving stands above the list" and asks for the case "left meanwhile" in the tests of each operation.
+          Expected: each operation that "Try again" can repeat leaves the same failure above the list as its own button, also for no answer and for too old. Make the field required, so that none can be forgotten. Test it for each operation.
+          Look at the same silence in an open panel without a form: for a room out of use or a hotel that is gone, a refusal after "Try again" only removes the message, and nobody says that it was not done (probed for both).
+      - id: F12
+        change: raised
+        place: examples/BookingSystem/web/features/rooms/edit/NewRoomPanel.tsx:28
+        severity: minor
+        text: |-
+          The panel says "You no longer have access to this" to a user who still has every right, and forgets the unfinished operation. Reproduced: "Add room" in hotel A has no answer, another tab chooses hotel B, and this tab is reloaded (a sign-in that ended does the same).
+          The application opens with hotel B, which the browser remembers, and `kept.hotelId !== hotelId` counts as a lost right. What was typed cannot be saved any more, and nothing says that the result of "Add room" is unknown (N3, N9).
+          For `/rooms/new` this came with the correction of F7; `RoomPanel.tsx:89` has had the same condition since the last attempt, and the first review missed it.
+          Expected: when the hotel of the draft can still be chosen, the panel changes to it, as `useContentHotel` does for a reservation. Only when it cannot be chosen is the right lost. Add a test with two hotels for both panels.
+      - id: F13
+        change: raised
+        place: examples/BookingSystem/web/features/rooms/edit/useSaveRoom.ts:50
+        severity: minor
+        text: |-
+          The same block stands in six hooks: take `repeatedAs()`, notify at once when it is undefined, read, compare the version, otherwise notify afterwards (useSaveRoom, useAddRoom, useDeactivateRoom, useSaveName, useAddHotel, useDeleteHotel), each with the same comment.
+          A new action has to copy it correctly, and this is the code that others take as the example.
+          Expected: one place for "tell that it is done, or that it was changed since", for example in the two `use…Change` hooks or beside `sayChangedSince`.
