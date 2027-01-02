@@ -5,7 +5,7 @@ import { act, cleanup, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, vi } from 'vitest';
 
 import { signIn } from '../../../shared/session';
-import { B, it, resizableWindow, settle, toldFailures } from '../../../test-support/application';
+import { A, B, it, resizableWindow, settle, toldFailures } from '../../../test-support/application';
 import { createReservationServer, makeRow, refusal, STAY_1 } from '../../../test-support/reservations';
 
 vi.mock('../../../shared/session', () => ({
@@ -143,10 +143,9 @@ it('triggers sign-in on 401 and keeps unfinished operation, waits with Try again
 
 it('shows the rights-retry alert for a reservation of an unchoosable hotel while rights are unknown (F3)', async () => {
   const srv = createReservationServer(makeRow({ hotelId: B }));
-  srv.state.hotels = [B];
-  srv.state.reservationRightsFail = true;
   // User only has room rights for hotel A so hotel B cannot be chosen while reservations rights fail.
-  srv.state.hotels = ['00000000-0000-0000-0000-00000000000a'];
+  srv.state.hotels = [A];
+  srv.state.reservationRightsFail = true;
   await srv.application(`/reservations/${STAY_1}`);
 
   await sees(() => expect(srv.panel().textContent).toContain('Could not load the reservations'));

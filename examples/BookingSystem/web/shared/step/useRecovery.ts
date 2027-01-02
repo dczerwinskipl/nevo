@@ -153,7 +153,6 @@ export function useRecovery(operations: readonly Recoverable[], step?: string): 
           const message = of.done?.(contents);
           await of.applied?.(contents, left());
           const present = await now().read?.(contents);
-          say(undefined);
           const changed =
             answer.kind === 'done' &&
             !left() &&
@@ -163,6 +162,9 @@ export function useRecovery(operations: readonly Recoverable[], step?: string): 
           }
           if (!left()) {
             now().settled?.(contents, changed ? 'changed' : 'done', answer);
+          }
+          if (!changed) {
+            say(undefined);
           }
         }
       });

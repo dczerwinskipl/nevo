@@ -64,9 +64,13 @@ export function useHoldNewDates(row: Reservation, changedBefore: boolean) {
   const { readOne, readLists, readAll, version, updatedAt } = useAfterReservationChange();
   const { leave, isLeaving } = useReturnToReservation(row.reservationId);
 
+  // Once the step is left (including while a phone slides it out), keep showing the reservation it had.
+  const [visit] = useState(() => store.visit(step));
+  const [leaving, setLeaving] = useState(false);
+  const left = store.isLeft(step) || store.visit(step) !== visit;
   const busy = outcome.state.busy || outcome.busy === 'hold';
   const recovering = store.said(step)?.kind === 'running';
-  const holding = busy || recovering;
+  const holding = busy || recovering || left || leaving;
 
   // Freeze the displayed reservation while a hold or recovery read is in flight so the user's own proposal
   // is not briefly announced as "New dates cannot be sent now" before navigating back.
@@ -233,7 +237,10 @@ export function useHoldNewDates(row: Reservation, changedBefore: boolean) {
     read,
     report,
     /** A hold is done: back to the reservation. */
-    done: () => leave({}),
+    done: () => {
+      setLeaving(true);
+      leave({});
+    },
     changed,
     busy,
     expired: outcome.state.expired,

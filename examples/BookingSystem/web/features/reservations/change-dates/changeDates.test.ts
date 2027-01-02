@@ -147,12 +147,48 @@ it('stays busy during a slow read after Try again in Change dates and never anno
   await sees(() => expect(srv.at()).toBe(`/reservations/${STAY_1}`));
 });
 
+it.each(['Hold new dates', 'Try again'] as const)(
+  'never announces own proposal while sliding out on a phone after %s (F1)',
+  async (how) => {
+    const srv = createReservationServer(confirmed());
+    const layout = resizableWindow();
+    await srv.application(`/reservations/${STAY_1}/dates`);
+    await layout.becomePhone();
+    await pickDays('13 January', '16 January');
+    await sees(() => expect(within(srv.panel()).getByRole('button', { name: 'Hold new dates' })).toHaveProperty('disabled', false));
+
+    if (how === 'Try again') {
+      srv.state.answers.push({ status: 0, body: {} });
+      await srv.press('Hold new dates');
+      const layout2 = resizableWindow();
+      await srv.reload();
+      await layout2.becomePhone();
+    }
+
+    let sawFalseNotice = false;
+    const observer = new MutationObserver(() => {
+      if (document.body.textContent?.includes('New dates cannot be sent now')) {
+        sawFalseNotice = true;
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+
+    await srv.press(how);
+    await sees(() => expect(srv.at()).toBe(`/reservations/${STAY_1}`));
+    await settle();
+    await settle();
+    observer.disconnect();
+
+    expect(sawFalseNotice).toBe(false);
+  },
+);
+
 it('shows the rights-retry alert once with kept days for an unchoosable hotel while rights are unknown (F3)', async () => {
   const srv = createReservationServer(confirmed());
   await srv.application(`/reservations/${STAY_1}/dates`);
   await pickDays('13 January', '16 January');
 
-  // Reload with reservation in hotel B (unchoosable) and reservations rights failing.
+  // Reload with only hotel B choosable (reservation is in hotel A) and reservations rights failing.
   srv.state.hotels = [B];
   srv.state.reservationRightsFail = true;
   await srv.reload();

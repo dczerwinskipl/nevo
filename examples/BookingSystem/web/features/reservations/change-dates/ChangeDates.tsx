@@ -13,6 +13,7 @@ import { RetryButton } from '../../../shared/panel/RetryButton';
 import { mayReserve } from '../../../shared/rights';
 import { RightsOrRecovery } from '../../../shared/step/RightsOrRecovery';
 import { useRecovery } from '../../../shared/step/useRecovery';
+import { useStep, useStepStore } from '../../../shared/step/useStep';
 import { useStepDraft } from '../../../shared/step/useStepDraft';
 import { firstArrival } from '../arrivalDays';
 import type { StayDays } from '../calendar/choiceOf';
@@ -32,6 +33,10 @@ import { useHoldNewDates } from './useHoldNewDates';
 import { useRoomFreeInDays } from './useRoomFreeInDays';
 
 export function ChangeDates({ reservation: row }: { reservation: Reservation }) {
+  const stepName = useStep();
+  const store = useStepStore();
+  // On a phone Nevo UI can mount the exiting step again after the address already moved back; draw nothing for it.
+  const [mountedWhileLeft] = useState(() => store.isLeft(stepName));
   const { t, i18n } = useTranslation();
   const { may, readRightsAgain } = useHotel();
   const failureHotel = useFailureHotel();
@@ -146,6 +151,10 @@ export function ChangeDates({ reservation: row }: { reservation: Reservation }) 
     ) : changed ? (
       notice
     ) : undefined;
+
+  if (mountedWhileLeft) {
+    return null;
+  }
 
   return (
     <PanelBody
