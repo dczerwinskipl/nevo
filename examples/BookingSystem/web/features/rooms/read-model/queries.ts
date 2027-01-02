@@ -1,7 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { readFreeRooms, readRooms } from './api';
-import type { Period } from './types';
+import type { Period, Room } from './types';
 
 export const roomsKey = (hotelId: string | undefined) => ['rooms', hotelId] as const;
 
@@ -18,3 +18,24 @@ export const useFreeRooms = (hotelId: string | undefined, period: Period) =>
     queryFn: () => readFreeRooms(hotelId!, period),
     enabled: hotelId !== undefined,
   });
+
+/** Refetches rooms after a change, invalidates free rooms, and inspects the cached room list. */
+export function useAfterRoomChange() {
+  const queries = useQueryClient();
+
+  return {
+    /** Whether the room list could be read. */
+    readAgain: (hotelId: string) => {
+      void queries.invalidateQueries({ queryKey: freeRoomsKey(hotelId) });
+
+      return queries.refetchQueries({ queryKey: roomsKey(hotelId) }, { throwOnError: true }).then(
+        () => true,
+        () => false,
+      );
+    },
+    roomOf: (hotelId: string, roomId: string) =>
+      queries.getQueryData<readonly Room[]>(roomsKey(hotelId))?.find((room) => room.roomId === roomId),
+    version: (hotelId: string, roomId: string) =>
+      queries.getQueryData<readonly Room[]>(roomsKey(hotelId))?.find((room) => room.roomId === roomId)?.version,
+  };
+}

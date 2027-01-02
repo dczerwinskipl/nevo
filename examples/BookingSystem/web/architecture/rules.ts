@@ -23,14 +23,20 @@ const readModels: Record<string, readonly string[]> = {
  * the operations into its bar, and no operation knows another. Files directly in a feature know none of them.
  */
 const operations: Record<string, Record<string, readonly string[]>> = {
-  hotels: { list: ['edit'], edit: ['add', 'name'] },
+  hotels: {
+    list: ['details', 'add'],
+    details: ['name', 'delete'],
+  },
   reservations: {
     list: ['details', 'reserve', 'calendar'],
     details: ['change-dates', 'calendar'],
     'change-dates': ['calendar'],
     reserve: ['calendar'],
   },
-  rooms: { list: ['edit'], edit: ['add', 'change'] },
+  rooms: {
+    list: ['details', 'add'],
+    details: ['change', 'take-out-of-use'],
+  },
 };
 
 const folderOf = (path: string) => (path.includes('/') ? path.split('/')[0] : undefined);

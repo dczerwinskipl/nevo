@@ -13,7 +13,5 @@ declare module '@tanstack/react-router' {
     refusal?: 'taken' | 'arrival';
     room?: string;
     justHeld?: JustHeld;
-    /** What "Add hotel" hands to the panel of a hotel that was added already. */
-    draftName?: string;
   }
 }

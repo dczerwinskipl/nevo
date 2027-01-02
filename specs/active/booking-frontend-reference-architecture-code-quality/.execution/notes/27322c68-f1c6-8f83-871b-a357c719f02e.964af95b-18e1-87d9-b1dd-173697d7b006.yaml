@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: 964af95b-18e1-87d9-b1dd-173697d7b006
+noteId: 27322c68-f1c6-8f83-871b-a357c719f02e
+previous: null
+at: 2027-01-02T02:28:10.872Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: af561493-0b12-49a3-800f-acbb6180a5ed
+  sessionId: 9ffdb941-1df5-45e1-8324-5265ca43690d
+  taskId: room-hotel-ui
+actor:
+  archetype: implementer-ui
+  provider: antigravity
+  model: gemini-4-neon-medium
+change:
+  kind: resolve
+  resolution: implemented
+  reason: RoomPanel and NewRoomPanel now check rightsUnknown (may('rooms.read') === undefined, plus rooms.manage on NewRoomPanel) before treating hotel === 'not-here' as lost, so unfinished operations are never forgotten when room-management/my-rights fails while other modules name different hotels. Tested in changeRoom.test.ts and addRoom.test.ts.
+  refs:
+    - path: examples/BookingSystem/web/features/rooms/details/RoomPanel.tsx
+    - path: examples/BookingSystem/web/features/rooms/add/NewRoomPanel.tsx
+    - path: examples/BookingSystem/web/features/rooms/change/changeRoom.test.ts
+    - path: examples/BookingSystem/web/features/rooms/add/addRoom.test.ts

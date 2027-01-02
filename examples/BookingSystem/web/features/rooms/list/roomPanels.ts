@@ -1,5 +1,6 @@
 import { withoutSlash, type PanelTarget } from '../../../shared/panel/panel';
-import { newRoomPanel, roomPanel } from '../edit/roomPanels';
+import { newRoomPanel } from '../add/panel';
+import { roomPanel } from '../details/panel';
 
 const LIST = '/rooms';
 
