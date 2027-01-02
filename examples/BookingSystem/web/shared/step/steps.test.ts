@@ -98,6 +98,30 @@ describe('what the tab keeps of the steps', () => {
     expect([store.said(STEP), store.visit(STEP)]).toEqual([undefined, visit + 1]);
   });
 
+  it('holds runningAction, outcome and press guards in memory and clears them when the step is left', () => {
+    const storage = tab();
+    const store = steps(storage);
+    store.open([STEP]);
+
+    const stop = store.run(STEP, 'save');
+    expect([store.running(STEP), store.runningAction(STEP)]).toEqual([true, 'save']);
+    stop();
+    expect([store.running(STEP), store.runningAction(STEP)]).toEqual([false, undefined]);
+
+    const firstPress = store.press(STEP);
+    expect([firstPress.left(), firstPress.overtaken()]).toEqual([false, false]);
+    const secondPress = store.press(STEP);
+    expect([firstPress.overtaken(), secondPress.overtaken()]).toEqual([true, false]);
+
+    store.setOutcome(STEP, { failure: 'failed' });
+    expect([store.outcome(STEP), keys(storage)]).toEqual([{ failure: 'failed' }, []]);
+
+    store.open([]);
+    expect([store.outcome(STEP), secondPress.left()]).toEqual([undefined, true]);
+    store.setOutcome(STEP, { failure: 'late' });
+    expect(store.outcome(STEP)).toBeUndefined();
+  });
+
   it('forgets only the operation that is named', () => {
     const store = steps(tab());
     store.keep(STEP, sent);

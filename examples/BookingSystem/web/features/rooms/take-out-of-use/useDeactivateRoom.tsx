@@ -42,10 +42,9 @@ export function useDeactivateRoom(room: Room, stepState: RoomStep, onDeactivated
     }
     const about = { subject: name, hotel: failureHotel(hotelId) };
     const pressed = stepState.press();
-    stepState.start('take');
-    const settled = await operation.run({ version, hotelId, roomId });
+    stepState.clearFailure();
+    const settled = await operation.run({ version, hotelId, roomId }, 'take');
     if (!settled) {
-      stepState.finish();
       return;
     }
     let answer = refusalOf(settled.answer);
@@ -60,7 +59,6 @@ export function useDeactivateRoom(room: Room, stepState: RoomStep, onDeactivated
         void refresh(hotelId);
       }
       if (pressed.left()) {
-        stepState.finish();
         tell({ ...about, title: <Translated id="rooms.takeFailed" /> });
       } else {
         stepState.finish({ action: 'take', kind: answer });
@@ -82,7 +80,9 @@ export function useDeactivateRoom(room: Room, stepState: RoomStep, onDeactivated
       present: (ok) => (ok && !pressed.left() ? cachedVersion(hotelId, roomId) : undefined),
     });
     const left = pressed.left();
-    stepState.finish(read || left ? undefined : { action: 'take', kind: 'unread' });
+    if (!left) {
+      stepState.finish(read ? undefined : { action: 'take', kind: 'unread' });
+    }
     // The panel stays where it says that the room was changed since.
     if (read && !left && !changed) {
       closePanel();

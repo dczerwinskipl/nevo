@@ -45,7 +45,8 @@ export function useHotelRecovery({
     told: stepState?.busy !== undefined || stepState?.failure?.action === 'save',
     done: (sent: { name: string }) => t('hotels.saved', { name: sent.name }),
     read,
-    settled: (sent: { name: string }) => draft?.clearSent(sent.name),
+    settled: (sent: { name: string }, outcome: 'done' | 'changed', answer: Parameters<NameDraft['clearSent']>[2]) =>
+      draft?.clearSent(sent.name, outcome, answer),
     failed:
       stepState &&
       ((answer: Parameters<HotelStep['report']>[1]) => {

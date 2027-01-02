@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-/** Deleting a hotel: full-application tests covering versioned delete, conflict/renewed confirmation, replay, leave, resize, reload. */
+/** Deleting a hotel: full-application tests covering versioned delete, conflict/renewed confirmation, replay, F3, leave, resize, reload. */
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, vi } from 'vitest';
 
 import { signIn } from '../../../shared/session';
 import { A, B, it, resizableWindow, settle, toldFailures } from '../../../test-support/application';
-import { createHotelServer, refusal } from '../../../test-support/hotels';
+import { C, createHotelServer, refusal } from '../../../test-support/hotels';
 
 vi.mock('../../../shared/session', () => ({
   currentToken: () => 'token',
@@ -68,10 +68,10 @@ describe('deleting a hotel', () => {
 
     h.state.readable = [B];
     await h.reload();
-    await h.application(`/hotels/${A}`);
     expect(h.shows('Not known')).toBe(true);
     expect(h.disabled('Delete hotel')).toBe(false);
 
+    cleanup();
     h.state.answers.push(() => {
       h.state.rooms[B] = 1;
       return refusal(409, 'hotel.has-rooms');
@@ -83,6 +83,23 @@ describe('deleting a hotel', () => {
     expect(h.disabled('Delete hotel')).toBe(true);
     expect(h.panel().queryByRole('button', { name: 'Keep hotel' })).toBeNull();
     expect(h.shows('1 room')).toBe(true);
+  });
+
+  it('shows the reason under Delete hotel after saving a new name following a has-rooms refusal, even when rooms are unknown', async () => {
+    h.state.readable = [C];
+    h.state.answers.push(refusal(409, 'hotel.has-rooms'));
+    await h.application(`/hotels/${B}`);
+    await remove();
+
+    expect(h.shows('This hotel cannot be deleted')).toBe(true);
+    expect(h.shows('A hotel with rooms cannot be deleted, also when they are out of use.')).toBe(false);
+
+    h.type('Hotel B2');
+    await h.press('Save name');
+
+    expect(h.shows('This hotel cannot be deleted')).toBe(false);
+    expect(h.disabled('Delete hotel')).toBe(true);
+    expect(h.shows('A hotel with rooms cannot be deleted, also when they are out of use.')).toBe(true);
   });
 
   it('closes the destructive confirmation question on concurrency-conflict and requires renewing it', async () => {
@@ -147,6 +164,23 @@ describe('deleting a hotel', () => {
     expect(h.shows('Name of the hotel removed: Hotel B')).toBe(true);
   });
 
+  it('waits when hotel rights are unknown during an unfinished deletion instead of claiming gone or forgetting it (F3)', async () => {
+    h.state.answers.push({ status: 0, body: '' });
+    await h.application(`/hotels/${B}`);
+    await remove();
+
+    h.state.rightsFails = true;
+    await h.reload();
+
+    expect(h.shows('This hotel is no longer in the list')).toBe(false);
+    expect(h.shows('We do not know whether “Delete hotel” was done')).toBe(false);
+    expect(Object.values({ ...sessionStorage }).join('')).toContain('hotel.delete');
+
+    h.state.rightsFails = false;
+    await h.press('Try again');
+    expect(h.shows('We do not know whether “Delete hotel” was done')).toBe(true);
+  });
+
   it('restarts sign-in on 401 and keeps unfinished delete over reload', async () => {
     h.state.answers.push(refusal(401));
     await h.application(`/hotels/${B}`);
@@ -157,7 +191,22 @@ describe('deleting a hotel', () => {
     expect(h.shows('We do not know whether “Delete hotel” was done')).toBe(true);
   });
 
-  it('tells a failed delete above the list when left and leaves another panel open on late done', async () => {
+  it('leaves another panel open when the user navigated away before a late done (K4)', async () => {
+    h.state.forAll = true;
+    const answer = h.later();
+    await h.application(`/hotels/${B}`);
+    await remove();
+    fireEvent.click(screen.getByRole('button', { name: 'Hotel A' }), { detail: 1, clientY: 999 });
+    await settle();
+
+    h.state.names.delete(B);
+    await answer({ body: {} });
+
+    expect(h.at()).toBe(`/hotels/${A}`);
+    expect(toldFailures()).toEqual([]);
+  });
+
+  it('tells a failed delete above the list when left', async () => {
     h.state.forAll = true;
     const answer = h.later();
     await h.application(`/hotels/${B}`);

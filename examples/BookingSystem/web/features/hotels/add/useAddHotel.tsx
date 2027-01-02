@@ -40,10 +40,9 @@ export function useAddHotel(draft: NameDraft, stepState: HotelStep) {
       return;
     }
     const pressed = stepState.press();
-    stepState.start('add');
-    const settled = await operation.run({ hotelId, name });
+    stepState.clearFailure();
+    const settled = await operation.run({ hotelId, name }, 'add');
     if (!settled) {
-      stepState.finish();
       return;
     }
     let answer = refusalOf(settled.answer);
@@ -56,10 +55,10 @@ export function useAddHotel(draft: NameDraft, stepState: HotelStep) {
       } else if (existing !== undefined) {
         // Added by an earlier press whose answer was lost; open its panel with the typed name as draft (S6).
         const left = pressed.left();
-        stepState.finish();
         if (left) {
           tell({ title: <Translated id="hotels.saveFailed" />, subject: name });
         } else {
+          stepState.finish();
           const nextStep = `hotel:${hotelId}/hotel`;
           store.setNote(nextStep, 'added');
           store.setDraft(nextStep, { name, hotelId, version: hotelVersion(hotelId) });
@@ -70,9 +69,7 @@ export function useAddHotel(draft: NameDraft, stepState: HotelStep) {
     }
 
     if (answer === 'empty' || answer === 'long') {
-      const left = pressed.left();
-      if (left) {
-        stepState.finish();
+      if (pressed.left()) {
         tell({ title: <Translated id="hotels.saveFailed" />, subject: name });
       } else if (draft.fieldRef.current) {
         stepState.finish();
@@ -86,7 +83,6 @@ export function useAddHotel(draft: NameDraft, stepState: HotelStep) {
 
     if (answer !== 'done') {
       if (pressed.left()) {
-        stepState.finish();
         tell({ title: <Translated id="hotels.saveFailed" />, subject: name });
       } else {
         stepState.finish({ action: 'add', kind: answer });
@@ -104,7 +100,9 @@ export function useAddHotel(draft: NameDraft, stepState: HotelStep) {
       present: (ok) => (ok && !pressed.left() ? hotelVersion(hotelId) : undefined),
     });
     const left = pressed.left();
-    stepState.finish(read || left ? undefined : { action: 'add', kind: 'unread' });
+    if (!left) {
+      stepState.finish(read ? undefined : { action: 'add', kind: 'unread' });
+    }
     if (read && !left) {
       openNew();
     }

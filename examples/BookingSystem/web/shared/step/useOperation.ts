@@ -14,7 +14,7 @@ export function useOperation<Contents extends object>(operation: Operation<Conte
     // Kept under this operation's name, so these are the contents of this operation.
     unfinished: own && (own.contents as Contents),
     /** `undefined` when another operation of the step is running. */
-    run: (contents: Contents) => runOperation(step, operation, contents),
+    run: (contents: Contents, action?: string) => runOperation(step, operation, contents, undefined, action),
     /** Whether the step was left: what comes now goes to the list. */
     left: () => store.isLeft(step),
   };

@@ -6,7 +6,7 @@ import { useNotify } from '../../../shared/notify';
 import { Translated, useFailures } from '../../../shared/panel/failures';
 import { tellDone } from '../../../shared/step/operation';
 import { useOperation } from '../../../shared/step/useOperation';
-import { useStep } from '../../../shared/step/useStep';
+import { useStep, useStepStore } from '../../../shared/step/useStep';
 import { refusalOf } from '../hotelRefusal';
 import type { HotelStep } from '../hotelStep';
 import { addHotelOperation, renameHotelOperation } from '../operations';
@@ -19,6 +19,7 @@ export function useSaveName(hotel: ManagedHotel, draft: NameDraft, stepState: Ho
   const notify = useNotify();
   const { tell } = useFailures();
   const queries = useQueryClient();
+  const store = useStepStore();
   const { hotelId } = hotel;
   const label = useHotelLabel();
   const step = useStep();
@@ -33,12 +34,11 @@ export function useSaveName(hotel: ManagedHotel, draft: NameDraft, stepState: Ho
     }
     const subject = label(hotelId, hotel.name);
     const pressed = stepState.press();
-    stepState.start('save');
+    stepState.clearFailure();
     const settled = await (hotel.name
-      ? rename.run({ version: hotel.version ?? '', hotelId, name })
-      : add.run({ hotelId, name }));
+      ? rename.run({ version: hotel.version ?? '', hotelId, name }, 'save')
+      : add.run({ hotelId, name }, 'save'));
     if (!settled) {
-      stepState.finish();
       return;
     }
     let answer = refusalOf(settled.answer);
@@ -50,9 +50,7 @@ export function useSaveName(hotel: ManagedHotel, draft: NameDraft, stepState: Ho
     }
 
     if (answer === 'empty' || answer === 'long') {
-      const left = pressed.left();
-      if (left) {
-        stepState.finish();
+      if (pressed.left()) {
         tell({ title: <Translated id="hotels.saveFailed" />, subject });
       } else if (draft.fieldRef.current) {
         stepState.finish();
@@ -77,7 +75,6 @@ export function useSaveName(hotel: ManagedHotel, draft: NameDraft, stepState: Ho
         }
       }
       if (pressed.left()) {
-        stepState.finish();
         tell({ title: <Translated id="hotels.saveFailed" />, subject });
       } else {
         stepState.finish({ action: 'save', kind: answer });
@@ -89,9 +86,12 @@ export function useSaveName(hotel: ManagedHotel, draft: NameDraft, stepState: Ho
     queries.setQueryData<readonly Hotel[]>(HOTELS_KEY, (hotels) =>
       hotels ? [...hotels.filter((one) => one.hotelId !== hotelId), { hotelId, name, version: nextVersion }] : hotels,
     );
-    draft.clear();
-    onSaved();
-    stepState.finish();
+    if (!pressed.left()) {
+      // Clear directly in the step store so a rebuilt form after resize sees it immediately (F1).
+      store.setDraft(step, undefined);
+      onSaved();
+      stepState.finish();
+    }
     await tellDone({
       since: repeatedVersion,
       step,

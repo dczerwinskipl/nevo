@@ -135,6 +135,23 @@ describe('taking a room out of use', () => {
     expect(r.shows('Room taken out of use: A 1000')).toBe(true);
   });
 
+  it('does not move the user who went elsewhere on late done (K4)', async () => {
+    const { router } = await r.application(`/rooms/${R2}`);
+    const answer = r.later();
+    await r.press('Take out of use');
+    await r.press('Take room out of use');
+    await act(() => router.navigate({ to: '/rooms/$roomId', params: { roomId: R1 } }));
+    await settle();
+
+    r.state.roomsList = r.state.roomsList.map((room) =>
+      room.roomId === R2 ? { ...room, status: 'Inactive', version: 'v-r2-2' } : room,
+    );
+    await answer({ body: { version: 'v-r2-2' } });
+
+    expect(r.at()).toBe(`/rooms/${R1}`);
+    expect(toldFailures()).toEqual([]);
+  });
+
   it('keeps the panel open with done-but-unread when list refetch fails, and closes on Try again even after resize', async () => {
     const layout = resizableWindow();
     r.state.answers = [
@@ -160,6 +177,31 @@ describe('taking a room out of use', () => {
 
     expect(r.at()).toBe('/rooms');
     expect(r.state.writes).toHaveLength(1);
+  });
+
+  it('done-but-unread Try again does not close another panel when the user navigated away', async () => {
+    r.state.answers = [
+      () => {
+        r.state.roomsList = r.state.roomsList.map((room) =>
+          room.roomId === R2 ? { ...room, status: 'Inactive', version: 'v-r2-2' } : room,
+        );
+        r.state.roomsReadFails = 500;
+        return { body: { version: 'v-r2-2' } };
+      },
+    ];
+    const { router } = await r.application(`/rooms/${R2}`);
+    await r.press('Take out of use');
+    await r.press('Take room out of use');
+
+    const release = r.holdRooms();
+    r.state.roomsReadFails = false;
+    await r.press('Try again');
+    await act(() => router.navigate({ to: '/rooms/$roomId', params: { roomId: R1 } }));
+    await settle();
+
+    await release();
+
+    expect(r.at()).toBe(`/rooms/${R1}`);
   });
 
   it('tells a failed taking out of use above the list when left', async () => {

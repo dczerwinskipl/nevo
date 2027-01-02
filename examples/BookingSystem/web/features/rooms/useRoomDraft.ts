@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 
+import type { Answer } from '../../shared/api/answer';
 import { useHotel } from '../../shared/hotel';
 import { isRecord } from '../../shared/step/steps';
 import { useStepDraft } from '../../shared/step/useStepDraft';
@@ -33,30 +34,28 @@ export function keptRoomOf(kept: unknown): KeptRoom | undefined {
   };
 }
 
-/** What is typed into the room form. It stays after a refusal; `clear` goes back to the present values. */
+/**
+ * What is typed into the room form. Owned by the step store so a done operation settles the draft even after a layout
+ * rebuild (F1). `clear` goes back to the present values.
+ */
 export function useRoomDraft(room?: Room) {
   const { hotelId } = useHotel();
   const rooms = useRooms(hotelId);
   const [kept, keep] = useStepDraft(keptRoomOf);
-  const [fields, setFields] = useState<{ name?: string; capacity?: number }>(() => ({
-    name: kept?.name,
-    capacity: kept?.capacity,
-  }));
-  const [roomId, setRoomId] = useState(() => room?.roomId ?? kept?.id ?? crypto.randomUUID());
-  const [seen, setSeen] = useState(kept?.version);
-  const { name: nameDraft, capacity: capacityDraft } = fields;
-  const write = (next: typeof fields, nextId = roomId) => {
-    setFields(next);
+  const [fallbackId, setFallbackId] = useState(() => room?.roomId ?? crypto.randomUUID());
+  const roomId = room?.roomId ?? kept?.id ?? fallbackId;
+  const nameDraft = kept?.name;
+  const capacityDraft = kept?.capacity;
+  const seen = kept?.version;
+
+  const write = (next: { name?: string; capacity?: number }, nextId = roomId) => {
     const version = seen ?? room?.version;
-    setSeen(next.name === undefined && next.capacity === undefined ? undefined : version);
     keep(
       next.name === undefined && next.capacity === undefined
         ? undefined
         : { ...next, version, id: room ? undefined : nextId, hotelId },
     );
   };
-  const setNameDraft = (name: string | undefined) => write({ ...fields, name });
-  const setCapacityDraft = (capacity: number | undefined) => write({ ...fields, capacity });
   const [error, setError] = useState<RoomFieldError>();
   const nameRef = useRef<HTMLInputElement>(null);
   const capacityRef = useRef<HTMLDivElement>(null);
@@ -88,7 +87,7 @@ export function useRoomDraft(room?: Room) {
     seen,
     roomId,
     /** Raw touched fields for pure computation (`roomEditOf`). */
-    touched: fields,
+    touched: { name: nameDraft, capacity: capacityDraft },
     name,
     capacity,
     duplicate,
@@ -97,15 +96,14 @@ export function useRoomDraft(room?: Room) {
     capacityRef,
     /** The user has entered something that no save and no `clear` took back. */
     typed: nameDraft !== undefined || capacityDraft !== undefined,
-    unchanged: room !== undefined && trimmed === room.name && capacity === room.capacity,
     rename(value: string) {
-      setNameDraft(value);
+      write({ name: value, capacity: capacityDraft });
       if (error === 'empty' || error === 'long') {
         setError(undefined);
       }
     },
     resize(value: number) {
-      setCapacityDraft(value);
+      write({ name: nameDraft, capacity: value });
       if (error === 'invalid') {
         setError(undefined);
       }
@@ -114,28 +112,35 @@ export function useRoomDraft(room?: Room) {
     typeCapacity(raw: string) {
       const cleaned = raw.trim();
       const parsed = cleaned === '' ? Number.NaN : Number(cleaned);
-      setCapacityDraft(parsed);
+      write({ name: nameDraft, capacity: parsed });
       if (error === 'invalid') {
         setError(undefined);
       }
     },
     clear() {
-      write({});
+      keep(undefined);
       setError(undefined);
     },
-    /** A save of these values is done: what still equals them goes, anything else stays (with a new id for a new room). */
-    clearSent(sent: { name: string; capacity: number }) {
-      if (trimmed === sent.name && capacity === sent.capacity) {
-        const nextId = room ? roomId : crypto.randomUUID();
+    /**
+     * A save of these values is done: compare only fields the user touched (F2). What still equals what was sent goes;
+     * anything else stays (with a new id for a new room, or updated to the version this save produced when nobody else
+     * changed it, F1).
+     */
+    clearSent(sent: { name: string; capacity: number }, outcome?: 'done' | 'changed', answer?: Answer) {
+      const nameMatches = nameDraft === undefined || nameDraft.trim() === sent.name;
+      const capacityMatches = capacityDraft === undefined || capacityDraft === sent.capacity;
+      if (nameMatches && capacityMatches) {
         if (!room) {
-          setRoomId(nextId);
+          setFallbackId(crypto.randomUUID());
         }
-        write({}, nextId);
+        keep(undefined);
         setError(undefined);
       } else if (!room && (nameDraft !== undefined || capacityDraft !== undefined)) {
         const nextId = crypto.randomUUID();
-        setRoomId(nextId);
-        keep({ ...fields, version: undefined, id: nextId, hotelId });
+        setFallbackId(nextId);
+        keep({ name: nameDraft, capacity: capacityDraft, version: undefined, id: nextId, hotelId });
+      } else if (room && outcome === 'done' && answer?.kind === 'done' && answer.version) {
+        keep({ name: nameDraft, capacity: capacityDraft, version: answer.version, hotelId });
       }
     },
     /** The server refused a field: keep everything typed and put the error at its field. */

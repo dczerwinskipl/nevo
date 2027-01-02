@@ -1,3 +1,4 @@
+import { Alert } from '@nevo/ui';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -5,6 +6,7 @@ import { useHotel } from '../../../shared/hotel';
 import { ActionBar } from '../../../shared/panel/ActionBar';
 import { Translated } from '../../../shared/panel/failures';
 import { PanelBody } from '../../../shared/panel/PanelBody';
+import { RetryButton } from '../../../shared/panel/RetryButton';
 import { RecoveryNotice } from '../../../shared/step/RecoveryNotice';
 import { useRecovery } from '../../../shared/step/useRecovery';
 import { useStep, useStepStore } from '../../../shared/step/useStep';
@@ -33,18 +35,21 @@ function useAddHotelRecovery(draft?: NameDraft, stepState?: HotelStep) {
 
         return hotelVersion(hotelId);
       },
-      settled: (sent: { name: string }) => draft?.clearSent(sent.name),
-      failed: stepState && ((answer) => {
-        stepState.report('add', answer);
-        void readAgain();
-      }),
+      settled: (sent: { name: string }, outcome, answer) => draft?.clearSent(sent.name, outcome, answer),
+      failed:
+        stepState &&
+        ((answer) => {
+          stepState.report('add', answer);
+          void readAgain();
+        }),
       lost: (sent: { name: string }) => ({ title: <Translated id="hotels.saveFailed" />, subject: sent.name }),
     },
   ]);
 }
 
 export function NewHotelPanel() {
-  const { managesAll, may } = useHotel();
+  const { t } = useTranslation();
+  const { managesAll, may, retryRights } = useHotel();
   const step = useStep();
   const store = useStepStore();
   const kept = keptNameOf(store.draft(step));
@@ -57,7 +62,20 @@ export function NewHotelPanel() {
     }
   }, [lost, store, step]);
 
-  return kept && lost ? <UnsavableNewHotel typed={kept.name} /> : <NewHotelForm rightsUnknown={rightsUnknown} />;
+  if (rightsUnknown) {
+    return (
+      <PanelBody>
+        <Alert
+          actions={retryRights ? <RetryButton onRetry={retryRights} /> : undefined}
+          role="alert"
+          title={t('hotelsUnreadable')}
+          tone="danger"
+        />
+      </PanelBody>
+    );
+  }
+
+  return kept && lost ? <UnsavableNewHotel typed={kept.name} /> : <NewHotelForm />;
 }
 
 function UnsavableNewHotel({ typed }: { typed: string }) {
@@ -67,7 +85,7 @@ function UnsavableNewHotel({ typed }: { typed: string }) {
   return <UnsavableHotel recovery={recovery} title={t('noLongerAllowed.title')} typed={typed} />;
 }
 
-function NewHotelForm({ rightsUnknown }: { rightsUnknown: boolean }) {
+function NewHotelForm() {
   const { t } = useTranslation();
   const { managed } = useHotel();
   const draft = useNameDraft('');
@@ -84,7 +102,6 @@ function NewHotelForm({ rightsUnknown }: { rightsUnknown: boolean }) {
               id: 'add',
               label: t('hotels.add'),
               busyLabel: t('hotels.saving'),
-              disabled: rightsUnknown,
               onPress: () => void add(),
             },
           ]}
@@ -104,7 +121,7 @@ function NewHotelForm({ rightsUnknown }: { rightsUnknown: boolean }) {
           busy={stepState.busy !== undefined || recovery.running}
           draft={draft}
           note={t('hotels.givesNoRights')}
-          onSubmit={() => void (!recovery.running && !rightsUnknown && add())}
+          onSubmit={() => void (!recovery.running && add())}
           taken={isTaken(draft.name, managed, hotelId)}
         />
       </div>

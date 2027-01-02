@@ -231,7 +231,20 @@ describe('adding a hotel', () => {
     expect(h.panel().queryByRole('button', { name: 'Add hotel' })).toBeNull();
   });
 
-  it('does not take the user back or hijack a second New hotel panel when an earlier add answers late', async () => {
+  it('does not move the user who went elsewhere on late done (K4)', async () => {
+    const answer = h.later();
+    await h.application('/hotels/new');
+    h.type('Chestnuts');
+    await h.press('Add hotel');
+    fireEvent.click(screen.getByRole('button', { name: 'Hotel A' }), { detail: 1, clientY: 999 });
+    await settle();
+
+    await answer({ body: { version: 'v-late' } });
+
+    expect(h.at()).toBe(`/hotels/${A}`);
+  });
+
+  it('does not hijack a second New hotel panel when an earlier add answers late', async () => {
     const answer = h.later();
     await h.application('/hotels/new');
     h.type('First');
@@ -261,7 +274,7 @@ describe('adding a hotel', () => {
     expect(toldFailures()).toEqual(['Could not save the nameUnder the Limes']);
   });
 
-  it('handles done-but-unread on add across leave, reopen, resize, and overtaking', async () => {
+  it('done-but-unread Try again opens the new hotel after resize', async () => {
     const layout = resizableWindow();
     h.state.answers.push(({ hotelId, name }) => {
       h.state.names.set(hotelId, { name: name!, version: `v-${hotelId}-1` });
@@ -283,7 +296,52 @@ describe('adding a hotel', () => {
     expect(h.state.writes).toHaveLength(1);
   });
 
-  it('opens nothing when done-but-unread Try again is overtaken by another Add hotel or panel is left', async () => {
+  it('done-but-unread Try again opens nothing when the panel was left, and still reads the list', async () => {
+    h.state.answers.push(({ hotelId, name }) => {
+      h.state.names.set(hotelId, { name: name!, version: `v-${hotelId}-1` });
+      h.state.listFails = true;
+      return { body: { version: `v-${hotelId}-1` } };
+    });
+    const { router } = await h.application('/hotels/new');
+    h.type('Chestnuts');
+    await h.press('Add hotel');
+    const release = h.holdList();
+    h.state.listFails = false;
+    await h.press('Try again');
+    await act(() => router.navigate({ to: '/hotels' }));
+    await settle();
+
+    await release();
+
+    expect(h.at()).toBe('/hotels');
+    expect(screen.queryByRole('button', { name: /Chestnuts/ })).not.toBeNull();
+  });
+
+  it('done-but-unread Try again leaves alone a panel that was left and opened again', async () => {
+    h.state.answers.push(({ hotelId, name }) => {
+      h.state.names.set(hotelId, { name: name!, version: `v-${hotelId}-1` });
+      h.state.listFails = true;
+      return { body: { version: `v-${hotelId}-1` } };
+    });
+    const { router } = await h.application('/hotels/new');
+    h.type('Chestnuts');
+    await h.press('Add hotel');
+    const release = h.holdList();
+    h.state.listFails = false;
+    await h.press('Try again');
+    await act(() => router.navigate({ to: '/hotels' }));
+    await settle();
+    await act(() => router.navigate({ to: '/hotels/new' }));
+    await settle();
+    h.type('Second');
+
+    await release();
+
+    expect(h.at()).toBe('/hotels/new');
+    expect(h.field().value).toBe('Second');
+  });
+
+  it('done-but-unread Try again opens nothing when overtaken by another Add hotel', async () => {
     h.state.answers.push(({ hotelId, name }) => {
       h.state.names.set(hotelId, { name: name!, version: `v-${hotelId}-1` });
       h.state.listFails = true;

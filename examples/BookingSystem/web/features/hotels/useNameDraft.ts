@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 
+import type { Answer } from '../../shared/api/answer';
 import { isRecord } from '../../shared/step/steps';
 import { useStepDraft } from '../../shared/step/useStepDraft';
 import { nameError } from './nameRules';
@@ -22,18 +23,17 @@ export function keptNameOf(kept: unknown): KeptName | undefined {
 }
 
 /**
- * What is typed into the field of a name. It stays after a refusal; `clear` goes back to the present name. `of`: the
- * hotel of the panel and its version; without it a new hotel.
+ * What is typed into the field of a name. Owned by the step store so a done operation settles the draft even after a
+ * layout rebuild (F1). `of`: the hotel of the panel and its version; without it a new hotel.
  */
 export function useNameDraft(present: string, of?: { hotelId: string; version?: string }) {
   const [kept, keep] = useStepDraft(keptNameOf);
-  const [draft, setShown] = useState<string | undefined>(kept?.name);
-  const [hotelId, setHotelId] = useState(() => of?.hotelId ?? kept?.hotelId ?? crypto.randomUUID());
-  const [seen, setSeen] = useState(kept?.version);
+  const [fallbackId, setFallbackId] = useState(() => of?.hotelId ?? crypto.randomUUID());
+  const hotelId = of?.hotelId ?? kept?.hotelId ?? fallbackId;
+  const draft = kept?.name;
+  const seen = kept?.version;
   const setDraft = (next: string | undefined) => {
-    setShown(next);
     const version = next === undefined ? undefined : (seen ?? of?.version);
-    setSeen(version);
     keep(next === undefined ? undefined : { name: next, version, hotelId });
   };
   const [error, setError] = useState<'empty' | 'long'>();
@@ -55,17 +55,22 @@ export function useNameDraft(present: string, of?: { hotelId: string; version?: 
       setError(undefined);
     },
     clear: () => setDraft(undefined),
-    /** A save of this name is done: a draft that still equals it goes, another one stays (with a new id for a new hotel). */
-    clearSent: (sent: string) => {
-      if (value.trim() === sent) {
+    /**
+     * A save of this name is done: a draft that still equals it goes, another one stays (with a new id for a new
+     * hotel, or updated to the version this save produced when nobody else changed it).
+     */
+    clearSent: (sent: string, outcome?: 'done' | 'changed', answer?: Answer) => {
+      if (draft === undefined || draft.trim() === sent) {
         if (!of) {
-          setHotelId(crypto.randomUUID());
+          setFallbackId(crypto.randomUUID());
         }
-        setDraft(undefined);
-      } else if (!of && draft !== undefined) {
+        keep(undefined);
+      } else if (!of) {
         const nextId = crypto.randomUUID();
-        setHotelId(nextId);
+        setFallbackId(nextId);
         keep({ name: draft, version: undefined, hotelId: nextId });
+      } else if (outcome === 'done' && answer?.kind === 'done' && answer.version) {
+        keep({ name: draft, version: answer.version, hotelId });
       }
     },
     /** The server does not take the name: the error stands at the field. */

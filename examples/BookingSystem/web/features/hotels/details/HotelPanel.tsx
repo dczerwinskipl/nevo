@@ -1,4 +1,4 @@
-import { Button, EmptyState } from '@nevo/ui';
+import { Alert, Button, EmptyState } from '@nevo/ui';
 import { useNavigate } from '@tanstack/react-router';
 import { Hotel } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { useHotel, useHotelLabel, type ManagedHotel } from '../../../shared/hotel';
 import type { PanelParams } from '../../../shared/panel/panel';
 import { PanelBody } from '../../../shared/panel/PanelBody';
+import { RetryButton } from '../../../shared/panel/RetryButton';
 import { useFocusWhenReplaced } from '../../../shared/panel/useFocusWhenReplaced';
 import { RecoveryNotice } from '../../../shared/step/RecoveryNotice';
 import { useStep, useStepStore } from '../../../shared/step/useStep';
@@ -77,7 +78,7 @@ export function HotelPanel({ params }: { params: PanelParams }) {
 
 function HotelOfAddress({ hotelId }: { hotelId: string }) {
   const { t } = useTranslation();
-  const { managed, managesAll, may } = useHotel();
+  const { managed, managesAll, may, retryRights } = useHotel();
   const label = useHotelLabel();
   const listed = managed.find((one) => one.hotelId === hotelId);
   const [openedListed] = useState(listed !== undefined);
@@ -93,6 +94,20 @@ function HotelOfAddress({ hotelId }: { hotelId: string }) {
       store.forget(step);
     }
   }, [lost, store, step]);
+
+  // Unknown right is neither given nor missing (N8, F3): wait for rights before claiming gone or offering Try again.
+  if (rightsUnknown) {
+    return (
+      <PanelBody>
+        <Alert
+          actions={retryRights ? <RetryButton onRetry={retryRights} /> : undefined}
+          role="alert"
+          title={t('hotelsUnreadable')}
+          tone="danger"
+        />
+      </PanelBody>
+    );
+  }
 
   // A hotel that was there when the panel opened keeps its form, with the reason.
   if (kept && (lost || (!listed && !openedListed))) {

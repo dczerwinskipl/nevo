@@ -6,21 +6,23 @@ import { useNotify } from '../../../shared/notify';
 import { Translated, useFailures } from '../../../shared/panel/failures';
 import { tellDone } from '../../../shared/step/operation';
 import { useOperation } from '../../../shared/step/useOperation';
-import { useStep } from '../../../shared/step/useStep';
+import { useStep, useStepStore } from '../../../shared/step/useStep';
 import { reservationsKey } from '../../reservations/read-model';
 import { saveRoomOperation } from '../operations';
 import { roomsKey, useAfterRoomChange, type Room } from '../read-model';
 import { fieldOf, refusalOf } from '../roomRefusal';
 import type { RoomStep } from '../roomStep';
 import type { RoomDraft } from '../useRoomDraft';
+import type { RoomEdit } from './roomEditOf';
 
-/** "Save changes" of an active room: always sends both name and capacity with hotelId and version. */
-export function useSaveRoom(room: Room, draft: RoomDraft, stepState: RoomStep, onSaved: () => void) {
+/** "Save changes" of an active room: sends the values and version computed by `roomEditOf`. */
+export function useSaveRoom(room: Room, edit: RoomEdit, draft: RoomDraft, stepState: RoomStep, onSaved: () => void) {
   const { t } = useTranslation();
   const notify = useNotify();
   const { tell } = useFailures();
   const failureHotel = useFailureHotel();
   const queries = useQueryClient();
+  const store = useStepStore();
   const operation = useOperation(saveRoomOperation);
   const { readAgain, version: cachedVersion } = useAfterRoomChange();
   const step = useStep();
@@ -32,17 +34,19 @@ export function useSaveRoom(room: Room, draft: RoomDraft, stepState: RoomStep, o
   };
 
   return async () => {
-    const values = draft.checked();
-    if (!values || (values.name === room.name && values.capacity === room.capacity) || operation.running) {
+    if (!edit.send || operation.running) {
       return;
     }
-    const { roomId, hotelId, version, name: formerName } = room;
+    if (!draft.checked()) {
+      return;
+    }
+    const { roomId, hotelId, name: formerName } = room;
+    const toSend = edit.send;
     const about = { subject: formerName, hotel: failureHotel(hotelId) };
     const pressed = stepState.press();
-    stepState.start('save');
-    const settled = await operation.run({ version, hotelId, roomId, ...values });
+    stepState.clearFailure();
+    const settled = await operation.run({ hotelId, roomId, ...toSend }, 'save');
     if (!settled) {
-      stepState.finish();
       return;
     }
     let answer = refusalOf(settled.answer);
@@ -51,7 +55,6 @@ export function useSaveRoom(room: Room, draft: RoomDraft, stepState: RoomStep, o
     if (answer !== 'done') {
       if (fieldOf(answer)) {
         if (pressed.left()) {
-          stepState.finish();
           tell({ ...about, title: <Translated id="rooms.failedSave" /> });
         } else if (draft.nameRef.current) {
           stepState.finish();
@@ -69,7 +72,6 @@ export function useSaveRoom(room: Room, draft: RoomDraft, stepState: RoomStep, o
         void refresh(hotelId);
       }
       if (pressed.left()) {
-        stepState.finish();
         tell({ ...about, title: <Translated id="rooms.failedSave" /> });
       } else {
         stepState.finish({ action: 'save', kind: answer });
@@ -77,18 +79,21 @@ export function useSaveRoom(room: Room, draft: RoomDraft, stepState: RoomStep, o
       return;
     }
 
-    const nextVersion = settled.answer.kind === 'done' && settled.answer.version ? settled.answer.version : version;
+    const nextVersion = settled.answer.kind === 'done' && settled.answer.version ? settled.answer.version : toSend.version;
     queries.setQueryData<readonly Room[]>(roomsKey(hotelId), (rooms) =>
-      rooms?.map((one) => (one.roomId === roomId ? { ...one, ...values, version: nextVersion } : one)),
+      rooms?.map((one) => (one.roomId === roomId ? { ...one, name: toSend.name, capacity: toSend.capacity, version: nextVersion } : one)),
     );
-    draft.clear();
-    onSaved();
-    stepState.finish();
+    if (!pressed.left()) {
+      // Clear directly in the step store so a rebuilt form after resize sees it immediately (F1).
+      store.setDraft(step, undefined);
+      onSaved();
+      stepState.finish();
+    }
     await tellDone({
       since: repeatedVersion,
       step,
       action: t('rooms.save'),
-      message: () => notify(t('rooms.saved', { room: values.name })),
+      message: () => notify(t('rooms.saved', { room: toSend.name })),
       read: async () => {
         const read = await refresh(hotelId);
         if (!read && !pressed.left()) {

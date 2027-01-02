@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** Naming and renaming a hotel: full-application tests covering versioned writes, conflict, replay, N4, N8, N9, leave, resize, reload. */
+/** Naming and renaming a hotel: full-application tests covering versioned writes, conflict, replay, N4, N8, N9, F1, F3, leave, resize, reload. */
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, vi } from 'vitest';
 
@@ -177,13 +177,12 @@ describe('naming and renaming a hotel', () => {
   });
 
   it('distinguishes replay done vs changed-since from returned version and fresh state, not guessed state (N4)', async () => {
-    // Lost answer: server actually renamed it, then somebody else renamed it again to v-3.
     h.state.answers.push({ status: 0, body: '' });
     await h.application(`/hotels/${A}`);
     h.type('Baltic');
     await h.press('Save name');
 
-    // Misleading present state on reload: even if present name is already 'Baltic' (or 'Other'), reload does not guess!
+    // Misleading present state on reload: even if present name is already 'Baltic', reload does not guess!
     h.state.names.set(A, { name: 'Baltic', version: `v-${A}-3` });
     await h.reload();
     expect(h.state.writes).toHaveLength(1);
@@ -200,22 +199,44 @@ describe('naming and renaming a hotel', () => {
     expect(h.shows('Name saved: Baltic')).toBe(false);
   });
 
-  it('replays done without intervening change as usual notification', async () => {
+  it('replays done without intervening change as usual notification, and keeps a newer typed name without claiming a conflict (F1)', async () => {
     h.state.answers.push({ status: 0, body: '' });
     await h.application(`/hotels/${A}`);
     h.type('Baltic');
     await h.press('Save name');
 
+    // User types another name before reload; the first save actually succeeded with v-2.
+    h.type('Adriatic');
     h.state.names.set(A, { name: 'Baltic', version: `v-${A}-2` });
     await h.reload();
+
     h.state.answers.push({ body: { version: `v-${A}-2` } });
     await h.press('Try again');
 
     expect(h.shows('Name saved: Baltic')).toBe(true);
-    expect(h.shows('This was done. It has been changed since.')).toBe(false);
+    expect(h.field().value).toBe('Adriatic');
+    expect(h.shows('Somebody changed this hotel')).toBe(false);
+    expect(h.shows('Present value: Baltic')).toBe(false);
   });
 
-  it('handles expired sign-in, restores draft over reload, and shows comparison if changed while away (N9)', async () => {
+  it('settles the draft cleanly without claiming a conflict when the layout resizes during a done save (F1)', async () => {
+    const layout = resizableWindow();
+    const answer = h.later();
+    await h.application(`/hotels/${A}`);
+    h.type('Baltic');
+    await h.press('Save name');
+
+    await layout.becomePhone();
+    h.state.names.set(A, { name: 'Baltic', version: `v-${A}-2` });
+    await answer({ body: { version: `v-${A}-2` } });
+
+    expect(h.shows('Name saved: Baltic')).toBe(true);
+    expect(h.field().value).toBe('Baltic');
+    expect(h.disabled('Save name')).toBe(true);
+    expect(h.shows('Somebody changed this hotel')).toBe(false);
+  });
+
+  it('handles expired sign-in, restores draft over reload with comparison if changed while away, and erases on leave (N9)', async () => {
     h.state.answers.push(refusal(401));
     await h.application(`/hotels/${A}`);
     h.type('Baltic');
@@ -229,6 +250,31 @@ describe('naming and renaming a hotel', () => {
     expect(h.field().value).toBe('Baltic');
     expect(h.shows('Present value: Colleague')).toBe(true);
     expect(h.shows('Somebody changed this hotel')).toBe(true);
+
+    // Leaving erases the draft from sessionStorage.
+    fireEvent.click(screen.getByRole('button', { name: 'Hotel B' }), { detail: 1, clientY: 999 });
+    await settle();
+    expect(Object.values({ ...sessionStorage }).join('')).not.toContain('Baltic');
+  });
+
+  it('waits when hotel rights are unknown instead of claiming gone or offering Try again (F3)', async () => {
+    h.state.answers.push({ status: 0, body: '' });
+    await h.application(`/hotels/${A}`);
+    h.type('Baltic');
+    await h.press('Save name');
+
+    h.state.rightsFails = true;
+    await h.reload();
+
+    expect(h.shows('This hotel is no longer in the list')).toBe(false);
+    expect(h.shows('We do not know whether “Save name” was done')).toBe(false);
+    expect(Object.values({ ...sessionStorage }).join('')).toContain('hotel.rename');
+
+    // Once rights succeed on retry, the draft and unfinished operation are restored.
+    h.state.rightsFails = false;
+    await h.press('Try again');
+    expect(h.shows('We do not know whether “Save name” was done')).toBe(true);
+    expect(h.field().value).toBe('Baltic');
   });
 
   it('keeps draft readable when right to hotel is lost (N8)', async () => {
@@ -255,7 +301,7 @@ describe('naming and renaming a hotel', () => {
     expect(h.shows('Could not save the name')).toBe(true);
   });
 
-  it('tells a failed save above the list when left, and ignores overtaken done-but-unread retry', async () => {
+  it('tells a failed save above the list when left', async () => {
     const { router } = await h.application(`/hotels/${A}`);
     const answer = h.later();
     h.type('Baltic');
@@ -267,6 +313,33 @@ describe('naming and renaming a hotel', () => {
 
     expect(toldFailures()).toEqual(['Could not save the nameHotel A']);
     expect(h.field().value).toBe('Hotel B');
+  });
+
+  it.each([
+    ['fails', true],
+    ['succeeds', false],
+  ])('leaves a newer failure message when an overtaken done-but-unread reading %s', async (_, fails) => {
+    h.state.answers.push(
+      () => {
+        h.state.listFails = true;
+        return { body: { version: `v-${A}-2` } };
+      },
+      refusal(500),
+    );
+    await h.application(`/hotels/${A}`);
+    h.type('Baltic');
+    await h.press('Save name');
+    const release = h.holdList();
+    await h.press('Try again');
+    h.type('Adriatic');
+    await h.press('Save name');
+    expect(h.shows('Could not save the name')).toBe(true);
+
+    h.state.listFails = fails;
+    await release();
+
+    expect(h.shows('Could not save the name')).toBe(true);
+    expect(h.shows('Done, but the present state could not be read')).toBe(false);
   });
 
   it('sends only once while a save is in flight and handles done-but-unread', async () => {

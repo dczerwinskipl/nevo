@@ -46,7 +46,7 @@ export function RoomEditForm({
     { rightsKnown: !rightsUnknown },
   );
   const stepState = useRoomStep({ changedSinceSeen: edit.changedSinceSeen });
-  const saveRoom = useSaveRoom(room, draft, stepState, dismissAdded);
+  const saveRoom = useSaveRoom(room, edit, draft, stepState, dismissAdded);
   const deactivate = useDeactivateRoom(room, stepState, onDeactivated);
   const canReadReservations = may('reservations.read') !== false;
   const stays = useRoomReservationsState(canReadReservations ? room.hotelId : undefined, room.roomId);
@@ -64,15 +64,10 @@ export function RoomEditForm({
   const gone = inactive || stepState.failure?.kind === 'gone';
   const locked = gone || deactivatedUnread;
   const recovery = useRoomRecovery({ name: room.name, draft, stepState });
-  const compared = roomEditOf(
-    draft.typed ? { ...draft.touched, version: draft.seen } : undefined,
-    room,
-    { rightsKnown: !rightsUnknown, compare: notice.compare },
-  );
-  const differences = notice.compare ? compared.differs : undefined;
+  const differences = notice.compare ? edit.differs : undefined;
   const differs = differences?.name !== undefined || differences?.capacity !== undefined;
 
-  const save = () => void (!rightsUnknown && saveRoom());
+  const save = () => void saveRoom();
 
   const take: BarAction = {
     id: 'take',
@@ -92,7 +87,7 @@ export function RoomEditForm({
       id: 'save',
       label: t('rooms.save'),
       busyLabel: t('rooms.saving'),
-      disabled: locked || rightsUnknown || draft.unchanged,
+      disabled: locked || edit.send === undefined,
       onPress: save,
     },
     ...(gone ? [] : [take]),
@@ -170,7 +165,7 @@ export function RoomEditForm({
           busy={busy || recovery.running}
           draft={draft}
           locked={gone}
-          onSubmit={() => void (!locked && !rightsUnknown && save())}
+          onSubmit={() => void (!locked && save())}
           present={differences}
         />
         <CurrentStays loading={stays.loading} rows={stays.rows} />

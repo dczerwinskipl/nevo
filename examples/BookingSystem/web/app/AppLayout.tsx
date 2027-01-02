@@ -38,6 +38,7 @@ export function AppLayout() {
   const matched = matchedBy(router, pathname);
   const draftStep = draftStepOf(matched);
   const draft = draftStep === undefined ? undefined : steps.draft(draftStep);
+  const unfinished = draftStep === undefined ? undefined : steps.unfinished(draftStep);
   // Entries stay readable until the user leaves them also when the last right is gone (N8): then the shell has no place
   // and the step alone is there, for the hotel of the entries, in which nothing may be done.
   const keptOnly: Extract<ApplicationState, { kind: 'open' }> | undefined =
@@ -46,9 +47,9 @@ export function AppLayout() {
       : undefined;
   const open = state.kind === 'open' ? state : keptOnly;
   const shown = useShownHotel(pathname, open?.hotel?.hotelId, choose);
-  // A step with entries that are not saved stays when the right is lost, so that they are seen (N8).
+  // A step with entries or an unfinished operation stays when the right is lost or unknown, so nothing is lost (N8, F3).
   const redirect =
-    open && draft === undefined
+    open && draft === undefined && unfinished === undefined
       ? redirectFor(matched, {
           places: open.places,
           rights,

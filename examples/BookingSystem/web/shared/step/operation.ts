@@ -100,6 +100,7 @@ export async function runOperation<Contents extends object>(
   { name, send, made = [] }: Operation<Contents>,
   contents: Contents,
   again?: Unfinished,
+  action?: string,
 ): Promise<Settled<Contents> | undefined> {
   const store = stepStore();
   if (store.running(step)) {
@@ -116,7 +117,7 @@ export async function runOperation<Contents extends object>(
   };
   // Kept under this operation's name, so these are the contents of this operation.
   const sent = unfinished.contents as Contents;
-  const stop = store.run(step);
+  const stop = store.run(step, action);
   store.say(step, undefined);
   store.keep(step, unfinished);
   let answer: Answer;

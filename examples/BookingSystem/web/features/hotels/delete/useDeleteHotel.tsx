@@ -39,10 +39,9 @@ export function useDeleteHotel(hotel: ManagedHotel, stepState: HotelStep, onDele
     }
     const former = label(hotelId, hotel.name);
     const pressed = stepState.press();
-    stepState.start('delete');
-    const settled = await operation.run({ version: hotel.version ?? '', hotelId });
+    stepState.clearFailure();
+    const settled = await operation.run({ version: hotel.version ?? '', hotelId }, 'delete');
     if (!settled) {
-      stepState.finish();
       return;
     }
     let answer = refusalOf(settled.answer);
@@ -68,7 +67,6 @@ export function useDeleteHotel(hotel: ManagedHotel, stepState: HotelStep, onDele
         void readAgain();
       }
       if (pressed.left()) {
-        stepState.finish();
         tell({ title: <Translated id="hotels.deleteFailed" />, subject: former });
       } else {
         stepState.finish({ action: 'delete', kind: answer });
@@ -80,8 +78,10 @@ export function useDeleteHotel(hotel: ManagedHotel, stepState: HotelStep, onDele
       await navigate({ to: '/hotels', search: true, resetScroll: false });
     }
     queries.setQueryData<readonly Hotel[]>(HOTELS_KEY, (hotels) => hotels?.filter((one) => one.hotelId !== hotelId));
-    onDeleted();
-    stepState.finish();
+    if (!pressed.left()) {
+      onDeleted();
+      stepState.finish();
+    }
     // A hotel that stays may have been named since a repeated deletion.
     await tellDone({
       since: repeatedVersion,

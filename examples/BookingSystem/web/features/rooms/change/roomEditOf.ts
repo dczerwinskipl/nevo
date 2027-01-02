@@ -12,7 +12,7 @@ export interface RoomEdit {
   unchanged: boolean;
   /** True when the draft began on another version than the present room. */
   changedSinceSeen: boolean;
-  /** Present values that differ from the fields, when comparing. */
+  /** Present values that differ from the fields. */
   differs: { name?: string; capacity?: number };
   /** Ready-to-send values with the present version, or undefined when the form cannot be sent. */
   send?: { name: string; capacity: number; version: string };
@@ -24,7 +24,7 @@ export interface RoomEdit {
 export function roomEditOf(
   draft: RoomDraftValues | undefined,
   present: Room | undefined,
-  { rightsKnown = true, compare = false }: { rightsKnown?: boolean; compare?: boolean } = {},
+  { rightsKnown = true }: { rightsKnown?: boolean } = {},
 ): RoomEdit {
   const name = draft?.name ?? present?.name ?? '';
   const capacity = draft?.capacity ?? present?.capacity ?? 2;
@@ -32,13 +32,13 @@ export function roomEditOf(
   const unchanged = present !== undefined && trimmed === present.name && capacity === present.capacity;
   const changedSinceSeen =
     draft?.version !== undefined && present !== undefined && draft.version !== present.version;
-  const showDiff = present !== undefined && (compare || changedSinceSeen);
-  const differs = showDiff
-    ? {
-        name: trimmed === present.name ? undefined : present.name,
-        capacity: capacity === present.capacity ? undefined : present.capacity,
-      }
-    : {};
+  const differs =
+    present !== undefined
+      ? {
+          name: trimmed === present.name ? undefined : present.name,
+          capacity: capacity === present.capacity ? undefined : present.capacity,
+        }
+      : {};
   const canSend = present !== undefined && present.status === 'Active' && rightsKnown && !unchanged;
 
   return {

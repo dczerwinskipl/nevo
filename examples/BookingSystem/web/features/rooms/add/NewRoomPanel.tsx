@@ -36,7 +36,7 @@ function useAddRoomRecovery(draft?: RoomDraft, stepState?: RoomStep) {
 
         return version(hotelId, roomId);
       },
-      settled: (sent: { name: string; capacity: number }) => draft?.clearSent(sent),
+      settled: (sent: { name: string; capacity: number }, outcome, answer) => draft?.clearSent(sent, outcome, answer),
       failed:
         stepState &&
         ((answer, sent: { hotelId: string }) => {

@@ -42,7 +42,11 @@ export function useRoomRecovery({
       told: told('save'),
       done: (sent: { name: string }) => t('rooms.saved', { room: sent.name }),
       read,
-      settled: (sent: { name: string; capacity: number }) => draft?.clearSent(sent),
+      settled: (
+        sent: { name: string; capacity: number },
+        outcome: 'done' | 'changed',
+        answer: Parameters<RoomDraft['clearSent']>[2],
+      ) => draft?.clearSent(sent, outcome, answer),
       failed:
         stepState &&
         ((answer, sent: { hotelId: string }) => {

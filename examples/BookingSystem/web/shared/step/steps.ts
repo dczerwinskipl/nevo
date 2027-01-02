@@ -32,6 +32,12 @@ export interface Attendant {
   current: readonly { operation: { name: string } }[];
 }
 
+/** Guards for an async action or read-only retry on a step: whether the step was left or another press overtook it. */
+export interface StepPress {
+  left: () => boolean;
+  overtaken: () => boolean;
+}
+
 interface Entry {
   draft?: unknown;
   unfinished?: Unfinished;
@@ -53,9 +59,11 @@ export function createSteps({
 }) {
   const key = owner === undefined ? undefined : PREFIX + owner;
   const entries = new Map<string, Entry>();
-  /** What runs, said and is shown belongs to the page as it is now and is not kept in the tab. */
-  const running = new Map<string, symbol>();
+  /** What runs, said, last outcome and presses belong to the page as it is now and are not kept in the tab. */
+  const running = new Map<string, { token: symbol; action?: string }>();
   const said = new Map<string, Said>();
+  const outcomes = new Map<string, unknown>();
+  const presses = new Map<string, number>();
   const attendants = new Map<string, Set<Attendant>>();
   /** How often each step was left. */
   const visits = new Map<string, number>();
@@ -166,14 +174,16 @@ export function createSteps({
       update(step, { note });
     },
     running: (step: string) => running.has(step),
+    /** Which button/action of the step is running right now, if named. */
+    runningAction: (step: string) => running.get(step)?.action,
     /** Marks the step as sending; returns how to take that back, which a step that was left meanwhile ignores. */
-    run(step: string) {
-      const own = Symbol(step);
-      running.set(step, own);
+    run(step: string, action?: string) {
+      const token = Symbol(step);
+      running.set(step, { token, action });
       tellListeners();
 
       return () => {
-        if (running.get(step) === own) {
+        if (running.get(step)?.token === token) {
           running.delete(step);
           tellListeners();
         }
@@ -189,6 +199,31 @@ export function createSteps({
         return;
       }
       tellListeners();
+    },
+    /** In-memory state of the open step's last answer/failure/review; survives layout rebuilds, cleared on leave. */
+    outcome: (step: string) => outcomes.get(step),
+    setOutcome(step: string, value: unknown) {
+      if (value === undefined) {
+        if (!outcomes.delete(step)) {
+          return;
+        }
+      } else if (!left.has(step)) {
+        outcomes.set(step, value);
+      } else {
+        return;
+      }
+      tellListeners();
+    },
+    /** Marks a press (action or read-only retry) on a step and returns guards for leaving or being overtaken. */
+    press(step: string): StepPress {
+      const visit = visits.get(step) ?? 0;
+      const next = (presses.get(step) ?? 0) + 1;
+      presses.set(step, next);
+
+      return {
+        left: () => (visits.get(step) ?? 0) !== visit,
+        overtaken: () => (presses.get(step) ?? 0) !== next,
+      };
     },
     /** Changes when the step is left: what was started before does not belong to it any more. */
     visit: (step: string) => visits.get(step) ?? 0,
@@ -219,6 +254,8 @@ export function createSteps({
         left.add(step);
         running.delete(step);
         said.delete(step);
+        outcomes.delete(step);
+        presses.delete(step);
         visits.set(step, (visits.get(step) ?? 0) + 1);
       });
       if (gone.filter((step) => entries.delete(step)).length) {
@@ -229,6 +266,8 @@ export function createSteps({
     clear() {
       entries.clear();
       said.clear();
+      outcomes.clear();
+      presses.clear();
       changed();
     },
   };

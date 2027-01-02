@@ -58,10 +58,9 @@ export function useAddRoom(hotelId: string | undefined, draft: RoomDraft, stepSt
     const targetHotelId = hotelId;
     const about = { subject: values.name, hotel: failureHotel(targetHotelId) };
     const pressed = stepState.press();
-    stepState.start('save');
-    const settled = await operation.run({ roomId, hotelId: targetHotelId, ...values });
+    stepState.clearFailure();
+    const settled = await operation.run({ roomId, hotelId: targetHotelId, ...values }, 'save');
     if (!settled) {
-      stepState.finish();
       return;
     }
     let answer = refusalOf(settled.answer);
@@ -73,7 +72,6 @@ export function useAddRoom(hotelId: string | undefined, draft: RoomDraft, stepSt
       const existing = read ? roomOf(targetHotelId, roomId) : undefined;
       if (!existing) {
         if (pressed.left()) {
-          stepState.finish();
           tell({ ...about, title: <Translated id="rooms.failedSave" /> });
         } else {
           stepState.finish({ action: 'save', kind: 'failed' });
@@ -87,10 +85,10 @@ export function useAddRoom(hotelId: string | undefined, draft: RoomDraft, stepSt
         // Added by an earlier press whose answer was lost; open its panel with the typed values as draft (S6).
         // Nothing is written until the user explicitly presses "Save changes".
         const left = pressed.left();
-        stepState.finish();
         if (left) {
           tell({ ...about, title: <Translated id="rooms.failedSave" /> });
         } else {
+          stepState.finish();
           const nextStep = `room:${roomId}/room`;
           store.setNote(nextStep, 'added');
           store.setDraft(nextStep, {
@@ -108,7 +106,6 @@ export function useAddRoom(hotelId: string | undefined, draft: RoomDraft, stepSt
     if (answer !== 'done') {
       if (fieldOf(answer)) {
         if (pressed.left()) {
-          stepState.finish();
           tell({ ...about, title: <Translated id="rooms.failedSave" /> });
         } else if (draft.nameRef.current) {
           stepState.finish();
@@ -117,7 +114,6 @@ export function useAddRoom(hotelId: string | undefined, draft: RoomDraft, stepSt
           stepState.finish({ action: 'save', kind: answer });
         }
       } else if (pressed.left()) {
-        stepState.finish();
         tell({ ...about, title: <Translated id="rooms.failedSave" /> });
       } else {
         stepState.finish({ action: 'save', kind: answer });
@@ -135,7 +131,9 @@ export function useAddRoom(hotelId: string | undefined, draft: RoomDraft, stepSt
       present: (ok) => (ok && !pressed.left() ? cachedVersion(targetHotelId, roomId) : undefined),
     });
     const left = pressed.left();
-    stepState.finish(read || left ? undefined : { action: 'save', kind: 'unread' });
+    if (!left) {
+      stepState.finish(read ? undefined : { action: 'save', kind: 'unread' });
+    }
     if (read && !left) {
       openAfterAdd(targetHotelId);
     }

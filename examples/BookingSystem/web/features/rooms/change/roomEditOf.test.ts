@@ -19,23 +19,23 @@ describe('roomEditOf', () => {
       capacity: 2,
       unchanged: true,
       changedSinceSeen: false,
-      differs: {},
+      differs: { name: undefined, capacity: undefined },
       send: undefined,
     });
   });
 
-  it('prepares a send with the present version and empty differs when draft matches present version', () => {
+  it('prepares a send with the present version when draft matches present version', () => {
     expect(roomEditOf({ name: '  Pine  ', version: 'v-1' }, activeRoom)).toEqual({
       name: '  Pine  ',
       capacity: 2,
       unchanged: false,
       changedSinceSeen: false,
-      differs: {},
+      differs: { name: 'Oak', capacity: undefined },
       send: { name: 'Pine', capacity: 2, version: 'v-1' },
     });
   });
 
-  it('reports differs and uses the present version when the entity changed since the draft began', () => {
+  it('reports changedSinceSeen and differs and uses the present version when the entity changed', () => {
     const updated: Room = { ...activeRoom, name: 'Birch', capacity: 4, version: 'v-2' };
 
     expect(roomEditOf({ name: 'Pine', version: 'v-1' }, updated)).toEqual({
@@ -48,23 +48,12 @@ describe('roomEditOf', () => {
     });
   });
 
-  it('reports differs when compare is explicitly set (e.g. after S6 added-already)', () => {
-    expect(roomEditOf({ name: 'Pine', capacity: 4, version: 'v-1' }, activeRoom, { compare: true })).toEqual({
-      name: 'Pine',
-      capacity: 4,
-      unchanged: false,
-      changedSinceSeen: false,
-      differs: { name: 'Oak', capacity: 2 },
-      send: { name: 'Pine', capacity: 4, version: 'v-1' },
-    });
-  });
-
   it('cannot send when present state is not read yet or rights are unknown', () => {
     expect(roomEditOf({ name: 'Pine', version: 'v-1' }, undefined).send).toBeUndefined();
     expect(roomEditOf({ name: 'Pine', version: 'v-1' }, activeRoom, { rightsKnown: false }).send).toBeUndefined();
   });
 
-  it('cannot send when the room is inactive, while keeping differs when comparing', () => {
+  it('cannot send when the room is inactive, while keeping differs', () => {
     const inactive: Room = { ...activeRoom, status: 'Inactive', version: 'v-2' };
 
     expect(roomEditOf({ name: 'Pine', version: 'v-1' }, inactive)).toEqual({

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, vi } from 'vitest';
 
 import { signIn } from '../../../shared/session';
 import { A, B, it, resizableWindow, settle, toldFailures } from '../../../test-support/application';
-import { createRoomServer, refusal } from '../../../test-support/rooms';
+import { createRoomServer, R1, refusal } from '../../../test-support/rooms';
 
 vi.mock('../../../shared/session', () => ({
   currentToken: () => 'token',
@@ -252,18 +252,50 @@ describe('adding a room', () => {
     expect(r.shows('You no longer have access to this')).toBe(true);
     expect(r.shows('Draft Room')).toBe(true);
     expect(within(r.panel()).queryByRole('button', { name: 'Add room' })).toBeNull();
+
+    // Leaving erases the draft from sessionStorage.
+    r.state.roomPermissions = ['hotels.manage', 'rooms.manage', 'rooms.read'];
+    const { router } = await r.reload();
+    await act(() => router.navigate({ to: '/rooms' }));
+    await settle();
+    expect(Object.values({ ...sessionStorage }).join('')).not.toContain('Draft Room');
   });
 
-  it('tells a failed adding above the list when left, and handles done-but-unread across resize and overtaking', async () => {
+  it('does not move the user who went elsewhere on late done (K4) and does not hijack a second New room panel', async () => {
+    const { router } = await r.application('/rooms/new');
+    const answer = r.later();
+    fireEvent.change(within(r.panel()).getByLabelText('Room name'), { target: { value: 'First' } });
+    await r.press('Add room');
+
+    await act(() => router.navigate({ to: '/rooms/$roomId', params: { roomId: R1 } }));
+    await settle();
+    await act(() => router.navigate({ to: '/rooms/new' }));
+    await settle();
+    fireEvent.change(within(r.panel()).getByLabelText('Room name'), { target: { value: 'Second' } });
+
+    r.state.roomsList = [
+      ...r.state.roomsList,
+      { roomId: r.state.writes[0]!.body.roomId as string, hotelId: A, name: 'First', capacity: 2, status: 'Active', version: 'v-late' },
+    ];
+    await answer({ body: { version: 'v-late' } });
+
+    expect(r.at()).toBe('/rooms/new');
+    expect(within(r.panel()).getByLabelText<HTMLInputElement>('Room name').value).toBe('Second');
+  });
+
+  it('tells a failed adding above the list when left', async () => {
     const { router } = await r.application('/rooms/new');
     const answer = r.later();
     fireEvent.change(within(r.panel()).getByLabelText('Room name'), { target: { value: 'Left Room' } });
     await r.press('Add room');
     await act(() => router.navigate({ to: '/rooms' }));
-    await answer({ status: 500, body: {} });
-    expect(toldFailures()).toEqual(['Could not save the roomLeft Room']);
 
-    // Done-but-unread survives resize.
+    await answer({ status: 500, body: {} });
+
+    expect(toldFailures()).toEqual(['Could not save the roomLeft Room']);
+  });
+
+  it('done-but-unread Try again opens the new room after resize', async () => {
     const layout = resizableWindow();
     r.state.answers = [
       (sent) => {
@@ -286,7 +318,88 @@ describe('adding a room', () => {
     await layout.becomePhone();
     await release();
 
-    expect(r.at()).toBe(`/rooms/${r.state.writes[1]!.body.roomId as string}`);
+    expect(r.at()).toBe(`/rooms/${r.state.writes[0]!.body.roomId as string}`);
+    expect(r.state.writes).toHaveLength(1);
+  });
+
+  it('done-but-unread Try again opens nothing when the panel was left, and still reads the list', async () => {
+    r.state.answers = [
+      (sent) => {
+        r.state.roomsList = [
+          ...r.state.roomsList,
+          { roomId: sent.roomId as string, hotelId: A, name: 'A 506', capacity: 2, status: 'Active', version: 'v-506' },
+        ];
+        r.state.roomsReadFails = 500;
+        return { body: { version: 'v-506' } };
+      },
+    ];
+    const { router } = await r.application('/rooms/new');
+    fireEvent.change(within(r.panel()).getByLabelText('Room name'), { target: { value: 'A 506' } });
+    await r.press('Add room');
+    const release = r.holdRooms();
+    r.state.roomsReadFails = false;
+    await r.press('Try again');
+    await act(() => router.navigate({ to: '/rooms' }));
+    await settle();
+
+    await release();
+
+    expect(r.at()).toBe('/rooms');
+    expect(screen.queryByRole('button', { name: /A 506/ })).not.toBeNull();
+  });
+
+  it('done-but-unread Try again leaves alone a panel that was left and opened again', async () => {
+    r.state.answers = [
+      (sent) => {
+        r.state.roomsList = [
+          ...r.state.roomsList,
+          { roomId: sent.roomId as string, hotelId: A, name: 'A 507', capacity: 2, status: 'Active', version: 'v-507' },
+        ];
+        r.state.roomsReadFails = 500;
+        return { body: { version: 'v-507' } };
+      },
+    ];
+    const { router } = await r.application('/rooms/new');
+    fireEvent.change(within(r.panel()).getByLabelText('Room name'), { target: { value: 'A 507' } });
+    await r.press('Add room');
+    const release = r.holdRooms();
+    r.state.roomsReadFails = false;
+    await r.press('Try again');
+    await act(() => router.navigate({ to: '/rooms' }));
+    await settle();
+    await act(() => router.navigate({ to: '/rooms/new' }));
+    await settle();
+    fireEvent.change(within(r.panel()).getByLabelText('Room name'), { target: { value: 'Second' } });
+
+    await release();
+
+    expect(r.at()).toBe('/rooms/new');
+    expect(within(r.panel()).getByLabelText<HTMLInputElement>('Room name').value).toBe('Second');
+  });
+
+  it('done-but-unread Try again opens nothing when overtaken by another Add room', async () => {
+    r.state.answers = [
+      (sent) => {
+        r.state.roomsList = [
+          ...r.state.roomsList,
+          { roomId: sent.roomId as string, hotelId: A, name: 'A 508', capacity: 2, status: 'Active', version: 'v-508' },
+        ];
+        r.state.roomsReadFails = 500;
+        return { body: { version: 'v-508' } };
+      },
+      'never',
+    ];
+    await r.application('/rooms/new');
+    fireEvent.change(within(r.panel()).getByLabelText('Room name'), { target: { value: 'A 508' } });
+    await r.press('Add room');
+    const release = r.holdRooms();
+    r.state.roomsReadFails = false;
+    await r.press('Try again');
+    await r.press('Add room');
+
+    await release();
+
     expect(r.state.writes).toHaveLength(2);
+    expect(r.at()).toBe('/rooms/new');
   });
 });
